@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatAgo, formatDuration, formatListTime, readingMinutes } from './time'
+import { formatAgo, formatDuration, formatListTime, localDayRange, readingMinutes } from './time'
 
 // Saturday 28 November 2026, 10:30 local time
 const NOW = new Date(2026, 10, 28, 10, 30)
@@ -58,5 +58,22 @@ describe('formatAgo', () => {
     expect(formatAgo(new Date(NOW.getTime() - 20_000), NOW)).toBe('just now')
     expect(formatAgo(new Date(NOW.getTime() - 2 * 60_000), NOW)).toBe('2 min ago')
     expect(formatAgo(new Date(NOW.getTime() - 3 * 3_600_000), NOW)).toBe('3 h ago')
+  })
+})
+
+describe('localDayRange', () => {
+  it('spans the local calendar day around the given time', () => {
+    const now = new Date(2026, 10, 29, 15, 30)
+    const { from, to } = localDayRange(now)
+    expect(new Date(from).getTime()).toBe(new Date(2026, 10, 29).getTime())
+    expect(new Date(to).getTime()).toBe(new Date(2026, 10, 30).getTime())
+    expect(from.endsWith('Z') && to.endsWith('Z')).toBe(true)
+  })
+
+  it('includes midnight and excludes the next midnight', () => {
+    const { from, to } = localDayRange(new Date(2026, 10, 29, 0, 0))
+    expect(new Date(2026, 10, 29).toISOString() >= from).toBe(true)
+    expect(new Date(2026, 10, 30).toISOString() >= to).toBe(true)
+    expect(new Date(2026, 10, 29, 23, 59, 59).toISOString() < to).toBe(true)
   })
 })

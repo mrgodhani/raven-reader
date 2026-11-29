@@ -119,6 +119,11 @@ export interface ArticleState {
   favourite: boolean
 }
 
+/**
+ * A whole library as one document: the sample library, the in-memory backend's saved copy
+ * (`dev:web`, tests) and what the contract tests seed. The reader itself only holds
+ * `LibraryMeta`; Electron stores articles in SQLite.
+ */
 export interface LibraryState {
   version: 1
   /** False until the first launch has loaded the sample library. */
@@ -128,6 +133,131 @@ export interface LibraryState {
   articles: Article[]
   states: Record<string, ArticleState>
 }
+
+/** One item read from a feed document. Its HTML stays untrusted: it is sanitised at render time. */
+export interface ParsedItem {
+  guid: string
+  title: string
+  url: string
+  publishedAt: string
+  summary: string
+  contentHtml: string
+  author?: string
+  thumbnail?: string
+  media?: ArticleMedia
+}
+
+/** The outcome of checking one feed, as the library records it. */
+export type FeedCheckResult =
+  | {
+      feedId: string
+      ok: true
+      url: string
+      feed: { siteUrl: string; kind: MediaKind; items: ParsedItem[] }
+    }
+  | { feedId: string; ok: false; url: string; error: string }
+
+/** What the article list needs for one row: no bodies, with the flags and reading time. */
+export interface ArticleSummary extends Omit<Article, 'contentHtml' | 'fullContentHtml'> {
+  read: boolean
+  favourite: boolean
+  readingMinutes: number
+}
+
+/** Where the next page starts: just after this article in newest-first order. */
+export interface Cursor {
+  publishedAt: string
+  id: string
+}
+
+/** Which articles a list shows. `today` is the local day as UTC instants, sent by the renderer. */
+export interface ArticleFilter {
+  /** 'local' or a sync account's id: only that account's feeds count. */
+  account: string
+  source: SourceView
+  unreadOnly: boolean
+  query?: string
+  /** The open article stays in an unread-only list even once it is read. */
+  keepId?: string | null
+  today?: { from: string; to: string }
+}
+
+export interface ArticleQuery extends ArticleFilter {
+  cursor?: Cursor | null
+  /** 1–200. */
+  limit: number
+}
+
+export interface ArticlePage {
+  items: ArticleSummary[]
+  /** Null when this was the last page. */
+  next: Cursor | null
+}
+
+export interface CountsQuery {
+  account: string
+  today: { from: string; to: string }
+}
+
+/** Unread counts for the sidebar. */
+export interface Counts {
+  all: number
+  today: number
+  favourites: number
+  byFeed: Record<string, number>
+}
+
+/** Folders and feeds of every account. Small enough to hold whole. */
+export interface LibraryMeta {
+  folders: Folder[]
+  feeds: Feed[]
+}
+
+/** The difference between two LibraryMeta values, applied in one transaction. */
+export interface MetaChange {
+  upsertFolders: Folder[]
+  deleteFolderIds: string[]
+  upsertFeeds: Feed[]
+  deleteFeedIds: string[]
+}
+
+/** What the renderer asks of the library. SQLite in Electron, memory in `dev:web` and tests. */
+export interface LibraryBackend {
+  loadMeta(): Promise<LibraryMeta>
+  applyMetaChange(change: MetaChange): Promise<void>
+  counts(query: CountsQuery): Promise<Counts>
+  page(query: ArticleQuery): Promise<ArticlePage>
+  /** The full article, with its body, for the reading pane. */
+  get(id: string): Promise<Article | null>
+  setRead(ids: string[], read: boolean): Promise<void>
+  /** Returns the new favourite value. */
+  toggleFavourite(id: string): Promise<boolean>
+  /** Marks every unread article the filter matches; returns the ids it changed, for Undo. */
+  markAllRead(filter: ArticleFilter): Promise<string[]>
+  /** Adds new articles from fetched items; returns how many were added. */
+  importItems(feedId: string, items: ParsedItem[], now?: string): Promise<number>
+  /** Records a feed check; returns the updated feed (null if it's gone) and articles added. */
+  applyFeedCheck(
+    check: FeedCheckResult,
+    now?: string
+  ): Promise<{ feed: Feed | null; added: number }>
+  /** Forgets a sync account's folders, feeds and articles. Local is never removed. */
+  removeAccountData(accountId: string): Promise<void>
+}
+
+/**
+ * Why the library couldn't be opened normally. Except for `corrupt`, nothing is saved this session.
+ * - corrupt: the file was damaged; it was kept at `keptAs` and a new, empty library started
+ *   (`unsaved` when even that couldn't be saved).
+ * - locked: another process holds the file.
+ * - unavailable: the folder or file can't be used.
+ * - wrong-profile: the file belongs to the other (real or sample) profile.
+ */
+export type LibraryProblem =
+  | { kind: 'corrupt'; keptAs: string; unsaved?: true }
+  | { kind: 'locked' }
+  | { kind: 'unavailable' }
+  | { kind: 'wrong-profile' }
 
 export type SourceView =
   | { kind: 'all' }
@@ -177,6 +307,10 @@ export interface RavenApi {
     has(name: string): Promise<boolean>
     delete(name: string): Promise<void>
   }
+  /** The SQLite library in the main process, behind the same contract as the in-memory one. */
+  library: LibraryBackend
+  /** Why the library opened empty or fresh, or null when it opened normally. */
+  libraryProblem(): Promise<LibraryProblem | null>
   openExternal(url: string): Promise<boolean>
   fetchText(url: string, options?: FetchOptions): Promise<FetchResult>
   share(payload: { title: string; url: string }): Promise<'shared' | 'unsupported'>

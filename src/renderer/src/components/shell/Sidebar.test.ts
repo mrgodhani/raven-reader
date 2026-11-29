@@ -2,17 +2,23 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { SyncAccount } from '@shared/types'
+import { createMemoryLibrary } from '@/lib/libraryBackend'
 import { createMemoryBackend } from '@/lib/persist'
+import { sampleLibraryBackend } from '@/lib/sampleBackend'
+import { emptyLibrary } from '@/stores/defaults'
 import { useLibraryStore } from '@/stores/library'
 import { useOpmlImportStore } from '@/stores/opmlImport'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
 import Sidebar from './Sidebar.vue'
 
+let backend: Awaited<ReturnType<typeof sampleLibraryBackend>>
+
 beforeEach(async () => {
   setActivePinia(createPinia())
   await useSettingsStore().init(createMemoryBackend())
-  await useLibraryStore().init(createMemoryBackend())
+  backend = await sampleLibraryBackend()
+  await useLibraryStore().init(backend)
 })
 
 const mountSidebar = () => mount(Sidebar, { global: { stubs: { teleport: true } } })
@@ -46,11 +52,18 @@ describe('Sidebar', () => {
 
   it('counts only unread favourites, like every other count in the sidebar', async () => {
     const library = useLibraryStore()
-    const favourite = library.lib.articles.find((a) => library.stateFor(a.id).favourite)!
+    const favourites = (
+      await backend.page({
+        account: 'local',
+        source: { kind: 'favourites' },
+        unreadOnly: false,
+        limit: 200
+      })
+    ).items
+    const favourite = favourites[0]
     library.setRead(favourite.id, true)
-    const unreadFavourites = library.lib.articles.filter(
-      (a) => library.stateFor(a.id).favourite && !library.stateFor(a.id).read
-    ).length
+    await library.settled()
+    const unreadFavourites = favourites.filter((a) => !a.read && a.id !== favourite.id).length
     const w = mountSidebar()
     const row = w.findAll('button').find((b) => b.text().startsWith('Favourites'))!
     expect(row.text()).toBe(unreadFavourites ? `Favourites${unreadFavourites}` : 'Favourites')
@@ -61,6 +74,22 @@ describe('Sidebar', () => {
     const status = w.get('[data-sync-status]').text()
     expect(status).toMatch(/refresh not connected/i)
     expect(status).not.toMatch(/every/i)
+  })
+
+  it('calls the library the sample library only when it holds sample feeds', async () => {
+    expect(mountSidebar().get('[data-sync-status]').text()).toMatch(/^Sample library/)
+
+    setActivePinia(createPinia())
+    await useSettingsStore().init(createMemoryBackend())
+    await useLibraryStore().init(
+      await createMemoryLibrary({
+        storage: createMemoryBackend(),
+        seed: () => emptyLibrary(),
+        debounceMs: 0
+      })
+    )
+    // A real library that is still empty is the reader's own.
+    expect(mountSidebar().get('[data-sync-status]').text()).toMatch(/^Your library/)
   })
 
   it('turns the status into a way back to a running import, and announces it', async () => {

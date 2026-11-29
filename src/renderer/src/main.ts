@@ -5,7 +5,9 @@ import { LUCIDE_CONTEXT } from '@lucide/vue'
 import { createPinia } from 'pinia'
 import { createApp } from 'vue'
 import App from './App.vue'
+import { libraryProblem } from './lib/backend'
 import { useLibraryStore } from './stores/library'
+import { announceLibraryProblem } from './stores/saveNotice'
 import { useSettingsStore } from './stores/settings'
 
 const app = createApp(App)
@@ -15,7 +17,9 @@ app.use(pinia)
 app.provide(LUCIDE_CONTEXT, { strokeWidth: 1.75 })
 
 // Restore the reader's settings and library before the first paint, so nothing flickers.
-await Promise.all([useSettingsStore(pinia).init(), useLibraryStore(pinia).init()])
+// The library's counts depend on which account the settings say is open, so settings go first.
+await useSettingsStore(pinia).init()
+await useLibraryStore(pinia).init()
 
 if (import.meta.env.DEV) {
   const { applyPreviewParams } = await import('./dev/preview')
@@ -23,6 +27,7 @@ if (import.meta.env.DEV) {
 }
 
 app.mount('#app')
+announceLibraryProblem(libraryProblem).catch((error) => console.error(error))
 
 // Make sure pending writes land before the window closes.
 window.addEventListener('beforeunload', () => {

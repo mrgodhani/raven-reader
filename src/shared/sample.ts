@@ -1,7 +1,7 @@
 // SAMPLE LIBRARY. Fictional publications on reserved .example domains, with authored copy.
 // Photos are real (Unsplash License, credited per article); the two Blender films are real
 // Creative Commons videos from Blender's official YouTube channel. Replace once fetching lands.
-import type { Article, ArticleState, Feed, Folder, LibraryState } from '@shared/types'
+import type { Article, ArticleState, Feed, Folder, LibraryState } from './types'
 
 const folders: Folder[] = [
   { id: 'folder-design', name: 'Design' },

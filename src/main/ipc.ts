@@ -1,15 +1,21 @@
 import { app, BrowserWindow, dialog, ipcMain, safeStorage, shell, ShareMenu } from 'electron'
 import { join } from 'node:path'
 import { isSafeExternalUrl } from '../shared/url'
+import type { LibraryBackend, LibraryProblem } from '../shared/types'
 import { fetchText } from './fetch'
 import { readTextFile, writeTextFile } from './files'
+import { createLibraryHandlers } from './libraryIpc'
 import { createSecretStore } from './secrets'
 import { createJsonStore } from './store'
 
 const MAX_DOCUMENT_BYTES = 50 * 1024 * 1024
 
 /** Registers every handler the preload bridge calls. Inputs from the renderer are validated here. */
-export function registerIpc(userDataDir: string): void {
+export function registerIpc(
+  userDataDir: string,
+  library: LibraryBackend,
+  libraryProblem: LibraryProblem | null = null
+): void {
   const store = createJsonStore(join(userDataDir, 'raven'))
   const secrets = createSecretStore({
     file: join(userDataDir, 'raven', 'secrets.json'),
@@ -26,6 +32,12 @@ export function registerIpc(userDataDir: string): void {
     if (JSON.stringify(value).length > MAX_DOCUMENT_BYTES) throw new Error('Document too large')
     return store.write(key, value)
   })
+
+  for (const [name, handler] of Object.entries(createLibraryHandlers(library))) {
+    ipcMain.handle(`library:${name}`, (_e, ...args: unknown[]) => handler(...args))
+  }
+
+  ipcMain.handle('library:problem', () => libraryProblem)
 
   ipcMain.handle('secrets:set', (_e, name: unknown, value: unknown) => {
     if (typeof name !== 'string' || typeof value !== 'string' || value.length > 4096) {

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createSaveErrorReporter, describeSaveError } from './saveErrors'
+import { createSaveErrorReporter, describeLibraryProblem, describeSaveError } from './saveErrors'
 
 describe('createSaveErrorReporter', () => {
   it('tells the reader once, then stays quiet for a minute', () => {
@@ -30,5 +30,38 @@ describe('describeSaveError', () => {
     expect(notice.title).toBe('Couldn’t save your changes')
     expect(notice.description).not.toMatch(/try again/i)
     expect(notice.description).toMatch(/may not be kept after you quit/)
+  })
+})
+
+describe('describeLibraryProblem', () => {
+  it('says where a damaged library was kept and that a new one started', () => {
+    const notice = describeLibraryProblem({ kind: 'corrupt', keptAs: '/data/raven.db.corrupt-1' })
+    expect(notice.title).toBe('Your library file was damaged')
+    expect(notice.description).toContain('/data/raven.db.corrupt-1')
+    expect(notice.description).toMatch(/new, empty library/)
+    expect(notice.persistent).toBe(true)
+  })
+
+  it('still says where the file went when no new library could be started', () => {
+    const notice = describeLibraryProblem({
+      kind: 'corrupt',
+      keptAs: '/d/raven.db.corrupt-1',
+      unsaved: true
+    })
+    expect(notice.description).toContain('/d/raven.db.corrupt-1')
+    expect(notice.description).toMatch(/won’t be kept after you quit/)
+  })
+
+  it('warns that nothing will be kept when the library can’t be used', () => {
+    for (const kind of ['locked', 'unavailable', 'wrong-profile'] as const) {
+      const notice = describeLibraryProblem({ kind })
+      expect(notice.description).toMatch(/won’t be kept after you quit/)
+      expect(notice.persistent).toBe(true)
+    }
+  })
+
+  it('tells a locked library apart from an unusable one', () => {
+    expect(describeLibraryProblem({ kind: 'locked' }).description).toMatch(/another copy/i)
+    expect(describeLibraryProblem({ kind: 'unavailable' }).description).toMatch(/writable/)
   })
 })

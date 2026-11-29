@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FetchResult, SaveFileResult } from '@shared/types'
 import { RSS } from '@/lib/__fixtures__/feeds'
 import { createMemoryBackend } from '@/lib/persist'
+import { sampleLibraryBackend } from '@/lib/sampleBackend'
 import { useLibraryStore } from '@/stores/library'
 import { useSettingsStore } from '@/stores/settings'
 import ImportExportSettings from './ImportExportSettings.vue'
@@ -42,7 +43,7 @@ beforeEach(async () => {
     showSavedFile: vi.fn()
   }
   await useSettingsStore().init(createMemoryBackend())
-  await useLibraryStore().init(createMemoryBackend())
+  await useLibraryStore().init(await sampleLibraryBackend())
 })
 
 afterEach(() => {

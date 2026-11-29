@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import type { Article, Feed, ListDisplay } from '@shared/types'
+import type { ArticleSummary, Feed, ListDisplay } from '@shared/types'
 import ArticleRow from './ArticleRow.vue'
 
 const feed: Feed = {
@@ -14,15 +14,17 @@ const feed: Feed = {
   status: 'ok'
 }
 
-const article: Article = {
+const article: ArticleSummary = {
   id: 'a1',
   feedId: 'm',
   title: 'The quiet return of the personal website',
   url: 'https://mm.example/quiet-return',
   publishedAt: new Date().toISOString(),
   summary: 'People started writing at home again.',
-  contentHtml: '<p>' + 'word '.repeat(500) + '</p>',
-  thumbnail: 'https://images.example/desk.webp'
+  thumbnail: 'https://images.example/desk.webp',
+  read: false,
+  favourite: false,
+  readingMinutes: 3
 }
 
 const all: ListDisplay = {

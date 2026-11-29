@@ -206,10 +206,10 @@ function shortUrl(url: string): string {
   return url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')
 }
 
-function subscribe(): void {
+async function subscribe(): Promise<void> {
   if (!picked.value.length) return
   const folderId = folder.value === UNFILED ? null : folder.value
-  const { feedIds, articles } = library.subscribe(picked.value, folderId)
+  const { feedIds, articles } = await library.subscribe(picked.value, folderId)
   if (!feedIds.length) return
   ui.addFeedOpen = false
   ui.view = 'reader'

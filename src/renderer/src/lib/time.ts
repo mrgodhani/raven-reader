@@ -34,11 +34,13 @@ export function formatLongDate(iso: string, locale?: string): string {
   }).format(new Date(iso))
 }
 
-/** Estimated reading time at 230 words per minute, never below one minute. */
-export function readingMinutes(html: string): number {
-  const text = html.replace(/<[^>]*>/g, ' ')
-  const words = text.split(/\s+/).filter(Boolean).length
-  return Math.max(1, Math.ceil(words / 230))
+export { readingMinutes } from '@shared/articles'
+
+/** The local calendar day containing `now`, as UTC instants: from midnight up to the next one. */
+export function localDayRange(now: Date): { from: string; to: string } {
+  const from = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const to = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+  return { from: from.toISOString(), to: to.toISOString() }
 }
 
 export function formatDuration(totalSeconds: number): string {

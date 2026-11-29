@@ -1,6 +1,9 @@
+import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { SyncAccount } from '@shared/types'
+import type { LibraryBackend, SyncAccount } from '@shared/types'
+import { localDayRange } from '@/lib/time'
+import { sampleLibraryBackend } from '@/lib/sampleBackend'
 import { createMemoryBackend } from '@/lib/persist'
 import { useLibraryStore } from './library'
 import { useSettingsStore } from './settings'
@@ -14,11 +17,24 @@ const miniflux: SyncAccount = {
   addedAt: '2026-11-29T10:00:00Z'
 }
 
+let backend: LibraryBackend
+
 beforeEach(async () => {
   setActivePinia(createPinia())
   await useSettingsStore().init(createMemoryBackend())
-  await useLibraryStore().init(createMemoryBackend())
+  backend = await sampleLibraryBackend()
+  await useLibraryStore().init(backend)
 })
+
+async function newestUnread(): Promise<string> {
+  const page = await backend.page({
+    account: 'local',
+    source: { kind: 'all' },
+    unreadOnly: true,
+    limit: 1
+  })
+  return page.items[0].id
+}
 
 describe('the library store across accounts', () => {
   it('shows the sample library as the Local account', () => {
@@ -27,30 +43,33 @@ describe('the library store across accounts', () => {
     expect(library.unreadCount({ kind: 'all' })).toBeGreaterThan(0)
   })
 
-  it('shows only the open account’s feeds, folders and counts', () => {
+  it('shows only the open account’s feeds, folders and counts', async () => {
     const settings = useSettingsStore()
     const library = useLibraryStore()
     settings.state.accounts.push(miniflux)
     settings.state.account = 'miniflux-1'
+    await library.settled()
     expect(library.view.feeds).toEqual([])
     expect(library.folders).toEqual([])
     expect(library.unreadCount({ kind: 'all' })).toBe(0)
     expect(library.accountSummary('local').feeds).toBe(library.lib.feeds.length)
     expect(library.accountSummary('local').unread).toBeGreaterThan(0)
+    expect(library.accountSummary('miniflux-1').unread).toBe(0)
   })
 
-  it('marks only the open account’s articles read', () => {
+  it('marks only the open account’s articles read', async () => {
     const settings = useSettingsStore()
     const library = useLibraryStore()
     const unread = library.unreadCount({ kind: 'all' })
     settings.state.accounts.push(miniflux)
     settings.state.account = 'miniflux-1'
-    library.markAllRead({ kind: 'all' })
+    await library.markAllRead({ kind: 'all' })
     settings.state.account = 'local'
+    await library.settled()
     expect(library.unreadCount({ kind: 'all' })).toBe(unread)
   })
 
-  it('forgets an account’s library when the account is removed', () => {
+  it('forgets an account’s library when the account is removed', async () => {
     const library = useLibraryStore()
     library.lib = {
       ...library.lib,
@@ -60,7 +79,200 @@ describe('the library store across accounts', () => {
       ]
     }
     library.removeAccount('miniflux-1')
+    await library.settled()
     expect(library.lib.feeds.some((f) => f.id === 'synced')).toBe(false)
     expect(library.lib.feeds.length).toBeGreaterThan(0)
+  })
+})
+
+describe('counts', () => {
+  it('count per source, from the backend', () => {
+    const library = useLibraryStore()
+    const feed = library.lib.feeds[0]
+    expect(library.unreadCount({ kind: 'feed', id: feed.id })).toBeGreaterThanOrEqual(0)
+    const folder = library.lib.folders[0]
+    const inFolder = library
+      .feedsIn(folder.id)
+      .reduce((sum, f) => sum + library.unreadCount({ kind: 'feed', id: f.id }), 0)
+    expect(library.unreadCount({ kind: 'folder', id: folder.id })).toBe(inFolder)
+  })
+
+  it('follow reading state', async () => {
+    const library = useLibraryStore()
+    const before = library.unreadCount({ kind: 'all' })
+    library.setRead(await newestUnread(), true)
+    await library.settled()
+    expect(library.unreadCount({ kind: 'all' })).toBe(before - 1)
+  })
+})
+
+describe('reading state', () => {
+  it('shows a change at once and saves it to the backend', async () => {
+    const library = useLibraryStore()
+    const id = await newestUnread()
+    library.setRead(id, true)
+    expect(library.stateFor(id).read).toBe(true)
+    await library.settled()
+    expect(
+      (
+        await backend.page({
+          account: 'local',
+          source: { kind: 'all' },
+          unreadOnly: true,
+          limit: 200
+        })
+      ).items.map((a) => a.id)
+    ).not.toContain(id)
+  })
+
+  it('toggles favourites and keeps the backend’s answer', async () => {
+    const library = useLibraryStore()
+    const id = await newestUnread()
+    library.toggleFavourite(id)
+    expect(library.stateFor(id).favourite).toBe(true)
+    await library.settled()
+    expect(library.stateFor(id).favourite).toBe(true)
+    library.toggleFavourite(id)
+    await library.settled()
+    expect(library.stateFor(id).favourite).toBe(false)
+  })
+
+  it('marks a view read and undoes exactly that', async () => {
+    const library = useLibraryStore()
+    const before = library.unreadCount({ kind: 'all' })
+    const undo = await library.markAllRead({ kind: 'all' })
+    expect(library.unreadCount({ kind: 'all' })).toBe(0)
+    undo()
+    await library.settled()
+    expect(library.unreadCount({ kind: 'all' })).toBe(before)
+  })
+
+  it('learns flags from loaded rows without overwriting a change still being saved', async () => {
+    const library = useLibraryStore()
+    const id = await newestUnread()
+    library.setRead(id, true)
+    library.noteFlags([{ id, read: false, favourite: false }])
+    expect(library.stateFor(id).read).toBe(true)
+    await library.settled()
+    library.noteFlags([{ id, read: false, favourite: true }])
+    expect(library.stateFor(id)).toEqual({ read: false, favourite: true })
+  })
+})
+
+describe('folders and feeds', () => {
+  it('sends each edit to the backend as one change', async () => {
+    const library = useLibraryStore()
+    expect(library.addFolder('Reading list')).toMatchObject({ ok: true })
+    await library.settled()
+    expect((await backend.loadMeta()).folders.some((f) => f.name === 'Reading list')).toBe(true)
+    const feed = library.lib.feeds[0]
+    library.deleteSelected([feed.id])
+    await library.settled()
+    expect((await backend.loadMeta()).feeds.some((f) => f.id === feed.id)).toBe(false)
+    expect(await backend.get(`${feed.id}:none`)).toBeNull()
+  })
+
+  it('refuses a duplicate folder name without touching the backend', async () => {
+    const library = useLibraryStore()
+    const name = library.lib.folders[0].name
+    const before = (await backend.loadMeta()).folders.length
+    expect(library.addFolder(name)).toMatchObject({ ok: false, error: 'duplicate' })
+    await library.settled()
+    expect((await backend.loadMeta()).folders).toHaveLength(before)
+  })
+
+  it('bumps the articles version when feeds are deleted, so lists reload', async () => {
+    const library = useLibraryStore()
+    const v = library.articlesVersion
+    library.deleteSelected([library.lib.feeds[0].id])
+    await library.settled()
+    expect(library.articlesVersion).toBeGreaterThan(v)
+  })
+})
+
+describe('adding articles', () => {
+  const item = {
+    guid: 'new-1',
+    title: 'Brand new',
+    url: 'https://x.example/new',
+    publishedAt: new Date().toISOString(),
+    summary: '',
+    contentHtml: '<p>hi</p>'
+  }
+
+  it('records a feed check: the feed, its new articles and the counts', async () => {
+    const library = useLibraryStore()
+    const feed = library.lib.feeds.find((f) => f.status === 'ok')!
+    const unread = library.unreadCount({ kind: 'all' })
+    const added = await library.recordCheck({
+      feedId: feed.id,
+      ok: true,
+      url: feed.url,
+      feed: { siteUrl: feed.siteUrl, kind: 'article', items: [item] }
+    })
+    await library.settled()
+    expect(added).toBe(1)
+    expect(library.unreadCount({ kind: 'all' })).toBe(unread + 1)
+    expect(library.articlesVersion).toBeGreaterThan(0)
+  })
+
+  it('records a failed check on the feed without adding articles', async () => {
+    const library = useLibraryStore()
+    const feed = library.lib.feeds.find((f) => f.status === 'ok')!
+    const added = await library.recordCheck({
+      feedId: feed.id,
+      ok: false,
+      url: feed.url,
+      error: 'HTTP 500'
+    })
+    expect(added).toBe(0)
+    expect(library.lib.feeds.find((f) => f.id === feed.id)).toMatchObject({
+      status: 'error',
+      lastError: 'HTTP 500'
+    })
+  })
+
+  it('subscribes to discovered feeds with their articles', async () => {
+    const library = useLibraryStore()
+    const result = await library.subscribe(
+      [
+        {
+          url: 'https://fresh.example/feed',
+          title: 'Fresh',
+          format: 'rss',
+          itemCount: 1,
+          siteUrl: 'https://fresh.example',
+          iconUrl: 'https://fresh.example/favicon.ico',
+          kind: 'article',
+          feed: {
+            format: 'rss',
+            title: 'Fresh',
+            siteUrl: 'https://fresh.example',
+            kind: 'article',
+            items: [item]
+          }
+        }
+      ],
+      null
+    )
+    expect(result.feedIds).toHaveLength(1)
+    expect(result.articles).toBe(1)
+    expect(library.feedsById.get(result.feedIds[0])?.title).toBe('Fresh')
+    const page = await backend.page({
+      account: 'local',
+      source: { kind: 'feed', id: result.feedIds[0] },
+      unreadOnly: false,
+      today: localDayRange(new Date()),
+      limit: 10
+    })
+    expect(page.items.map((a) => a.title)).toEqual(['Brand new'])
+  })
+
+  it('can fetch a whole article and find the newest in a source', async () => {
+    const library = useLibraryStore()
+    const id = (await library.newestIn({ kind: 'all' }))!
+    expect((await library.getArticle(id))?.contentHtml).toBeTruthy()
+    expect(await library.getArticle('nope')).toBeNull()
+    await flushPromises()
   })
 })

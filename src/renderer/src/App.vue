@@ -7,15 +7,20 @@ import AppShell from '@/components/shell/AppShell.vue'
 import { Toaster } from '@/components/ui/sonner'
 import { isMac, useIsDark } from '@/composables/useApp'
 import { platform } from '@/lib/backend'
+import { useLibraryStore } from '@/stores/library'
 import { useUiStore } from '@/stores/ui'
 
 const ui = useUiStore()
+const library = useLibraryStore()
 const dark = useIsDark()
 
 watchEffect(() => {
   document.documentElement.classList.toggle('dark', dark.value)
   document.documentElement.dataset.platform = platform()
 })
+
+// Coming back to the window after midnight moves Today to the new day.
+useEventListener(window, 'focus', () => void library.checkDay())
 
 // Platform convention: Cmd/Ctrl+, opens Settings.
 useEventListener(window, 'keydown', (e: KeyboardEvent) => {

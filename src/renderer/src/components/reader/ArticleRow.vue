@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Headphones, Play, Star } from '@lucide/vue'
-import type { Article, Feed, ListDisplay } from '@shared/types'
+import type { ArticleSummary, Feed, ListDisplay } from '@shared/types'
 import FeedIcon from '@/components/shell/FeedIcon.vue'
 import { resolveAsset } from '@/lib/assets'
-import { formatDuration, formatListTime, readingMinutes } from '@/lib/time'
+import { formatDuration, formatListTime } from '@/lib/time'
 
 const props = defineProps<{
-  article: Article
+  article: ArticleSummary
   feed: Feed
   read: boolean
   favourite: boolean
@@ -25,7 +25,7 @@ const length = computed(() =>
     ? props.article.media.durationSec > 0
       ? formatDuration(props.article.media.durationSec)
       : ''
-    : `${readingMinutes(props.article.fullContentHtml ?? props.article.contentHtml)} min`
+    : `${props.article.readingMinutes} min`
 )
 const label = computed(
   () =>

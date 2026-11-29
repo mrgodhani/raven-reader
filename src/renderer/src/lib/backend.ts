@@ -1,10 +1,14 @@
 import type {
   FetchOptions,
+  LibraryBackend,
+  LibraryProblem,
   FetchResult,
   OpenFileResult,
   RavenApi,
   SaveFileResult
 } from '@shared/types'
+import { createSampleLibrary } from '@shared/sample'
+import { createMemoryLibrary } from './libraryBackend'
 import { createLocalStorageBackend, type StorageBackend } from './persist'
 
 /** The preload bridge, or undefined when running in a plain browser (dev:web, screenshots). */
@@ -14,6 +18,37 @@ export function ravenApi(): RavenApi | undefined {
 
 export function defaultBackend(): StorageBackend {
   return ravenApi()?.store ?? createLocalStorageBackend()
+}
+
+/**
+ * Wraps the bridge so every argument is plain data. Pinia state and other reactive objects are
+ * Proxies, which Electron's IPC can't clone ("An object could not be cloned").
+ */
+export function plainLibrary(library: LibraryBackend): LibraryBackend {
+  const plain = <T>(value: T): T =>
+    value === undefined ? value : (JSON.parse(JSON.stringify(value)) as T)
+  // A plain object, not a Proxy: a Proxy would answer `then` and be mistaken for a promise.
+  return Object.fromEntries(
+    Object.entries(library).map(([name, method]) => [
+      name,
+      (...args: unknown[]) => (method as (...a: unknown[]) => unknown)(...args.map(plain))
+    ])
+  ) as unknown as LibraryBackend
+}
+
+/**
+ * The library the reader works with: SQLite in the main process under Electron, and the in-memory
+ * library (saved to localStorage, seeded with the sample library) under dev:web and in tests.
+ */
+export function defaultLibraryBackend(): Promise<LibraryBackend & { flush?: () => Promise<void> }> {
+  const api = ravenApi()
+  if (api?.library) return Promise.resolve(plainLibrary(api.library))
+  return createMemoryLibrary({ storage: createLocalStorageBackend(), seed: createSampleLibrary })
+}
+
+/** Why the library opened empty or fresh (Electron only); null when it opened normally. */
+export async function libraryProblem(): Promise<LibraryProblem | null> {
+  return (await ravenApi()?.libraryProblem?.()) ?? null
 }
 
 export function platform(): RavenApi['platform'] {

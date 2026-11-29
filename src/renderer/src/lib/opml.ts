@@ -1,5 +1,5 @@
 // OPML in and out: reading another reader's export, planning what to add, and writing ours.
-import type { Feed, LibraryState } from '@shared/types'
+import type { Feed, LibraryMeta } from '@shared/types'
 import { hostnameOf, isPrivateHost, normalizeFeedUrl } from '@shared/url'
 import * as ops from './library'
 
@@ -113,7 +113,7 @@ export interface ImportPlan {
 }
 
 export function planImport(
-  lib: LibraryState,
+  lib: LibraryMeta,
   parsed: Extract<OpmlParseResult, { ok: true }>
 ): ImportPlan {
   const followed = new Set(lib.feeds.map((f) => f.url))
@@ -158,10 +158,10 @@ export function planImport(
 
 /** Adds the chosen new feeds, creating a folder only when it receives at least one feed. */
 export function applyImport(
-  lib: LibraryState,
+  lib: LibraryMeta,
   plan: ImportPlan,
   chosen: Set<string>
-): { state: LibraryState; added: { feedId: string; url: string }[] } {
+): { state: LibraryMeta; added: { feedId: string; url: string }[] } {
   let state = lib
   const added: { feedId: string; url: string }[] = []
   for (const group of plan.groups) {
@@ -222,7 +222,7 @@ function feedOutline(feed: Feed, indent: string): string {
 
 /** Writes an OPML 2.0 document for everything, some folders (null = unfiled) or some feeds. */
 export function serializeOpml(
-  lib: LibraryState,
+  lib: LibraryMeta,
   options: { folderIds?: (string | null)[]; feedIds?: string[]; now?: Date } = {}
 ): string {
   const { folderIds, feedIds, now = new Date() } = options

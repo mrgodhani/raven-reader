@@ -1,18 +1,8 @@
 // Reads RSS 2.0, RSS 1.0 (RDF), Atom and JSON Feed documents into one shape.
 // Item HTML stays untrusted: it is sanitised at render time, never here.
-import type { ArticleMedia, MediaKind } from '@shared/types'
+import type { ArticleMedia, MediaKind, ParsedItem } from '@shared/types'
 
-export interface ParsedItem {
-  guid: string
-  title: string
-  url: string
-  publishedAt: string
-  summary: string
-  contentHtml: string
-  author?: string
-  thumbnail?: string
-  media?: ArticleMedia
-}
+export type { ParsedItem }
 
 export interface ParsedFeed {
   format: 'rss' | 'atom' | 'json'

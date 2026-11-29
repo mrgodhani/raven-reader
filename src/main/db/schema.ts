@@ -1,0 +1,77 @@
+// Drizzle table definitions. Column names are snake_case in SQL and camelCase here.
+// `articles_fts` (full-text search) is not declared: it lives in a hand-written migration.
+import { sql } from 'drizzle-orm'
+import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
+
+/** `account_id` is null for the Local account, like an absent `accountId` in the renderer. */
+export const folders = sqliteTable('folders', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  accountId: text('account_id')
+})
+
+export const feeds = sqliteTable(
+  'feeds',
+  {
+    id: text('id').primaryKey(),
+    title: text('title').notNull(),
+    url: text('url').notNull(),
+    siteUrl: text('site_url').notNull(),
+    folderId: text('folder_id').references(() => folders.id, { onDelete: 'set null' }),
+    color: text('color').notNull(),
+    kind: text('kind', { enum: ['article', 'podcast', 'video'] }).notNull(),
+    status: text('status', { enum: ['ok', 'error', 'paused'] }).notNull(),
+    iconUrl: text('icon_url'),
+    lastError: text('last_error'),
+    addedAt: text('added_at'),
+    accountId: text('account_id')
+  },
+  (t) => [
+    // SQLite treats NULLs as distinct, so Local (null) and sync accounts get one index each.
+    uniqueIndex('feeds_url_local')
+      .on(t.url)
+      .where(sql`${t.accountId} is null`),
+    uniqueIndex('feeds_url_account')
+      .on(t.url, t.accountId)
+      .where(sql`${t.accountId} is not null`),
+    index('feeds_folder').on(t.folderId)
+  ]
+)
+
+export const articles = sqliteTable(
+  'articles',
+  {
+    id: text('id').primaryKey(),
+    feedId: text('feed_id')
+      .notNull()
+      .references(() => feeds.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    url: text('url').notNull(),
+    /** Normalised UTC ISO string, so ordering is plain string order. */
+    publishedAt: text('published_at').notNull(),
+    summary: text('summary').notNull(),
+    contentHtml: text('content_html').notNull(),
+    fullContentHtml: text('full_content_html'),
+    author: text('author'),
+    thumbnail: text('thumbnail'),
+    thumbnailCredit: text('thumbnail_credit'),
+    /** ArticleMedia as JSON text. */
+    media: text('media'),
+    readingMinutes: integer('reading_minutes').notNull(),
+    isRead: integer('is_read', { mode: 'boolean' }).notNull().default(false),
+    isFavourite: integer('is_favourite', { mode: 'boolean' }).notNull().default(false)
+  },
+  (t) => [
+    index('articles_recent').on(sql`${t.publishedAt} desc`, sql`${t.id} desc`),
+    index('articles_feed_recent').on(t.feedId, sql`${t.publishedAt} desc`, sql`${t.id} desc`),
+    index('articles_unread_recent').on(t.isRead, sql`${t.publishedAt} desc`, sql`${t.id} desc`),
+    index('articles_favourite_recent')
+      .on(sql`${t.publishedAt} desc`, sql`${t.id} desc`)
+      .where(sql`${t.isFavourite} = 1`)
+  ]
+)
+
+export const meta = sqliteTable('meta', {
+  key: text('key').primaryKey(),
+  value: text('value').notNull()
+})

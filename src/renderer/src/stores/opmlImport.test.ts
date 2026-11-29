@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FetchResult } from '@shared/types'
 import { RSS } from '@/lib/__fixtures__/feeds'
 import { createMemoryBackend } from '@/lib/persist'
+import { sampleLibraryBackend } from '@/lib/sampleBackend'
 import { useLibraryStore } from './library'
 import { useOpmlImportStore } from './opmlImport'
 import { useSettingsStore } from './settings'
@@ -38,6 +39,7 @@ const dead = (url: string): FetchResult => ({
 })
 
 let fetchText: ReturnType<typeof vi.fn>
+let backend: Awaited<ReturnType<typeof sampleLibraryBackend>>
 
 beforeEach(async () => {
   setActivePinia(createPinia())
@@ -45,7 +47,8 @@ beforeEach(async () => {
   fetchText = vi.fn(async (url: string) => (url.includes('dead') ? dead(url) : feed(url)))
   ;(window as unknown as { api: unknown }).api = { platform: 'darwin', fetchText }
   await useSettingsStore().init(createMemoryBackend())
-  await useLibraryStore().init(createMemoryBackend())
+  backend = await sampleLibraryBackend()
+  await useLibraryStore().init(backend)
 })
 
 describe('the OPML import store', () => {
@@ -71,7 +74,14 @@ describe('the OPML import store', () => {
     await flushPromises()
     expect(store.phase).toBe('importing')
     const kitchen = library.lib.feeds.find((f) => f.url === 'https://slowkitchen.example/feed')!
-    expect(library.lib.articles.some((a) => a.feedId === kitchen.id)).toBe(true)
+    await library.settled()
+    const kept = await backend.page({
+      account: 'local',
+      source: { kind: 'feed', id: kitchen.id },
+      unreadOnly: false,
+      limit: 50
+    })
+    expect(kept.items.length).toBeGreaterThan(0)
     release(dead('https://dead.example/feed'))
     await running
     expect(store.phase).toBe('done')

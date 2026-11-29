@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import type { Article } from '@shared/types'
 import ravenMark from '@/assets/brand/raven-mark.svg'
 import { useAccounts } from '@/composables/useAccounts'
 import { useLibraryStore } from '@/stores/library'
@@ -11,7 +12,26 @@ const ui = useUiStore()
 const library = useLibraryStore()
 const scroller = ref<HTMLElement | null>(null)
 
-const article = computed(() => library.lib.articles.find((a) => a.id === ui.selectedId) ?? null)
+// The list holds light rows; the open article's body is fetched when it is picked.
+const article = ref<Article | null>(null)
+watch(
+  () => ui.selectedId,
+  async (id) => {
+    if (!id) {
+      article.value = null
+      return
+    }
+    try {
+      const found = await library.getArticle(id)
+      if (ui.selectedId === id) article.value = found
+    } catch (error) {
+      // Don't go on showing the previous article beside a different selection.
+      console.error(error)
+      if (ui.selectedId === id) article.value = null
+    }
+  },
+  { immediate: true }
+)
 const feed = computed(() =>
   article.value ? library.feedsById.get(article.value.feedId) : undefined
 )

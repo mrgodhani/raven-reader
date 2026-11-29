@@ -110,14 +110,12 @@ export async function applyPreviewParams(pinia: Pinia, search: string): Promise<
   if (subscribe) {
     const found = await discoverFeeds(subscribe, fetchText)
     if (found.ok) {
-      const { feedIds } = library.subscribe(found.feeds.slice(0, 1), null)
+      const { feedIds } = await library.subscribe(found.feeds.slice(0, 1), null)
       const feedId = feedIds[0] ?? library.lib.feeds.find((f) => f.url === found.feeds[0].url)?.id
       if (feedId) {
         ui.selectSource({ kind: 'feed', id: feedId })
-        const first = library.lib.articles
-          .filter((a) => a.feedId === feedId)
-          .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))[0]
-        if (first) ui.selectedId = first.id
+        const first = await library.newestIn({ kind: 'feed', id: feedId })
+        if (first) ui.selectedId = first
       }
     }
   }

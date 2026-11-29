@@ -3,12 +3,14 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Article } from '@shared/types'
 import { createMemoryBackend } from '@/lib/persist'
+import { sampleLibraryBackend } from '@/lib/sampleBackend'
 import { useLibraryStore } from '@/stores/library'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
 import ReaderToolbar from './ReaderToolbar.vue'
 
 let article: Article
+let mediaArticle: Article
 const openExternal = vi.fn().mockResolvedValue(true)
 
 beforeEach(async () => {
@@ -22,8 +24,13 @@ beforeEach(async () => {
   }
   await useSettingsStore().init(createMemoryBackend())
   const library = useLibraryStore()
-  await library.init(createMemoryBackend())
-  article = library.lib.articles[0]
+  const backend = await sampleLibraryBackend()
+  await library.init(backend)
+  const rows = (
+    await backend.page({ account: 'local', source: { kind: 'all' }, unreadOnly: false, limit: 200 })
+  ).items
+  article = (await library.getArticle(rows[0].id))!
+  mediaArticle = (await library.getArticle(rows.find((a) => a.media)!.id))!
 })
 
 const mountBar = () =>
@@ -61,8 +68,7 @@ describe('ReaderToolbar', () => {
   })
 
   it('hides Full article on podcast and video items, where there is no article to fetch', () => {
-    const media = useLibraryStore().lib.articles.find((a) => a.media)!
-    const w = mount(ReaderToolbar, { props: { article: media } })
+    const w = mount(ReaderToolbar, { props: { article: mediaArticle } })
     expect(w.find('[data-action="full-article"]').exists()).toBe(false)
     expect(w.text()).toContain('Open in browser')
   })

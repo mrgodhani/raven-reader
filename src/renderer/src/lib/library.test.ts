@@ -1,28 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import type { LibraryState } from '@shared/types'
+import type { LibraryMeta } from '@shared/types'
 import {
   addFeed,
   addFolder,
-  applyFeedCheck,
-  importArticles,
-  countUnread,
   deleteFeeds,
   deleteFolder,
-  markAllRead,
   moveFeeds,
   renameFolder,
-  selectArticles,
-  setRead,
-  toggleFavourite,
   updateFeed
 } from './library'
 
-const NOW = new Date(2026, 10, 28, 10, 30)
-const iso = (d: number, h = 9): string => new Date(2026, 10, d, h, 0).toISOString()
-
-function fixture(): LibraryState {
+function fixture(): LibraryMeta {
   return {
-    version: 1,
     folders: [
       { id: 'f-design', name: 'Design' },
       { id: 'f-science', name: 'Science' }
@@ -68,132 +57,9 @@ function fixture(): LibraryState {
         kind: 'article',
         status: 'ok'
       }
-    ],
-    articles: [
-      {
-        id: 'a1',
-        feedId: 'm',
-        title: 'Quiet return',
-        url: 'https://mm.example/1',
-        publishedAt: iso(28, 9),
-        summary: 'Personal sites',
-        contentHtml: '<p>x</p>'
-      },
-      {
-        id: 'a2',
-        feedId: 'g',
-        title: 'Grid habit',
-        url: 'https://grid.example/2',
-        publishedAt: iso(28, 8),
-        summary: 'Columns',
-        contentHtml: '<p>x</p>'
-      },
-      {
-        id: 'a3',
-        feedId: 's',
-        title: 'Weather station',
-        url: 'https://field.example/3',
-        publishedAt: iso(27, 7),
-        summary: 'Hourly logs',
-        contentHtml: '<p>x</p>'
-      },
-      {
-        id: 'a4',
-        feedId: 'm',
-        title: 'Hyphenation',
-        url: 'https://mm.example/4',
-        publishedAt: iso(25, 7),
-        summary: 'Ragged edges',
-        contentHtml: '<p>x</p>'
-      },
-      {
-        id: 'a5',
-        feedId: 'u',
-        title: 'Loose thought',
-        url: 'https://loose.example/5',
-        publishedAt: iso(20, 7),
-        summary: 'Unfiled',
-        contentHtml: '<p>x</p>'
-      }
-    ],
-    states: { a4: { read: true, favourite: true } }
+    ]
   }
 }
-
-const ids = (list: { id: string }[]): string[] => list.map((a) => a.id)
-
-describe('selectArticles', () => {
-  it('lists every article newest first for the all view', () => {
-    expect(ids(selectArticles(fixture(), { kind: 'all' }, { now: NOW }))).toEqual([
-      'a1',
-      'a2',
-      'a3',
-      'a4',
-      'a5'
-    ])
-  })
-
-  it('filters by folder, feed, today and favourites', () => {
-    const s = fixture()
-    expect(ids(selectArticles(s, { kind: 'folder', id: 'f-design' }, { now: NOW }))).toEqual([
-      'a1',
-      'a2',
-      'a4'
-    ])
-    expect(ids(selectArticles(s, { kind: 'feed', id: 'm' }, { now: NOW }))).toEqual(['a1', 'a4'])
-    expect(ids(selectArticles(s, { kind: 'today' }, { now: NOW }))).toEqual(['a1', 'a2'])
-    expect(ids(selectArticles(s, { kind: 'favourites' }, { now: NOW }))).toEqual(['a4'])
-  })
-
-  it('hides read articles when unreadOnly is set, except the one being read', () => {
-    const s = fixture()
-    expect(
-      ids(selectArticles(s, { kind: 'feed', id: 'm' }, { now: NOW, unreadOnly: true }))
-    ).toEqual(['a1'])
-    expect(
-      ids(
-        selectArticles(s, { kind: 'feed', id: 'm' }, { now: NOW, unreadOnly: true, keepId: 'a4' })
-      )
-    ).toEqual(['a1', 'a4'])
-  })
-
-  it('applies the search query across title, summary and feed name', () => {
-    const s = fixture()
-    expect(ids(selectArticles(s, { kind: 'all' }, { now: NOW, query: 'hourly' }))).toEqual(['a3'])
-    expect(ids(selectArticles(s, { kind: 'all' }, { now: NOW, query: 'grid theory' }))).toEqual([
-      'a2'
-    ])
-  })
-})
-
-describe('countUnread', () => {
-  it('counts unread articles per view', () => {
-    const s = fixture()
-    expect(countUnread(s, { kind: 'all' }, NOW)).toBe(4)
-    expect(countUnread(s, { kind: 'folder', id: 'f-design' }, NOW)).toBe(2)
-    expect(countUnread(s, { kind: 'feed', id: 'm' }, NOW)).toBe(1)
-  })
-})
-
-describe('reading state', () => {
-  it('marks an article read and unread', () => {
-    let s = setRead(fixture(), 'a1', true)
-    expect(s.states.a1.read).toBe(true)
-    s = setRead(s, 'a1', false)
-    expect(s.states.a1.read).toBe(false)
-  })
-
-  it('toggles favourites without touching read state', () => {
-    const s = toggleFavourite(fixture(), 'a4')
-    expect(s.states.a4).toEqual({ read: true, favourite: false })
-  })
-
-  it('marks everything in a view as read', () => {
-    const s = markAllRead(fixture(), { kind: 'folder', id: 'f-design' }, NOW)
-    expect(countUnread(s, { kind: 'folder', id: 'f-design' }, NOW)).toBe(0)
-    expect(countUnread(s, { kind: 'all' }, NOW)).toBe(2)
-  })
-})
 
 describe('folders', () => {
   it('adds a folder with a trimmed name', () => {
@@ -282,11 +148,9 @@ describe('feeds', () => {
     ])
   })
 
-  it('deletes many feeds with their articles and reading state', () => {
+  it('deletes many feeds', () => {
     const s = deleteFeeds(fixture(), ['m', 'g'])
     expect(s.feeds.map((f) => f.id)).toEqual(['s', 'u'])
-    expect(ids(s.articles)).toEqual(['a3', 'a5'])
-    expect(s.states.a4).toBeUndefined()
   })
 })
 
@@ -309,102 +173,10 @@ describe('discovered feeds', () => {
     })
   })
 
-  it('keeps only the newest articles when a feed brings a large backlog', () => {
-    const many = Array.from({ length: 60 }, (_, i) => ({
-      guid: `g-${i}`,
-      title: `Item ${i}`,
-      url: `https://x.example/${i}`,
-      publishedAt: new Date(2026, 10, 1 + (i % 28), i % 24).toISOString(),
-      summary: '',
-      contentHtml: '<p>x</p>'
-    }))
-    const s = importArticles(fixture(), 'm', many)
-    const added = s.articles.filter((a) => a.title.startsWith('Item'))
-    expect(added).toHaveLength(25)
-    const newest = [...many].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))[0]
-    expect(added.some((a) => a.title === newest.title)).toBe(true)
-  })
-
-  it('imports fetched items as articles with stable ids', () => {
-    const items = [
-      {
-        guid: 'g-1',
-        title: 'One',
-        url: 'https://x.example/1',
-        publishedAt: iso(28),
-        summary: 'S1',
-        contentHtml: '<p>1</p>',
-        thumbnail: 'https://x.example/1.jpg'
-      },
-      {
-        guid: 'g-2',
-        title: 'Two',
-        url: 'https://x.example/2',
-        publishedAt: iso(27),
-        summary: 'S2',
-        contentHtml: '<p>2</p>'
-      }
-    ]
-    const once = importArticles(fixture(), 'm', items)
-    const imported = once.articles.filter((a) => a.title === 'One' || a.title === 'Two')
-    expect(imported).toHaveLength(2)
-    expect(imported[0]).toMatchObject({
-      feedId: 'm',
-      url: 'https://x.example/1',
-      thumbnail: 'https://x.example/1.jpg'
-    })
-    const twice = importArticles(once, 'm', items)
-    expect(twice.articles).toHaveLength(once.articles.length)
-  })
-
   it('stamps feeds the reader adds, so the app can tell them from the sample library', () => {
     const r = addFeed(fixture(), { url: 'https://site.example/feed', folderId: null })
     if (!r.ok) throw new Error(r.error)
     expect(r.state.feeds.find((f) => f.id === r.id)?.addedAt).toEqual(expect.any(String))
-  })
-
-  it('records a failed check on the feed, with its reason', () => {
-    const s = applyFeedCheck(fixture(), {
-      feedId: 'g',
-      ok: false,
-      url: 'https://grid.example/rss',
-      error: 'The site answered with HTTP 404.'
-    })
-    expect(s.feeds.find((f) => f.id === 'g')).toMatchObject({
-      status: 'error',
-      lastError: 'The site answered with HTTP 404.'
-    })
-  })
-
-  it('applies a successful check: kind, favicon and articles', () => {
-    const feed = {
-      format: 'rss' as const,
-      title: 'Grid',
-      siteUrl: 'https://grid.example/',
-      kind: 'podcast' as const,
-      items: [
-        {
-          guid: 'p1',
-          title: 'Ep',
-          url: 'https://grid.example/p1',
-          publishedAt: iso(28),
-          summary: '',
-          contentHtml: ''
-        }
-      ]
-    }
-    const s = applyFeedCheck(fixture(), {
-      feedId: 'g',
-      ok: true,
-      url: 'https://grid.example/rss',
-      feed
-    })
-    expect(s.feeds.find((f) => f.id === 'g')).toMatchObject({
-      status: 'ok',
-      kind: 'podcast',
-      iconUrl: 'https://grid.example/favicon.ico'
-    })
-    expect(s.articles.some((a) => a.feedId === 'g' && a.title === 'Ep')).toBe(true)
   })
 })
 

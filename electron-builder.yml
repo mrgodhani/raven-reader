@@ -9,8 +9,15 @@ files:
   - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+  # drizzle/ (the SQL migrations) ships inside the app; only its tooling config stays out.
+  - '!drizzle.config.ts'
+  # better-sqlite3 needs its prebuilt binary and loader, not the SQLite source it was built from.
+  - '!**/node_modules/better-sqlite3/{deps,src}/**'
+  - '!**/node_modules/better-sqlite3/prebuilds/*musl*'
 asarUnpack:
   - resources/**
+  # A native module can't be loaded from inside app.asar.
+  - '**/node_modules/better-sqlite3/**'
 win:
   executableName: raven-reader
 nsis:

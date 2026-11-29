@@ -13,8 +13,11 @@ Raven Reader is a local-first desktop feed reader (RSS/Atom, podcasts, YouTube) 
 
 ```bash
 npm run dev          # Electron app with hot reload
+npm run dev:sample   # Electron app on the dev-only sample library (a separate raven-sample.db)
 npm run dev:web      # renderer only, in a browser at http://localhost:5174 (no Electron)
-npm test             # Vitest, all tests
+npm test             # Vitest, all tests except the database ones
+npm run test:db      # database tests (src/main/db), under Electron's Node for the native module
+npx drizzle-kit generate   # new SQL migration after changing src/main/db/schema.ts
 npx vitest run src/renderer/src/lib/opml.test.ts         # one file
 npx vitest run src/renderer/src/lib/opml.test.ts -t "round-trips"   # one test by name
 npm run typecheck    # tsc (main/preload/shared) + vue-tsc (renderer)
@@ -22,7 +25,7 @@ npm run lint         # eslint (includes prettier); `npm run format` rewrites fil
 npx electron-vite build   # production bundle without packaging
 ```
 
-Work is test-first: write the failing Vitest / Vue Test Utils test, then the code. Tests, typecheck and lint must all pass before a change is done.
+Work is test-first: write the failing Vitest / Vue Test Utils test, then the code. Tests (`npm test` and `npm run test:db`), typecheck and lint must all pass before a change is done.
 
 ## Architecture
 
@@ -32,7 +35,9 @@ Work is test-first: write the failing Vitest / Vue Test Utils test, then the cod
 - it is exposed by `src/preload/index.ts`
 - it is handled in `src/main/ipc.ts`
 
-Adding a capability means touching all three, plus `src/renderer/src/lib/backend.ts`, which is the only renderer module that touches `window.api`. `backend.ts` also supplies the `dev:web` fallbacks: `localStorage` instead of the JSON store, and the `/__raven/fetch` dev route from `vite.web.config.ts` instead of IPC fetch. Secrets can't be saved under `dev:web`.
+The library is the one capability with its own file: `RavenApi.library` is a `LibraryBackend` (`src/shared/types.ts`), and its handlers, which validate every argument and rebuild it from known fields, are in `src/main/libraryIpc.ts` (no Electron imports, so they're tested in plain Node). Adding a library method means the interface, `libraryIpc.ts`, the preload and `ipc.ts`, the SQLite repository and the in-memory backend, and a case in the shared contract suite.
+
+Adding a capability means touching all three, plus `src/renderer/src/lib/backend.ts`, which is the only renderer module that touches `window.api`. `backend.ts` also supplies the `dev:web` fallbacks: `localStorage` instead of the JSON store, and the `/__raven/fetch` dev route from `vite.web.config.ts` instead of IPC fetch. Secrets can't be saved under `dev:web`. `backend.ts` also wraps the library bridge in `plainLibrary`, because Pinia state is a Proxy and Electron's IPC can't clone it.
 
 **Fetching** (`src/main/fetch.ts`):
 
@@ -43,17 +48,26 @@ Adding a capability means touching all three, plus `src/renderer/src/lib/backend
 
 **Persistence.**
 
-- `createPersistence` (`lib/persist.ts`) gives the settings and library stores debounced saves.
-- On load, `mergeWithDefaults` fills in anything missing, so a new setting only needs its type in `Settings` and a default in `stores/defaults.ts`.
-- The settings store's `sanitize` repairs bad saved values.
-- In Electron, data goes to `<userData>/raven/*.json` through an atomic JSON store (`src/main/store.ts`). Secrets go through `safeStorage` and are never written as plain text.
+- Settings use `createPersistence` (`lib/persist.ts`): debounced saves, and on load `mergeWithDefaults` fills in anything missing, so a new setting only needs its type in `Settings` and a default in `stores/defaults.ts`. The settings store's `sanitize` repairs bad saved values.
+- Settings go to `<userData>/raven/settings.json` through an atomic JSON store (`src/main/store.ts`). Secrets go through `safeStorage` and are never written as plain text.
+- The library (folders, feeds, articles, read and favourite state) is SQLite: `<userData>/raven/raven.db`, opened by the main process through Drizzle and `better-sqlite3`. There is no `library.json` and no import of one.
 - Save failures surface through `stores/saveNotice.ts`.
+
+**Database** (`src/main/db/`).
+
+- `schema.ts` defines the tables; `drizzle/` holds the migrations, committed and bundled. Change the schema with `npx drizzle-kit generate`, never edit a released migration, and write search changes by hand (`0001_articles_fts.sql` holds the FTS5 trigram table and its triggers).
+- `openDb` turns on WAL and foreign keys and applies migrations. `repository.ts` implements `LibraryBackend`; `articles.ts` and `library.ts` hold its queries, `seed.ts` writes a whole `LibraryState` into a database.
+- List queries select light columns only and page by keyset on `(published_at, id)`; the body comes from `get(id)`. Search is FTS5 trigram for words of three or more characters and a scan for shorter ones.
+- Profiles (`profile.ts`): the real profile is `raven.db` and always starts empty. `raven-sample.db` is seeded once from `src/shared/sample.ts` and used only in a development build started with `RAVEN_PROFILE=sample`. Each file records its profile and is refused if it says the other.
+- Recovery (`recovery.ts`): a damaged file is renamed aside to `raven.db.corrupt-<time>` (never deleted) and a fresh library starts; a locked or unusable file leaves it alone and runs on an empty, unsaved library. Either way the reader gets a notice (`libraryProblem` on the bridge, shown by `announceLibraryProblem` after the app mounts).
+- Database tests run with `npm run test:db`, one file at a time; `perf.test.ts` holds the 50,000-article targets from `tasks/plan.md`.
 
 **Library model.**
 
-- `LibraryState` holds folders, feeds, articles, and per-article `states` (read/favourite).
-- `lib/library.ts` holds pure functions that return new state; `stores/library.ts` wraps them.
-- Article ids are stable (`${feedId}:${hash}`), so re-importing never duplicates. One check imports at most 25 articles per feed.
+- The renderer holds `LibraryMeta` (folders and feeds), unread counts and read/favourite flags only. Articles are read a page at a time through `stores/articleList.ts`, and one article at a time by id for the reader. `LibraryState` (with articles) is the whole-library document used by the sample library, the in-memory backend and test fixtures.
+- Two `LibraryBackend` implementations run the same contract suite (`src/shared/backendContract.ts`): the SQLite repository (Electron) and `lib/libraryBackend.ts` (in memory, saved to `localStorage`, for `dev:web` and renderer tests).
+- `lib/library.ts` holds pure folder and feed functions that return new metadata; `stores/library.ts` wraps them and sends each change to the backend as a `MetaChange` diff (`lib/metaDiff.ts`) through one write queue.
+- Article ids are stable (`${feedId}:${hash}`), so re-importing never duplicates. One check imports at most 25 articles per feed. The article rules are in `src/shared/articles.ts`, shared by both backends.
 
 **Accounts.**
 

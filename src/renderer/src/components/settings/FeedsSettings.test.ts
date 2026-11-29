@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryBackend } from '@/lib/persist'
+import { sampleLibraryBackend } from '@/lib/sampleBackend'
 import { useLibraryStore } from '@/stores/library'
 import { useSettingsStore } from '@/stores/settings'
 import FeedsSettings from './FeedsSettings.vue'
@@ -9,7 +10,7 @@ import FeedsSettings from './FeedsSettings.vue'
 beforeEach(async () => {
   setActivePinia(createPinia())
   await useSettingsStore().init(createMemoryBackend())
-  await useLibraryStore().init(createMemoryBackend())
+  await useLibraryStore().init(await sampleLibraryBackend())
 })
 
 // Dialogs portal into <body>, so the page is attached to the real document.

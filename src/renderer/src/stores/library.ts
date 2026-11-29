@@ -1,45 +1,120 @@
 import { defineStore } from 'pinia'
-import { computed, ref, watch } from 'vue'
-import type { ArticleState, Feed, LibraryState, SourceView } from '@shared/types'
-import { defaultBackend } from '@/lib/backend'
+import { computed, reactive, ref, watch } from 'vue'
+import type {
+  Article,
+  ArticlePage,
+  ArticleQuery,
+  ArticleState,
+  Counts,
+  Feed,
+  FeedCheckResult,
+  LibraryBackend,
+  LibraryMeta,
+  SourceView
+} from '@shared/types'
+import { defaultLibraryBackend } from '@/lib/backend'
 import * as ops from '@/lib/library'
-import { createPersistence, type Persistence, type StorageBackend } from '@/lib/persist'
-import { reportSaveError } from './saveNotice'
-import { createSampleLibrary } from '@/data/sample'
-import { removeAccountData, scopeLibrary } from '@/lib/accounts'
+import { diffMeta, isEmptyChange } from '@/lib/metaDiff'
+import { LOCAL_ACCOUNT, withoutAccount, scopeLibrary } from '@/lib/accounts'
+import { localDayRange } from '@/lib/time'
 import type { DiscoveredFeed } from '@/lib/discovery'
-import type { FeedCheck } from '@/lib/importRunner'
 import { applyImport, type ImportPlan } from '@/lib/opml'
-import { emptyLibrary } from './defaults'
+import { reportSaveError } from './saveNotice'
 import { useSettingsStore } from './settings'
 
-/** Folders, feeds, articles and reading state, persisted locally. */
+const noCounts = (): Counts => ({ all: 0, today: 0, favourites: 0, byFeed: {} })
+
+type Backend = LibraryBackend & { flush?: () => Promise<void> }
+
+/**
+ * Folders and feeds, unread counts and reading state. Articles themselves aren't held here:
+ * lists read them page by page (see articleList) and the reader fetches one by id.
+ *
+ * `lib` carries only folders and feeds; its `articles` and `states` stay empty.
+ */
 export const useLibraryStore = defineStore('library', () => {
   const settings = useSettingsStore()
-  const lib = ref<LibraryState>(emptyLibrary())
+  const lib = ref<LibraryMeta>({ folders: [], feeds: [] })
+  const counts = ref<Counts>(noCounts())
+  const accountUnread = ref<Record<string, number>>({})
   const ready = ref(false)
-  let persistence: Persistence<LibraryState> | null = null
+  /** Goes up whenever articles were added or removed, so open lists know to reload. */
+  const articlesVersion = ref(0)
+  /** Read and favourite flags of every article seen so far, updated the moment the reader acts. */
+  const flags = reactive(new Map<string, ArticleState>())
+
+  let backend: Backend | null = null
+  let queue: Promise<unknown> = Promise.resolve()
+  let pendingWrites = 0
+  let countsJob: Promise<void> | null = null
+  /** Start of the day the counts were last read for, to notice when midnight has passed. */
+  let dayFrom = ''
   let stopWatch: (() => void) | null = null
 
-  async function init(
-    backend: StorageBackend = defaultBackend(),
-    now: Date = new Date()
-  ): Promise<void> {
-    persistence = createPersistence({
-      key: 'library',
-      defaults: emptyLibrary(),
-      backend,
-      onError: (e) => reportSaveError(e instanceof Error ? e : new Error(String(e)))
-    })
-    const loaded = await persistence.load()
-    lib.value = loaded.seeded ? loaded : createSampleLibrary(now)
-    ready.value = true
-    stopWatch?.()
-    stopWatch = watch(lib, (value) => persistence?.save(value), { deep: true })
-    if (!loaded.seeded) persistence.save(lib.value)
+  /** Runs a backend call after every earlier one, so reads see the writes made before them. */
+  function enqueue<T>(
+    job: (b: Backend) => Promise<T>,
+    isCountsJob = false
+  ): Promise<T | undefined> {
+    const b = backend
+    if (!b) return Promise.resolve(undefined)
+    // A counts job already waiting would run before this write and miss it: ask for a new one.
+    if (!isCountsJob) countsJob = null
+    pendingWrites++
+    const result = queue
+      .then(() => job(b))
+      .catch((error: unknown) => {
+        reportSaveError(error instanceof Error ? error : new Error(String(error)))
+        return undefined
+      })
+      .finally(() => {
+        pendingWrites--
+      })
+    queue = result
+    return result
   }
 
-  const flush = async (): Promise<void> => persistence?.flush()
+  /** Re-reads the unread counts for the open account and for each account in the switcher. */
+  function refreshCounts(): Promise<void> {
+    if (!backend) return Promise.resolve()
+    if (countsJob) return countsJob
+    const job: Promise<void> = enqueue(async (b) => {
+      if (countsJob === job) countsJob = null
+      const today = localDayRange(new Date())
+      dayFrom = today.from
+      const open = settings.state.account
+      const ids = [...new Set([LOCAL_ACCOUNT, open, ...settings.state.accounts.map((a) => a.id)])]
+      const results = await Promise.all(ids.map((account) => b.counts({ account, today })))
+      accountUnread.value = Object.fromEntries(ids.map((id, i) => [id, results[i].all]))
+      counts.value = results[ids.indexOf(open)]
+    }, true).then(() => undefined)
+    countsJob = job
+    return job
+  }
+
+  /** Resolves once every change made so far has been saved and the counts are up to date. */
+  async function settled(): Promise<void> {
+    await refreshCounts()
+    await queue
+  }
+
+  async function init(backendToUse?: Backend): Promise<void> {
+    backend = backendToUse ?? (await defaultLibraryBackend())
+    const meta = await backend.loadMeta()
+    lib.value = { folders: meta.folders, feeds: meta.feeds }
+    await refreshCounts()
+    ready.value = true
+    stopWatch?.()
+    stopWatch = watch(
+      () => [settings.state.account, settings.state.accounts.map((a) => a.id).join()],
+      () => void refreshCounts()
+    )
+  }
+
+  const flush = async (): Promise<void> => {
+    await queue
+    await backend?.flush?.()
+  }
 
   /** The open account's slice of the library: what the sidebar, list and counts show. */
   const view = computed(() => scopeLibrary(lib.value, settings.state.account))
@@ -49,13 +124,36 @@ export const useLibraryStore = defineStore('library', () => {
     [...view.value.folders].sort((a, b) => a.name.localeCompare(b.name))
   )
   const unfiledFeeds = computed(() => view.value.feeds.filter((f) => f.folderId === null))
-
-  const stateFor = (id: string): ArticleState => ops.stateOf(lib.value, id)
-  const unreadCount = (source: SourceView): number => ops.countUnread(view.value, source)
   const feedsIn = (folderId: string | null): Feed[] =>
     view.value.feeds
       .filter((f) => f.folderId === folderId)
       .sort((a, b) => a.title.localeCompare(b.title))
+
+  const stateFor = (id: string): ArticleState => flags.get(id) ?? { read: false, favourite: false }
+
+  /** Remembers the flags of articles a list just loaded, unless a change is still being saved. */
+  function noteFlags(rows: { id: string; read: boolean; favourite: boolean }[]): void {
+    for (const row of rows) {
+      if (!flags.has(row.id) || pendingWrites === 0) {
+        flags.set(row.id, { read: row.read, favourite: row.favourite })
+      }
+    }
+  }
+
+  function unreadCount(source: SourceView): number {
+    switch (source.kind) {
+      case 'all':
+        return counts.value.all
+      case 'today':
+        return counts.value.today
+      case 'favourites':
+        return counts.value.favourites
+      case 'feed':
+        return counts.value.byFeed[source.id] ?? 0
+      case 'folder':
+        return feedsIn(source.id).reduce((sum, f) => sum + (counts.value.byFeed[f.id] ?? 0), 0)
+    }
+  }
 
   /** Counts for one account, open or not, for the switcher and Settings › Accounts. */
   function accountSummary(accountId: string): { feeds: number; folders: number; unread: number } {
@@ -63,34 +161,101 @@ export const useLibraryStore = defineStore('library', () => {
     return {
       feeds: scoped.feeds.length,
       folders: scoped.folders.length,
-      unread: ops.countUnread(scoped, { kind: 'all' })
+      unread: accountUnread.value[accountId] ?? 0
     }
   }
 
   function removeAccount(accountId: string): void {
-    lib.value = removeAccountData(lib.value, accountId)
+    if (accountId === LOCAL_ACCOUNT) return
+    lib.value = withoutAccount(lib.value, accountId)
+    void enqueue((b) => b.removeAccountData(accountId)).then(articlesChanged)
+  }
+
+  /** Called once the backend has applied a change to articles, so a reload sees it. */
+  function articlesChanged(): void {
+    articlesVersion.value++
+    void refreshCounts()
+  }
+
+  /** Call when the window comes back: after midnight, Today and its count move to the new day. */
+  async function checkDay(): Promise<void> {
+    if (!backend || localDayRange(new Date()).from === dayFrom) return
+    articlesVersion.value++
+    await refreshCounts()
+  }
+
+  function setReadMany(ids: string[], read: boolean): void {
+    for (const id of ids) flags.set(id, { ...stateFor(id), read })
+    void enqueue((b) => b.setRead(ids, read))
+    void refreshCounts()
   }
 
   function setRead(id: string, read: boolean): void {
-    if (stateFor(id).read !== read) lib.value = ops.setRead(lib.value, id, read)
+    if (flags.has(id) && stateFor(id).read === read) return
+    setReadMany([id], read)
   }
 
   function toggleFavourite(id: string): void {
-    lib.value = ops.toggleFavourite(lib.value, id)
+    const favourite = !stateFor(id).favourite
+    flags.set(id, { ...stateFor(id), favourite })
+    void enqueue((b) => b.toggleFavourite(id)).then((actual) => {
+      if (actual !== undefined && actual !== favourite) {
+        flags.set(id, { ...stateFor(id), favourite: actual })
+      }
+    })
+    void refreshCounts()
   }
 
-  /** Marks a view read and returns an undo function. */
-  function markAllRead(source: SourceView): () => void {
-    const previous = lib.value.states
-    // Only the open account's articles: its slice decides what "all" means.
-    lib.value = { ...lib.value, states: ops.markAllRead(view.value, source).states }
-    return () => {
-      lib.value = { ...lib.value, states: previous }
-    }
+  /** Marks a view read and resolves to an undo function that restores exactly those articles. */
+  async function markAllRead(source: SourceView): Promise<() => void> {
+    const ids =
+      (await enqueue((b) =>
+        b.markAllRead({
+          account: settings.state.account,
+          source,
+          unreadOnly: true,
+          today: localDayRange(new Date())
+        })
+      )) ?? []
+    for (const id of ids) flags.set(id, { ...stateFor(id), read: true })
+    void refreshCounts()
+    return () => setReadMany(ids, false)
+  }
+
+  /** One page of the article list for the open account. */
+  async function page(query: ArticleQuery): Promise<ArticlePage> {
+    return (await backend?.page(query)) ?? { items: [], next: null }
+  }
+
+  async function getArticle(id: string): Promise<Article | null> {
+    return (await backend?.get(id)) ?? null
+  }
+
+  /** The newest article id in a source, for opening straight to it. */
+  async function newestIn(source: SourceView): Promise<string | null> {
+    const page = await backend?.page({
+      account: settings.state.account,
+      source,
+      unreadOnly: false,
+      today: localDayRange(new Date()),
+      limit: 1
+    })
+    return page?.items[0]?.id ?? null
+  }
+
+  /** Shows a folder or feed change at once and sends the backend the difference. */
+  function commitMeta(next: LibraryMeta): void {
+    const change = diffMeta(lib.value, next)
+    lib.value = next
+    if (isEmptyChange(change)) return
+    const written = enqueue((b) => b.applyMetaChange(change))
+    // Deleted feeds take their articles with them. Lists reload once that has happened: reading
+    // sooner would still return them.
+    if (change.deleteFeedIds.length) void written.then(articlesChanged)
   }
 
   function apply<E extends string>(result: ops.LibraryResult<E>): ops.LibraryResult<E> {
-    if (result.ok) lib.value = result.state
+    if (result.ok) commitMeta(result.state)
     return result
   }
 
@@ -98,9 +263,7 @@ export const useLibraryStore = defineStore('library', () => {
   const addFolder = (name: string): NameResult => apply(ops.addFolder(lib.value, name))
   const renameFolder = (id: string, name: string): NameResult =>
     apply(ops.renameFolder(lib.value, id, name))
-  const deleteFolder = (id: string): void => {
-    lib.value = ops.deleteFolder(lib.value, id)
-  }
+  const deleteFolder = (id: string): void => commitMeta(ops.deleteFolder(lib.value, id))
   const addFeed = (input: {
     url: string
     folderId: string | null
@@ -111,13 +274,14 @@ export const useLibraryStore = defineStore('library', () => {
     patch: { title?: string; url?: string; folderId?: string | null }
   ): ops.LibraryResult<'empty' | 'invalid-url' | 'duplicate'> =>
     apply(ops.updateFeed(lib.value, id, patch))
+
   /** Follows each discovered feed (skipping ones already followed) and imports its articles. */
-  function subscribe(
+  async function subscribe(
     feeds: DiscoveredFeed[],
     folderId: string | null
-  ): { feedIds: string[]; articles: number } {
-    const before = lib.value.articles.length
+  ): Promise<{ feedIds: string[]; articles: number }> {
     const feedIds: string[] = []
+    const imports: { feedId: string; items: DiscoveredFeed['feed']['items'] }[] = []
     let next = lib.value
     for (const found of feeds) {
       const result = ops.addFeed(next, {
@@ -129,50 +293,102 @@ export const useLibraryStore = defineStore('library', () => {
         kind: found.kind
       })
       if (!result.ok) continue
-      next = ops.importArticles(result.state, result.id, found.feed.items)
+      next = result.state
       feedIds.push(result.id)
+      imports.push({ feedId: result.id, items: found.feed.items })
     }
-    lib.value = next
-    return { feedIds, articles: next.articles.length - before }
+    commitMeta(next)
+    let articles = 0
+    for (const { feedId, items } of imports) {
+      articles += (await enqueue((b) => b.importItems(feedId, items))) ?? 0
+    }
+    if (articles) articlesVersion.value++
+    await refreshCounts()
+    return { feedIds, articles }
   }
 
   /** Adds the chosen feeds from an OPML plan; returns what was added so it can be checked. */
   function importPlan(plan: ImportPlan, chosen: Set<string>): { feedId: string; url: string }[] {
     const { state, added } = applyImport(lib.value, plan, chosen)
-    lib.value = state
+    commitMeta(state)
     return added
   }
 
-  function recordCheck(check: FeedCheck): number {
-    const before = lib.value.articles.length
-    lib.value = ops.applyFeedCheck(lib.value, check)
-    return lib.value.articles.length - before
+  /** Records a feed check: the feed's new state and any new articles. Returns how many were added. */
+  async function recordCheck(check: FeedCheckResult): Promise<number> {
+    const result = await enqueue((b) => b.applyFeedCheck(check))
+    if (!result) return 0
+    const { feed, added } = result
+    const current = lib.value.feeds.find((f) => f.id === feed?.id)
+    if (feed && current) {
+      // Keep the check's findings, but not its older copy of what the reader may have edited
+      // while it ran.
+      const merged: Feed = {
+        ...current,
+        status: feed.status,
+        kind: feed.kind,
+        siteUrl: feed.siteUrl
+      }
+      if (feed.lastError) merged.lastError = feed.lastError
+      else delete merged.lastError
+      if (feed.iconUrl) merged.iconUrl = feed.iconUrl
+      else delete merged.iconUrl
+      lib.value = {
+        ...lib.value,
+        feeds: lib.value.feeds.map((f) => (f.id === feed.id ? merged : f))
+      }
+      // The edit was saved after the check, over its findings: save them again on top of it.
+      if (
+        current.title !== feed.title ||
+        current.url !== feed.url ||
+        current.folderId !== feed.folderId
+      ) {
+        void enqueue((b) =>
+          b.applyMetaChange({
+            upsertFolders: [],
+            deleteFolderIds: [],
+            upsertFeeds: [merged],
+            deleteFeedIds: []
+          })
+        )
+      }
+    }
+    if (added) {
+      articlesVersion.value++
+      void refreshCounts()
+    }
+    return added
   }
 
-  const moveSelected = (ids: string[], folderId: string | null): void => {
-    lib.value = ops.moveFeeds(lib.value, ids, folderId)
-  }
-  const deleteSelected = (ids: string[]): void => {
-    lib.value = ops.deleteFeeds(lib.value, ids)
-  }
+  const moveSelected = (ids: string[], folderId: string | null): void =>
+    commitMeta(ops.moveFeeds(lib.value, ids, folderId))
+  const deleteSelected = (ids: string[]): void => commitMeta(ops.deleteFeeds(lib.value, ids))
 
   return {
     lib,
+    counts,
     view,
     accountSummary,
     removeAccount,
+    checkDay,
     ready,
+    articlesVersion,
     init,
     flush,
+    settled,
     feedsById,
     folders,
     unfiledFeeds,
     stateFor,
-    unreadCount,
+    noteFlags,
     feedsIn,
+    unreadCount,
     setRead,
     toggleFavourite,
     markAllRead,
+    page,
+    getArticle,
+    newestIn,
     addFolder,
     renameFolder,
     deleteFolder,

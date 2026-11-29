@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FetchResult } from '@shared/types'
 import { ATOM, RSS } from '@/lib/__fixtures__/feeds'
 import { createMemoryBackend } from '@/lib/persist'
+import { sampleLibraryBackend } from '@/lib/sampleBackend'
 import { useLibraryStore } from '@/stores/library'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
@@ -27,11 +28,14 @@ const fetchText = vi.fn(async (url: string): Promise<FetchResult> => {
     : { ok: false, status: 404, url, contentType: '', body: '' }
 })
 
+let backend: Awaited<ReturnType<typeof sampleLibraryBackend>>
+
 beforeEach(async () => {
   setActivePinia(createPinia())
   ;(window as unknown as { api: unknown }).api = { platform: 'darwin', fetchText }
   await useSettingsStore().init(createMemoryBackend())
-  await useLibraryStore().init(createMemoryBackend())
+  backend = await sampleLibraryBackend()
+  await useLibraryStore().init(backend)
   useUiStore().addFeedOpen = true
 })
 
@@ -80,7 +84,18 @@ describe('AddFeedDialog discovery', () => {
     const library = useLibraryStore()
     const added = library.lib.feeds.filter((f) => f.url.startsWith('https://vox.example/'))
     expect(added.map((f) => f.title).sort()).toEqual(['Atom Blog', 'Example News'])
-    expect(library.lib.articles.filter((a) => added.some((f) => f.id === a.feedId))).toHaveLength(3)
+    await library.settled()
+    const imported = await Promise.all(
+      added.map((f) =>
+        backend.page({
+          account: 'local',
+          source: { kind: 'feed', id: f.id },
+          unreadOnly: false,
+          limit: 50
+        })
+      )
+    )
+    expect(imported.flatMap((p) => p.items)).toHaveLength(3)
     expect(useUiStore().addFeedOpen).toBe(false)
     w.unmount()
   })

@@ -34,7 +34,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useAccounts } from '@/composables/useAccounts'
 import { isMac } from '@/composables/useApp'
 import { describeSchedule } from '@/lib/cron'
-import { stateOf } from '@/lib/library'
 import { useLibraryStore } from '@/stores/library'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
@@ -59,26 +58,8 @@ const folderDialog = ref(false)
 const folderDialogId = ref<string | null>(null)
 const confirmDelete = ref<{ id: string; name: string } | null>(null)
 
-// One pass over the library for every count in the sidebar.
-const counts = computed(() => {
-  const byFeed: Record<string, number> = {}
-  const now = new Date()
-  let all = 0
-  let today = 0
-  let favourites = 0
-  // Only the open account's feeds count.
-  const inView = new Set(library.view.feeds.map((f) => f.id))
-  for (const a of library.lib.articles) {
-    const st = stateOf(library.lib, a.id)
-    if (st.read || !inView.has(a.feedId)) continue
-    if (st.favourite) favourites++
-    byFeed[a.feedId] = (byFeed[a.feedId] ?? 0) + 1
-    all++
-    const d = new Date(a.publishedAt)
-    if (d.toDateString() === now.toDateString()) today++
-  }
-  return { byFeed, all, today, favourites }
-})
+// Unread counts for the open account, kept up to date by the library store.
+const counts = computed(() => library.counts)
 
 const folderCount = (folderId: string | null): number =>
   library.feedsIn(folderId).reduce((sum, f) => sum + (counts.value.byFeed[f.id] ?? 0), 0)
@@ -148,8 +129,9 @@ const statusLine = computed(() => {
   }
   if (current.value.kind === 'sync') return `${current.value.name} · sync not connected`
   // Nothing refreshes on a schedule yet, so the status never claims one.
-  const own = library.view.feeds.some((f) => f.addedAt)
-  return `${own ? 'Your library' : 'Sample library'} · refresh not connected`
+  // Only the dev-only sample profile has feeds that the reader didn't add.
+  const sample = library.view.feeds.length > 0 && !library.view.feeds.some((f) => f.addedAt)
+  return `${sample ? 'Sample library' : 'Your library'} · refresh not connected`
 })
 
 const feedTip = (feed: Feed): string => feed.lastError ?? (feed.status === 'paused' ? 'Paused' : '')

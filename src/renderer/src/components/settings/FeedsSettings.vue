@@ -37,7 +37,6 @@ import {
 } from '@/components/ui/select'
 import { hostnameOf } from '@shared/url'
 import { normalizeText } from '@/lib/search'
-import { stateOf } from '@/lib/library'
 import { useLibraryStore } from '@/stores/library'
 import SettingsGroup from './SettingsGroup.vue'
 import SettingsHeader from './SettingsHeader.vue'
@@ -83,12 +82,7 @@ watch(
   }
 )
 
-const unreadByFeed = computed(() => {
-  const counts: Record<string, number> = {}
-  for (const a of library.lib.articles)
-    if (!stateOf(library.lib, a.id).read) counts[a.feedId] = (counts[a.feedId] ?? 0) + 1
-  return counts
-})
+const unreadByFeed = computed(() => library.counts.byFeed)
 
 const rows = computed(() => {
   const q = normalizeText(filter.value.trim())

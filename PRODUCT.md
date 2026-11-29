@@ -60,7 +60,7 @@ Decided against or undecided:
 - A dedicated keyboard-shortcut system is not a product requirement (deselected 2026-11-28). Standard keyboard access and focus order still apply.
 - Notifications and multi-window are not specified yet. Ask before adding them.
 
-Build status (2026-11-29): the full UI runs on a persisted sample library. Feed discovery and the one-time import of a newly added feed's articles are real (fetched in the main process). Automatic refresh, service sync, full-article extraction and the proxy are not wired yet, and discovery fetches don't use the proxy setting yet. Sync accounts can be added, named and removed, and their credentials are saved encrypted, but nothing is downloaded from a service yet: a sync account's library stays empty and says so, adding feeds stays with Local, and OPML import and export work on Local.
+Build status (2026-11-29): the library is stored in a SQLite database on this computer (decided 2026-11-29; see SPEC.md). A real profile starts empty, with no sample content and no import of earlier JSON data, because none existed. The full sample library survives only as a development profile (`npm run dev:sample`) and in `dev:web`. Articles load a page at a time, so the list, counts and search are built for around 50,000 articles. If the database file is damaged, the app keeps it aside as `raven.db.corrupt-<time>`, starts a new one and says so; if it is locked or unusable, the app opens empty, doesn't save, and says so. Feed discovery and the one-time import of a newly added feed's articles are real (fetched in the main process). Automatic refresh, service sync, full-article extraction and the proxy are not wired yet, and discovery fetches don't use the proxy setting yet. Sync accounts can be added, named and removed, and their credentials are saved encrypted, but nothing is downloaded from a service yet: a sync account's library stays empty and says so, adding feeds stays with Local, and OPML import and export work on Local.
 
 ## Brand Commitments
 
@@ -75,7 +75,7 @@ Build status (2026-11-29): the full UI runs on a persisted sample library. Feed 
 ## Evidence on Hand
 
 - Logo SVGs from ravenreader.app: the round app mark and the "Raven" wordmark.
-- No real subscriber data, testimonials, metrics or screenshots of this new product exist. Every feed, article, podcast and video in the first build is synthetic sample content and must be replaced by real data once fetching lands.
+- No real subscriber data, testimonials, metrics or screenshots of this new product exist. Every feed, article, podcast and video in the sample library is synthetic; it is dev-only, and a real profile never contains it.
 
 ## Product Principles
 

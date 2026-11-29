@@ -1,8 +1,12 @@
-import { app, BrowserWindow, nativeTheme, session, shell } from 'electron'
+import { app, BrowserWindow, dialog, nativeTheme, session, shell } from 'electron'
 import { join } from 'node:path'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { isSafeExternalUrl } from '../shared/url'
+import { closeDb } from './db'
+import { chooseProfile } from './db/profile'
+import { openProfileSafely } from './db/recovery'
+import { createLibraryRepository } from './db/repository'
 import { registerIpc } from './ipc'
 
 function createWindow(): void {
@@ -62,7 +66,26 @@ app.whenReady().then(() => {
   )
 
   app.on('browser-window-created', (_, window) => optimizer.watchWindowShortcuts(window))
-  registerIpc(app.getPath('userData'))
+  const userData = app.getPath('userData')
+  const profile = chooseProfile({ dev: is.dev, env: process.env })
+  let opened: ReturnType<typeof openProfileSafely>
+  try {
+    opened = openProfileSafely(join(userData, 'raven'), profile, {
+      migrationsFolder: join(app.getAppPath(), 'drizzle')
+    })
+  } catch (error) {
+    // Not even an empty library can start (a broken install, say). Say so, rather than showing nothing.
+    console.error(error)
+    dialog.showErrorBox(
+      'Raven Reader can’t start',
+      'Its library couldn’t be set up. Reinstalling the app may fix this.'
+    )
+    app.exit(1)
+    return
+  }
+  const { db, problem } = opened
+  app.on('will-quit', () => closeDb(db))
+  registerIpc(userData, createLibraryRepository(db), problem)
   createWindow()
 
   app.on('activate', () => {

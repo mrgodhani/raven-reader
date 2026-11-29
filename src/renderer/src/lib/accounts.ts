@@ -1,6 +1,6 @@
 // Accounts, Reeder-style: the library on this computer is the Local account, and each sync
 // account (Miniflux, FreshRSS, Feedbin) keeps its own feeds and folders beside it.
-import type { LibraryState, SyncAccount, SyncService } from '@shared/types'
+import type { LibraryMeta, LibraryState, SyncAccount, SyncService } from '@shared/types'
 
 export const LOCAL_ACCOUNT = 'local'
 
@@ -67,11 +67,8 @@ export function accountHost(account: SyncAccount): string {
   }
 }
 
-/**
- * One account's slice of the library. Articles and reading state stay whole: every selector
- * already ignores articles whose feed isn't in view.
- */
-export function scopeLibrary(lib: LibraryState, accountId: string): LibraryState {
+/** One account's slice of the library's folders and feeds. */
+export function scopeLibrary(lib: LibraryMeta, accountId: string): LibraryMeta {
   return {
     ...lib,
     folders: lib.folders.filter((f) => accountOf(f) === accountId),
@@ -79,7 +76,17 @@ export function scopeLibrary(lib: LibraryState, accountId: string): LibraryState
   }
 }
 
-/** Forgets a sync account's copy of its library. Local is never removed. */
+/** The folders and feeds without a sync account's. Local is never removed. */
+export function withoutAccount(lib: LibraryMeta, accountId: string): LibraryMeta {
+  if (accountId === LOCAL_ACCOUNT) return lib
+  return {
+    ...lib,
+    folders: lib.folders.filter((f) => accountOf(f) !== accountId),
+    feeds: lib.feeds.filter((f) => accountOf(f) !== accountId)
+  }
+}
+
+/** Forgets a sync account's copy of a whole library, articles and reading state included (in-memory backend). */
 export function removeAccountData(lib: LibraryState, accountId: string): LibraryState {
   if (accountId === LOCAL_ACCOUNT) return lib
   const gone = new Set(lib.feeds.filter((f) => accountOf(f) === accountId).map((f) => f.id))

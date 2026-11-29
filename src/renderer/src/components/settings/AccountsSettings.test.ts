@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SyncAccount } from '@shared/types'
 import { createMemoryBackend } from '@/lib/persist'
+import { sampleLibraryBackend } from '@/lib/sampleBackend'
 import { useLibraryStore } from '@/stores/library'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
@@ -29,7 +30,7 @@ beforeEach(async () => {
   secrets.delete.mockClear()
   ;(window as unknown as { api: unknown }).api = { platform: 'darwin', secrets }
   await useSettingsStore().init(createMemoryBackend())
-  await useLibraryStore().init(createMemoryBackend())
+  await useLibraryStore().init(await sampleLibraryBackend())
 })
 
 afterEach(() => {

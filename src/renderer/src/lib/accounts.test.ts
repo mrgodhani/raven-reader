@@ -9,7 +9,8 @@ import {
   accountOf,
   listAccounts,
   removeAccountData,
-  scopeLibrary
+  scopeLibrary,
+  withoutAccount
 } from './accounts'
 
 const miniflux: SyncAccount = {
@@ -144,6 +145,14 @@ describe('accounts', () => {
     expect(after.folders.map((f) => f.id)).toEqual(['f-local'])
     expect(after.articles.map((a) => a.id)).toEqual(['a1'])
     expect(Object.keys(after.states)).toEqual(['a1'])
+  })
+
+  it('drops a sync account’s folders and feeds from the metadata, and never Local’s', () => {
+    const meta = { folders: library().folders, feeds: library().feeds }
+    const after = withoutAccount(meta, 'miniflux-1')
+    expect(after.feeds.map((f) => f.id)).toEqual(['a'])
+    expect(after.folders.map((f) => f.id)).toEqual(['f-local'])
+    expect(withoutAccount(meta, LOCAL_ACCOUNT)).toBe(meta)
   })
 
   it('never removes the Local library', () => {

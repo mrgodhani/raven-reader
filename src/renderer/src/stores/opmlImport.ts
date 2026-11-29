@@ -109,9 +109,9 @@ export const useOpmlImportStore = defineStore('opmlImport', () => {
     const titleOf = (feedId: string, url: string): string =>
       library.feedsById.get(feedId)?.title ?? url
     // Each result is saved as it lands, so leaving or quitting mid-import keeps what was checked.
-    const record = (result: FeedCheck): void => {
+    const recordOne = async (result: FeedCheck): Promise<void> => {
       try {
-        articles += library.recordCheck(result)
+        articles += await library.recordCheck(result)
         if (!result.ok) {
           failures.push({
             feedId: result.feedId,
@@ -127,6 +127,10 @@ export const useOpmlImportStore = defineStore('opmlImport', () => {
           error: 'Raven couldn’t save what it found for this feed.'
         })
       }
+    }
+    const recording: Promise<void>[] = []
+    const record = (result: FeedCheck): void => {
+      recording.push(recordOne(result))
     }
     let halfway = false
     try {
@@ -144,6 +148,8 @@ export const useOpmlImportStore = defineStore('opmlImport', () => {
     } catch (error) {
       console.error(error)
     } finally {
+      // Even after a failure, wait for the checks already running to be saved before summing up.
+      await Promise.all(recording)
       const result = { added: added.length, articles, cancelled, failures }
       summary.value = result
       phase.value = 'done'

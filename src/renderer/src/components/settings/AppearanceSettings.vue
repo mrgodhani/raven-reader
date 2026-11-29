@@ -6,6 +6,7 @@ import ArticleRow from '@/components/reader/ArticleRow.vue'
 import { Button } from '@/components/ui/button'
 import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
+import { useArticleListStore } from '@/stores/articleList'
 import { useLibraryStore } from '@/stores/library'
 import { FONT_SIZE } from '@/stores/defaults'
 import { useSettingsStore } from '@/stores/settings'
@@ -29,9 +30,8 @@ const listOptions: { key: keyof ListDisplay; label: string; hint: string }[] = [
 ]
 
 // A real article from the library previews the row settings live.
-const preview = computed(
-  () => library.lib.articles.find((a) => a.thumbnail && !a.media) ?? library.lib.articles[0]
-)
+const list = useArticleListStore()
+const preview = computed(() => list.items.find((a) => a.thumbnail && !a.media) ?? list.items[0])
 const previewFeed = computed(() =>
   preview.value ? library.feedsById.get(preview.value.feedId) : undefined
 )

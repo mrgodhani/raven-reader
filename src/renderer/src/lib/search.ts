@@ -1,6 +1,6 @@
-export function normalizeText(input: string): string {
-  return input.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-}
+import { normalizeText } from '@shared/text'
+
+export { normalizeText }
 
 /** True when every word of the query appears in the title, summary or feed name. */
 export function matchesQuery(

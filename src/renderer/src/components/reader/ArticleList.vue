@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import {
   CheckCheck,
   CloudOff,
@@ -28,7 +28,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useAccounts } from '@/composables/useAccounts'
 import { useSourceTitle } from '@/composables/useApp'
 import { LOCAL_ACCOUNT, accountHost } from '@/lib/accounts'
-import { selectArticles } from '@/lib/library'
+import { useArticleListStore } from '@/stores/articleList'
 import { useLibraryStore } from '@/stores/library'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
@@ -37,6 +37,7 @@ import ListDisplayMenu from './ListDisplayMenu.vue'
 
 const ui = useUiStore()
 const library = useLibraryStore()
+const list = useArticleListStore()
 const settings = useSettingsStore()
 
 const title = useSourceTitle(() => ui.source)
@@ -44,14 +45,7 @@ const now = ref(new Date())
 const searchInput = ref<HTMLInputElement | null>(null)
 const scroller = ref<HTMLElement | null>(null)
 
-const articles = computed(() =>
-  selectArticles(library.view, ui.source, {
-    now: now.value,
-    unreadOnly: settings.state.unreadOnly,
-    query: ui.query,
-    keepId: ui.selectedId
-  })
-)
+const articles = computed(() => list.visible)
 
 const unread = computed(() => library.unreadCount(ui.source))
 
@@ -78,10 +72,23 @@ async function copyLink(url: string): Promise<void> {
   }
 }
 
-function markAllRead(): void {
+// Pages load as the reader nears the bottom, and until the first ones fill the pane.
+function loadMoreIfNear(): void {
+  const el = scroller.value
+  if (!el || !list.next) return
+  if (el.scrollHeight - el.scrollTop - el.clientHeight < 600) void list.loadMore()
+}
+
+// Also when rows leave the view (read in unread-only), so a pane left short still fills.
+watch(
+  () => [list.items.length, articles.value.length],
+  () => void nextTick(loadMoreIfNear)
+)
+
+async function markAllRead(): Promise<void> {
   const count = unread.value
   if (!count) return
-  const undo = library.markAllRead(ui.source)
+  const undo = await library.markAllRead(ui.source)
   toast(`Marked ${count} ${count === 1 ? 'article' : 'articles'} as read`, {
     action: { label: 'Undo', onClick: undo }
   })
@@ -95,7 +102,7 @@ function clearSearch(): void {
 const { current } = useAccounts()
 
 const empty = computed(() => {
-  if (articles.value.length) return null
+  if (!list.loaded || articles.value.length) return null
   // A sync account stays empty until sync is connected, and says so rather than looking broken.
   if (current.value.kind === 'sync' && !library.view.feeds.length) return 'not-connected'
   if (ui.query.trim()) return 'search'
@@ -176,7 +183,11 @@ const empty = computed(() => {
       </div>
     </header>
 
-    <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto border-t border-border">
+    <div
+      ref="scroller"
+      class="min-h-0 flex-1 overflow-y-auto border-t border-border"
+      @scroll.passive="loadMoreIfNear"
+    >
       <div v-if="articles.length" role="list">
         <ContextMenu v-for="a in articles" :key="a.id">
           <ContextMenuTrigger as-child>
@@ -213,7 +224,18 @@ const empty = computed(() => {
         </ContextMenu>
       </div>
 
-      <div v-else class="flex h-full flex-col items-center justify-center px-8 pb-16 text-center">
+      <p
+        v-if="articles.length && list.loading"
+        class="py-3 text-center text-[12px] text-muted-foreground"
+        role="status"
+      >
+        Loading more…
+      </p>
+
+      <div
+        v-else-if="list.loaded && !articles.length && !list.next"
+        class="flex h-full flex-col items-center justify-center px-8 pb-16 text-center"
+      >
         <template v-if="empty === 'not-connected' && current.kind === 'sync'">
           <CloudOff class="mb-3 size-6 text-muted-foreground" aria-hidden="true" />
           <p class="text-[14px] font-medium text-balance">{{ current.name }} isn’t connected yet</p>
