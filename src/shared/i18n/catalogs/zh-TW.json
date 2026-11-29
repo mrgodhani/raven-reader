@@ -1,0 +1,18 @@
+{
+  "language": {
+    "title": "語言",
+    "description": "選單、按鈕和訊息。文章仍以原文語言顯示。",
+    "system": "跟隨系統（{language}）"
+  },
+  "time": {
+    "yesterday": "昨天",
+    "justNow": "剛剛"
+  },
+  "list": {
+    "unreadCount": { "other": "{count} 篇未讀" },
+    "markAllRead": "全部標記為已讀"
+  },
+  "errors": {
+    "http": "網站回傳了 HTTP 狀態碼 {status}。"
+  }
+}

@@ -20,7 +20,7 @@ Every task is test-first and ends with `npm test`, typecheck and lint green (`np
   - Verify: `npx vitest run src/shared/i18n/resolve.test.ts`
   - Files: `src/shared/i18n/locales.ts`, `src/shared/i18n/resolve.ts`, `src/shared/i18n/resolve.test.ts`
 
-- [ ] Task 2: Translator, formatters and the catalog test harness
+- [x] Task 2: Translator, formatters and the catalog test harness
   - Agent: opus, core design: typed keys, bidi isolation, CLDR plurals, fallback; everything else builds on it
   - Acceptance: `createTranslator(locale, catalogs)` does typed lookup, `{param}` with U+2068/U+2069 isolation, numbers formatted for the locale, plural objects through `Intl.PluralRules`, English fallback with a dev warning. `format.ts` wraps dates, relative times, numbers, durations, sizes, lists, language names and a collator. `en.json` starts with the keys the tests need; `catalogs.test.ts` enforces parity, plural categories, placeholders, curly punctuation and the untranslated allow-list for every language file present (14 skeleton files that copy no English: they hold only the keys that exist so far, each drafted).
   - Verify: `npx vitest run src/shared/i18n`; typecheck rejects `t('no.such.key')`

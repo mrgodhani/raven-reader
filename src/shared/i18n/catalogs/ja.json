@@ -1,0 +1,18 @@
+{
+  "language": {
+    "title": "言語",
+    "description": "メニュー、ボタン、メッセージ。記事は書かれた言語のまま表示されます。",
+    "system": "システム（{language}）"
+  },
+  "time": {
+    "yesterday": "昨日",
+    "justNow": "たった今"
+  },
+  "list": {
+    "unreadCount": { "other": "未読{count}件" },
+    "markAllRead": "すべてを既読にする"
+  },
+  "errors": {
+    "http": "サイトから HTTP {status} が返されました。"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "language": {
+    "title": "Dil",
+    "description": "Menüler, düğmeler ve iletiler. Makaleler yazıldıkları dilde kalır.",
+    "system": "Sistem ({language})"
+  },
+  "time": {
+    "yesterday": "Dün",
+    "justNow": "az önce"
+  },
+  "list": {
+    "unreadCount": { "one": "{count} okunmamış", "other": "{count} okunmamış" },
+    "markAllRead": "Tümünü okundu olarak işaretle"
+  },
+  "errors": {
+    "http": "Site HTTP {status} koduyla yanıt verdi."
+  }
+}

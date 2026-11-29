@@ -1,0 +1,22 @@
+{
+  "language": {
+    "title": "Idioma",
+    "description": "Menus, botões e mensagens. Os artigos permanecem no idioma em que foram escritos.",
+    "system": "Sistema ({language})"
+  },
+  "time": {
+    "yesterday": "Ontem",
+    "justNow": "agora mesmo"
+  },
+  "list": {
+    "unreadCount": {
+      "one": "{count} não lido",
+      "many": "{count} não lidos",
+      "other": "{count} não lidos"
+    },
+    "markAllRead": "Marcar todos como lidos"
+  },
+  "errors": {
+    "http": "O site respondeu com o código HTTP {status}."
+  }
+}

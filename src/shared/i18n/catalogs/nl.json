@@ -1,0 +1,18 @@
+{
+  "language": {
+    "title": "Taal",
+    "description": "Menu’s, knoppen en meldingen. Artikelen blijven in de taal waarin ze zijn geschreven.",
+    "system": "Systeem ({language})"
+  },
+  "time": {
+    "yesterday": "Gisteren",
+    "justNow": "zojuist"
+  },
+  "list": {
+    "unreadCount": { "one": "{count} ongelezen", "other": "{count} ongelezen" },
+    "markAllRead": "Alles als gelezen markeren"
+  },
+  "errors": {
+    "http": "De website antwoordde met HTTP-code {status}."
+  }
+}

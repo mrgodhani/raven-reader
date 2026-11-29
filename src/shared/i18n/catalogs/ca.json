@@ -1,0 +1,22 @@
+{
+  "language": {
+    "title": "Idioma",
+    "description": "Menús, botons i missatges. Els articles es mantenen en l’idioma en què es van escriure.",
+    "system": "Sistema ({language})"
+  },
+  "time": {
+    "yesterday": "Ahir",
+    "justNow": "ara mateix"
+  },
+  "list": {
+    "unreadCount": {
+      "one": "{count} sense llegir",
+      "many": "{count} sense llegir",
+      "other": "{count} sense llegir"
+    },
+    "markAllRead": "Marcar tot com a llegit"
+  },
+  "errors": {
+    "http": "El lloc web ha respost amb el codi HTTP {status}."
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "language": {
+    "title": "Język",
+    "description": "Menu, przyciski i komunikaty. Artykuły pozostają w języku, w którym zostały napisane.",
+    "system": "Język systemu ({language})"
+  },
+  "time": {
+    "yesterday": "Wczoraj",
+    "justNow": "przed chwilą"
+  },
+  "list": {
+    "unreadCount": {
+      "one": "{count} nieprzeczytany",
+      "few": "{count} nieprzeczytane",
+      "many": "{count} nieprzeczytanych",
+      "other": "{count} nieprzeczytanego"
+    },
+    "markAllRead": "Oznacz wszystkie jako przeczytane"
+  },
+  "errors": {
+    "http": "Witryna odpowiedziała kodem HTTP {status}."
+  }
+}

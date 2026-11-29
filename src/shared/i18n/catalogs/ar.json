@@ -1,0 +1,25 @@
+{
+  "language": {
+    "title": "اللغة",
+    "description": "القوائم والأزرار والرسائل. تبقى المقالات باللغة التي كُتبت بها.",
+    "system": "لغة النظام ({language})"
+  },
+  "time": {
+    "yesterday": "أمس",
+    "justNow": "قبل لحظات"
+  },
+  "list": {
+    "unreadCount": {
+      "zero": "{count} مقالة غير مقروءة",
+      "one": "{count} مقالة غير مقروءة",
+      "two": "{count} مقالتان غير مقروءتين",
+      "few": "{count} مقالات غير مقروءة",
+      "many": "{count} مقالة غير مقروءة",
+      "other": "{count} مقالة غير مقروءة"
+    },
+    "markAllRead": "تعليم الكل كمقروء"
+  },
+  "errors": {
+    "http": "ردّ الموقع برمز HTTP {status}."
+  }
+}

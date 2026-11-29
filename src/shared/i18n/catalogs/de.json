@@ -1,0 +1,18 @@
+{
+  "language": {
+    "title": "Sprache",
+    "description": "Menüs, Schaltflächen und Meldungen. Artikel bleiben in der Sprache, in der sie verfasst wurden.",
+    "system": "Systemsprache ({language})"
+  },
+  "time": {
+    "yesterday": "Gestern",
+    "justNow": "gerade eben"
+  },
+  "list": {
+    "unreadCount": { "one": "{count} ungelesen", "other": "{count} ungelesen" },
+    "markAllRead": "Alle als gelesen markieren"
+  },
+  "errors": {
+    "http": "Die Website hat mit HTTP {status} geantwortet."
+  }
+}
