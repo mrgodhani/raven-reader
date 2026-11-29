@@ -14,7 +14,7 @@ Every task is test-first and ends with `npm test`, typecheck and lint green (`np
 
 ## Phase A: foundations
 
-- [ ] Task 1: Languages table and System resolution
+- [x] Task 1: Languages table and System resolution
   - Agent: sonnet, pure functions with a fixed rule table; standard
   - Acceptance: `locales.ts` holds the 15 languages (code, endonym, name tag, direction, script, picker order). `resolveSystemLocale(preferred: string[])` follows spec §2: exact match, `zh` script and region rules, `pt-*` → `pt-BR`, base language, English last (`eu-ES, es-ES` → `es`, `pt-PT` → `pt-BR`, `zh-HK` → `zh-TW`, `ko-KR` → `en`). `formattingLocale(ui, preferred)` keeps `en-GB` vs `en-US` and `ar-EG` vs `ar-AE`.
   - Verify: `npx vitest run src/shared/i18n/resolve.test.ts`
