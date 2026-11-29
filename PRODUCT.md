@@ -1,0 +1,90 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Stack
+
+Electron + Vue 3 + TypeScript on electron-vite (the existing scaffold). UI built with Tailwind CSS and shadcn-vue, both chosen by the user. Tests with Vitest + Vue Test Utils, written test-first.
+
+## Users
+
+Heavy feed readers. They follow many sources (blogs, news sites, podcasts, YouTube channels) and get through hundreds of new items a day at a desktop. Some already run a sync service (Miniflux, FreshRSS or Feedbin) and want a calm local desktop client for it. Others subscribe to feeds directly in the app.
+
+## Product Purpose
+
+Raven Reader is a desktop reader for RSS/Atom feeds, podcasts and YouTube channels, built so people can read, listen and watch without distractions. It succeeds when a reader can clear a large unread backlog quickly, then settle into a single article with nothing else competing for attention.
+
+## Positioning
+
+A Reeder-class reader for macOS and Linux that is local-first: subscriptions, reading state and favourites live on the reader's machine. Sync is bring-your-own. Raven connects to the reader's existing Miniflux, FreshRSS or Feedbin account, and there is no Raven-hosted account or sync service. AI features are optional, run only on the reader's own API key, and are off by default.
+
+## Operating Context
+
+- A desktop window on macOS or Linux, often left open through the working day and returned to in short sessions.
+- Light and dark appearance are both required. Dark mode is a first-class theme, not an afterthought.
+- Layout is a Slack-like three-pane window, and every pane is resizable: sources (feeds and folders) | article list | reading pane.
+- Content arrives from many publishers in inconsistent shapes: some items carry full text and images, others only an excerpt, an audio enclosure or a video.
+
+## Capabilities and Constraints
+
+Confirmed capabilities:
+
+- Subscribe to RSS/Atom feeds, podcasts and YouTube channels.
+- Adding a feed starts with discovery. The reader pastes a site or feed address (for example "vox.com"), and Raven finds every feed the site advertises, falling back to common feed paths when it advertises none. It checks each feed and lists the working ones with type, item count and last update. The reader can subscribe to several at once, into a chosen folder, and the chosen feeds' current articles are imported immediately (decided 2026-11-29).
+- Accounts, Reeder-style (decided 2026-11-29). The library on this computer is the **Local** account. It always exists, comes first and can't be removed, so Raven works fully with no sync at all. Sync is optional: the reader can add any number of Miniflux, FreshRSS and Feedbin accounts, including several of the same service. Each account keeps its own feeds, folders and articles. When more than one account exists, the top of the sources sidebar becomes an account switcher (like a Slack workspace switcher) listing every account with its unread count. Picking one scopes the sidebar, article list, counts and Feeds & folders to that account, and the last account opened is restored on the next launch. Settings › Accounts lists every account, shows each one's details, and lets the reader add, rename and remove sync accounts. Removing an account deletes its key from the keychain and its copy of the library from this computer; nothing changes on the service.
+- Organise subscriptions into folders. Create, rename and delete folders. Edit and delete feeds.
+- Every feed shows its website's favicon.
+- The article list is one continuous list, newest first, with no Today/Yesterday grouping. Each row carries its own time. The list is searchable and shows a thumbnail when the item has one.
+- The reader configures what each article-list row shows. At minimum, a short summary excerpt and the thumbnail can each be switched on or off (the user's examples). Further row options, such as feed name/icon and reading time, are proposals until confirmed.
+- Reading pane: its toolbar always offers share, full article (fetch full content when the feed only carries an excerpt), open in browser, font size, bionic reading and favourite.
+- Settings is reachable from a persistent, labelled entry point in the sources sidebar.
+- Bionic reading, toggled per article while reading.
+- Podcasts play inside the episode view, and audio stops when the reader navigates away. YouTube videos play inside the reading pane.
+- Settings is its own page, not a modal. There the reader configures and manages feeds and folders in bulk (select many, move between folders, edit, delete; create, rename and delete folders). It also holds accounts, the background refresh schedule (cron-style interval), appearance and proxy configuration.
+
+- Import & export (Settings section, decided 2026-11-29). Import reads an OPML file from another reader (pick or drop, up to 5 MB) and shows a preview before anything is added. The preview lists folders and feeds, marks feeds already followed (skipped) and invalid entries. The reader can untick folders or feeds. Imported feeds are then checked with visible progress and their current articles imported. Failures are flagged "Can't reach" with the reason, never dropped, and the check keeps running if the reader leaves Settings. Folders match by name, missing ones are created, and nested OPML folders flatten to "Parent / Child". Export writes OPML 2.0 for everything, chosen folders, or the feeds selected in Feeds & folders.
+- Every setting and preference persists. Changes are saved on the machine as they're made and restored on the next launch, so nothing is a one-time setting. This covers article-list display options, appearance (theme, default font size), refresh schedule, proxy, accounts and the account last opened, folders and feeds, and the resizable pane widths.
+
+Constraints:
+
+- Platforms: macOS and Linux only. No Windows build.
+- Local-first. No Raven-hosted backend.
+- AI is opt-in and uses the reader's own key. Which AI features ship is undecided.
+
+Decided against or undecided:
+
+- A dedicated keyboard-shortcut system is not a product requirement (deselected 2026-11-28). Standard keyboard access and focus order still apply.
+- Notifications and multi-window are not specified yet. Ask before adding them.
+
+Build status (2026-11-29): the full UI runs on a persisted sample library. Feed discovery and the one-time import of a newly added feed's articles are real (fetched in the main process). Automatic refresh, service sync, full-article extraction and the proxy are not wired yet, and discovery fetches don't use the proxy setting yet. Sync accounts can be added, named and removed, and their credentials are saved encrypted, but nothing is downloaded from a service yet: a sync account's library stays empty and says so, adding feeds stays with Local, and OPML import and export work on Local.
+
+## Brand Commitments
+
+- Name: Raven Reader ("Raven" in tight spaces).
+- Logo: reuse the existing Raven mark from ravenreader.app: a raven silhouette inside a circle filled with a yellow-to-cyan gradient (#FFD53F to #22E3FF), plus the "Raven" wordmark. Use it as supplied, never redrawn.
+- Style: minimalist (the user's word).
+- Dark mode is "midnight black" (the user's words): a near-black ground, not dark grey.
+- Typography in the spirit of Notion and Linear (the user's reference): a clean, neutral UI sans.
+- Visual direction (chosen 2026-11-28, after the user saw three rounds of alternatives): the category standard, played straight. That means a neutral three-pane reader in Inter with one blue accent and no thematic quirk. The quality bar is Reeder, Linear and Notion: match their craft, density and calm.
+- UI kit: Tailwind CSS + shadcn-vue.
+
+## Evidence on Hand
+
+- Logo SVGs from ravenreader.app: the round app mark and the "Raven" wordmark.
+- No real subscriber data, testimonials, metrics or screenshots of this new product exist. Every feed, article, podcast and video in the first build is synthetic sample content and must be replaced by real data once fetching lands.
+
+## Product Principles
+
+1. The content is the product. Chrome recedes until it is needed, and nothing competes with the article being read.
+2. Built for volume. Scanning, searching and clearing hundreds of items must stay fast and legible.
+3. The reader's data stays the reader's. Local by default, sync through services they already own, AI only on their own key.
+4. One calm surface for every medium. Articles, podcasts and videos share the same reading pane and controls.
+5. Comfort is adjustable in the moment: font size, bionic reading and full content are one action away while reading.
+
+## Accessibility & Inclusion
+
+Bionic reading and adjustable font size are first-class reading aids and stay reachable from the reading pane. Both light and dark themes must keep text legible.

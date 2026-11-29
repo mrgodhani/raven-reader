@@ -1,0 +1,87 @@
+<script setup lang="ts">
+import { Check, ChevronsUpDown, Plus, Settings2 } from '@lucide/vue'
+import { DropdownMenuItemIndicator, DropdownMenuRadioItem } from 'reka-ui'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu'
+import { useAccounts } from '@/composables/useAccounts'
+import { accountSubtitle } from '@/lib/accounts'
+import { useLibraryStore } from '@/stores/library'
+import { useSettingsStore } from '@/stores/settings'
+import { useUiStore } from '@/stores/ui'
+import AccountMark from './AccountMark.vue'
+
+// The top of the sidebar, once there is more than one account: like a workspace switcher,
+// it names the open account and swaps the whole library for another.
+const ui = useUiStore()
+const library = useLibraryStore()
+const settings = useSettingsStore()
+const { accounts, current } = useAccounts()
+
+function addAccount(): void {
+  ui.addAccountRequested = true
+  ui.openSettings('sync')
+}
+</script>
+
+<template>
+  <DropdownMenu>
+    <DropdownMenuTrigger as-child>
+      <button
+        type="button"
+        data-account-switcher
+        class="app-no-drag -ml-1.5 flex h-8 min-w-0 items-center gap-2 rounded-md px-1.5 transition-colors duration-150 hover:bg-hover data-[state=open]:bg-hover"
+        :aria-label="`${current.name} account. Switch account`"
+      >
+        <AccountMark :entry="current" :size="22" />
+        <span class="truncate text-[15px] font-semibold tracking-[-0.01em]">{{
+          current.name
+        }}</span>
+        <ChevronsUpDown class="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      </button>
+    </DropdownMenuTrigger>
+    <DropdownMenuContent align="start" :side-offset="4" class="w-72">
+      <!-- Radio items: screen readers hear which account is open, as "checked". -->
+      <DropdownMenuRadioGroup
+        :model-value="settings.state.account"
+        @update:model-value="(id) => ui.switchAccount(String(id))"
+      >
+        <DropdownMenuRadioItem
+          v-for="a in accounts"
+          :key="a.id"
+          :value="a.id"
+          :data-account-option="a.id"
+          class="relative flex cursor-default items-center gap-2.5 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground"
+        >
+          <AccountMark :entry="a" :size="18" />
+          <span class="min-w-0 flex-1">
+            <span class="block truncate text-[13px]">{{ a.name }}</span>
+            <span class="block truncate text-[12px] text-muted-foreground">{{
+              accountSubtitle(a)
+            }}</span>
+          </span>
+          <span
+            v-if="library.accountSummary(a.id).unread"
+            class="text-[12px] text-muted-foreground tabular-nums"
+            >{{ library.accountSummary(a.id).unread }}<span class="sr-only"> unread</span></span
+          >
+          <span class="grid size-3.5 shrink-0 place-items-center">
+            <DropdownMenuItemIndicator>
+              <Check class="size-3.5 text-foreground" aria-hidden="true" />
+            </DropdownMenuItemIndicator>
+          </span>
+        </DropdownMenuRadioItem>
+      </DropdownMenuRadioGroup>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem @select="addAccount"><Plus /> Add account…</DropdownMenuItem>
+      <DropdownMenuItem @select="ui.openSettings('sync')"
+        ><Settings2 /> Manage accounts…</DropdownMenuItem
+      >
+    </DropdownMenuContent>
+  </DropdownMenu>
+</template>

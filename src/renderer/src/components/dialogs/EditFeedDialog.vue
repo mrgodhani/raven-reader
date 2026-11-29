@@ -1,0 +1,118 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { toast } from 'vue-sonner'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
+import { useLibraryStore } from '@/stores/library'
+
+const UNFILED = '__unfiled'
+const open = defineModel<boolean>('open', { default: false })
+const props = defineProps<{ feedId: string | null }>()
+
+const library = useLibraryStore()
+const feed = computed(() => (props.feedId ? library.feedsById.get(props.feedId) : undefined))
+const title = ref('')
+const url = ref('')
+const folder = ref(UNFILED)
+const error = ref<{ field: 'title' | 'url'; message: string } | null>(null)
+
+watch(open, (isOpen) => {
+  if (!isOpen || !feed.value) return
+  title.value = feed.value.title
+  url.value = feed.value.url
+  folder.value = feed.value.folderId ?? UNFILED
+  error.value = null
+})
+
+function save(): void {
+  if (!feed.value) return
+  const result = library.updateFeed(feed.value.id, {
+    title: title.value,
+    url: url.value,
+    folderId: folder.value === UNFILED ? null : folder.value
+  })
+  if (!result.ok) {
+    error.value =
+      result.error === 'empty'
+        ? { field: 'title', message: 'Give the feed a name.' }
+        : result.error === 'duplicate'
+          ? { field: 'url', message: 'Another feed already uses this address.' }
+          : { field: 'url', message: 'Enter a valid web address, like example.com/feed.' }
+    return
+  }
+  toast.success('Feed updated')
+  open.value = false
+}
+</script>
+
+<template>
+  <Dialog v-model:open="open">
+    <DialogContent class="sm:max-w-[460px]">
+      <DialogHeader>
+        <DialogTitle class="text-[15px]">Edit feed</DialogTitle>
+        <DialogDescription class="text-[13px]"
+          >Rename it, change its address or file it in another folder.</DialogDescription
+        >
+      </DialogHeader>
+      <form class="grid gap-4" @submit.prevent="save">
+        <div class="grid gap-2">
+          <Label for="edit-title" class="text-[13px]">Name</Label>
+          <Input
+            id="edit-title"
+            v-model="title"
+            :aria-invalid="error?.field === 'title'"
+            @input="error = null"
+          />
+          <p v-if="error?.field === 'title'" class="text-[12px] text-destructive" role="alert">
+            {{ error.message }}
+          </p>
+        </div>
+        <div class="grid gap-2">
+          <Label for="edit-url" class="text-[13px]">Feed address</Label>
+          <Input
+            id="edit-url"
+            v-model="url"
+            spellcheck="false"
+            :aria-invalid="error?.field === 'url'"
+            @input="error = null"
+          />
+          <p v-if="error?.field === 'url'" class="text-[12px] text-destructive" role="alert">
+            {{ error.message }}
+          </p>
+        </div>
+        <div class="grid gap-2">
+          <Label class="text-[13px]">Folder</Label>
+          <Select v-model="folder">
+            <SelectTrigger class="w-full" aria-label="Folder"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem :value="UNFILED">Unfiled</SelectItem>
+              <SelectItem v-for="f in library.folders" :key="f.id" :value="f.id">{{
+                f.name
+              }}</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <DialogFooter>
+          <Button type="button" variant="outline" size="sm" @click="open = false">Cancel</Button>
+          <Button type="submit" size="sm">Save changes</Button>
+        </DialogFooter>
+      </form>
+    </DialogContent>
+  </Dialog>
+</template>

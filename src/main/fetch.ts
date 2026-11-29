@@ -1,0 +1,181 @@
+import { lookup as dnsLookup, type LookupAddress } from 'node:dns'
+import type { LookupFunction } from 'node:net'
+import { Agent, fetch as undiciFetch } from 'undici'
+import type { FetchResult } from '../shared/types'
+import { isPrivateHost, isSafeExternalUrl } from '../shared/url'
+
+const USER_AGENT = 'RavenReader/1.0 (+https://ravenreader.app)'
+const ACCEPT =
+  'application/rss+xml, application/atom+xml, application/feed+json, application/xml;q=0.9, text/xml;q=0.9, text/html;q=0.8, */*;q=0.5'
+
+export interface FetchOptions {
+  fetchImpl?: typeof fetch
+  timeoutMs?: number
+  maxBytes?: number
+  /** Allow local-network hosts; only when the reader typed such an address. */
+  allowPrivate?: boolean
+}
+
+const MAX_REDIRECTS = 5
+const PRIVATE_REFUSED =
+  'Raven only fetches addresses on your local network when you type them yourself.'
+
+type LookupCallback = (
+  err: NodeJS.ErrnoException | null,
+  address?: string | LookupAddress[],
+  family?: number
+) => void
+type Resolver = (
+  hostname: string,
+  options: { all: true },
+  callback: (err: NodeJS.ErrnoException | null, addresses: LookupAddress[]) => void
+) => void
+
+/**
+ * A DNS lookup for outgoing connections that refuses private and loopback addresses, except for
+ * the one host the reader typed (allowedHost). It runs at connect time, so a name can't pass a
+ * check and then resolve elsewhere.
+ */
+export function guardedLookup(
+  allowedHost: string | null,
+  resolve: Resolver = dnsLookup as unknown as Resolver
+): (hostname: string, options: { all?: boolean }, callback: LookupCallback) => void {
+  return (hostname, options, callback) => {
+    resolve(hostname, { all: true }, (err, addresses) => {
+      if (err) return callback(err)
+      if (hostname !== allowedHost && addresses.some((a) => isPrivateHost(a.address))) {
+        const refused: NodeJS.ErrnoException = new Error(PRIVATE_REFUSED)
+        refused.code = 'RAVEN_PRIVATE'
+        return callback(refused)
+      }
+      if (options.all) return callback(null, addresses)
+      const [first] = addresses
+      return callback(null, first.address, first.family)
+    })
+  }
+}
+
+const agents = new Map<string | null, Agent>()
+function agentFor(allowedHost: string | null): Agent {
+  let agent = agents.get(allowedHost)
+  if (!agent) {
+    agent = new Agent({
+      connect: { lookup: guardedLookup(allowedHost) as unknown as LookupFunction }
+    })
+    agents.set(allowedHost, agent)
+  }
+  return agent
+}
+
+function charsetOf(contentType: string): string {
+  return /charset=["']?([\w-]+)/i.exec(contentType)?.[1] ?? 'utf-8'
+}
+
+async function readCapped(
+  res: Response,
+  maxBytes: number
+): Promise<{ bytes: Uint8Array; truncated: boolean }> {
+  const reader = res.body?.getReader()
+  if (!reader) return { bytes: new Uint8Array(), truncated: false }
+  const chunks: Uint8Array[] = []
+  let size = 0
+  let truncated = false
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    if (size + value.byteLength > maxBytes) {
+      chunks.push(value.subarray(0, maxBytes - size))
+      size = maxBytes
+      truncated = true
+      await reader.cancel()
+      break
+    }
+    chunks.push(value)
+    size += value.byteLength
+  }
+  const bytes = new Uint8Array(size)
+  let offset = 0
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  return { bytes, truncated }
+}
+
+/**
+ * One GET for feed discovery and fetching: http(s) only, redirects followed hop by hop (so a
+ * public page can't bounce Raven into the local network), a hard timeout, a size cap and no
+ * cookies. Failures come back as data, never as exceptions.
+ */
+export async function fetchText(url: string, options: FetchOptions = {}): Promise<FetchResult> {
+  const {
+    fetchImpl,
+    timeoutMs = 15_000,
+    maxBytes = 5 * 1024 * 1024,
+    allowPrivate = false
+  } = options
+  const fail = (error: string, status = 0, at = url): FetchResult => ({
+    ok: false,
+    status,
+    url: at,
+    contentType: '',
+    body: '',
+    error
+  })
+  const signal = AbortSignal.timeout(timeoutMs)
+  // Local-network access belongs to the address the reader typed, never to where it redirects.
+  let allowedHost: string | null = null
+  if (allowPrivate && isSafeExternalUrl(url)) allowedHost = new URL(url).hostname
+  let current = url
+  try {
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      if (!isSafeExternalUrl(current)) return fail('Only web addresses can be fetched.', 0, current)
+      const host = new URL(current).hostname
+      if (host !== allowedHost && isPrivateHost(host)) return fail(PRIVATE_REFUSED, 0, current)
+      const init = {
+        redirect: 'manual' as const,
+        signal,
+        headers: { 'User-Agent': USER_AGENT, Accept: ACCEPT }
+      }
+      // The real path connects through the guarded lookup; tests inject their own fetch.
+      const res = fetchImpl
+        ? await fetchImpl(current, init)
+        : ((await undiciFetch(current, {
+            ...init,
+            dispatcher: agentFor(allowedHost)
+          })) as unknown as Response)
+      const location = res.headers.get('location')
+      if (res.status >= 300 && res.status < 400 && location) {
+        await res.body?.cancel()
+        current = new URL(location, current).toString()
+        continue
+      }
+      const rawType = res.headers.get('content-type') ?? ''
+      const { bytes, truncated } = await readCapped(res, maxBytes)
+      let decoder: TextDecoder
+      try {
+        decoder = new TextDecoder(charsetOf(rawType))
+      } catch {
+        decoder = new TextDecoder('utf-8')
+      }
+      const result: FetchResult = {
+        ok: res.ok,
+        status: res.status,
+        url: res.url || current,
+        contentType: rawType.split(';')[0].trim().toLowerCase(),
+        body: decoder.decode(bytes)
+      }
+      if (truncated) result.truncated = true
+      return result
+    }
+    return fail('The site redirected too many times.', 0, current)
+  } catch (error) {
+    const err = error as Error & { cause?: NodeJS.ErrnoException }
+    if (err.cause?.code === 'RAVEN_PRIVATE') return fail(PRIVATE_REFUSED)
+    return fail(
+      err.name === 'TimeoutError' || err.name === 'AbortError'
+        ? 'The site took too long to respond.'
+        : err.message || 'The request failed.'
+    )
+  }
+}

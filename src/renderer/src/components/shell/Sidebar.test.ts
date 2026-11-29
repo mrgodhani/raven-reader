@@ -1,0 +1,152 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, describe, expect, it } from 'vitest'
+import type { SyncAccount } from '@shared/types'
+import { createMemoryBackend } from '@/lib/persist'
+import { useLibraryStore } from '@/stores/library'
+import { useOpmlImportStore } from '@/stores/opmlImport'
+import { useSettingsStore } from '@/stores/settings'
+import { useUiStore } from '@/stores/ui'
+import Sidebar from './Sidebar.vue'
+
+beforeEach(async () => {
+  setActivePinia(createPinia())
+  await useSettingsStore().init(createMemoryBackend())
+  await useLibraryStore().init(createMemoryBackend())
+})
+
+const mountSidebar = () => mount(Sidebar, { global: { stubs: { teleport: true } } })
+
+describe('Sidebar', () => {
+  it('opens the Settings page from the labelled button at its foot', async () => {
+    const w = mountSidebar()
+    await w.get('button[data-action="open-settings"]').trigger('click')
+    expect(useUiStore().view).toBe('settings')
+  })
+
+  it('lists folders and their feeds with unread counts', () => {
+    const w = mountSidebar()
+    const library = useLibraryStore()
+    for (const folder of library.lib.folders) expect(w.text()).toContain(folder.name)
+    expect(w.text()).toContain(library.lib.feeds[0].title)
+  })
+
+  it('switches the article list source when a feed is chosen', async () => {
+    const w = mountSidebar()
+    const feed = useLibraryStore().lib.feeds[0]
+    await w.get(`[data-feed-id="${feed.id}"]`).trigger('click')
+    expect(useUiStore().source).toEqual({ kind: 'feed', id: feed.id })
+  })
+
+  it('keeps a failing feed’s unread count beside its warning', () => {
+    const w = mountSidebar()
+    const failing = useLibraryStore().lib.feeds.find((f) => f.status === 'error')!
+    expect(w.get(`[data-feed-id="${failing.id}"]`).text()).toMatch(/\d/)
+  })
+
+  it('counts only unread favourites, like every other count in the sidebar', async () => {
+    const library = useLibraryStore()
+    const favourite = library.lib.articles.find((a) => library.stateFor(a.id).favourite)!
+    library.setRead(favourite.id, true)
+    const unreadFavourites = library.lib.articles.filter(
+      (a) => library.stateFor(a.id).favourite && !library.stateFor(a.id).read
+    ).length
+    const w = mountSidebar()
+    const row = w.findAll('button').find((b) => b.text().startsWith('Favourites'))!
+    expect(row.text()).toBe(unreadFavourites ? `Favourites${unreadFavourites}` : 'Favourites')
+  })
+
+  it('never promises a refresh schedule that is not running', () => {
+    const w = mountSidebar()
+    const status = w.get('[data-sync-status]').text()
+    expect(status).toMatch(/refresh not connected/i)
+    expect(status).not.toMatch(/every/i)
+  })
+
+  it('turns the status into a way back to a running import, and announces it', async () => {
+    const importer = useOpmlImportStore()
+    importer.phase = 'importing'
+    importer.progress = { done: 3, total: 12, failed: 0 }
+    importer.announcement = 'Importing 12 feeds.'
+    const w = mountSidebar()
+    await w.vm.$nextTick()
+    const back = w.get('button[data-action="show-import"]')
+    expect(back.text()).toContain('Importing feeds · 3 of 12')
+    await back.trigger('click')
+    expect(useUiStore().view).toBe('settings')
+    expect(useUiStore().settingsSection).toBe('import')
+    expect(w.get('[aria-live="polite"]').text()).toBe('Importing 12 feeds.')
+  })
+})
+
+const work: SyncAccount = {
+  id: 'miniflux-1',
+  service: 'miniflux',
+  name: 'Work',
+  serverUrl: 'https://reader.example.com',
+  username: '',
+  hasSecret: true,
+  addedAt: '2026-11-29T10:00:00Z'
+}
+
+describe('Sidebar accounts', () => {
+  it('keeps the plain Raven name while Local is the only account', () => {
+    const w = mountSidebar()
+    expect(w.find('[data-account-switcher]').exists()).toBe(false)
+    expect(w.text()).toContain('Raven')
+  })
+
+  it('switches accounts from the top of the sidebar', async () => {
+    useSettingsStore().state.accounts.push(work)
+    const ui = useUiStore()
+    ui.selectSource({ kind: 'folder', id: useLibraryStore().lib.folders[0].id })
+    const w = mount(Sidebar, { attachTo: document.body })
+    await flushPromises()
+    const trigger = w.get('[data-account-switcher]')
+    expect(trigger.text()).toContain('Local')
+    await trigger.trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    const local = document.querySelector<HTMLElement>('[data-account-option="local"]')!
+    expect(local.getAttribute('role')).toBe('menuitemradio')
+    expect(local.getAttribute('aria-checked')).toBe('true')
+    expect(local.textContent).toMatch(/\d+ unread/)
+    const item = document.querySelector<HTMLElement>('[data-account-option="miniflux-1"]')!
+    expect(item.textContent).toContain('Work')
+    expect(item.getAttribute('aria-checked')).toBe('false')
+    item.click()
+    await flushPromises()
+    expect(useSettingsStore().state.account).toBe('miniflux-1')
+    expect(ui.source).toEqual({ kind: 'all' })
+    expect(w.get('[data-account-switcher]').text()).toContain('Work')
+    // An unconnected account is never contacted, not even for its favicon.
+    expect(w.get('[data-account-switcher]').find('img').exists()).toBe(false)
+    w.unmount()
+    document.body.innerHTML = ''
+  })
+
+  it('says what the open account is doing, and keeps feeds from being added where sync is off', async () => {
+    const settings = useSettingsStore()
+    settings.state.accounts.push(work)
+    settings.state.account = 'miniflux-1'
+    const w = mountSidebar()
+    await flushPromises()
+    expect(w.get('[data-sync-status]').text()).toBe('Work · sync not connected')
+    const add = w.get('[data-action="add-feed"]')
+    expect(add.attributes('aria-disabled')).toBe('true')
+    await add.trigger('click')
+    expect(useUiStore().addFeedOpen).toBe(false)
+    expect(w.text()).not.toContain('Folders')
+  })
+
+  it('says an import is going to Local while a sync account is open', async () => {
+    const settings = useSettingsStore()
+    settings.state.accounts.push(work)
+    settings.state.account = 'miniflux-1'
+    const importer = useOpmlImportStore()
+    importer.phase = 'importing'
+    importer.progress = { done: 0, total: 3, failed: 0 }
+    const w = mountSidebar()
+    await flushPromises()
+    expect(w.get('[data-action="show-import"]').text()).toContain('Importing into Local · 0 of 3')
+  })
+})

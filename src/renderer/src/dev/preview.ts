@@ -1,0 +1,132 @@
+// Development-only: lets screenshots and design reviews open the app in a given state, e.g.
+// /?theme=dark&select=margins-quiet-return&bionic=1 or /?view=settings&section=appearance.
+// Add &fetchdelay=<ms> (read in lib/backend.ts) to slow fetches and catch an import mid-run,
+// &accounts=demo to add two sample sync accounts, &account=<id> to open one, and
+// &menu=accounts to open the account switcher.
+// Loaded only when import.meta.env.DEV, so it never ships in a production build.
+import type { Pinia } from 'pinia'
+import type { SyncAccount } from '@shared/types'
+import { fetchText } from '@/lib/backend'
+import { discoverFeeds } from '@/lib/discovery'
+import type { SettingsSection } from '@/stores/ui'
+import { useLibraryStore } from '@/stores/library'
+import { useSettingsStore } from '@/stores/settings'
+import { useUiStore } from '@/stores/ui'
+import { useOpmlImportStore } from '@/stores/opmlImport'
+
+const DEMO_ACCOUNTS: SyncAccount[] = [
+  {
+    id: 'miniflux-demo',
+    service: 'miniflux',
+    name: 'Work',
+    serverUrl: 'https://news.example.com',
+    username: '',
+    hasSecret: true,
+    addedAt: '2026-11-29T09:00:00Z'
+  },
+  {
+    id: 'miniflux-demo-2',
+    service: 'miniflux',
+    name: 'Miniflux 2',
+    serverUrl: 'https://news.example.com',
+    username: '',
+    hasSecret: true,
+    addedAt: '2026-11-29T09:15:00Z'
+  },
+  {
+    id: 'feedbin-demo',
+    service: 'feedbin',
+    serverUrl: 'https://api.feedbin.com',
+    username: 'reader@example.com',
+    hasSecret: true,
+    addedAt: '2026-11-29T09:30:00Z'
+  }
+]
+
+// Real public feeds, one stale address (404) and one invalid entry, shaped like a Feedly export.
+const DEMO_OPML = `<?xml version="1.0" encoding="UTF-8"?>
+<opml version="1.0"><head><title>Feedly subscriptions</title></head><body>
+  <outline text="News">
+    <outline type="rss" text="The Verge" xmlUrl="https://www.theverge.com/rss/index.xml" htmlUrl="https://www.theverge.com/"/>
+    <outline type="rss" text="Vox" xmlUrl="https://www.vox.com/rss/index.xml" htmlUrl="https://www.vox.com/"/>
+  </outline>
+  <outline text="Blogs">
+    <outline type="rss" text="Daring Fireball" xmlUrl="https://daringfireball.net/feeds/main"/>
+    <outline type="rss" text="xkcd" xmlUrl="https://xkcd.com/atom.xml"/>
+    <outline type="rss" text="kottke.org" xmlUrl="https://kottke.org/feed"/>
+    <outline type="rss" text="Home server" xmlUrl="http://192.168.1.20/feed"/>
+    <outline type="rss" text="Vox (again)" xmlUrl="https://www.vox.com/rss/index.xml"/>
+  </outline>
+  <outline text="Listen &amp; Watch">
+    <outline type="rss" text="Planet Money" xmlUrl="https://feeds.npr.org/510289/podcast.xml"/>
+    <outline type="rss" text="Blender" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCSMOQeBJ2RAnuFungnQOxLg"/>
+    <outline type="rss" text="Old podcast"/>
+  </outline>
+</body></opml>`
+
+export async function applyPreviewParams(pinia: Pinia, search: string): Promise<void> {
+  const params = new URLSearchParams(search)
+  if (![...params.keys()].length) return
+  const settings = useSettingsStore(pinia)
+  const ui = useUiStore(pinia)
+  const library = useLibraryStore(pinia)
+
+  const theme = params.get('theme')
+  if (theme === 'dark' || theme === 'light' || theme === 'system') settings.state.theme = theme
+  if (params.get('unread') === '1') settings.state.unreadOnly = true
+
+  // Two saved sync accounts (no real credentials), then optionally open one of them.
+  if (params.get('accounts') === 'demo') {
+    for (const demo of DEMO_ACCOUNTS) {
+      if (!settings.state.accounts.some((a) => a.id === demo.id)) settings.state.accounts.push(demo)
+    }
+  }
+  const account = params.get('account')
+  if (account && (account === 'local' || settings.state.accounts.some((a) => a.id === account)))
+    ui.switchAccount(account)
+  if (params.get('menu') === 'accounts') {
+    setTimeout(() => {
+      document
+        .querySelector('[data-account-switcher]')
+        ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    }, 300)
+  }
+
+  const folder = params.get('folder')
+  if (folder) ui.selectSource({ kind: 'folder', id: folder })
+  const select = params.get('select')
+  if (select) {
+    ui.selectedId = select
+    library.setRead(select, true)
+    if (params.get('bionic') === '1') ui.toggleBionic(select)
+  }
+  if (params.get('menu') === 'display') ui.displayMenuOpen = true
+  if (params.get('add')) {
+    ui.addFeedPrefill = params.get('add')!
+    ui.addFeedOpen = true
+  }
+  if (params.get('query')) ui.query = params.get('query')!
+  const subscribe = params.get('subscribe')
+  if (subscribe) {
+    const found = await discoverFeeds(subscribe, fetchText)
+    if (found.ok) {
+      const { feedIds } = library.subscribe(found.feeds.slice(0, 1), null)
+      const feedId = feedIds[0] ?? library.lib.feeds.find((f) => f.url === found.feeds[0].url)?.id
+      if (feedId) {
+        ui.selectSource({ kind: 'feed', id: feedId })
+        const first = library.lib.articles
+          .filter((a) => a.feedId === feedId)
+          .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))[0]
+        if (first) ui.selectedId = first.id
+      }
+    }
+  }
+  if (params.get('opml') === 'demo') {
+    const importer = useOpmlImportStore(pinia)
+    importer.load('feedly.opml', DEMO_OPML)
+    if (params.get('opmlstart') === '1') void importer.start()
+  }
+  if (params.get('filter') === 'failing') ui.feedsFilter = 'failing'
+  if (params.get('view') === 'settings')
+    ui.openSettings((params.get('section') as SettingsSection) ?? 'feeds')
+}

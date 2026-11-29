@@ -1,0 +1,75 @@
+import { app, BrowserWindow, nativeTheme, session, shell } from 'electron'
+import { join } from 'node:path'
+import { electronApp, is, optimizer } from '@electron-toolkit/utils'
+import icon from '../../resources/icon.png?asset'
+import { isSafeExternalUrl } from '../shared/url'
+import { registerIpc } from './ipc'
+
+function createWindow(): void {
+  const mac = process.platform === 'darwin'
+  const window = new BrowserWindow({
+    width: 1360,
+    height: 860,
+    minWidth: 960,
+    minHeight: 580,
+    show: false,
+    title: 'Raven Reader',
+    // Match the theme so the window never flashes white in dark mode.
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#08090a' : '#ffffff',
+    ...(mac
+      ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 18, y: 18 } }
+      : { icon }),
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  })
+
+  window.on('ready-to-show', () => window.show())
+
+  // Links never open inside the app: web links go to the system browser, everything else is refused.
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    if (isSafeExternalUrl(url)) void shell.openExternal(url)
+    return { action: 'deny' }
+  })
+  window.webContents.on('will-navigate', (event, url) => {
+    const devUrl = process.env['ELECTRON_RENDERER_URL']
+    if (devUrl && url.startsWith(devUrl)) return
+    event.preventDefault()
+    if (isSafeExternalUrl(url) || url.startsWith('mailto:')) void shell.openExternal(url)
+  })
+
+  if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
+    window.loadURL(process.env['ELECTRON_RENDERER_URL'])
+  } else {
+    window.loadFile(join(__dirname, '../renderer/index.html'))
+  }
+}
+
+app.whenReady().then(() => {
+  electronApp.setAppUserModelId('app.ravenreader')
+
+  // YouTube's privacy-enhanced player refuses embeds without a referrer; file:// pages send none.
+  session.defaultSession.webRequest.onBeforeSendHeaders(
+    { urls: ['https://www.youtube-nocookie.com/*'] },
+    (details, callback) => {
+      details.requestHeaders['Referer'] = 'https://ravenreader.app/'
+      callback({ requestHeaders: details.requestHeaders })
+    }
+  )
+
+  app.on('browser-window-created', (_, window) => optimizer.watchWindowShortcuts(window))
+  registerIpc(app.getPath('userData'))
+  createWindow()
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+  })
+})
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit()
+})

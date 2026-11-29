@@ -1,0 +1,108 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createMemoryBackend } from '@/lib/persist'
+import { useLibraryStore } from '@/stores/library'
+import { useSettingsStore } from '@/stores/settings'
+import FeedsSettings from './FeedsSettings.vue'
+
+beforeEach(async () => {
+  setActivePinia(createPinia())
+  await useSettingsStore().init(createMemoryBackend())
+  await useLibraryStore().init(createMemoryBackend())
+})
+
+// Dialogs portal into <body>, so the page is attached to the real document.
+const mountPage = () => mount(FeedsSettings, { attachTo: document.body })
+
+describe('FeedsSettings', () => {
+  it('lists every subscribed feed', () => {
+    const w = mountPage()
+    for (const feed of useLibraryStore().lib.feeds) expect(w.text()).toContain(feed.title)
+    w.unmount()
+  })
+
+  it('selects all feeds and shows the bulk action bar', async () => {
+    const w = mountPage()
+    await w.get('[data-action="select-all"]').trigger('click')
+    const count = useLibraryStore().lib.feeds.length
+    expect(w.get('[data-bulk-bar]').text()).toContain(`${count} selected`)
+    w.unmount()
+  })
+
+  it('moves the selected feeds to another folder in one action', async () => {
+    const w = mountPage()
+    const library = useLibraryStore()
+    const [a, b] = library.lib.feeds
+    const target = library.lib.folders.find((f) => f.id !== a.folderId)!
+    await w.get(`[data-select-feed="${a.id}"]`).trigger('click')
+    await w.get(`[data-select-feed="${b.id}"]`).trigger('click')
+    library.moveSelected([a.id, b.id], target.id)
+    await flushPromises()
+    expect(library.lib.feeds.find((f) => f.id === a.id)?.folderId).toBe(target.id)
+    expect(library.lib.feeds.find((f) => f.id === b.id)?.folderId).toBe(target.id)
+    w.unmount()
+  })
+
+  it('asks for confirmation before deleting selected feeds', async () => {
+    const w = mountPage()
+    const library = useLibraryStore()
+    const feed = library.lib.feeds[0]
+    await w.get(`[data-select-feed="${feed.id}"]`).trigger('click')
+    await w.get('[data-action="bulk-delete"]').trigger('click')
+    await flushPromises()
+    await vi.waitFor(() => expect(document.body.textContent).toMatch(/Delete 1 feed\?/))
+    expect(library.lib.feeds.some((f) => f.id === feed.id)).toBe(true)
+    w.unmount()
+  })
+})
+
+describe('the Can’t reach filter', () => {
+  it('lists feeds whose last check failed, not paused ones', async () => {
+    const library = useLibraryStore()
+    const [failing, paused] = library.lib.feeds.filter((f) => f.status === 'ok')
+    library.lib = {
+      ...library.lib,
+      feeds: library.lib.feeds.map((f) =>
+        f.id === failing.id
+          ? { ...f, status: 'error' as const, lastError: 'HTTP 500' }
+          : f.id === paused.id
+            ? { ...f, status: 'paused' as const }
+            : f
+      )
+    }
+    const { useUiStore } = await import('@/stores/ui')
+    useUiStore().feedsFilter = 'failing'
+    const w = mountPage()
+    await flushPromises()
+    expect(w.find(`[data-select-feed="${failing.id}"]`).exists()).toBe(true)
+    expect(w.find(`[data-select-feed="${paused.id}"]`).exists()).toBe(false)
+    w.unmount()
+  })
+})
+
+describe('Feeds & folders across accounts', () => {
+  it('manages the open account, and says so when a sync account has nothing yet', async () => {
+    const settings = useSettingsStore()
+    settings.state.accounts.push({
+      id: 'freshrss-1',
+      service: 'freshrss',
+      name: 'Home',
+      serverUrl: 'https://rss.example.net',
+      username: 'me',
+      hasSecret: true,
+      addedAt: '2026-11-29T10:00:00Z'
+    })
+    const w = mountPage()
+    const localFeed = useLibraryStore().lib.feeds[0]
+    expect(w.find(`[data-select-feed="${localFeed.id}"]`).exists()).toBe(true)
+    expect(w.get('[data-feeds-account]').text()).toContain('Local')
+
+    settings.state.account = 'freshrss-1'
+    await flushPromises()
+    expect(w.find(`[data-select-feed="${localFeed.id}"]`).exists()).toBe(false)
+    expect(w.text()).toContain('Home isn’t connected yet')
+    expect(w.findAll('button').some((b) => b.text().includes('Add feed'))).toBe(false)
+    w.unmount()
+  })
+})

@@ -1,0 +1,95 @@
+// Accounts, Reeder-style: the library on this computer is the Local account, and each sync
+// account (Miniflux, FreshRSS, Feedbin) keeps its own feeds and folders beside it.
+import type { LibraryState, SyncAccount, SyncService } from '@shared/types'
+
+export const LOCAL_ACCOUNT = 'local'
+
+export const SERVICE_NAMES: Record<SyncService, string> = {
+  miniflux: 'Miniflux',
+  freshrss: 'FreshRSS',
+  feedbin: 'Feedbin'
+}
+
+export type AccountEntry =
+  | { id: typeof LOCAL_ACCOUNT; kind: 'local'; name: string }
+  | { id: string; kind: 'sync'; name: string; account: SyncAccount }
+
+/** Feeds and folders saved before accounts existed carry no account, and they are Local's. */
+export const accountOf = (item: { accountId?: string }): string => item.accountId ?? LOCAL_ACCOUNT
+
+export function accountName(account: SyncAccount): string {
+  return account.name?.trim() || SERVICE_NAMES[account.service]
+}
+
+/** Local always comes first and always exists; sync accounts follow in the order added. */
+export function listAccounts(accounts: SyncAccount[]): AccountEntry[] {
+  return [
+    { id: LOCAL_ACCOUNT, kind: 'local', name: 'Local' },
+    ...accounts.map((account) => ({
+      id: account.id,
+      kind: 'sync' as const,
+      name: accountName(account),
+      account
+    }))
+  ]
+}
+
+/** The second line under an account's name, the same in the switcher, lists and Settings. */
+export function accountSubtitle(entry: AccountEntry): string {
+  if (entry.kind === 'local') return 'On this computer'
+  const host = accountHost(entry.account)
+  return entry.account.username ? `${entry.account.username} · ${host}` : host
+}
+
+/**
+ * A name for a new account when the reader gives none and another account already shows the
+ * service's name: "Miniflux 2", "Miniflux 3"… so no two accounts look alike.
+ */
+export function defaultAccountName(
+  existing: SyncAccount[],
+  service: SyncService
+): string | undefined {
+  const base = SERVICE_NAMES[service]
+  const taken = new Set(existing.map((a) => accountName(a)))
+  if (!taken.has(base)) return undefined
+  let n = 2
+  while (taken.has(`${base} ${n}`)) n++
+  return `${base} ${n}`
+}
+
+/** Where the account lives, as the reader would recognise it. */
+export function accountHost(account: SyncAccount): string {
+  if (account.service === 'feedbin') return 'feedbin.com'
+  try {
+    return new URL(account.serverUrl).hostname
+  } catch {
+    return account.serverUrl
+  }
+}
+
+/**
+ * One account's slice of the library. Articles and reading state stay whole: every selector
+ * already ignores articles whose feed isn't in view.
+ */
+export function scopeLibrary(lib: LibraryState, accountId: string): LibraryState {
+  return {
+    ...lib,
+    folders: lib.folders.filter((f) => accountOf(f) === accountId),
+    feeds: lib.feeds.filter((f) => accountOf(f) === accountId)
+  }
+}
+
+/** Forgets a sync account's copy of its library. Local is never removed. */
+export function removeAccountData(lib: LibraryState, accountId: string): LibraryState {
+  if (accountId === LOCAL_ACCOUNT) return lib
+  const gone = new Set(lib.feeds.filter((f) => accountOf(f) === accountId).map((f) => f.id))
+  const articles = lib.articles.filter((a) => !gone.has(a.feedId))
+  const keep = new Set(articles.map((a) => a.id))
+  return {
+    ...lib,
+    folders: lib.folders.filter((f) => accountOf(f) !== accountId),
+    feeds: lib.feeds.filter((f) => !gone.has(f.id)),
+    articles,
+    states: Object.fromEntries(Object.entries(lib.states).filter(([id]) => keep.has(id)))
+  }
+}

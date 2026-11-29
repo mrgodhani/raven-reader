@@ -1,0 +1,77 @@
+import { createPinia, setActivePinia } from 'pinia'
+import { nextTick } from 'vue'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { createMemoryBackend } from '@/lib/persist'
+import { useSettingsStore } from './settings'
+
+beforeEach(() => setActivePinia(createPinia()))
+
+describe('settings store', () => {
+  it('starts from defaults when nothing was saved', async () => {
+    const store = useSettingsStore()
+    await store.init(createMemoryBackend())
+    expect(store.state.theme).toBe('system')
+    expect(store.state.list).toEqual({
+      showSummary: true,
+      showThumbnail: true,
+      showFeed: true,
+      showReadingTime: true
+    })
+    expect(store.state.reader.fontSize).toBe(18)
+  })
+
+  it('restores what was saved last time', async () => {
+    const backend = createMemoryBackend({
+      settings: { theme: 'dark', list: { showSummary: false }, reader: { fontSize: 21 } }
+    })
+    const store = useSettingsStore()
+    await store.init(backend)
+    expect(store.state.theme).toBe('dark')
+    expect(store.state.list.showSummary).toBe(false)
+    expect(store.state.list.showThumbnail).toBe(true)
+    expect(store.state.reader.fontSize).toBe(21)
+  })
+
+  it('persists a change so the next launch sees it', async () => {
+    const backend = createMemoryBackend()
+    const first = useSettingsStore()
+    await first.init(backend)
+    first.state.list.showThumbnail = false
+    first.state.layout.sidebar = 22
+    await nextTick()
+    await first.flush()
+
+    setActivePinia(createPinia())
+    const second = useSettingsStore()
+    await second.init(backend)
+    expect(second.state.list.showThumbnail).toBe(false)
+    expect(second.state.layout.sidebar).toBe(22)
+  })
+
+  it('clamps a corrupt font size back into range', async () => {
+    const store = useSettingsStore()
+    await store.init(createMemoryBackend({ settings: { reader: { fontSize: 400 } } }))
+    expect(store.state.reader.fontSize).toBe(24)
+  })
+
+  it('reopens the account the reader had open, or Local if that account is gone', async () => {
+    const account = {
+      id: 'miniflux-1',
+      service: 'miniflux',
+      serverUrl: 'https://reader.example.com',
+      username: '',
+      hasSecret: true,
+      addedAt: '2026-11-29T10:00:00Z'
+    }
+    const kept = useSettingsStore()
+    await kept.init(
+      createMemoryBackend({ settings: { accounts: [account], account: 'miniflux-1' } })
+    )
+    expect(kept.state.account).toBe('miniflux-1')
+
+    setActivePinia(createPinia())
+    const gone = useSettingsStore()
+    await gone.init(createMemoryBackend({ settings: { accounts: [], account: 'miniflux-1' } }))
+    expect(gone.state.account).toBe('local')
+  })
+})

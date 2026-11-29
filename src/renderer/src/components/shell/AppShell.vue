@@ -1,0 +1,37 @@
+<script setup lang="ts">
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
+import ArticleList from '@/components/reader/ArticleList.vue'
+import ReaderPane from '@/components/reader/ReaderPane.vue'
+import { useSettingsStore } from '@/stores/settings'
+import Sidebar from './Sidebar.vue'
+
+const settings = useSettingsStore()
+
+// Pane widths are a setting like any other: remembered across launches.
+function onLayout(sizes: number[]): void {
+  const [sidebar, list] = sizes
+  if (sidebar && list) {
+    settings.state.layout.sidebar = Math.round(sidebar * 10) / 10
+    settings.state.layout.list = Math.round(list * 10) / 10
+  }
+}
+
+const handleClass =
+  'w-px bg-border transition-colors duration-150 after:w-2 hover:bg-primary/60 data-[state=drag]:bg-primary focus-visible:bg-primary'
+</script>
+
+<template>
+  <ResizablePanelGroup direction="horizontal" class="h-full" @layout="onLayout">
+    <ResizablePanel :default-size="settings.state.layout.sidebar" :min-size="12" :max-size="32">
+      <Sidebar />
+    </ResizablePanel>
+    <ResizableHandle :class="handleClass" aria-label="Resize sidebar" />
+    <ResizablePanel :default-size="settings.state.layout.list" :min-size="20" :max-size="50">
+      <ArticleList />
+    </ResizablePanel>
+    <ResizableHandle :class="handleClass" aria-label="Resize article list" />
+    <ResizablePanel :min-size="30">
+      <ReaderPane />
+    </ResizablePanel>
+  </ResizablePanelGroup>
+</template>
