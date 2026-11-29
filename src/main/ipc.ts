@@ -1,9 +1,11 @@
 import { app, BrowserWindow, dialog, ipcMain, safeStorage, shell, ShareMenu } from 'electron'
 import { join } from 'node:path'
 import { isSafeExternalUrl } from '../shared/url'
+import type { LocaleCode } from '../shared/i18n/locales'
 import type { LibraryBackend, LibraryProblem } from '../shared/types'
 import { fetchText } from './fetch'
 import { readTextFile, writeTextFile } from './files'
+import { createLanguageHandlers } from './languageIpc'
 import { createLibraryHandlers } from './libraryIpc'
 import { createSecretStore } from './secrets'
 import { createJsonStore } from './store'
@@ -14,13 +16,21 @@ const MAX_DOCUMENT_BYTES = 50 * 1024 * 1024
 export function registerIpc(
   userDataDir: string,
   library: LibraryBackend,
-  libraryProblem: LibraryProblem | null = null
+  libraryProblem: LibraryProblem | null = null,
+  onLanguage: (code: LocaleCode) => void = () => {}
 ): void {
   const store = createJsonStore(join(userDataDir, 'raven'))
   const secrets = createSecretStore({
     file: join(userDataDir, 'raven', 'secrets.json'),
     crypto: safeStorage
   })
+
+  const language = createLanguageHandlers({
+    preferred: () => app.getPreferredSystemLanguages(),
+    onLanguage
+  })
+  ipcMain.handle('language:preferred', () => language.preferredLanguages())
+  ipcMain.handle('language:set', (_e, code: unknown) => language.setLanguage(code))
 
   ipcMain.handle('store:read', (_e, key: unknown) => {
     if (typeof key !== 'string' || key === 'secrets') throw new Error('Invalid key')

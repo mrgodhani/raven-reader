@@ -1,3 +1,4 @@
+import type { LocaleCode } from '@shared/i18n/locales'
 import type {
   FetchOptions,
   LibraryBackend,
@@ -133,4 +134,23 @@ export async function saveOpmlFile(text: string, suggestedName: string): Promise
 
 export async function showSavedFile(): Promise<void> {
   await ravenApi()?.showSavedFile?.()
+}
+
+const browserLanguages = (): readonly string[] => [...(navigator.languages ?? [])]
+
+/** The OS's preferred languages, most preferred first; the browser's under dev:web or on failure. */
+export async function preferredLanguages(): Promise<readonly string[]> {
+  const api = ravenApi()
+  if (!api?.preferredLanguages) return browserLanguages()
+  try {
+    return await api.preferredLanguages()
+  } catch (error) {
+    console.error('Could not read the OS languages', error)
+    return browserLanguages()
+  }
+}
+
+/** Tells the main process which language the interface resolved to. No-op under dev:web. */
+export async function setLanguage(code: LocaleCode): Promise<void> {
+  await ravenApi()?.setLanguage?.(code)
 }

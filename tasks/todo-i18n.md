@@ -32,7 +32,7 @@ Every task is test-first and ends with `npm test`, typecheck and lint green (`np
   - Verify: `npx vitest run src/renderer/src/stores/settings.test.ts src/renderer/src/composables/useI18n.test.ts`; `npm run dev:web`, set the setting in `localStorage`, reload
   - Files: `src/shared/types.ts`, `stores/defaults.ts`, `stores/settings.ts`, `composables/useI18n.ts`, `App.vue` (+ tests)
 
-- [ ] Task 4: Bridge for the OS languages and the resolved language
+- [x] Task 4: Bridge for the OS languages and the resolved language
   - Agent: sonnet, follows the existing bridge pattern across three layers; standard
   - Acceptance: `RavenApi` gains `preferredLanguages()` and `setLanguage(code)`; typed, exposed in the preload, handled in `ipc.ts` (argument checked against the 15 codes), with `dev:web` fallbacks in `backend.ts` (`navigator.languages`; a no-op). `useI18n` resolves System through it.
   - Verify: `npx vitest run src/renderer/src/lib/backend.test.ts src/main`; typecheck

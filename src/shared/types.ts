@@ -323,4 +323,8 @@ export interface RavenApi {
   saveOpml(text: string, suggestedName: string): Promise<SaveFileResult>
   /** Reveals the file most recently saved by saveOpml in Finder or the file manager. */
   showSavedFile(): Promise<void>
+  /** The OS's preferred languages as BCP 47 tags, most preferred first. */
+  preferredLanguages(): Promise<readonly string[]>
+  /** Tells the main process which interface language the reader resolved to. */
+  setLanguage(code: LocaleCode): Promise<void>
 }

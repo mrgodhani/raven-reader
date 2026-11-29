@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { reactive } from 'vue'
 import type { ArticleQuery, LibraryBackend } from '@shared/types'
-import { plainLibrary } from './backend'
+import { plainLibrary, preferredLanguages, setLanguage } from './backend'
 
 describe('plainLibrary', () => {
   it('sends reactive arguments as plain data that can be structured-cloned', async () => {
@@ -37,5 +37,69 @@ describe('plainLibrary', () => {
   it('returns what the bridge returns', async () => {
     const bridge = { get: async () => ({ id: 'x' }) } as unknown as LibraryBackend
     expect(await plainLibrary(bridge).get('x')).toEqual({ id: 'x' })
+  })
+})
+
+describe('languages', () => {
+  const stubApi = (api: Record<string, unknown> | undefined): void => {
+    ;(window as unknown as { api?: unknown }).api = api
+  }
+  const stubNavigator = (languages: readonly string[] | undefined): void => {
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(languages as readonly string[])
+  }
+
+  afterEach(() => {
+    stubApi(undefined)
+    vi.restoreAllMocks()
+  })
+
+  it('asks the bridge for the OS languages', async () => {
+    stubApi({ preferredLanguages: async () => ['de-AT', 'en'] })
+    stubNavigator(['fr'])
+    expect(await preferredLanguages()).toEqual(['de-AT', 'en'])
+  })
+
+  it('falls back to a copy of navigator.languages without a bridge', async () => {
+    stubNavigator(['fr', 'en'])
+    const result = await preferredLanguages()
+    expect(result).toEqual(['fr', 'en'])
+    expect(result).not.toBe(navigator.languages)
+  })
+
+  it('returns an empty list without a bridge or navigator.languages', async () => {
+    stubNavigator(undefined)
+    expect(await preferredLanguages()).toEqual([])
+  })
+
+  it('logs and uses navigator.languages when the bridge fails', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    stubApi({
+      preferredLanguages: async () => {
+        throw new Error('ipc down')
+      }
+    })
+    stubNavigator(['ja'])
+    expect(await preferredLanguages()).toEqual(['ja'])
+    expect(error).toHaveBeenCalledTimes(1)
+  })
+
+  it('sends the resolved language over the bridge', async () => {
+    const bridge = vi.fn(async () => {})
+    stubApi({ setLanguage: bridge })
+    await setLanguage('de')
+    expect(bridge).toHaveBeenCalledWith('de')
+  })
+
+  it('does nothing without a bridge', async () => {
+    await expect(setLanguage('de')).resolves.toBeUndefined()
+  })
+
+  it('lets a bridge failure reach the caller', async () => {
+    stubApi({
+      setLanguage: async () => {
+        throw new Error('ipc down')
+      }
+    })
+    await expect(setLanguage('de')).rejects.toThrow('ipc down')
   })
 })

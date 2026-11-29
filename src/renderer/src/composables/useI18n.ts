@@ -13,6 +13,7 @@ import {
   type Translate
 } from '@shared/i18n/translate'
 import type { Settings } from '@shared/types'
+import * as backend from '@/lib/backend'
 import { useSettingsStore } from '@/stores/settings'
 
 type Direction = 'ltr' | 'rtl'
@@ -23,11 +24,6 @@ interface ActiveLanguage {
   readonly uiLocale: LocaleCode
   readonly locale: string
   readonly dir: Direction
-}
-
-/** The OS's preferred languages, most preferred first. Task 4 swaps this for the bridge. */
-export function preferredLanguages(): readonly string[] {
-  return navigator.languages
 }
 
 const fallback: Catalog = en
@@ -56,7 +52,7 @@ function initial(): ActiveLanguage {
 }
 
 const active = shallowRef<ActiveLanguage>(initial())
-let source: () => readonly string[] = preferredLanguages
+let preferred: readonly string[] = []
 let latestRequest = 0
 let stopWatching: WatchHandle | null = null
 
@@ -67,7 +63,6 @@ function applyToDocument({ uiLocale, dir }: ActiveLanguage): void {
 
 async function activate(language: Settings['language']): Promise<void> {
   const request = ++latestRequest
-  const preferred = source()
   const uiLocale = language === 'system' ? resolveSystemLocale(preferred) : language
   let next: ActiveLanguage
   try {
@@ -80,17 +75,20 @@ async function activate(language: Settings['language']): Promise<void> {
   if (request !== latestRequest) return
   active.value = next
   applyToDocument(next)
+  // Fire and forget: the main process only needs to know, and a failure must not undo the switch.
+  backend
+    .setLanguage(uiLocale)
+    .catch((error) => console.error('Could not tell the main process the language', error))
 }
 
 /**
  * Loads the catalog the `language` setting calls for and keeps it in step with the setting.
  * Await it after the settings store is ready and before mounting, so nothing paints in the
- * wrong language. `preferred` is where System reads the OS's languages from.
+ * wrong language. The OS's languages are read once, here (or passed in, for tests), and kept for
+ * every later switch.
  */
-export async function initI18n(
-  preferred: () => readonly string[] = preferredLanguages
-): Promise<void> {
-  source = preferred
+export async function initI18n(languages?: readonly string[]): Promise<void> {
+  preferred = languages ?? (await backend.preferredLanguages())
   const settings = useSettingsStore()
   stopWatching?.()
   await activate(settings.state.language)
@@ -105,7 +103,7 @@ export function resetI18nForTests(): void {
   stopWatching?.()
   stopWatching = null
   latestRequest++
-  source = preferredLanguages
+  preferred = []
   active.value = initial()
   applyToDocument(active.value)
 }

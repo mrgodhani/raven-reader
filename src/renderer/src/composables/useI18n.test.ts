@@ -10,7 +10,8 @@ import type { MessageKey } from '@shared/i18n/translate'
 import { createMemoryBackend } from '@/lib/persist'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
-import { initI18n, preferredLanguages, resetI18nForTests, useI18n } from './useI18n'
+import * as backend from '@/lib/backend'
+import { initI18n, resetI18nForTests, useI18n } from './useI18n'
 
 vi.mock('@shared/i18n/catalogs', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@shared/i18n/catalogs')>()
@@ -26,7 +27,7 @@ async function start(
 ): Promise<ReturnType<typeof useSettingsStore>> {
   const settings = useSettingsStore()
   await settings.init(createMemoryBackend({ settings: { language } }))
-  await initI18n(() => preferred)
+  await initI18n(preferred)
   return settings
 }
 
@@ -69,8 +70,40 @@ describe('resolving the language', () => {
     expect(language.value).toBe('fr')
   })
 
-  it('reads navigator.languages by default', () => {
-    expect(preferredLanguages()).toBe(navigator.languages)
+  it('takes System from the backend list when none is passed', async () => {
+    vi.spyOn(backend, 'preferredLanguages').mockResolvedValue(['de-AT', 'en'])
+    const settings = useSettingsStore()
+    await settings.init(createMemoryBackend({ settings: { language: 'system' } }))
+    await initI18n()
+    expect(useI18n().uiLocale.value).toBe('de')
+  })
+
+  it('reads the list once and reuses it for later switches', async () => {
+    const read = vi.spyOn(backend, 'preferredLanguages').mockResolvedValue(['de-AT', 'en'])
+    const settings = useSettingsStore()
+    await settings.init(createMemoryBackend({ settings: { language: 'fr' } }))
+    await initI18n()
+    settings.state.language = 'system'
+    await vi.waitFor(() => expect(html.lang).toBe('de'))
+    expect(read).toHaveBeenCalledTimes(1)
+  })
+
+  it('uses the browser list when the bridge fails (the wrapper falls back)', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['fr-CA', 'en'])
+    ;(window as unknown as { api?: unknown }).api = {
+      preferredLanguages: async () => {
+        throw new Error('ipc down')
+      }
+    }
+    try {
+      const settings = useSettingsStore()
+      await settings.init(createMemoryBackend({ settings: { language: 'system' } }))
+      await initI18n()
+      expect(useI18n().uiLocale.value).toBe('fr')
+    } finally {
+      ;(window as unknown as { api?: unknown }).api = undefined
+    }
   })
 })
 
@@ -158,6 +191,58 @@ describe('switching', () => {
     await start('de')
     expect(error).toHaveBeenCalled()
     expect(useI18n().uiLocale.value).toBe('en')
+  })
+})
+
+describe('telling the main process', () => {
+  it('reports the resolved language after init', async () => {
+    const send = vi.spyOn(backend, 'setLanguage').mockResolvedValue()
+    await start('system', ['de-AT'])
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(send).toHaveBeenCalledWith('de')
+  })
+
+  it('reports each switch with the resolved code', async () => {
+    const send = vi.spyOn(backend, 'setLanguage').mockResolvedValue()
+    const settings = await start('en')
+    settings.state.language = 'ar'
+    await vi.waitFor(() => expect(send).toHaveBeenLastCalledWith('ar'))
+    expect(send).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not report a failed load', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const send = vi.spyOn(backend, 'setLanguage').mockResolvedValue()
+    const settings = await start('de')
+    catalogLoaders.fr = () => Promise.reject(new Error('chunk missing'))
+    settings.state.language = 'fr'
+    await new Promise((r) => setTimeout(r, 0))
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(send).toHaveBeenCalledWith('de')
+  })
+
+  it('does not report a stale load', async () => {
+    const send = vi.spyOn(backend, 'setLanguage').mockResolvedValue()
+    const settings = await start('en')
+    let releaseSlow: (c: Catalog) => void = () => {}
+    catalogLoaders.de = () => new Promise<Catalog>((resolve) => (releaseSlow = resolve))
+    settings.state.language = 'de'
+    await nextTick()
+    settings.state.language = 'fr'
+    await vi.waitFor(() => expect(html.lang).toBe('fr'))
+    releaseSlow(await realLoaders.de())
+    await new Promise((r) => setTimeout(r, 0))
+    expect(send.mock.calls.map(([code]) => code)).toEqual(['en', 'fr'])
+  })
+
+  it('keeps the switch and logs when reporting fails', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(backend, 'setLanguage').mockRejectedValue(new Error('ipc down'))
+    const settings = await start('en')
+    settings.state.language = 'de'
+    await vi.waitFor(() => expect(html.lang).toBe('de'))
+    await vi.waitFor(() => expect(error).toHaveBeenCalledTimes(2))
+    expect(useI18n().uiLocale.value).toBe('de')
   })
 })
 

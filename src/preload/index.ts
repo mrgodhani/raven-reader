@@ -32,7 +32,9 @@ const api: RavenApi = {
   share: (payload) => ipcRenderer.invoke('share', payload),
   openOpml: () => ipcRenderer.invoke('opml:open'),
   saveOpml: (text, suggestedName) => ipcRenderer.invoke('opml:save', text, suggestedName),
-  showSavedFile: () => ipcRenderer.invoke('opml:show-saved')
+  showSavedFile: () => ipcRenderer.invoke('opml:show-saved'),
+  preferredLanguages: () => ipcRenderer.invoke('language:preferred'),
+  setLanguage: (code) => ipcRenderer.invoke('language:set', code)
 }
 
 contextBridge.exposeInMainWorld('api', api)
