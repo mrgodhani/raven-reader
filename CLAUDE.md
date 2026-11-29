@@ -25,7 +25,7 @@ npm run lint         # eslint (includes prettier); `npm run format` rewrites fil
 npx electron-vite build   # production bundle without packaging
 ```
 
-Work is test-first: write the failing Vitest / Vue Test Utils test, then the code. Tests (`npm test` and `npm run test:db`), typecheck and lint must all pass before a change is done.
+Work is test-first: write the failing Vitest / Vue Test Utils test, then the code. Tests (`npm test` and `npm run test:db`), typecheck and lint must all pass before a change is done. CI (`.github/workflows/ci.yml`) runs the same checks on every PR into `main` and every push to `main`; `db-perf` (the 50,000-article timing gates) is a separate, non-required job.
 
 ## Architecture
 

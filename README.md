@@ -1,5 +1,7 @@
 # Raven Reader
 
+[![CI](https://github.com/mrgodhani/raven-reader/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mrgodhani/raven-reader/actions/workflows/ci.yml)
+
 A calm, local-first desktop reader for RSS and Atom feeds, podcasts and YouTube channels, for macOS and Linux. Built with Electron, Vue 3, TypeScript, Tailwind CSS and shadcn-vue.
 
 Product truth lives in [PRODUCT.md](PRODUCT.md).
@@ -22,6 +24,20 @@ npm run build:linux  # package for Linux (AppImage, snap, deb)
 ```
 
 `dev:web` runs outside Electron, so data is kept in `localStorage` and secrets (sync keys, proxy password) can't be saved. In development builds, URL parameters open the app in a given state, for example `/?theme=dark&select=margins-quiet-return&bionic=1` or `/?view=settings&section=appearance`.
+
+## Continuous integration
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request into `main` and every push to `main`. Each job runs the matching npm script on Linux with the Node version in `.nvmrc`:
+
+| Job | Runs |
+| --- | --- |
+| `lint-and-typecheck` | `npm run lint`, `npm run typecheck` |
+| `unit-tests` | `npm test` |
+| `db-tests` | `npm run test:db`, without the performance tests |
+| `db-perf` | the 50,000-article performance gates in `src/main/db/perf.test.ts` |
+| `build` | `npx electron-vite build` |
+
+Run the same checks locally before pushing. To block merging on a red check, mark `lint-and-typecheck`, `unit-tests`, `db-tests` and `build` as required in the repository's branch protection (Settings → Branches). `db-perf` is deliberately not required: its timings come close to their limits on shared runners. If it fails, re-run it once and compare with `npm run test:db` locally; don't loosen the thresholds to get green.
 
 ## Where things live
 
