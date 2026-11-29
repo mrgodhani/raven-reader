@@ -26,7 +26,7 @@ Every task is test-first and ends with `npm test`, typecheck and lint green (`np
   - Verify: `npx vitest run src/shared/i18n`; typecheck rejects `t('no.such.key')`
   - Files: `src/shared/i18n/translate.ts`, `format.ts`, `catalogs/*.json`, `translate.test.ts`, `format.test.ts`, `catalogs.test.ts`
 
-- [ ] Task 3: The setting and the reactive layer
+- [x] Task 3: The setting and the reactive layer
   - Agent: sonnet, store, composable and app wiring; standard
   - Acceptance: `Settings.language` (`'system' | LocaleCode`, default `'system'`); `sanitize` turns unknown values into `'system'`; existing settings files gain it through `mergeWithDefaults`. `useI18n()` exposes `t`, formatters, `locale`, `dir`, reactive to the store, and sets `<html lang dir>`. English is bundled; other catalogs load on demand and the app mounts after its catalog has loaded. `App.vue` wraps the app in a reka-ui `ConfigProvider` with `dir`, and `Toaster` gets `dir`. Switching mid-mount keeps selection and scroll.
   - Verify: `npx vitest run src/renderer/src/stores/settings.test.ts src/renderer/src/composables/useI18n.test.ts`; `npm run dev:web`, set the setting in `localStorage`, reload

@@ -74,4 +74,42 @@ describe('settings store', () => {
     await gone.init(createMemoryBackend({ settings: { accounts: [], account: 'miniflux-1' } }))
     expect(gone.state.account).toBe('local')
   })
+
+  describe('language', () => {
+    it('defaults to System', async () => {
+      const store = useSettingsStore()
+      await store.init(createMemoryBackend())
+      expect(store.state.language).toBe('system')
+    })
+
+    it('keeps a saved language across a reload', async () => {
+      const backend = createMemoryBackend()
+      const first = useSettingsStore()
+      await first.init(backend)
+      first.state.language = 'zh-TW'
+      await nextTick()
+      await first.flush()
+
+      setActivePinia(createPinia())
+      const second = useSettingsStore()
+      await second.init(backend)
+      expect(second.state.language).toBe('zh-TW')
+    })
+
+    it.each([[42], ['pt-br'], ['xx'], [null], [''], [{}]])(
+      'turns the saved value %j back into System',
+      async (bad) => {
+        const store = useSettingsStore()
+        await store.init(createMemoryBackend({ settings: { language: bad } }))
+        expect(store.state.language).toBe('system')
+      }
+    )
+
+    it('loads an old settings file without the field as System', async () => {
+      const store = useSettingsStore()
+      await store.init(createMemoryBackend({ settings: { version: 1, theme: 'dark' } }))
+      expect(store.state.language).toBe('system')
+      expect(store.state.theme).toBe('dark')
+    })
+  })
 })

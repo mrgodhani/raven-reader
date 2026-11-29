@@ -6,6 +6,7 @@ export function defaultSettings(): Settings {
   return {
     version: 1,
     theme: 'system',
+    language: 'system',
     list: { showSummary: true, showThumbnail: true, showFeed: true, showReadingTime: true },
     reader: { fontSize: FONT_SIZE.default },
     refresh: { mode: 'interval', intervalMinutes: 30, cron: '0 7 * * *' },

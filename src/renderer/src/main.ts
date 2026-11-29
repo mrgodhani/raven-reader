@@ -5,6 +5,7 @@ import { LUCIDE_CONTEXT } from '@lucide/vue'
 import { createPinia } from 'pinia'
 import { createApp } from 'vue'
 import App from './App.vue'
+import { initI18n } from './composables/useI18n'
 import { libraryProblem } from './lib/backend'
 import { useLibraryStore } from './stores/library'
 import { announceLibraryProblem } from './stores/saveNotice'
@@ -19,6 +20,7 @@ app.provide(LUCIDE_CONTEXT, { strokeWidth: 1.75 })
 // Restore the reader's settings and library before the first paint, so nothing flickers.
 // The library's counts depend on which account the settings say is open, so settings go first.
 await useSettingsStore(pinia).init()
+await initI18n()
 await useLibraryStore(pinia).init()
 
 if (import.meta.env.DEV) {

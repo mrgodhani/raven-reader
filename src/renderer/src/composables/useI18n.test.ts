@@ -1,0 +1,221 @@
+import { createPinia, setActivePinia } from 'pinia'
+import { ConfigProvider } from 'reka-ui'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent, h, nextTick, ref } from 'vue'
+import { mount } from '@vue/test-utils'
+import { catalogLoaders } from '@shared/i18n/catalogs'
+import type { Catalog } from '@shared/i18n/catalogs'
+import type { LocaleCode } from '@shared/i18n/locales'
+import type { MessageKey } from '@shared/i18n/translate'
+import { createMemoryBackend } from '@/lib/persist'
+import { useSettingsStore } from '@/stores/settings'
+import { useUiStore } from '@/stores/ui'
+import { initI18n, preferredLanguages, resetI18nForTests, useI18n } from './useI18n'
+
+vi.mock('@shared/i18n/catalogs', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@shared/i18n/catalogs')>()
+  return { ...actual, catalogLoaders: { ...actual.catalogLoaders } }
+})
+
+const realLoaders = { ...catalogLoaders }
+const html = document.documentElement
+
+async function start(
+  language: 'system' | LocaleCode,
+  preferred: readonly string[] = ['en']
+): Promise<ReturnType<typeof useSettingsStore>> {
+  const settings = useSettingsStore()
+  await settings.init(createMemoryBackend({ settings: { language } }))
+  await initI18n(() => preferred)
+  return settings
+}
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+  resetI18nForTests()
+})
+
+afterEach(() => {
+  Object.assign(catalogLoaders, realLoaders)
+  vi.restoreAllMocks()
+})
+
+describe('resolving the language', () => {
+  it('follows the first supported OS language on System', async () => {
+    await start('system', ['de-AT', 'en'])
+    const { uiLocale, t } = useI18n()
+    expect(uiLocale.value).toBe('de')
+    expect(t('list.markAllRead')).toBe('Alle als gelesen markieren')
+  })
+
+  it('falls back to English when no OS language is supported', async () => {
+    await start('system', ['ko'])
+    const { uiLocale, t } = useI18n()
+    expect(uiLocale.value).toBe('en')
+    expect(t('list.markAllRead')).toBe('Mark all as read')
+  })
+
+  it('uses an explicit language whatever the OS prefers', async () => {
+    await start('de', ['ja'])
+    expect(useI18n().uiLocale.value).toBe('de')
+  })
+
+  it('exposes the raw setting as language', async () => {
+    const settings = await start('system')
+    const { language } = useI18n()
+    expect(language.value).toBe('system')
+    settings.state.language = 'fr'
+    await nextTick()
+    expect(language.value).toBe('fr')
+  })
+
+  it('reads navigator.languages by default', () => {
+    expect(preferredLanguages()).toBe(navigator.languages)
+  })
+})
+
+describe('<html lang dir>', () => {
+  it.each([
+    ['en', 'en', 'ltr'],
+    ['de', 'de', 'ltr'],
+    ['ar', 'ar', 'rtl'],
+    ['zh-TW', 'zh-TW', 'ltr']
+  ] as const)('is set for %s', async (language, lang, dir) => {
+    await start(language)
+    expect(html.lang).toBe(lang)
+    expect(html.dir).toBe(dir)
+    expect(useI18n().dir.value).toBe(dir)
+  })
+})
+
+describe('formatting', () => {
+  it('follows the formatting locale', async () => {
+    await start('ar', ['ar-EG'])
+    const { format, locale } = useI18n()
+    expect(locale.value).toBe('ar-EG')
+    expect(format.value.number(123)).toBe(new Intl.NumberFormat('ar-EG').format(123))
+    expect(format.value.number(123)).not.toBe('123')
+  })
+})
+
+describe('switching', () => {
+  it('changes t and <html> together', async () => {
+    const settings = await start('en')
+    const { t } = useI18n()
+    expect(t('list.markAllRead')).toBe('Mark all as read')
+
+    settings.state.language = 'ar'
+    await vi.waitFor(() => expect(html.lang).toBe('ar'))
+    expect(html.dir).toBe('rtl')
+    expect(t('list.markAllRead')).not.toBe('Mark all as read')
+
+    settings.state.language = 'de'
+    await vi.waitFor(() => expect(html.lang).toBe('de'))
+    expect(html.dir).toBe('ltr')
+    expect(t('list.markAllRead')).toBe('Alle als gelesen markieren')
+  })
+
+  it('keeps the old language until the new catalog has loaded', async () => {
+    const settings = await start('en')
+    let release: (c: Catalog) => void = () => {}
+    catalogLoaders.de = () => new Promise<Catalog>((resolve) => (release = resolve))
+    settings.state.language = 'de'
+    await nextTick()
+    expect(html.lang).toBe('en')
+    expect(useI18n().t('list.markAllRead')).toBe('Mark all as read')
+    release(await realLoaders.de())
+    await vi.waitFor(() => expect(html.lang).toBe('de'))
+  })
+
+  it('lets the last choice win over a slower earlier one', async () => {
+    const settings = await start('en')
+    let releaseSlow: (c: Catalog) => void = () => {}
+    catalogLoaders.de = () => new Promise<Catalog>((resolve) => (releaseSlow = resolve))
+    settings.state.language = 'de'
+    await nextTick()
+    settings.state.language = 'fr'
+    await vi.waitFor(() => expect(html.lang).toBe('fr'))
+
+    releaseSlow(await realLoaders.de())
+    await new Promise((r) => setTimeout(r, 0))
+    expect(html.lang).toBe('fr')
+    expect(useI18n().uiLocale.value).toBe('fr')
+  })
+
+  it('keeps the current language and logs when a load fails', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const settings = await start('de')
+    catalogLoaders.fr = () => Promise.reject(new Error('chunk missing'))
+    settings.state.language = 'fr'
+    await vi.waitFor(() => expect(error).toHaveBeenCalled())
+    expect(html.lang).toBe('de')
+    expect(useI18n().t('list.markAllRead')).toBe('Alle als gelesen markieren')
+  })
+
+  it('keeps English and logs when the first load fails', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    catalogLoaders.de = () => Promise.reject(new Error('chunk missing'))
+    await start('de')
+    expect(error).toHaveBeenCalled()
+    expect(useI18n().uiLocale.value).toBe('en')
+  })
+})
+
+describe('reactivity', () => {
+  const Label = defineComponent({
+    setup() {
+      const { t } = useI18n()
+      const ui = useUiStore()
+      const count = ref(0)
+      return () =>
+        h('div', [
+          h('button', { onClick: () => count.value++ }, `count ${count.value}`),
+          h('p', { id: 'label' }, t('list.markAllRead')),
+          h('p', { id: 'selected' }, ui.selectedId ?? 'none')
+        ])
+    }
+  })
+
+  it('re-renders on a switch without remounting, and keeps local and ui state', async () => {
+    const settings = await start('en')
+    const ui = useUiStore()
+    ui.selectedId = 'feed-1:abc'
+    ui.settingsSection = 'proxy'
+    const wrapper = mount(Label)
+    await wrapper.find('button').trigger('click')
+    const button = wrapper.find('button').element
+    expect(wrapper.find('#label').text()).toBe('Mark all as read')
+
+    settings.state.language = 'de'
+    await vi.waitFor(() => expect(wrapper.find('#label').text()).toBe('Alle als gelesen markieren'))
+
+    expect(wrapper.find('button').element).toBe(button)
+    expect(wrapper.find('button').text()).toBe('count 1')
+    expect(wrapper.find('#selected').text()).toBe('feed-1:abc')
+    expect(ui.selectedId).toBe('feed-1:abc')
+    expect(ui.settingsSection).toBe('proxy')
+  })
+
+  it('gives reka-ui the language direction', async () => {
+    const settings = await start('en')
+    const wrapper = mount(() =>
+      h(ConfigProvider, { dir: useI18n().dir.value }, () => h('span', 'x'))
+    )
+    settings.state.language = 'ar'
+    await vi.waitFor(() => expect(useI18n().dir.value).toBe('rtl'))
+    await nextTick()
+    expect(wrapper.findComponent(ConfigProvider).props('dir')).toBe('rtl')
+  })
+})
+
+describe('missing keys', () => {
+  it('warns once per key in development builds', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    await start('en')
+    const { t } = useI18n()
+    const missing = 'nope.nothing' as MessageKey
+    t(missing)
+    t(missing)
+    expect(warn).toHaveBeenCalledTimes(1)
+  })
+})

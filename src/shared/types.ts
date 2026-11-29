@@ -1,5 +1,7 @@
 // Types shared by the main process, the preload bridge and the renderer.
 
+import type { LocaleCode } from './i18n/locales'
+
 export type ThemeMode = 'system' | 'light' | 'dark'
 
 export interface ListDisplay {
@@ -57,6 +59,8 @@ export interface PaneLayout {
 export interface Settings {
   version: 1
   theme: ThemeMode
+  /** The interface language: 'system' follows the OS's preferred languages. */
+  language: 'system' | LocaleCode
   list: ListDisplay
   reader: ReaderPrefs
   refresh: RefreshPrefs
