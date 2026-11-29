@@ -12,6 +12,7 @@ import { formatDuration, formatLongDate, readingMinutes } from '@/lib/time'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
 import AudioPlayer from './AudioPlayer.vue'
+import FileVideoPlayer from './FileVideoPlayer.vue'
 import VideoEmbed from './VideoEmbed.vue'
 
 const props = defineProps<{ article: Article; feed: Feed }>()
@@ -102,9 +103,18 @@ function onBodyClick(event: MouseEvent): void {
 
     <div class="mt-7">
       <VideoEmbed
-        v-if="article.media?.kind === 'video'"
+        v-if="article.media?.kind === 'video' && article.media.provider === 'youtube'"
         :key="article.id"
         :video-id="article.media.videoId"
+        :title="article.title"
+        :poster="cover"
+        :duration-sec="article.media.durationSec"
+      />
+      <FileVideoPlayer
+        v-else-if="article.media?.kind === 'video' && article.media.provider === 'file'"
+        :key="article.id"
+        :src="article.media.src"
+        :type="article.media.type"
         :title="article.title"
         :poster="cover"
         :duration-sec="article.media.durationSec"

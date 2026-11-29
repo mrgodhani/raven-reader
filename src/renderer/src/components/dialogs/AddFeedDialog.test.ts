@@ -43,9 +43,10 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-async function search(address: string) {
+async function search(address: string, whileOpen?: () => Promise<void>) {
   const w = mount(AddFeedDialog, { attachTo: document.body })
   await flushPromises()
+  await whileOpen?.()
   const input = document.querySelector<HTMLInputElement>('#feed-url')!
   input.value = address
   input.dispatchEvent(new Event('input'))
@@ -109,6 +110,122 @@ describe('AddFeedDialog discovery', () => {
     expect(document.querySelector('[role="alert"]')?.textContent).toMatch(
       /No feeds found on plain\.example/
     )
+    w.unmount()
+  })
+})
+
+describe('AddFeedDialog already following', () => {
+  it('recognises a followed feed even when it was added over another scheme', async () => {
+    const library = useLibraryStore()
+    library.addFeed({ url: 'http://www.vox.example/rss/index.xml/', folderId: null })
+    const w = await search('vox.example')
+    const options = [...document.querySelectorAll('[data-feed-option]')]
+    expect(options[0].textContent).toContain('Following')
+    expect(options[1].textContent).not.toContain('Following')
+    w.unmount()
+  })
+})
+
+describe('AddFeedDialog folder', () => {
+  const folderButton = (): HTMLButtonElement | null =>
+    document.querySelector<HTMLButtonElement>('[data-action="new-folder"]')
+  const nameInput = (): HTMLInputElement | null =>
+    document.querySelector<HTMLInputElement>('#new-folder-name')
+
+  async function type(el: HTMLInputElement, value: string): Promise<void> {
+    el.value = value
+    el.dispatchEvent(new Event('input'))
+    await flushPromises()
+  }
+
+  async function createFolder(name: string): Promise<void> {
+    folderButton()!.click()
+    await flushPromises()
+    await type(nameInput()!, name)
+    document.querySelector<HTMLButtonElement>('[data-action="create-folder"]')!.click()
+    await flushPromises()
+  }
+
+  it('files the feed in the folder being viewed', async () => {
+    const library = useLibraryStore()
+    const folder = library.folders[0]
+    const ui = useUiStore()
+    // The dialog picks the viewed folder when it opens, so reopen it after choosing the source.
+    const w = await search('vox.example', async () => {
+      ui.addFeedOpen = false
+      ui.selectSource({ kind: 'folder', id: folder.id })
+      await flushPromises()
+      ui.addFeedOpen = true
+      await flushPromises()
+    })
+    document.querySelector<HTMLButtonElement>('[data-action="subscribe"]')!.click()
+    await flushPromises()
+    const added = library.lib.feeds.find((f) => f.url === 'https://vox.example/rss/index.xml')
+    expect(added?.folderId).toBe(folder.id)
+    w.unmount()
+  })
+
+  it('leaves the feed unfiled when no folder is chosen', async () => {
+    useUiStore().selectSource({ kind: 'all' })
+    const w = await search('vox.example')
+    document.querySelector<HTMLButtonElement>('[data-action="subscribe"]')!.click()
+    await flushPromises()
+    const added = useLibraryStore().lib.feeds.find(
+      (f) => f.url === 'https://vox.example/rss/index.xml'
+    )
+    expect(added?.folderId).toBeNull()
+    w.unmount()
+  })
+
+  it('creates a folder inline, selects it and files the feed there', async () => {
+    useUiStore().selectSource({ kind: 'all' })
+    const w = await search('vox.example')
+    expect(nameInput()).toBeNull()
+    await createFolder('  Podcasts to try ')
+    const library = useLibraryStore()
+    const made = library.lib.folders.find((f) => f.name === 'Podcasts to try')
+    expect(made).toBeDefined()
+    expect(nameInput()).toBeNull()
+    expect(document.querySelector('[aria-label="Folder"]')?.textContent).toContain(
+      'Podcasts to try'
+    )
+    document.querySelector<HTMLButtonElement>('[data-action="subscribe"]')!.click()
+    await flushPromises()
+    const added = library.lib.feeds.find((f) => f.url === 'https://vox.example/rss/index.xml')
+    expect(added?.folderId).toBe(made!.id)
+    w.unmount()
+  })
+
+  it('asks for a name when it is blank or already used, and cancelling changes nothing', async () => {
+    const library = useLibraryStore()
+    const taken = library.folders[0].name
+    const before = library.lib.folders.length
+    const w = await search('vox.example')
+    await createFolder('   ')
+    expect(document.querySelector('#new-folder-error')?.textContent).toBe('Give the folder a name.')
+    await type(nameInput()!, taken.toUpperCase())
+    document.querySelector<HTMLButtonElement>('[data-action="create-folder"]')!.click()
+    await flushPromises()
+    expect(document.querySelector('#new-folder-error')?.textContent).toBe(
+      'You already have a folder with that name.'
+    )
+    document.querySelector<HTMLButtonElement>('[data-action="cancel-folder"]')!.click()
+    await flushPromises()
+    expect(nameInput()).toBeNull()
+    expect(library.lib.folders).toHaveLength(before)
+    expect(useUiStore().addFeedOpen).toBe(true)
+    w.unmount()
+  })
+
+  it('creates the folder on Enter without subscribing', async () => {
+    const w = await search('vox.example')
+    folderButton()!.click()
+    await flushPromises()
+    await type(nameInput()!, 'Quick')
+    nameInput()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    await flushPromises()
+    expect(useLibraryStore().lib.folders.some((f) => f.name === 'Quick')).toBe(true)
+    expect(useUiStore().addFeedOpen).toBe(true)
     w.unmount()
   })
 })

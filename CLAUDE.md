@@ -79,7 +79,7 @@ Adding a capability means touching all three, plus `src/renderer/src/lib/backend
 
 **Feeds in, feeds out.**
 
-- `lib/discovery.ts` finds a site's feeds; `lib/feedparse.ts` parses RSS 2.0, RDF, Atom and JSON Feed.
+- `lib/discovery.ts` finds a site's feeds (https then http fallback, `feed:` addresses, YouTube channel and Apple Podcasts rules, results de-duplicated by `canonicalFeedKey` from `src/shared/url.ts`); `lib/feedparse.ts` parses RSS 0.9x/1.0/2.0, RDF, Atom 0.3/1.0 and JSON Feed, repairs sloppy XML, and takes audio or video from enclosures, `media:content`, Atom enclosure links and JSON attachments (`ArticleMedia`: audio, YouTube video, or a direct video file).
 - The library ops `importArticles` and `applyFeedCheck` record the results.
 - OPML: `lib/opml.ts` (parse, then plan, then apply, plus serialize), `lib/importRunner.ts` (concurrent feed checks, reporting each result as it arrives) and `stores/opmlImport.ts`. The import runs in the store, not the component, so it keeps going when the user leaves Settings.
 

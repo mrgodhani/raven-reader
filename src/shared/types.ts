@@ -97,6 +97,7 @@ export interface Feed {
 export type ArticleMedia =
   | { kind: 'audio'; src: string; type: string; durationSec: number }
   | { kind: 'video'; provider: 'youtube'; videoId: string; durationSec: number }
+  | { kind: 'video'; provider: 'file'; src: string; type: string; durationSec: number }
 // durationSec is 0 when the feed doesn't say how long the media runs.
 
 export interface Article {

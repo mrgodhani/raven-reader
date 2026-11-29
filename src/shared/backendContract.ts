@@ -502,6 +502,20 @@ export function runBackendContract(name: string, make: MakeBackend): void {
         })
       })
 
+      it('keeps a direct video file on an imported item', async () => {
+        const b = await make(contractFixture())
+        const media = {
+          kind: 'video' as const,
+          provider: 'file' as const,
+          src: 'https://f3.example/ep.mp4',
+          type: 'video/mp4',
+          durationSec: 90
+        }
+        await b.importItems('f3', [item('clip', '2026-11-29T11:00:00.000Z', { media })])
+        const rows = (await b.page(query({ source: { kind: 'feed', id: 'f3' } }))).items
+        expect(rows.find((a) => a.title === 'Item clip')?.media).toEqual(media)
+      })
+
       it('records a failed check on the feed without touching its articles', async () => {
         const b = await make(contractFixture())
         const result = await b.applyFeedCheck({

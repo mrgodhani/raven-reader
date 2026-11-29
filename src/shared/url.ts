@@ -13,10 +13,16 @@ export function isSafeExternalUrl(input: string): boolean {
  * or null when it can't be one.
  */
 export function normalizeFeedUrl(input: string): string | null {
-  const trimmed = input.trim()
+  let trimmed = input.trim()
   if (!trimmed) return null
-  const hasScheme = /^[a-z][a-z0-9+.-]*:/i.test(trimmed)
-  const candidate = hasScheme ? trimmed : `https://${trimmed}`
+  // "feed://host/path" is https; "feed:https://host/path" is the address after the prefix.
+  if (/^feed:\/\//i.test(trimmed)) trimmed = `https://${trimmed.slice(7)}`
+  else if (/^feed:/i.test(trimmed)) trimmed = trimmed.slice(5)
+  // "host:8080/path" has a colon but no scheme. Any other "word:" prefix is a scheme
+  // (mailto:, javascript:, ftp://), and only http(s) is a web address.
+  const scheme = /^([a-z][a-z0-9+.-]*):(?!\d+(?:[/?#]|$))/i.exec(trimmed)?.[1].toLowerCase()
+  if (scheme && scheme !== 'http' && scheme !== 'https') return null
+  const candidate = scheme ? trimmed : `https://${trimmed}`
   let url: URL
   try {
     url = new URL(candidate)
@@ -27,6 +33,38 @@ export function normalizeFeedUrl(input: string): string | null {
   const host = url.hostname
   if (!host || (!host.includes('.') && host !== 'localhost')) return null
   return url.toString()
+}
+
+/**
+ * A key under which every spelling of one feed address is equal: scheme, a leading "www.",
+ * a trailing slash, a default port and a fragment don't make a different feed.
+ * Empty when the input isn't a web address.
+ */
+export function canonicalFeedKey(input: string): string {
+  let url: URL
+  try {
+    url = new URL(input.trim())
+  } catch {
+    return ''
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return ''
+  const host = url.hostname.replace(/^www\./, '')
+  const port = url.port ? `:${url.port}` : ''
+  const path = url.pathname.replace(/\/+$/, '')
+  return `${host}${port}${path}${url.search}`
+}
+
+/**
+ * The addresses to try for what the reader typed, in order: https then its http twin, or an
+ * explicit http address as typed and then its https twin. Empty when it isn't a web address.
+ */
+export function schemeVariants(input: string): string[] {
+  const first = normalizeFeedUrl(input)
+  if (!first) return []
+  const url = new URL(first)
+  const twin = new URL(first)
+  twin.protocol = url.protocol === 'https:' ? 'http:' : 'https:'
+  return [url.toString(), twin.toString()]
 }
 
 export function hostnameOf(input: string): string {

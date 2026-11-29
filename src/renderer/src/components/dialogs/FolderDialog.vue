@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { folderNameProblem } from '@/lib/library'
 import { useLibraryStore } from '@/stores/library'
 
 const open = defineModel<boolean>('open', { default: false })
@@ -34,10 +35,7 @@ function submit(): void {
     ? library.renameFolder(editing.value.id, name.value)
     : library.addFolder(name.value)
   if (!result.ok) {
-    error.value =
-      result.error === 'empty'
-        ? 'Give the folder a name.'
-        : 'You already have a folder with that name.'
+    error.value = folderNameProblem(result.error)
     return
   }
   toast.success(editing.value ? `Renamed to ${name.value.trim()}` : `Created ${name.value.trim()}`)

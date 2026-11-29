@@ -43,7 +43,7 @@ export async function checkFeeds(
           : (res.error ?? 'Couldn’t reach the site.')
         return { feedId, ok: false, url, error }
       }
-      const feed = parseFeed(res.body)
+      const feed = parseFeed(res.body, res.url)
       return feed
         ? { feedId, ok: true, url: res.url || url, feed }
         : { feedId, ok: false, url, error: 'This address isn’t a feed.' }

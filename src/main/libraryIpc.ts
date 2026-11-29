@@ -200,8 +200,9 @@ function metaChange(v: unknown): MetaChange {
 
 function media(v: unknown): ArticleMedia | undefined {
   const o = object(v, 'media')
-  if (typeof o.durationSec !== 'number' || !Number.isFinite(o.durationSec)) fail('media')
-  const durationSec = o.durationSec as number
+  // A feed that gives no usable length is still playable, so a bad duration becomes 0.
+  const durationSec =
+    typeof o.durationSec === 'number' && Number.isFinite(o.durationSec) ? o.durationSec : 0
   if (o.kind === 'audio') {
     const src = cleanUrl(o.src, 'media')
     if (!src) return undefined
@@ -211,6 +212,11 @@ function media(v: unknown): ArticleMedia | undefined {
       type: clip(o.type, 'media', 200),
       durationSec
     }
+  }
+  if (o.kind === 'video' && o.provider === 'file') {
+    const src = cleanUrl(o.src, 'media')
+    if (!src) return undefined
+    return { kind: 'video', provider: 'file', src, type: clip(o.type, 'media', 200), durationSec }
   }
   if (o.kind === 'video' && o.provider === 'youtube') {
     return {

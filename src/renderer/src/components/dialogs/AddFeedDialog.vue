@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
-import { ArrowLeft, Headphones, Loader2, PlaySquare, Rss, Search } from '@lucide/vue'
+import { ArrowLeft, FolderPlus, Headphones, Loader2, PlaySquare, Rss, Search } from '@lucide/vue'
 import { toast } from 'vue-sonner'
-import { hostnameOf, normalizeFeedUrl } from '@shared/url'
+import { canonicalFeedKey, hostnameOf, normalizeFeedUrl } from '@shared/url'
 import FeedIcon from '@/components/shell/FeedIcon.vue'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -32,6 +32,7 @@ import {
 } from '@/lib/discovery'
 import { colorFor } from '@/lib/library'
 import { formatAgo } from '@/lib/time'
+import { folderNameProblem } from '@/lib/library'
 import { useLibraryStore } from '@/stores/library'
 import { useUiStore } from '@/stores/ui'
 
@@ -47,6 +48,13 @@ const site = ref<DiscoveredSite | null>(null)
 const feeds = ref<DiscoveredFeed[]>([])
 const chosen = reactive(new Set<string>())
 const folder = ref(UNFILED)
+// New feeds always go to Local, so these are Local's folders.
+const localFolders = computed(() =>
+  library.lib.folders.filter((f) => !f.accountId).sort((a, b) => a.name.localeCompare(b.name))
+)
+const creatingFolder = ref(false)
+const folderName = ref('')
+const folderError = ref('')
 let searchId = 0
 
 const step = computed(() => (site.value ? 'choose' : 'address'))
@@ -56,9 +64,9 @@ const host = computed(
 )
 
 const following = (feed: DiscoveredFeed): boolean => {
-  const url = normalizeFeedUrl(feed.url)
-  // New feeds go to Local, so "already following" means followed in Local.
-  return library.lib.feeds.some((f) => !f.accountId && f.url === url)
+  const key = canonicalFeedKey(feed.url)
+  // New feeds go to Local, so "already following" means followed in Local, over any scheme.
+  return library.lib.feeds.some((f) => !f.accountId && canonicalFeedKey(f.url) === key)
 }
 const picked = computed(() =>
   feeds.value.filter((f) => !following(f) && (single.value || chosen.has(f.url)))
@@ -68,6 +76,28 @@ const subscribeLabel = computed(() => {
   const n = picked.value.length
   return `Subscribe to ${n} ${n === 1 ? 'feed' : 'feeds'}`
 })
+
+function startFolder(): void {
+  creatingFolder.value = true
+  folderName.value = ''
+  folderError.value = ''
+  void nextTick(() => document.querySelector<HTMLInputElement>('#new-folder-name')?.focus())
+}
+
+function cancelFolder(): void {
+  creatingFolder.value = false
+  folderError.value = ''
+}
+
+function createFolder(): void {
+  const result = library.addFolder(folderName.value)
+  if (!result.ok) {
+    folderError.value = folderNameProblem(result.error)
+    return
+  }
+  folder.value = result.id
+  cancelFolder()
+}
 
 function reset(): void {
   searchId++
@@ -388,19 +418,70 @@ async function subscribe(): Promise<void> {
             </li>
           </ul>
 
-          <div class="flex items-center gap-3">
-            <Label class="shrink-0 text-[13px]">Add to</Label>
-            <Select v-model="folder">
-              <SelectTrigger size="sm" class="w-52" aria-label="Folder"
-                ><SelectValue
-              /></SelectTrigger>
-              <SelectContent>
-                <SelectItem :value="UNFILED">Unfiled</SelectItem>
-                <SelectItem v-for="f in library.folders" :key="f.id" :value="f.id">
-                  {{ f.name }}
-                </SelectItem>
-              </SelectContent>
-            </Select>
+          <div class="grid gap-2">
+            <div class="flex items-center gap-3">
+              <Label class="shrink-0 text-[13px]">Add to</Label>
+              <Select v-model="folder">
+                <SelectTrigger size="sm" class="w-52" aria-label="Folder"
+                  ><SelectValue
+                /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem :value="UNFILED">Unfiled</SelectItem>
+                  <SelectItem v-for="f in localFolders" :key="f.id" :value="f.id">
+                    {{ f.name }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              <Button
+                v-if="!creatingFolder"
+                type="button"
+                variant="ghost"
+                size="sm"
+                class="h-8 text-muted-foreground"
+                data-action="new-folder"
+                @click="startFolder"
+              >
+                <FolderPlus /> New folder
+              </Button>
+            </div>
+            <div v-if="creatingFolder" class="grid gap-1.5 pl-[3.25rem]">
+              <div class="flex items-center gap-2">
+                <Input
+                  id="new-folder-name"
+                  v-model="folderName"
+                  class="h-8 w-52"
+                  placeholder="e.g. Design"
+                  aria-label="New folder name"
+                  :aria-invalid="Boolean(folderError)"
+                  aria-describedby="new-folder-error"
+                  @input="folderError = ''"
+                  @keydown.enter.prevent="createFolder"
+                  @keydown.esc.stop.prevent="cancelFolder"
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  class="h-8"
+                  data-action="create-folder"
+                  @click="createFolder"
+                >
+                  Create
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  class="h-8"
+                  data-action="cancel-folder"
+                  @click="cancelFolder"
+                >
+                  Cancel
+                </Button>
+              </div>
+              <p id="new-folder-error" class="min-h-4 text-[12px] text-destructive" role="alert">
+                {{ folderError }}
+              </p>
+            </div>
           </div>
 
           <DialogFooter class="sm:justify-between">

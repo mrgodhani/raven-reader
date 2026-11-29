@@ -229,6 +229,20 @@ describe('library bridge handlers', () => {
     expect(sent[0]).toMatchObject({ url: '', publishedAt: '' })
     expect(sent[0]).not.toHaveProperty('thumbnail')
     expect(sent[1]).not.toHaveProperty('media')
+  })
+
+  it('accepts a direct video file and drops one with an unsafe address', async () => {
+    const { lib, calls } = stub()
+    const h = createLibraryHandlers(lib)
+    const video = { kind: 'video', provider: 'file', type: 'video/mp4', durationSec: 9 }
+    await h.importItems('f1', [
+      { ...item, media: { ...video, src: 'https://a.example/v.mp4' } },
+      { ...item, guid: 'g2', media: { ...video, src: 'javascript:alert(1)' } }
+    ])
+    const sent = calls.importItems[0][1] as Record<string, unknown>[]
+    expect(sent[0].media).toEqual({ ...video, src: 'https://a.example/v.mp4' })
+    expect(sent[1]).not.toHaveProperty('media')
+    await expect(h.importItems('f1', [{ ...item, media: { ...video, src: 5 } }])).rejects.toThrow()
     await h.applyFeedCheck({
       feedId: 'f1',
       ok: true,

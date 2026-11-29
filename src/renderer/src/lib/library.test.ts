@@ -121,6 +121,19 @@ describe('feeds', () => {
     })
   })
 
+  it('treats the same feed over another scheme, www or a trailing slash as a duplicate', () => {
+    for (const url of [
+      'http://mm.example/feed',
+      'https://www.mm.example/feed/',
+      'feed://mm.example/feed'
+    ]) {
+      expect(addFeed(fixture(), { url, folderId: null })).toEqual({
+        ok: false,
+        error: 'duplicate'
+      })
+    }
+  })
+
   it('updates title, url and folder with validation', () => {
     const r = updateFeed(fixture(), 'g', {
       title: ' Grid ',
