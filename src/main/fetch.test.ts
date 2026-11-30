@@ -49,6 +49,87 @@ describe('fetchText', () => {
     expect(init.headers['User-Agent']).toMatch(/RavenReader/)
   })
 
+  it('asks for HTML first when it expects a page, and for a feed otherwise', async () => {
+    const fetchImpl = vi.fn().mockImplementation(async () => stubResponse('<p>x</p>'))
+    await fetchText('https://site.example/post', { fetchImpl, expect: 'page' })
+    await fetchText('https://site.example/feed', { fetchImpl })
+    await fetchText('https://site.example/feed', { fetchImpl, expect: 'feed' })
+    const accept = fetchImpl.mock.calls.map(([, init]) => init.headers.Accept as string)
+    expect(accept[0]).toMatch(/^text\/html, application\/xhtml\+xml/)
+    expect(accept[0]).not.toMatch(/rss/)
+    expect(accept[1]).toMatch(/^application\/rss\+xml/)
+    expect(accept[2]).toBe(accept[1])
+  })
+
+  describe('decoding a page', () => {
+    const bytes = (...values: number[]): Uint8Array => Uint8Array.from(values)
+    const page = (head: string, tail: Uint8Array, contentType: string): Response => {
+      const prefix = new TextEncoder().encode(head)
+      const all = new Uint8Array(prefix.length + tail.length)
+      all.set(prefix)
+      all.set(tail, prefix.length)
+      return new Response(all, { headers: { 'content-type': contentType } })
+    }
+    const run = async (res: Response) =>
+      (
+        await fetchText('https://site.example/p', {
+          fetchImpl: vi.fn().mockResolvedValue(res),
+          expect: 'page'
+        })
+      ).body
+
+    it('uses the HTTP charset first', async () => {
+      // 0xE9 is é in windows-1252.
+      const res = page(
+        '<meta charset="utf-8"><p>caf',
+        bytes(0xe9, 0x3c, 0x2f, 0x70, 0x3e),
+        'text/html; charset=windows-1252'
+      )
+      expect(await run(res)).toContain('café')
+    })
+
+    it('reads <meta charset> from the first bytes when the header has none', async () => {
+      const res = page(
+        '<html><head><meta charset="windows-1252"></head><p>caf',
+        bytes(0xe9),
+        'text/html'
+      )
+      expect(await run(res)).toContain('café')
+    })
+
+    it('reads http-equiv Content-Type, here shift_jis', async () => {
+      // "日本語" in Shift_JIS.
+      const res = page(
+        '<head><meta http-equiv="Content-Type" content="text/html; charset=Shift_JIS"></head><p>',
+        bytes(0x93, 0xfa, 0x96, 0x7b, 0x8c, 0xea),
+        'text/html'
+      )
+      expect(await run(res)).toContain('日本語')
+    })
+
+    it('falls back to UTF-8, and to UTF-8 for an unknown label', async () => {
+      const utf8 = new Response('<p>日本語</p>', { headers: { 'content-type': 'text/html' } })
+      expect(await run(utf8)).toContain('日本語')
+      const odd = new Response('<meta charset="nonsense"><p>é</p>', {
+        headers: { 'content-type': 'text/html' }
+      })
+      expect(await run(odd)).toContain('é')
+    })
+
+    it('does not sniff the body for a feed', async () => {
+      const res = page(
+        '<?xml version="1.0"?><meta charset="windows-1252">',
+        bytes(0xe9),
+        'application/xml'
+      )
+      const result = await fetchText('https://site.example/f', {
+        fetchImpl: vi.fn().mockResolvedValue(res)
+      })
+      expect(result.body).not.toContain('café')
+      expect(result.body).toContain('\ufffd')
+    })
+  })
+
   it('reports HTTP errors as not ok, keeping the status', async () => {
     const fetchImpl = vi.fn().mockResolvedValue(stubResponse('missing', { status: 404 }))
     expect(await fetchText('https://site.example/x', { fetchImpl })).toMatchObject({

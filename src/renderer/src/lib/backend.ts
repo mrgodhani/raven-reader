@@ -77,6 +77,7 @@ export async function fetchText(url: string, options: FetchOptions = {}): Promis
       timeoutMs: String(options.timeoutMs ?? 15_000),
       allowPrivate: options.allowPrivate ? '1' : '0'
     })
+    if (options.expect === 'page') query.set('expect', 'page')
     const res = await fetch(`/__raven/fetch?${query}`)
     return (await res.json()) as FetchResult
   }

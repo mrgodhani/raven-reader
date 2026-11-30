@@ -9,12 +9,16 @@ const USER_AGENT = 'RavenReader/1.0 (+https://ravenreader.app)'
 const ACCEPT =
   'application/rss+xml, application/atom+xml, application/feed+json, application/xml;q=0.9, text/xml;q=0.9, text/html;q=0.8, */*;q=0.5'
 
+const PAGE_ACCEPT = 'text/html, application/xhtml+xml;q=0.9, */*;q=0.5'
+
 export interface FetchOptions {
   fetchImpl?: typeof fetch
   timeoutMs?: number
   maxBytes?: number
   /** Allow local-network hosts; only when the reader typed such an address. */
   allowPrivate?: boolean
+  /** `feed` (default) asks for feed XML or JSON; `page` asks for an HTML article page. */
+  expect?: 'feed' | 'page'
 }
 
 const MAX_REDIRECTS = 5
@@ -67,8 +71,24 @@ function agentFor(allowedHost: string | null): Agent {
   return agent
 }
 
-function charsetOf(contentType: string): string {
-  return /charset=["']?([\w-]+)/i.exec(contentType)?.[1] ?? 'utf-8'
+function charsetOf(contentType: string): string | null {
+  return /charset=["']?([\w-]+)/i.exec(contentType)?.[1] ?? null
+}
+
+const SNIFF_BYTES = 2048
+
+/** A `<meta charset>` or `http-equiv` label in the first bytes of a page (ASCII-compatible read). */
+function metaCharset(bytes: Uint8Array): string | null {
+  const head = new TextDecoder('latin1').decode(bytes.subarray(0, SNIFF_BYTES))
+  return /<meta\s[^>]*?charset\s*=\s*["']?\s*([\w:.-]+)/i.exec(head)?.[1] ?? null
+}
+
+function decoderFor(label: string | null): TextDecoder {
+  try {
+    return new TextDecoder(label ?? 'utf-8')
+  } catch {
+    return new TextDecoder('utf-8')
+  }
 }
 
 async function readCapped(
@@ -136,7 +156,8 @@ export async function fetchText(url: string, options: FetchOptions = {}): Promis
     fetchImpl,
     timeoutMs = 15_000,
     maxBytes = 5 * 1024 * 1024,
-    allowPrivate = false
+    allowPrivate = false,
+    expect = 'feed'
   } = options
   const fail = (error: CodedError, status = 0, at = url): FetchResult => ({
     ok: false,
@@ -161,7 +182,7 @@ export async function fetchText(url: string, options: FetchOptions = {}): Promis
       const init = {
         redirect: 'manual' as const,
         signal,
-        headers: { 'User-Agent': USER_AGENT, Accept: ACCEPT }
+        headers: { 'User-Agent': USER_AGENT, Accept: expect === 'page' ? PAGE_ACCEPT : ACCEPT }
       }
       // The real path connects through the guarded lookup; tests inject their own fetch.
       const res = fetchImpl
@@ -178,12 +199,10 @@ export async function fetchText(url: string, options: FetchOptions = {}): Promis
       }
       const rawType = res.headers.get('content-type') ?? ''
       const { bytes, truncated } = await readCapped(res, maxBytes)
-      let decoder: TextDecoder
-      try {
-        decoder = new TextDecoder(charsetOf(rawType))
-      } catch {
-        decoder = new TextDecoder('utf-8')
-      }
+      // A page declares its encoding in the header or its first bytes; a feed in its XML prolog,
+      // which the parser handles, so feeds keep the header-or-UTF-8 rule.
+      const label = charsetOf(rawType) ?? (expect === 'page' ? metaCharset(bytes) : null)
+      const decoder = decoderFor(label)
       const result: FetchResult = {
         ok: res.ok,
         status: res.status,

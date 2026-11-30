@@ -86,12 +86,20 @@ export function registerIpc(
       }
       return refused
     }
-    const opts = (options ?? {}) as { timeoutMs?: unknown; allowPrivate?: unknown }
+    const opts = (options ?? {}) as {
+      timeoutMs?: unknown
+      allowPrivate?: unknown
+      expect?: unknown
+    }
     const timeoutMs =
       typeof opts.timeoutMs === 'number'
         ? Math.min(20_000, Math.max(1_000, opts.timeoutMs))
         : 15_000
-    return fetchText(url, { timeoutMs, allowPrivate: opts.allowPrivate === true })
+    return fetchText(url, {
+      timeoutMs,
+      allowPrivate: opts.allowPrivate === true,
+      expect: opts.expect === 'page' ? 'page' : 'feed'
+    })
   })
 
   let lastSaved: string | null = null

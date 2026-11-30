@@ -123,6 +123,30 @@ describe('fetchText outside the desktop app', () => {
   })
 })
 
+describe('fetchText on the dev:web route', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+  })
+
+  it('sends expect=page to the dev route, and only when asked', async () => {
+    ;(window as unknown as { api?: unknown }).api = undefined
+    vi.stubEnv('DEV', true)
+    const calls: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string) => {
+        calls.push(input)
+        return { json: async () => ({ ok: true }) }
+      })
+    )
+    await fetchText('https://site.example/post', { expect: 'page' })
+    await fetchText('https://site.example/feed')
+    expect(new URL(calls[0], 'http://x').searchParams.get('expect')).toBe('page')
+    expect(new URL(calls[1], 'http://x').searchParams.has('expect')).toBe(false)
+  })
+})
+
 describe('saveOpmlFile outside the desktop app', () => {
   afterEach(() => vi.restoreAllMocks())
 

@@ -21,7 +21,8 @@ const devFetch: Plugin = {
       const params = new URL(req.url ?? '', 'http://localhost').searchParams
       const result = await fetchText(params.get('url') ?? '', {
         timeoutMs: Math.min(20_000, Math.max(1_000, Number(params.get('timeoutMs')) || 15_000)),
-        allowPrivate: params.get('allowPrivate') === '1'
+        allowPrivate: params.get('allowPrivate') === '1',
+        expect: params.get('expect') === 'page' ? 'page' : 'feed'
       })
       res.setHeader('content-type', 'application/json')
       res.end(JSON.stringify(result))
