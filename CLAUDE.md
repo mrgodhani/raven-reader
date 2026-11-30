@@ -7,7 +7,7 @@ Raven Reader is a local-first desktop feed reader (RSS/Atom, podcasts, YouTube) 
 ## Sources of truth
 
 - `PRODUCT.md`: what the product does and has decided, with dated decisions. Its **Build status** paragraph says what is real and what isn't wired yet; it is more current than `README.md`. Read it before changing behaviour, and record new product decisions there.
-- `DESIGN.md` and `.impeccable/design.json`: the design system, with tokens, components and named rules (One Blue, Midnight Ladder, Status Is Not Brand, One-Pixel Step, Counting Numerals, Weight Means Unread, Floating-Only Shadow). UI changes follow it. When a change alters the system, update DESIGN.md too.
+- `DESIGN.md` and `.impeccable/design.json`: the design system, with tokens, components and named rules (One Blue, Midnight Ladder, Status Is Not Brand, One-Pixel Step, Counting Numerals, Weight Means Unread, Floating-Only Shadow, Native Script, Mirror, Labels Breathe). UI changes follow it. When a change alters the system, update DESIGN.md too.
 
 ## Commands
 
@@ -96,6 +96,17 @@ Adding a capability means touching all three, plus `src/renderer/src/lib/backend
 - `?accounts=demo&account=miniflux-demo&menu=accounts`
 
 The file's header comment lists them all. Add a parameter there when a new state is hard to reach by hand.
+
+## Internationalisation
+
+Raven ships 15 interface languages (`SPEC-i18n.md`; `src/shared/i18n/TRANSLATING.md` holds the glossary, register, typography and review status). The translator in `src/shared/i18n/` is shared by both processes; the renderer reaches it through `useI18n()` (`t`, formatters, `locale`, `dir`), the main process through `src/main/i18n.ts`.
+
+- **Adding or changing a string:** write the English in `catalogs/en.json` first, then all 14 other catalogs in the same change (drafts are fine, English left in place is not), then the tests. Keys are typed, so a misspelt key fails `npm run typecheck`. `catalogs.test.ts` checks parity, plural categories, placeholders and punctuation, and flags unused keys. If you change a language's strings, update its row in the status table in `TRANSLATING.md`.
+- **No English in code:** no user-visible literal in a template, `title`, `aria-label` or `placeholder`, and no `t(...)` at module level (it would not follow a language switch). `i18n.arch.test.ts` enforces both. Modules that produce copy return a message key and params, or take `t`.
+- **Errors are codes** from `src/shared/errors.ts` (`timeout`, `http` with a status, …), never sentences, so they cross the bridge and sit in `feeds.last_error` untranslated and are translated where shown.
+- **Logical utilities only:** `ps-`, `pe-`, `ms-`, `me-`, `start-`, `end-`, `text-start`, `border-s`, `rounded-s`; never `pl-`, `left-`, `text-left` and the like. A horizontal transform gets an `rtl:` counterpart and a direction-bearing icon mirrors; the architecture test fails otherwise. URLs, hosts, file names and cron expressions are `dir="ltr"`; feed-supplied text is `dir="auto"`.
+- **Typography:** no `uppercase`, `lowercase`, `capitalize` or `italic` on translated text, no letter-spacing for `ja`, `zh-*` and `ar`, and values in catalogs use typographic punctuation. Name matching uses a locale-independent case fold, never `toLocaleLowerCase()`.
+- **Dev preview:** `?lang=<code>` opens a language for the session without saving it, including the pseudo-locales `en-XA` (long) and `ar-XB` (right to left), which exist only in development builds, e.g. `?lang=ar&theme=dark&select=<articleId>`.
 
 ## Conventions
 
