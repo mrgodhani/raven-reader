@@ -1,15 +1,15 @@
 # Spec Delta: Full-article view and code highlighting — V1
 
-Status: approved (2026-11-29). Plan: `tasks/plan-full-article.md`; tasks: `tasks/todo-full-article.md`
+Status: implemented (2026-11-30); the Electron smoke check is still open, see the plan's Results. Plan: `tasks/plan-full-article.md`; tasks: `tasks/todo-full-article.md`
 
 Original spec: `SPEC.md` (SQLite storage), which deferred "full-article extraction" to its own spec. This is that spec, plus syntax highlighting for code in article bodies. It covers only what changes and inherits commands, code style and boundaries from `CLAUDE.md`.
 
 ## Capability Map
 
-| Module id | Responsibility | Depends on |
-|---|---|---|
-| `code-highlight` | Colour, label and copy code blocks in any article body | — |
-| `full-article` | Fetch the article's page, extract the readable text, save it, show it | — |
+| Module id        | Responsibility                                                        | Depends on |
+| ---------------- | --------------------------------------------------------------------- | ---------- |
+| `code-highlight` | Colour, label and copy code blocks in any article body                | —          |
+| `full-article`   | Fetch the article's page, extract the readable text, save it, show it | —          |
 
 Build order: `code-highlight` → `full-article`. Neither needs the other and each can ship alone. Highlighting goes first because it is smaller, and because extracted pages are where most real code blocks will come from, so the second module is tested against a finished body renderer.
 
@@ -23,13 +23,13 @@ User: the reader in the reading pane. Done means every success criterion below p
 
 ## Current Behavior (what I found in the code)
 
-| Area | Today |
-|---|---|
+| Area                | Today                                                                                                                                                                                                                                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Full article button | `ReaderToolbar.vue` `toggleFullArticle` never touches the network. It shows `fullContentHtml` only if the article already has one (sample library), after a fake 650 ms delay. Otherwise it shows a "not connected yet" toast, or "already includes the full article" when the feed text is over 1,500 characters. |
-| Error state | The inline error in `ArticleView.vue` reports the *feed's* last refresh error, not anything about the article's page. A failing feed blocks the button even though the article page may be fine. |
-| Storage | `articles.full_content_html` exists in the schema and `Article.fullContentHtml` in the types. Nothing ever writes it after import. `LibraryBackend` has no method to set it. Search (FTS) does not index it. |
-| Fetching | `fetchText` (main process) is guarded, capped at 5 MB and 20 s. It sends a feed-first `Accept` header and decodes by the HTTP `charset` only, so a page that declares its encoding only in `<meta>` is decoded as UTF-8. |
-| Code | `pre` and `code` are styled (muted ground, hairline, 8px corners, monospace) but uncoloured. `sanitizeArticleHtml` strips every `class`, so `language-…` hints from the publisher are lost. Bionic reading already skips `pre` and `code`. |
+| Error state         | The inline error in `ArticleView.vue` reports the _feed's_ last refresh error, not anything about the article's page. A failing feed blocks the button even though the article page may be fine.                                                                                                                   |
+| Storage             | `articles.full_content_html` exists in the schema and `Article.fullContentHtml` in the types. Nothing ever writes it after import. `LibraryBackend` has no method to set it. Search (FTS) does not index it.                                                                                                       |
+| Fetching            | `fetchText` (main process) is guarded, capped at 5 MB and 20 s. It sends a feed-first `Accept` header and decodes by the HTTP `charset` only, so a page that declares its encoding only in `<meta>` is decoded as UTF-8.                                                                                           |
+| Code                | `pre` and `code` are styled (muted ground, hairline, 8px corners, monospace) but uncoloured. `sanitizeArticleHtml` strips every `class`, so `language-…` hints from the publisher are lost. Bionic reading already skips `pre` and `code`.                                                                         |
 
 ## New Behavior
 
@@ -99,12 +99,12 @@ PRODUCT.md, DESIGN.md, CLAUDE.md         build status, tokens, architecture note
 As the codebase: pure functions in `lib/`, coded errors rather than message strings, the component stays thin.
 
 ```ts
-export type FullArticleResult =
-  | { ok: true; html: string }
-  | { ok: false; error: CodedError }
+export type FullArticleResult = { ok: true; html: string } | { ok: false; error: CodedError }
 
 /** Fetches an article's page and returns its readable body, sanitised and with absolute addresses. */
-export async function fetchFullArticle(article: Pick<Article, 'url' | 'contentHtml'>): Promise<FullArticleResult>
+export async function fetchFullArticle(
+  article: Pick<Article, 'url' | 'contentHtml'>
+): Promise<FullArticleResult>
 ```
 
 ## Testing Strategy

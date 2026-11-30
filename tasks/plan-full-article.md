@@ -8,11 +8,11 @@ The main session is the orchestrator. It does not write feature code. It briefs 
 
 **Model per task** (set with the Agent tool's `model`):
 
-| Tier | Used for | Tasks |
-|---|---|---|
-| Opus | Very complex: open-ended design, untrusted input, concurrency | H2 highlighter, F3 extraction, F4 fetch-state store |
-| Sonnet | Regular work that follows a pattern already in the codebase | H1, H3, H5, C1, F1, F2, F5 |
-| Haiku | Very simple and mechanical | T0, F6, F7, F8 |
+| Tier   | Used for                                                      | Tasks                                               |
+| ------ | ------------------------------------------------------------- | --------------------------------------------------- |
+| Opus   | Very complex: open-ended design, untrusted input, concurrency | H2 highlighter, F3 extraction, F4 fetch-state store |
+| Sonnet | Regular work that follows a pattern already in the codebase   | H1, H3, H5, C1, F1, F2, F5                          |
+| Haiku  | Very simple and mechanical                                    | T0, F6, F7, F8                                      |
 
 **Rules that make parallel work safe:**
 
@@ -30,7 +30,7 @@ The main session is the orchestrator. It does not write feature code. It briefs 
 - **Error codes are a closed list** (`src/shared/errors.ts`), each with a message in every catalog. The three new failure reasons (no article text, not a web page, too large) are new codes, so the codes and their strings land together, before extraction (C1 before F3).
 - **`types.ts` and `ipc.ts` are touched by both `setFullContent` (F1) and the fetch page mode (F2).** They run in different waves. T0 adds the optional `FetchOptions.expect` field up front so F3 can be written against it in parallel with F2.
 - **The article body is rendered with `v-html` from a computed string.** Vue rewrites the DOM whenever that string changes (toggling bionic, switching feed text and full text). So highlighting is two stages: a synchronous string stage that adds the block strip, and a DOM stage that colours blocks after each render, cached by code text so a re-render is instant.
-- **The sanitiser forbids `class` and `button`.** The strip and Copy button are therefore added *after* sanitising, by Raven's own code, and the click is handled by the body's existing delegated click handler.
+- **The sanitiser forbids `class` and `button`.** The strip and Copy button are therefore added _after_ sanitising, by Raven's own code, and the click is handled by the body's existing delegated click handler.
 - **Readability strips classes.** Language hints are read into `data-lang` before extraction. Whether Readability keeps that attribute is the spec's first open question; F3's first test answers it.
 - **Search doesn't index `full_content_html`** and the column already exists, so there is no migration and the 50,000-article gates are untouched.
 - **Adding a library method** means the interface, `libraryIpc.ts`, preload, `ipc.ts`, the SQLite repository, the in-memory backend and the contract suite (CLAUDE.md). That is seven files for F1, over the usual five, but it is one indivisible, mechanical change: splitting it would leave typecheck red between tasks.
@@ -43,7 +43,7 @@ The main session is the orchestrator. It does not write feature code. It briefs 
 // data-lang="typescript"   must match /^[a-z0-9+#._-]{1,32}$/
 
 // lib/codeHints.ts (H1)
-export function readCodeHints(root: ParentNode): void          // writes data-lang on each <pre>, in place
+export function readCodeHints(root: ParentNode): void // writes data-lang on each <pre>, in place
 export function normaliseLanguage(hint: string): string | null // alias → highlight.js name, or null
 
 // lib/highlight.ts (H2)
@@ -61,8 +61,12 @@ export function colourCodeBlocks(root: HTMLElement, signal?: AbortSignal): Promi
 // --syntax-keyword --syntax-string --syntax-number --syntax-title --syntax-comment
 
 // shared/types.ts
-interface LibraryBackend { setFullContent(id: string, html: string): Promise<void> } // F1
-interface FetchOptions { expect?: 'feed' | 'page' }                                    // T0, used by F2
+interface LibraryBackend {
+  setFullContent(id: string, html: string): Promise<void>
+} // F1
+interface FetchOptions {
+  expect?: 'feed' | 'page'
+} // T0, used by F2
 
 // shared/errors.ts (C1): new codes 'no-article' | 'not-a-page' | 'too-large'
 
@@ -95,14 +99,14 @@ T0 deps + FetchOptions.expect
 
 ## Waves and checkpoints
 
-| Wave | Runs in parallel | Agents |
-|---|---|---|
-| 0 | T0 | 1 (Haiku) |
-| 1 | C1, H1, H2, H3, F1 | 5 (4 Sonnet, 1 Opus) |
-| 2 | H5, F2, F3 | 3 (2 Sonnet, 1 Opus) |
-| 3 | F4 | 1 (Opus), while the orchestrator runs Checkpoint A |
-| 4 | F5, F6 | 2 (Sonnet, Haiku) |
-| 5 | F7, F8 | 2 (Haiku) |
+| Wave | Runs in parallel   | Agents                                             |
+| ---- | ------------------ | -------------------------------------------------- |
+| 0    | T0                 | 1 (Haiku)                                          |
+| 1    | C1, H1, H2, H3, F1 | 5 (4 Sonnet, 1 Opus)                               |
+| 2    | H5, F2, F3         | 3 (2 Sonnet, 1 Opus)                               |
+| 3    | F4                 | 1 (Opus), while the orchestrator runs Checkpoint A |
+| 4    | F5, F6             | 2 (Sonnet, Haiku)                                  |
+| 5    | F7, F8             | 2 (Haiku)                                          |
 
 **Checkpoint A, after wave 2 (code highlighting is complete):** the four gates green; a code-heavy article screenshotted in light and dark through `dev:web`; one `impeccable-finish-reviewer` pass against DESIGN.md, its material fixes applied in one batch. Human review; first PR if the user asks for it.
 
@@ -110,17 +114,17 @@ T0 deps + FetchOptions.expect
 
 ## Risks
 
-| Risk | Impact | Mitigation |
-|---|---|---|
-| A fetched page is hostile HTML | High | Parsed with `DOMParser` only (inert), sanitised before storing and before rendering; F3 has a fixture with scripts, handlers, forms and iframes and asserts none survive or run. Opus task. |
-| Readability drops `data-lang` | Med | F3's first test. Fallback already in the spec: re-attach hints by block order. |
-| Language guessing colours prose, or is slow | Med | H2 sets the threshold from a fixture set that includes prose in `pre`; guessing is limited to the common set; work is sliced so no task exceeds 50 ms (criterion 9). |
-| Vite emits about 190 grammar chunks | Low | Expected and local (no network cost). H2 checks `npx electron-vite build` output and the `dev:web` build. |
-| Two agents need the same file | Med | Disjoint file lists per wave; an agent that needs another file stops and reports; worktree fallback. |
-| The i18n architecture test rejects strings no component uses yet | Low | If it does, C1 lands only the code-block strings and error codes, and the remaining full-article strings move into F5. |
-| A late result lands on the wrong article | High | F4 keys all state by article id and is tested with interleaved requests. Opus task. |
-| Sites refuse Raven's user agent | Low | Reported as the HTTP error it is, with Open in browser. No impersonation (spec boundary). |
-| Syntax hues drift into the accent blue or status colours | Med | H3 asserts contrast and distinctness in a test; the finish review at Checkpoint A looks at both themes. |
+| Risk                                                             | Impact | Mitigation                                                                                                                                                                                  |
+| ---------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A fetched page is hostile HTML                                   | High   | Parsed with `DOMParser` only (inert), sanitised before storing and before rendering; F3 has a fixture with scripts, handlers, forms and iframes and asserts none survive or run. Opus task. |
+| Readability drops `data-lang`                                    | Med    | F3's first test. Fallback already in the spec: re-attach hints by block order.                                                                                                              |
+| Language guessing colours prose, or is slow                      | Med    | H2 sets the threshold from a fixture set that includes prose in `pre`; guessing is limited to the common set; work is sliced so no task exceeds 50 ms (criterion 9).                        |
+| Vite emits about 190 grammar chunks                              | Low    | Expected and local (no network cost). H2 checks `npx electron-vite build` output and the `dev:web` build.                                                                                   |
+| Two agents need the same file                                    | Med    | Disjoint file lists per wave; an agent that needs another file stops and reports; worktree fallback.                                                                                        |
+| The i18n architecture test rejects strings no component uses yet | Low    | If it does, C1 lands only the code-block strings and error codes, and the remaining full-article strings move into F5.                                                                      |
+| A late result lands on the wrong article                         | High   | F4 keys all state by article id and is tested with interleaved requests. Opus task.                                                                                                         |
+| Sites refuse Raven's user agent                                  | Low    | Reported as the HTTP error it is, with Open in browser. No impersonation (spec boundary).                                                                                                   |
+| Syntax hues drift into the accent blue or status colours         | Med    | H3 asserts contrast and distinctness in a test; the finish review at Checkpoint A looks at both themes.                                                                                     |
 
 ## Out of scope
 
@@ -128,4 +132,24 @@ As in the spec: per-feed auto-fetch, fetching again, full text in search, multi-
 
 ## Results
 
-To be filled in as waves complete.
+Run 2026-11-30. Every task landed as its own branch off the latest `main`, with its own PR, squash-merged once CI was green. Order: T0 (#34); C1, H1, H2, H3, F1 (#35 to #39); F2, F3, H5 (#40, #41, #43); F4 (#44); F5, F6 (#45, #46); F8 (#47). F7 was done inside F5. After the last merge the four gates and `npx electron-vite build` were green on `main` (78 files, 1434 tests, 115 database tests).
+
+**What changed from the plan**
+
+- **One PR per task, not two modules.** The plan's two `code-highlight` and `full-article` PRs became one PR per task, because each task had to branch from a `main` that already held its dependencies.
+- **C1 landed only the error codes.** `catalogs.test.ts` rejects keys nothing uses, so the four UI strings moved to H5 (Copy code, Copied, scrollable label) and F5 (Try again).
+- **F5 did F7's work.** The same unused-key test forced F5 to remove the old toast keys.
+- **F6 needed a store method.** The store had no way to seed a state, so F6 added a development-only `seedPreview`.
+- **F4 added `fullHtmlFor`**, so text whose save failed still shows this session.
+- **Readability keeps `data-lang`** (0.6.0), so the re-attach fallback was not built. A test fails if an upgrade drops it.
+- **F3 returns two extra codes**, `not-web-address` and `check-failed`.
+
+**Known gaps**
+
+- **Criterion 6:** language guessing accepts a guess at 3.2 relevance per 100 characters (raw 8 or more). Elixir scores as Ruby, so an unlabelled Elixir block is coloured and labelled "Ruby". `vbnet`, `c` and `plaintext` are left out of guessing.
+- **Wikipedia code blocks** carry no language hint Raven reads, so they are not coloured.
+- **Criteria 1 and 2** (a real excerpt-only feed, quit and relaunch offline) were not run in the Electron app. A smoke check through `dev:web` and its fetch route gave: example.com `no-article`; Wikipedia extracted (3 blocks, none labelled); MDN extracted (13 blocks, labelled JavaScript); the Rust blog index extracted; BBC News `http` 403. No script, iframe, form or inline style in any output. A JavaScript-only page was not tried.
+- **Translations** of the new strings are drafts in all 14 other languages.
+- **The code-copy failure toast** reuses "Couldn't copy the link".
+
+**Review.** One finish review against DESIGN.md and the spec, from source only (no screenshots from the reviewer; the orchestrator's own screenshots in light and dark covered the loading, shown and error states and a labelled block). Five fixes (diff colour contrast, a design-doc contradiction about status colours, tab stops on short code blocks, an overflow-menu state, focus after Try again) went into one PR.
