@@ -161,6 +161,160 @@
       "refresh": "Agenda de atualização",
       "appearance": "Aparência",
       "proxy": "Proxy"
+    },
+    "feeds": {
+      "description": "{feeds} em {folders}. Selecione vários para movê-los ou excluí-los juntos.",
+      "folderCount": {
+        "one": "{count} pasta",
+        "many": "{count} de pastas",
+        "other": "{count} pastas"
+      },
+      "account": "Conta",
+      "filterLabel": "Filtrar feeds",
+      "filterPlaceholder": "Filtrar por nome ou endereço",
+      "showFolder": "Mostrar pasta",
+      "allFolders": "Todas as pastas",
+      "cantReach": "Inacessível",
+      "bulkActions": "Ações em lote",
+      "selected": "{count} selecionados",
+      "moveTo": "Mover para…",
+      "moveToFolder": "Mover para a pasta",
+      "export": "Exportar…",
+      "delete": "Excluir…",
+      "deleteFolder": "Excluir",
+      "clearSelection": "Limpar seleção",
+      "selectAll": "Selecionar todos os feeds",
+      "columnFeed": "Feed",
+      "columnStatus": "Status",
+      "selectFeed": "Selecionar {title}",
+      "ok": "OK",
+      "rowActions": "Ações de {title}",
+      "edit": "Editar…",
+      "moved": {
+        "one": "{count} feed movido para {folder}",
+        "many": "{count} de feeds movidos para {folder}",
+        "other": "{count} feeds movidos para {folder}"
+      },
+      "deleted": {
+        "one": "{count} feed excluído",
+        "many": "{count} de feeds excluídos",
+        "other": "{count} feeds excluídos"
+      },
+      "deleteTitle": {
+        "one": "Excluir {count} feed?",
+        "many": "Excluir {count} de feeds?",
+        "other": "Excluir {count} feeds?"
+      },
+      "deleteDescription": {
+        "one": "Você deixará de seguir {count} feed, e os artigos dele, favoritos incluídos, serão removidos deste computador.",
+        "many": "Você deixará de seguir {count} de feeds, e os artigos deles, favoritos incluídos, serão removidos deste computador.",
+        "other": "Você deixará de seguir {count} feeds, e os artigos deles, favoritos incluídos, serão removidos deste computador."
+      },
+      "deleteFeed": "Excluir feed",
+      "deleteFeeds": {
+        "one": "Excluir {count} feed",
+        "many": "Excluir {count} de feeds",
+        "other": "Excluir {count} feeds"
+      },
+      "noMatch": "Nenhum feed corresponde a este filtro.",
+      "notConnected": "{name} ainda não está conectada. Os feeds dela aparecem aqui quando a sincronização for conectada.",
+      "noFeeds": "Você ainda não segue nenhum feed. Adicione um para começar.",
+      "foldersDescription": "Excluir uma pasta nunca cancela suas inscrições: os feeds dela passam para Sem pasta.",
+      "noFolders": "Ainda não há pastas."
+    },
+    "export": {
+      "title": "Exportar para OPML",
+      "description": "Um arquivo OPML 2.0 padrão que qualquer leitor de feeds consegue importar.",
+      "groupLabel": "O que exportar",
+      "everything": "Tudo",
+      "chooseFolders": "Escolher pastas",
+      "exportButton": {
+        "one": "Exportar {count} feed…",
+        "many": "Exportar {count} de feeds…",
+        "other": "Exportar {count} feeds…"
+      },
+      "exported": {
+        "one": "{count} feed exportado",
+        "many": "{count} de feeds exportados",
+        "other": "{count} feeds exportados"
+      },
+      "showInFinder": "Mostrar no Finder",
+      "showInFolder": "Mostrar na pasta",
+      "saveFailed": "Não foi possível salvar o arquivo",
+      "saveFailedHint": "Escolha outra pasta e tente novamente."
+    },
+    "import": {
+      "description": "Traga suas inscrições de outro leitor, ou leve-as com você, usando OPML.",
+      "importTitle": "Importar de OPML",
+      "importDescription": "Feedly, Inoreader, NetNewsWire, Miniflux e a maioria dos leitores exportam OPML. As pastas são associadas pelo nome e as que faltam são criadas.",
+      "importDescriptionSync": "Feedly, Inoreader, NetNewsWire, Miniflux e a maioria dos leitores exportam OPML. As pastas são associadas pelo nome e as que faltam são criadas. Os feeds importados são adicionados a Local.",
+      "drop": "Solte um arquivo OPML aqui",
+      "chooseFile": "Escolher arquivo…",
+      "fileHint": ".opml ou .xml, até 5 MB",
+      "errors": {
+        "tooLarge": "Esse arquivo tem mais de 5 MB, grande demais para uma exportação OPML.",
+        "unreadable": "O Raven não conseguiu ler esse arquivo.",
+        "empty": "Nenhum feed encontrado em {name}.",
+        "notOpml": "{name} não é um arquivo OPML. Exporte suas inscrições como OPML do seu outro leitor e tente novamente."
+      },
+      "fileSummary": "{feeds} em {folders}",
+      "chooseDifferent": "Escolher outro arquivo",
+      "countNew": "{count} novos",
+      "countFollowing": "{count} já seguidos",
+      "countInvalid": "{count} não podem ser importados",
+      "countDuplicates": {
+        "one": "{count} duplicado mesclado",
+        "many": "{count} de duplicados mesclados",
+        "other": "{count} duplicados mesclados"
+      },
+      "feedsInFile": "Feeds do arquivo",
+      "importGroup": "Importar tudo de {name}",
+      "noFolder": "Sem pasta",
+      "existingFolder": "Pasta existente",
+      "importEntry": "Importar {title}",
+      "localNetwork": "Rede local",
+      "localNetworkTip": "Este endereço está na sua própria rede. O Raven só o importa se você marcá-lo.",
+      "invalidSummary": {
+        "one": "{count} entrada não pode ser importada",
+        "many": "{count} de entradas não podem ser importadas",
+        "other": "{count} entradas não podem ser importadas"
+      },
+      "importButton": {
+        "one": "Importar {count} feed",
+        "many": "Importar {count} de feeds",
+        "other": "Importar {count} feeds"
+      },
+      "checking": "{done} de {total} verificados",
+      "failedCount": "{count} com falha",
+      "stopChecking": "Parar a verificação",
+      "progressLabel": "Verificando os feeds importados",
+      "progressNote": "Os feeds já estão na sua biblioteca. Você pode continuar lendo enquanto o Raven os verifica.",
+      "addedSummary": "Adicionados: {feeds} · importados: {articles}",
+      "articleCount": {
+        "one": "{count} artigo",
+        "many": "{count} de artigos",
+        "other": "{count} artigos"
+      },
+      "stoppedEarly": "A verificação parou antes do fim. Todos os feeds escolhidos foram adicionados; os não verificados ficam vazios até a atualização ser conectada.",
+      "failuresTitle": {
+        "one": "{count} feed inacessível",
+        "many": "{count} de feeds inacessíveis",
+        "other": "{count} feeds inacessíveis"
+      },
+      "andMore": "e mais {count}",
+      "showFailing": "Mostrar feeds com falha",
+      "importAnother": "Importar outro arquivo",
+      "toastImported": "Importados: {feeds}",
+      "toastFailed": "{count} inacessíveis",
+      "announceStart": {
+        "one": "Importando {count} feed.",
+        "many": "Importando {count} de feeds.",
+        "other": "Importando {count} feeds."
+      },
+      "announceHalf": "{done} de {total} feeds verificados.",
+      "announceStopped": "Importação interrompida.",
+      "announceFailed": "Importação concluída. {count} inacessíveis.",
+      "announceDone": "Importação concluída."
     }
   },
   "reader": {

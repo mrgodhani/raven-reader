@@ -83,6 +83,37 @@ const DIALOGS_IDENTICAL: Readonly<Record<string, readonly string[]>> = {
   'zh-TW': ['dialogs.addFeed.kind.podcast']
 }
 
+/**
+ * Settings messages that really are the same in a language: "Feed", "Status", "Account" and
+ * "OK" as labels, and a pattern of placeholders and a preposition ("{feeds} in {folders}").
+ */
+const SETTINGS_IDENTICAL: Readonly<Record<string, readonly string[]>> = {
+  ca: ['settings.import.articleCount'],
+  de: [
+    'settings.feeds.columnFeed',
+    'settings.feeds.columnStatus',
+    'settings.feeds.ok',
+    'settings.import.fileSummary'
+  ],
+  es: ['settings.feeds.columnFeed', 'settings.feeds.ok'],
+  fr: ['settings.feeds.ok', 'settings.import.articleCount'],
+  it: [
+    'settings.feeds.account',
+    'settings.feeds.columnFeed',
+    'settings.feeds.ok',
+    'settings.import.fileSummary'
+  ],
+  nl: [
+    'settings.feeds.account',
+    'settings.feeds.columnFeed',
+    'settings.feeds.columnStatus',
+    'settings.feeds.ok',
+    'settings.import.fileSummary'
+  ],
+  pl: ['settings.feeds.ok'],
+  'pt-BR': ['settings.feeds.columnFeed', 'settings.feeds.columnStatus', 'settings.feeds.ok']
+}
+
 /** How many whole numbers from 0 to 1000 a language puts in a plural category. */
 function integersIn(code: string, category: string): number {
   const rules = new Intl.PluralRules(code)
@@ -255,7 +286,8 @@ describe.each(LOCALES.map((l) => l.code))('%s catalog', (code) => {
       if (
         STRUCTURAL.has(key) ||
         ALLOW_IDENTICAL[code]?.has(key) ||
-        DIALOGS_IDENTICAL[code]?.includes(key)
+        DIALOGS_IDENTICAL[code]?.includes(key) ||
+        SETTINGS_IDENTICAL[code]?.includes(key)
       )
         continue
       for (const [category, text] of strings(leaf)) {

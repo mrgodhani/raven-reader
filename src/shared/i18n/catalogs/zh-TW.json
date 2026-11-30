@@ -149,6 +149,132 @@
       "refresh": "重新整理排程",
       "appearance": "外觀",
       "proxy": "代理伺服器"
+    },
+    "feeds": {
+      "description": "{feeds}，位於 {folders}中。選取多個即可一起移動或刪除。",
+      "folderCount": {
+        "other": "{count} 個資料夾"
+      },
+      "account": "帳號",
+      "filterLabel": "篩選訂閱源",
+      "filterPlaceholder": "依名稱或位址篩選",
+      "showFolder": "顯示資料夾",
+      "allFolders": "所有資料夾",
+      "cantReach": "無法連線",
+      "bulkActions": "批次操作",
+      "selected": "已選取 {count} 項",
+      "moveTo": "移動到…",
+      "moveToFolder": "移動到資料夾",
+      "export": "匯出…",
+      "delete": "刪除…",
+      "deleteFolder": "刪除",
+      "clearSelection": "清除選取",
+      "selectAll": "選取所有訂閱源",
+      "columnFeed": "訂閱源",
+      "columnStatus": "狀態",
+      "selectFeed": "選取 {title}",
+      "ok": "正常",
+      "rowActions": "{title}的操作",
+      "edit": "編輯…",
+      "moved": {
+        "other": "已將 {count} 個訂閱源移到「{folder}」"
+      },
+      "deleted": {
+        "other": "已刪除 {count} 個訂閱源"
+      },
+      "deleteTitle": {
+        "other": "刪除 {count} 個訂閱源？"
+      },
+      "deleteDescription": {
+        "other": "你將不再追蹤這 {count} 個訂閱源，它們的文章（包括收藏）會從這台電腦上移除。"
+      },
+      "deleteFeed": "刪除訂閱源",
+      "deleteFeeds": {
+        "other": "刪除 {count} 個訂閱源"
+      },
+      "noMatch": "沒有符合此篩選條件的訂閱源。",
+      "notConnected": "{name}尚未連線。同步連線後，它的訂閱源會顯示在這裡。",
+      "noFeeds": "你還沒有訂閱任何訂閱源。新增一個即可開始。",
+      "foldersDescription": "刪除資料夾不會取消訂閱：其中的訂閱源會移到「未分類」。",
+      "noFolders": "還沒有資料夾。"
+    },
+    "export": {
+      "title": "匯出為 OPML",
+      "description": "標準的 OPML 2.0 檔案，任何訂閱閱讀器都能匯入。",
+      "groupLabel": "匯出內容",
+      "everything": "全部",
+      "chooseFolders": "選擇資料夾",
+      "exportButton": {
+        "other": "匯出 {count} 個訂閱源…"
+      },
+      "exported": {
+        "other": "已匯出 {count} 個訂閱源"
+      },
+      "showInFinder": "在 Finder 中顯示",
+      "showInFolder": "在資料夾中顯示",
+      "saveFailed": "無法儲存檔案",
+      "saveFailedHint": "請選擇其他資料夾，然後再試一次。"
+    },
+    "import": {
+      "description": "透過 OPML 從其他閱讀器遷入訂閱，或把訂閱帶走。",
+      "importTitle": "從 OPML 匯入",
+      "importDescription": "Feedly、Inoreader、NetNewsWire、Miniflux 等大多數閱讀器都能匯出 OPML。資料夾依名稱比對，缺少的會自動建立。",
+      "importDescriptionSync": "Feedly、Inoreader、NetNewsWire、Miniflux 等大多數閱讀器都能匯出 OPML。資料夾依名稱比對，缺少的會自動建立。匯入的訂閱源會加入「本機」帳號。",
+      "drop": "將 OPML 檔案拖放到此處",
+      "chooseFile": "選擇檔案…",
+      "fileHint": ".opml 或 .xml，最大 5 MB",
+      "errors": {
+        "tooLarge": "該檔案超過 5 MB，對 OPML 匯出來說太大了。",
+        "unreadable": "Raven 無法讀取該檔案。",
+        "empty": "在 {name} 中找不到訂閱源。",
+        "notOpml": "{name} 不是 OPML 檔案。請從你的其他閱讀器將訂閱匯出為 OPML，然後再試一次。"
+      },
+      "fileSummary": "{feeds}，位於 {folders}中",
+      "chooseDifferent": "選擇其他檔案",
+      "countNew": "{count} 個新增",
+      "countFollowing": "{count} 個已訂閱",
+      "countInvalid": "{count} 個無法匯入",
+      "countDuplicates": {
+        "other": "已合併 {count} 個重複項目"
+      },
+      "feedsInFile": "檔案中的訂閱源",
+      "importGroup": "匯入「{name}」中的全部內容",
+      "noFolder": "無資料夾",
+      "existingFolder": "現有資料夾",
+      "importEntry": "匯入 {title}",
+      "localNetwork": "區域網路",
+      "localNetworkTip": "此位址位於你自己的網路中。只有勾選後，Raven 才會匯入。",
+      "invalidSummary": {
+        "other": "{count} 個項目無法匯入"
+      },
+      "importButton": {
+        "other": "匯入 {count} 個訂閱源"
+      },
+      "checking": "已檢查 {done}/{total}",
+      "failedCount": "{count} 個失敗",
+      "stopChecking": "停止檢查",
+      "progressLabel": "正在檢查匯入的訂閱源",
+      "progressNote": "這些訂閱源已在你的資料庫中。Raven 檢查時，你可以繼續閱讀。",
+      "addedSummary": "已新增 {feeds} · 已匯入 {articles}",
+      "articleCount": {
+        "other": "{count} 篇文章"
+      },
+      "stoppedEarly": "檢查已提前停止。所有選取的訂閱源都已新增；未檢查的訂閱源在重新整理連線之前維持空白。",
+      "failuresTitle": {
+        "other": "{count} 個訂閱源無法連線"
+      },
+      "andMore": "以及另外 {count} 個",
+      "showFailing": "顯示無法連線的訂閱源",
+      "importAnother": "匯入另一個檔案",
+      "toastImported": "已匯入 {feeds}",
+      "toastFailed": "{count} 個無法連線",
+      "announceStart": {
+        "other": "正在匯入 {count} 個訂閱源。"
+      },
+      "announceHalf": "已檢查 {done}/{total} 個訂閱源。",
+      "announceStopped": "匯入已停止。",
+      "announceFailed": "匯入完成。{count} 個無法連線。",
+      "announceDone": "匯入完成。"
     }
   },
   "reader": {

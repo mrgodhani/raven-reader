@@ -155,6 +155,146 @@
       "refresh": "Vernieuwschema",
       "appearance": "Weergave",
       "proxy": "Proxy"
+    },
+    "feeds": {
+      "description": "{feeds} in {folders}. Selecteer er meerdere om ze samen te verplaatsen of te verwijderen.",
+      "folderCount": {
+        "one": "{count} map",
+        "other": "{count} mappen"
+      },
+      "account": "Account",
+      "filterLabel": "Feeds filteren",
+      "filterPlaceholder": "Filter op naam of adres",
+      "showFolder": "Map tonen",
+      "allFolders": "Alle mappen",
+      "cantReach": "Niet bereikbaar",
+      "bulkActions": "Bulkacties",
+      "selected": "{count} geselecteerd",
+      "moveTo": "Verplaatsen naar…",
+      "moveToFolder": "Verplaatsen naar map",
+      "export": "Exporteren…",
+      "delete": "Verwijderen…",
+      "deleteFolder": "Verwijderen",
+      "clearSelection": "Selectie wissen",
+      "selectAll": "Alle feeds selecteren",
+      "columnFeed": "Feed",
+      "columnStatus": "Status",
+      "selectFeed": "{title} selecteren",
+      "ok": "OK",
+      "rowActions": "Acties voor {title}",
+      "edit": "Bewerken…",
+      "moved": {
+        "one": "{count} feed verplaatst naar {folder}",
+        "other": "{count} feeds verplaatst naar {folder}"
+      },
+      "deleted": {
+        "one": "{count} feed verwijderd",
+        "other": "{count} feeds verwijderd"
+      },
+      "deleteTitle": {
+        "one": "{count} feed verwijderen?",
+        "other": "{count} feeds verwijderen?"
+      },
+      "deleteDescription": {
+        "one": "Je volgt {count} feed niet meer, en de artikelen ervan, favorieten inbegrepen, worden van deze computer verwijderd.",
+        "other": "Je volgt {count} feeds niet meer, en hun artikelen, favorieten inbegrepen, worden van deze computer verwijderd."
+      },
+      "deleteFeed": "Feed verwijderen",
+      "deleteFeeds": {
+        "one": "{count} feed verwijderen",
+        "other": "{count} feeds verwijderen"
+      },
+      "noMatch": "Geen feeds komen overeen met dit filter.",
+      "notConnected": "{name} is nog niet gekoppeld. De feeds verschijnen hier zodra synchronisatie is gekoppeld.",
+      "noFeeds": "Je volgt nog geen feeds. Voeg er een toe om te beginnen.",
+      "foldersDescription": "Een map verwijderen beëindigt nooit je abonnementen: de feeds gaan naar Zonder map.",
+      "noFolders": "Nog geen mappen."
+    },
+    "export": {
+      "title": "Exporteren naar OPML",
+      "description": "Een standaard OPML 2.0-bestand dat elke feedreader kan importeren.",
+      "groupLabel": "Wat je wilt exporteren",
+      "everything": "Alles",
+      "chooseFolders": "Mappen kiezen",
+      "exportButton": {
+        "one": "{count} feed exporteren…",
+        "other": "{count} feeds exporteren…"
+      },
+      "exported": {
+        "one": "{count} feed geëxporteerd",
+        "other": "{count} feeds geëxporteerd"
+      },
+      "showInFinder": "Toon in Finder",
+      "showInFolder": "Toon in map",
+      "saveFailed": "Het bestand kon niet worden bewaard",
+      "saveFailedHint": "Kies een andere map en probeer het opnieuw."
+    },
+    "import": {
+      "description": "Haal je abonnementen uit een andere reader of neem ze mee met OPML.",
+      "importTitle": "Importeren uit OPML",
+      "importDescription": "Feedly, Inoreader, NetNewsWire, Miniflux en de meeste readers exporteren OPML. Mappen worden op naam gekoppeld en ontbrekende worden gemaakt.",
+      "importDescriptionSync": "Feedly, Inoreader, NetNewsWire, Miniflux en de meeste readers exporteren OPML. Mappen worden op naam gekoppeld en ontbrekende worden gemaakt. Geïmporteerde feeds komen bij Lokaal.",
+      "drop": "Zet een OPML-bestand hier neer",
+      "chooseFile": "Bestand kiezen…",
+      "fileHint": ".opml of .xml, tot 5 MB",
+      "errors": {
+        "tooLarge": "Dat bestand is groter dan 5 MB, te groot voor een OPML-export.",
+        "unreadable": "Raven kon dat bestand niet lezen.",
+        "empty": "Geen feeds gevonden in {name}.",
+        "notOpml": "{name} is geen OPML-bestand. Exporteer je abonnementen als OPML uit je andere reader en probeer het opnieuw."
+      },
+      "fileSummary": "{feeds} in {folders}",
+      "chooseDifferent": "Een ander bestand kiezen",
+      "countNew": "{count} nieuw",
+      "countFollowing": "{count} al gevolgd",
+      "countInvalid": "{count} niet te importeren",
+      "countDuplicates": {
+        "one": "{count} duplicaat samengevoegd",
+        "other": "{count} duplicaten samengevoegd"
+      },
+      "feedsInFile": "Feeds in het bestand",
+      "importGroup": "Alles in {name} importeren",
+      "noFolder": "Zonder map",
+      "existingFolder": "Bestaande map",
+      "importEntry": "{title} importeren",
+      "localNetwork": "Lokaal netwerk",
+      "localNetworkTip": "Dit adres staat op je eigen netwerk. Raven importeert het alleen als je het aanvinkt.",
+      "invalidSummary": {
+        "one": "{count} item niet te importeren",
+        "other": "{count} items niet te importeren"
+      },
+      "importButton": {
+        "one": "{count} feed importeren",
+        "other": "{count} feeds importeren"
+      },
+      "checking": "{done} van {total} gecontroleerd",
+      "failedCount": "{count} mislukt",
+      "stopChecking": "Controle stoppen",
+      "progressLabel": "Geïmporteerde feeds controleren",
+      "progressNote": "De feeds staan al in je bibliotheek. Je kunt doorlezen terwijl Raven ze controleert.",
+      "addedSummary": "{feeds} toegevoegd · {articles} geïmporteerd",
+      "articleCount": {
+        "one": "{count} artikel",
+        "other": "{count} artikelen"
+      },
+      "stoppedEarly": "De controle is eerder gestopt. Elke gekozen feed is toegevoegd; de niet-gecontroleerde blijven leeg tot vernieuwen is gekoppeld.",
+      "failuresTitle": {
+        "one": "{count} feed was niet bereikbaar",
+        "other": "{count} feeds waren niet bereikbaar"
+      },
+      "andMore": "en nog {count}",
+      "showFailing": "Mislukte feeds tonen",
+      "importAnother": "Nog een bestand importeren",
+      "toastImported": "{feeds} geïmporteerd",
+      "toastFailed": "{count} niet bereikbaar",
+      "announceStart": {
+        "one": "{count} feed wordt geïmporteerd.",
+        "other": "{count} feeds worden geïmporteerd."
+      },
+      "announceHalf": "{done} van {total} feeds gecontroleerd.",
+      "announceStopped": "Import gestopt.",
+      "announceFailed": "Import voltooid. {count} niet bereikbaar.",
+      "announceDone": "Import voltooid."
     }
   },
   "reader": {

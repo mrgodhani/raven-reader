@@ -32,9 +32,9 @@ const dragging = ref(false)
 
 function receive(result: OpenFileResult): void {
   if (result.ok) importer.load(result.name, result.text)
-  else if (result.error === 'too-large')
-    importer.fail('That file is over 5 MB, too big for an OPML export.')
-  else if (result.error === 'unreadable') importer.fail('Raven couldn’t read that file.')
+  else if (result.error === 'too-large') importer.fail({ key: 'settings.import.errors.tooLarge' })
+  else if (result.error === 'unreadable')
+    importer.fail({ key: 'settings.import.errors.unreadable' })
 }
 
 async function choose(): Promise<void> {
@@ -69,16 +69,15 @@ function toggleEntry(url: string): void {
 const countLine = computed(() => {
   const c = plan.value?.counts
   if (!c) return ''
-  return [
-    `${c.new} new`,
-    c.following ? `${c.following} already following` : '',
-    c.invalid ? `${c.invalid} can’t be imported` : '',
+  const parts = [
+    t('settings.import.countNew', { count: c.new }),
+    c.following ? t('settings.import.countFollowing', { count: c.following }) : '',
+    c.invalid ? t('settings.import.countInvalid', { count: c.invalid }) : '',
     plan.value?.duplicates
-      ? `${plan.value.duplicates} ${plan.value.duplicates === 1 ? 'duplicate' : 'duplicates'} merged`
+      ? t('settings.import.countDuplicates', { count: plan.value.duplicates })
       : ''
   ]
-    .filter(Boolean)
-    .join(' · ')
+  return parts.filter(Boolean).join(' · ')
 })
 
 // A followed feed shows as it already looks in the library; a new one shows the letter tile it
@@ -115,7 +114,9 @@ const folderChoices = computed(() => [
       name: f.name,
       count: local.value.feeds.filter((feed) => feed.folderId === f.id).length
     })),
-  ...(unfiledCount.value ? [{ id: UNFILED, name: 'Unfiled', count: unfiledCount.value }] : [])
+  ...(unfiledCount.value
+    ? [{ id: UNFILED, name: t('shell.sidebar.unfiled'), count: unfiledCount.value }]
+    : [])
 ])
 const exportCount = computed(() =>
   scope.value === 'all'
@@ -132,16 +133,17 @@ async function exportOpml(): Promise<void> {
   const today = new Date().toISOString().slice(0, 10)
   const result = await saveOpmlFile(xml, `Raven Reader subscriptions ${today}.opml`)
   if (result.ok) {
-    const n = exportCount.value
-    toast.success(`Exported ${n} ${n === 1 ? 'feed' : 'feeds'}`, {
+    toast.success(t('settings.export.exported', { count: exportCount.value }), {
       description: result.path,
       action: {
-        label: isMac() ? 'Show in Finder' : 'Show in folder',
+        label: t(isMac() ? 'settings.export.showInFinder' : 'settings.export.showInFolder'),
         onClick: () => void showSavedFile()
       }
     })
   } else if (result.error === 'unwritable') {
-    toast.error('Couldn’t save the file', { description: 'Choose another folder and try again.' })
+    toast.error(t('settings.export.saveFailed'), {
+      description: t('settings.export.saveFailedHint')
+    })
   }
 }
 </script>
@@ -149,13 +151,19 @@ async function exportOpml(): Promise<void> {
 <template>
   <div>
     <SettingsHeader
-      title="Import & export"
-      description="Move your subscriptions in from another reader, or take them with you, using OPML."
+      :title="t('settings.nav.import')"
+      :description="t('settings.import.description')"
     />
 
     <SettingsGroup
-      title="Import from OPML"
-      :description="`Feedly, Inoreader, NetNewsWire, Miniflux and most readers export OPML. Folders are matched by name, and missing ones are created.${hasSyncAccounts ? ' Imported feeds are added to Local.' : ''}`"
+      :title="t('settings.import.importTitle')"
+      :description="
+        t(
+          hasSyncAccounts
+            ? 'settings.import.importDescriptionSync'
+            : 'settings.import.importDescription'
+        )
+      "
     >
       <template v-if="importer.phase === 'idle'">
         <div
@@ -166,7 +174,7 @@ async function exportOpml(): Promise<void> {
           @drop.prevent="onDrop"
         >
           <FileUp class="size-5 text-muted-foreground" aria-hidden="true" />
-          <p class="mt-2 text-[14px] font-medium">Drop an OPML file here</p>
+          <p class="mt-2 text-[14px] font-medium">{{ t('settings.import.drop') }}</p>
           <Button
             variant="outline"
             size="sm"
@@ -174,12 +182,12 @@ async function exportOpml(): Promise<void> {
             data-action="choose-opml"
             @click="choose"
           >
-            Choose file…
+            {{ t('settings.import.chooseFile') }}
           </Button>
-          <p class="mt-3 text-[12px] text-muted-foreground">.opml or .xml, up to 5 MB</p>
+          <p class="mt-3 text-[12px] text-muted-foreground">{{ t('settings.import.fileHint') }}</p>
         </div>
         <p v-if="importer.error" class="mt-3 text-[12px] text-destructive" role="alert">
-          {{ importer.error }}
+          {{ t(importer.error.key, importer.error.params) }}
         </p>
       </template>
 
@@ -188,22 +196,27 @@ async function exportOpml(): Promise<void> {
           <FileText class="size-4 text-muted-foreground" aria-hidden="true" />
           <span class="font-medium">{{ importer.fileName }}</span>
           <span class="text-muted-foreground tabular-nums">
-            · {{ plan.counts.total }} {{ plan.counts.total === 1 ? 'feed' : 'feeds' }} in
-            {{ plan.counts.folders }} {{ plan.counts.folders === 1 ? 'folder' : 'folders' }}
+            ·
+            {{
+              t('settings.import.fileSummary', {
+                feeds: t('dialogs.addFeed.feedCount', { count: plan.counts.total }),
+                folders: t('settings.feeds.folderCount', { count: plan.counts.folders })
+              })
+            }}
           </span>
           <button
             type="button"
-            class="ml-auto text-[12px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+            class="ms-auto text-[12px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
             @click="choose"
           >
-            Choose a different file
+            {{ t('settings.import.chooseDifferent') }}
           </button>
         </div>
         <p class="mt-1 text-[12px] text-muted-foreground tabular-nums">{{ countLine }}</p>
 
         <ul
           class="mt-3 max-h-[420px] overflow-y-auto rounded-lg border border-border"
-          aria-label="Feeds in the file"
+          :aria-label="t('settings.import.feedsInFile')"
         >
           <li v-for="group in plan.groups" :key="group.name ?? UNFILED">
             <div
@@ -213,15 +226,25 @@ async function exportOpml(): Promise<void> {
                 :model-value="groupState(group)"
                 :disabled="!newIn(group).length"
                 :data-folder-toggle="group.name ?? 'unfiled'"
-                :aria-label="`Import everything in ${group.name ?? 'No folder'}`"
+                :aria-label="
+                  t('settings.import.importGroup', {
+                    name: group.name ?? t('settings.import.noFolder')
+                  })
+                "
                 @update:model-value="toggleGroup(group)"
               />
-              <span class="text-[13px] font-semibold">{{ group.name ?? 'No folder' }}</span>
+              <span class="text-[13px] font-semibold">{{
+                group.name ?? t('settings.import.noFolder')
+              }}</span>
               <span v-if="group.name" class="text-[12px] text-muted-foreground">
-                {{ group.existingFolderId ? 'Existing folder' : 'New folder' }}
+                {{
+                  group.existingFolderId
+                    ? t('settings.import.existingFolder')
+                    : t('shell.sidebar.newFolder')
+                }}
               </span>
-              <span class="ml-auto text-[12px] text-muted-foreground tabular-nums">
-                {{ group.entries.length }} {{ group.entries.length === 1 ? 'feed' : 'feeds' }}
+              <span class="ms-auto text-[12px] text-muted-foreground tabular-nums">
+                {{ t('dialogs.addFeed.feedCount', { count: group.entries.length }) }}
               </span>
             </div>
             <ul>
@@ -233,13 +256,13 @@ async function exportOpml(): Promise<void> {
               >
                 <component
                   :is="entry.following ? 'div' : 'label'"
-                  class="flex h-12 items-center gap-3 pr-3 pl-10"
+                  class="flex h-12 items-center gap-3 pe-3 ps-10"
                   :class="entry.following ? '' : 'hover:bg-muted/50'"
                 >
                   <Checkbox
                     v-if="!entry.following"
                     :model-value="importer.chosen.has(entry.url)"
-                    :aria-label="`Import ${entry.title}`"
+                    :aria-label="t('settings.import.importEntry', { title: entry.title })"
                     @update:model-value="toggleEntry(entry.url)"
                   />
                   <span v-else class="size-4 shrink-0" aria-hidden="true" />
@@ -258,14 +281,14 @@ async function exportOpml(): Promise<void> {
                     v-if="entry.following"
                     class="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[12px] leading-none font-medium text-muted-foreground"
                   >
-                    Following
+                    {{ t('dialogs.addFeed.followingBadge') }}
                   </span>
                   <span
                     v-else-if="entry.localNetwork"
                     class="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[12px] leading-none font-medium text-muted-foreground"
-                    title="This address is on your own network. Raven imports it only if you tick it."
+                    :title="t('settings.import.localNetworkTip')"
                   >
-                    Local network
+                    {{ t('settings.import.localNetwork') }}
                   </span>
                 </component>
               </li>
@@ -281,10 +304,9 @@ async function exportOpml(): Promise<void> {
               class="size-3.5 transition-transform group-open:rotate-90"
               aria-hidden="true"
             />
-            {{ plan.invalid.length }} {{ plan.invalid.length === 1 ? 'entry' : 'entries' }} can’t be
-            imported
+            {{ t('settings.import.invalidSummary', { count: plan.invalid.length }) }}
           </summary>
-          <ul class="mt-2 grid gap-1 pl-5 text-muted-foreground">
+          <ul class="mt-2 grid gap-1 ps-5 text-muted-foreground">
             <li v-for="(bad, i) in plan.invalid" :key="i">
               <span class="text-foreground">{{ bad.title }}</span>:
               {{ t(errorMessage(bad.reason)) }}
@@ -300,10 +322,10 @@ async function exportOpml(): Promise<void> {
             :disabled="!importer.chosenCount"
             @click="importer.start()"
           >
-            Import {{ importer.chosenCount }} {{ importer.chosenCount === 1 ? 'feed' : 'feeds' }}
+            {{ t('settings.import.importButton', { count: importer.chosenCount }) }}
           </Button>
           <Button variant="ghost" size="sm" class="text-muted-foreground" @click="importer.reset()">
-            Cancel
+            {{ t('dialogs.cancel') }}
           </Button>
         </div>
       </template>
@@ -311,24 +333,29 @@ async function exportOpml(): Promise<void> {
       <template v-else-if="importer.phase === 'importing'">
         <div class="flex items-center justify-between text-[13px]">
           <span class="tabular-nums">
-            Checking {{ importer.progress.done }} of {{ importer.progress.total }}
+            {{
+              t('settings.import.checking', {
+                done: importer.progress.done,
+                total: importer.progress.total
+              })
+            }}
             <span v-if="importer.progress.failed" class="text-muted-foreground">
-              · {{ importer.progress.failed }} failed
+              · {{ t('settings.import.failedCount', { count: importer.progress.failed }) }}
             </span>
           </span>
           <Button
             variant="ghost"
             size="sm"
-            class="-mr-3 text-muted-foreground"
+            class="-me-3 text-muted-foreground"
             @click="importer.cancel()"
           >
-            Stop checking
+            {{ t('settings.import.stopChecking') }}
           </Button>
         </div>
         <div
           class="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"
           role="progressbar"
-          aria-label="Checking imported feeds"
+          :aria-label="t('settings.import.progressLabel')"
           :aria-valuenow="importer.progress.done"
           aria-valuemin="0"
           :aria-valuemax="importer.progress.total"
@@ -339,7 +366,7 @@ async function exportOpml(): Promise<void> {
           />
         </div>
         <p class="mt-2 text-[12px] text-muted-foreground">
-          The feeds are already in your library. You can keep reading while Raven checks them.
+          {{ t('settings.import.progressNote') }}
         </p>
       </template>
 
@@ -349,13 +376,15 @@ async function exportOpml(): Promise<void> {
         role="status"
       >
         <p class="text-[14px] font-medium tabular-nums">
-          Added {{ importer.summary.added }} {{ importer.summary.added === 1 ? 'feed' : 'feeds' }} ·
-          imported {{ importer.summary.articles }}
-          {{ importer.summary.articles === 1 ? 'article' : 'articles' }}
+          {{
+            t('settings.import.addedSummary', {
+              feeds: t('dialogs.addFeed.feedCount', { count: importer.summary.added }),
+              articles: t('settings.import.articleCount', { count: importer.summary.articles })
+            })
+          }}
         </p>
         <p v-if="importer.summary.cancelled" class="mt-1 text-[12px] text-muted-foreground">
-          Checking stopped early. Every chosen feed was added; the unchecked ones stay empty until
-          refresh is connected.
+          {{ t('settings.import.stoppedEarly') }}
         </p>
         <div
           v-if="importer.summary.failures.length"
@@ -363,51 +392,49 @@ async function exportOpml(): Promise<void> {
         >
           <p class="flex items-center gap-2 text-[13px]">
             <AlertCircle class="size-4 text-warning" aria-hidden="true" />
-            {{ importer.summary.failures.length }}
-            {{ importer.summary.failures.length === 1 ? 'feed couldn’t' : 'feeds couldn’t' }} be
-            reached
+            {{ t('settings.import.failuresTitle', { count: importer.summary.failures.length }) }}
           </p>
-          <ul class="mt-1.5 grid gap-0.5 pl-6 text-[12px] text-muted-foreground">
+          <ul class="mt-1.5 grid gap-0.5 ps-6 text-[12px] text-muted-foreground">
             <li v-for="f in importer.summary.failures.slice(0, 5)" :key="f.feedId" class="truncate">
               <span class="text-foreground">{{ f.title }}</span>: {{ t(errorMessage(f.error)) }}
             </li>
             <li v-if="importer.summary.failures.length > 5">
-              and {{ importer.summary.failures.length - 5 }} more
+              {{ t('settings.import.andMore', { count: importer.summary.failures.length - 5 }) }}
             </li>
           </ul>
-          <Button variant="outline" size="sm" class="mt-2.5 ml-6" @click="showFailing"
-            >Show failing feeds</Button
-          >
+          <Button variant="outline" size="sm" class="mt-2.5 ms-6" @click="showFailing">{{
+            t('settings.import.showFailing')
+          }}</Button>
         </div>
         <Button
           variant="ghost"
           size="sm"
-          class="mt-3 -ml-2 text-muted-foreground"
+          class="mt-3 -ms-2 text-muted-foreground"
           @click="importer.reset()"
         >
-          Import another file
+          {{ t('settings.import.importAnother') }}
         </Button>
       </div>
     </SettingsGroup>
 
     <SettingsGroup
-      title="Export to OPML"
-      description="A standard OPML 2.0 file that any feed reader can import."
+      :title="t('settings.export.title')"
+      :description="t('settings.export.description')"
     >
-      <RadioGroup v-model="scope" class="grid gap-2" aria-label="What to export">
+      <RadioGroup v-model="scope" class="grid gap-2" :aria-label="t('settings.export.groupLabel')">
         <label class="flex items-center gap-3 text-[14px]">
           <RadioGroupItem value="all" />
-          Everything
-          <span class="text-[12px] text-muted-foreground tabular-nums"
-            >{{ local.feeds.length }} feeds</span
-          >
+          {{ t('settings.export.everything') }}
+          <span class="text-[12px] text-muted-foreground tabular-nums">{{
+            t('dialogs.addFeed.feedCount', { count: local.feeds.length })
+          }}</span>
         </label>
         <label class="flex items-center gap-3 text-[14px]">
           <RadioGroupItem value="folders" />
-          Choose folders
+          {{ t('settings.export.chooseFolders') }}
         </label>
       </RadioGroup>
-      <ul v-if="scope === 'folders'" class="mt-3 grid gap-1 pl-7">
+      <ul v-if="scope === 'folders'" class="mt-3 grid gap-1 ps-7">
         <li v-for="f in folderChoices" :key="f.id">
           <label class="flex items-center gap-3 text-[13px]">
             <Checkbox
@@ -429,7 +456,7 @@ async function exportOpml(): Promise<void> {
         :disabled="!exportCount"
         @click="exportOpml"
       >
-        <Download /> Export {{ exportCount }} {{ exportCount === 1 ? 'feed' : 'feeds' }}…
+        <Download /> {{ t('settings.export.exportButton', { count: exportCount }) }}
       </Button>
     </SettingsGroup>
   </div>

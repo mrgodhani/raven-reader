@@ -161,6 +161,160 @@
       "refresh": "Programació d’actualització",
       "appearance": "Aparença",
       "proxy": "Proxy"
+    },
+    "feeds": {
+      "description": "{feeds} en {folders}. Seleccioneu-ne diversos per moure’ls o eliminar-los junts.",
+      "folderCount": {
+        "one": "{count} carpeta",
+        "many": "{count} de carpetes",
+        "other": "{count} carpetes"
+      },
+      "account": "Compte",
+      "filterLabel": "Filtrar els canals",
+      "filterPlaceholder": "Filtra per nom o adreça",
+      "showFolder": "Mostrar la carpeta",
+      "allFolders": "Totes les carpetes",
+      "cantReach": "No s’hi pot accedir",
+      "bulkActions": "Accions en bloc",
+      "selected": "{count} seleccionats",
+      "moveTo": "Moure a…",
+      "moveToFolder": "Moure a la carpeta",
+      "export": "Exportar…",
+      "delete": "Eliminar…",
+      "deleteFolder": "Eliminar",
+      "clearSelection": "Esborrar la selecció",
+      "selectAll": "Seleccionar tots els canals",
+      "columnFeed": "Canal",
+      "columnStatus": "Estat",
+      "selectFeed": "Seleccionar {title}",
+      "ok": "D’acord",
+      "rowActions": "Accions de {title}",
+      "edit": "Editar…",
+      "moved": {
+        "one": "S’ha mogut {count} canal a {folder}",
+        "many": "S’han mogut {count} de canals a {folder}",
+        "other": "S’han mogut {count} canals a {folder}"
+      },
+      "deleted": {
+        "one": "S’ha eliminat {count} canal",
+        "many": "S’han eliminat {count} de canals",
+        "other": "S’han eliminat {count} canals"
+      },
+      "deleteTitle": {
+        "one": "Eliminar {count} canal?",
+        "many": "Eliminar {count} de canals?",
+        "other": "Eliminar {count} canals?"
+      },
+      "deleteDescription": {
+        "one": "Deixareu de seguir {count} canal, i els seus articles, inclosos els preferits, s’eliminaran d’aquest ordinador.",
+        "many": "Deixareu de seguir {count} de canals, i els seus articles, inclosos els preferits, s’eliminaran d’aquest ordinador.",
+        "other": "Deixareu de seguir {count} canals, i els seus articles, inclosos els preferits, s’eliminaran d’aquest ordinador."
+      },
+      "deleteFeed": "Eliminar el canal",
+      "deleteFeeds": {
+        "one": "Eliminar {count} canal",
+        "many": "Eliminar {count} de canals",
+        "other": "Eliminar {count} canals"
+      },
+      "noMatch": "Cap canal coincideix amb aquest filtre.",
+      "notConnected": "{name} encara no està connectat. Els seus canals apareixeran aquí quan es connecti la sincronització.",
+      "noFeeds": "Encara no seguiu cap canal. Afegiu-ne un per començar.",
+      "foldersDescription": "Eliminar una carpeta mai no us dona de baixa: els seus canals passen a Sense carpeta.",
+      "noFolders": "Encara no hi ha carpetes."
+    },
+    "export": {
+      "title": "Exportar a OPML",
+      "description": "Un fitxer OPML 2.0 estàndard que qualsevol lector de canals pot importar.",
+      "groupLabel": "Què s’ha d’exportar",
+      "everything": "Tot",
+      "chooseFolders": "Triar carpetes",
+      "exportButton": {
+        "one": "Exportar {count} canal…",
+        "many": "Exportar {count} de canals…",
+        "other": "Exportar {count} canals…"
+      },
+      "exported": {
+        "one": "S’ha exportat {count} canal",
+        "many": "S’han exportat {count} de canals",
+        "other": "S’han exportat {count} canals"
+      },
+      "showInFinder": "Mostrar al Finder",
+      "showInFolder": "Mostrar a la carpeta",
+      "saveFailed": "No s’ha pogut desar el fitxer",
+      "saveFailedHint": "Trieu una altra carpeta i torneu-ho a provar."
+    },
+    "import": {
+      "description": "Porteu les subscripcions d’un altre lector, o emporteu-vos-les, amb OPML.",
+      "importTitle": "Importar des d’OPML",
+      "importDescription": "Feedly, Inoreader, NetNewsWire, Miniflux i la majoria de lectors exporten OPML. Les carpetes es fan coincidir pel nom i es creen les que falten.",
+      "importDescriptionSync": "Feedly, Inoreader, NetNewsWire, Miniflux i la majoria de lectors exporten OPML. Les carpetes es fan coincidir pel nom i es creen les que falten. Els canals importats s’afegeixen a Local.",
+      "drop": "Deixeu anar aquí un fitxer OPML",
+      "chooseFile": "Triar un fitxer…",
+      "fileHint": ".opml o .xml, fins a 5 MB",
+      "errors": {
+        "tooLarge": "Aquest fitxer fa més de 5 MB, massa per a una exportació OPML.",
+        "unreadable": "Raven no ha pogut llegir aquest fitxer.",
+        "empty": "No s’ha trobat cap canal a {name}.",
+        "notOpml": "{name} no és un fitxer OPML. Exporteu les subscripcions com a OPML des de l’altre lector i torneu-ho a provar."
+      },
+      "fileSummary": "{feeds} en {folders}",
+      "chooseDifferent": "Triar un altre fitxer",
+      "countNew": "{count} de nous",
+      "countFollowing": "{count} ja seguits",
+      "countInvalid": "{count} no es poden importar",
+      "countDuplicates": {
+        "one": "{count} duplicat combinat",
+        "many": "{count} de duplicats combinats",
+        "other": "{count} duplicats combinats"
+      },
+      "feedsInFile": "Canals del fitxer",
+      "importGroup": "Importar-ho tot de {name}",
+      "noFolder": "Sense carpeta",
+      "existingFolder": "Carpeta existent",
+      "importEntry": "Importar {title}",
+      "localNetwork": "Xarxa local",
+      "localNetworkTip": "Aquesta adreça és a la vostra xarxa. Raven només la importa si la marqueu.",
+      "invalidSummary": {
+        "one": "{count} entrada no es pot importar",
+        "many": "{count} d’entrades no es poden importar",
+        "other": "{count} entrades no es poden importar"
+      },
+      "importButton": {
+        "one": "Importar {count} canal",
+        "many": "Importar {count} de canals",
+        "other": "Importar {count} canals"
+      },
+      "checking": "S’han comprovat {done} de {total}",
+      "failedCount": "{count} amb error",
+      "stopChecking": "Aturar la comprovació",
+      "progressLabel": "Comprovant els canals importats",
+      "progressNote": "Els canals ja són a la biblioteca. Podeu continuar llegint mentre Raven els comprova.",
+      "addedSummary": "Afegits: {feeds} · importats: {articles}",
+      "articleCount": {
+        "one": "{count} article",
+        "many": "{count} d’articles",
+        "other": "{count} articles"
+      },
+      "stoppedEarly": "La comprovació s’ha aturat abans d’hora. S’han afegit tots els canals triats; els que no s’han comprovat queden buits fins que es connecti l’actualització.",
+      "failuresTitle": {
+        "one": "No s’ha pogut accedir a {count} canal",
+        "many": "No s’ha pogut accedir a {count} de canals",
+        "other": "No s’ha pogut accedir a {count} canals"
+      },
+      "andMore": "i {count} més",
+      "showFailing": "Mostrar els canals amb error",
+      "importAnother": "Importar un altre fitxer",
+      "toastImported": "Importats: {feeds}",
+      "toastFailed": "{count} sense accés",
+      "announceStart": {
+        "one": "Important {count} canal.",
+        "many": "Important {count} de canals.",
+        "other": "Important {count} canals."
+      },
+      "announceHalf": "S’han comprovat {done} de {total} canals.",
+      "announceStopped": "Importació aturada.",
+      "announceFailed": "Importació acabada. Sense accés a {count}.",
+      "announceDone": "Importació acabada."
     }
   },
   "reader": {

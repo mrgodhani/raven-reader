@@ -149,6 +149,132 @@
       "refresh": "刷新计划",
       "appearance": "外观",
       "proxy": "代理"
+    },
+    "feeds": {
+      "description": "{feeds}，位于 {folders}中。选择多个即可一起移动或删除。",
+      "folderCount": {
+        "other": "{count} 个文件夹"
+      },
+      "account": "账户",
+      "filterLabel": "筛选订阅源",
+      "filterPlaceholder": "按名称或地址筛选",
+      "showFolder": "显示文件夹",
+      "allFolders": "所有文件夹",
+      "cantReach": "无法连接",
+      "bulkActions": "批量操作",
+      "selected": "已选 {count} 项",
+      "moveTo": "移动到…",
+      "moveToFolder": "移动到文件夹",
+      "export": "导出…",
+      "delete": "删除…",
+      "deleteFolder": "删除",
+      "clearSelection": "清除选择",
+      "selectAll": "选择所有订阅源",
+      "columnFeed": "订阅源",
+      "columnStatus": "状态",
+      "selectFeed": "选择 {title}",
+      "ok": "正常",
+      "rowActions": "{title}的操作",
+      "edit": "编辑…",
+      "moved": {
+        "other": "已将 {count} 个订阅源移到“{folder}”"
+      },
+      "deleted": {
+        "other": "已删除 {count} 个订阅源"
+      },
+      "deleteTitle": {
+        "other": "删除 {count} 个订阅源？"
+      },
+      "deleteDescription": {
+        "other": "你将不再关注这 {count} 个订阅源，它们的文章（包括收藏）会从这台电脑上移除。"
+      },
+      "deleteFeed": "删除订阅源",
+      "deleteFeeds": {
+        "other": "删除 {count} 个订阅源"
+      },
+      "noMatch": "没有符合此筛选条件的订阅源。",
+      "notConnected": "{name}尚未连接。同步连接后，它的订阅源会显示在这里。",
+      "noFeeds": "你还没有订阅任何订阅源。添加一个即可开始。",
+      "foldersDescription": "删除文件夹不会取消订阅：其中的订阅源会移到“未分类”。",
+      "noFolders": "还没有文件夹。"
+    },
+    "export": {
+      "title": "导出为 OPML",
+      "description": "标准的 OPML 2.0 文件，任何订阅阅读器都能导入。",
+      "groupLabel": "导出内容",
+      "everything": "全部",
+      "chooseFolders": "选择文件夹",
+      "exportButton": {
+        "other": "导出 {count} 个订阅源…"
+      },
+      "exported": {
+        "other": "已导出 {count} 个订阅源"
+      },
+      "showInFinder": "在访达中显示",
+      "showInFolder": "在文件夹中显示",
+      "saveFailed": "无法保存文件",
+      "saveFailedHint": "请选择其他文件夹，然后重试。"
+    },
+    "import": {
+      "description": "通过 OPML 从其他阅读器迁入订阅，或把订阅带走。",
+      "importTitle": "从 OPML 导入",
+      "importDescription": "Feedly、Inoreader、NetNewsWire、Miniflux 等大多数阅读器都能导出 OPML。文件夹按名称匹配，缺少的会自动创建。",
+      "importDescriptionSync": "Feedly、Inoreader、NetNewsWire、Miniflux 等大多数阅读器都能导出 OPML。文件夹按名称匹配，缺少的会自动创建。导入的订阅源会添加到“本地”账户。",
+      "drop": "将 OPML 文件拖放到此处",
+      "chooseFile": "选择文件…",
+      "fileHint": ".opml 或 .xml，最大 5 MB",
+      "errors": {
+        "tooLarge": "该文件超过 5 MB，对 OPML 导出来说太大了。",
+        "unreadable": "Raven 无法读取该文件。",
+        "empty": "在 {name} 中没有找到订阅源。",
+        "notOpml": "{name} 不是 OPML 文件。请从你的其他阅读器将订阅导出为 OPML，然后重试。"
+      },
+      "fileSummary": "{feeds}，位于 {folders}中",
+      "chooseDifferent": "选择其他文件",
+      "countNew": "{count} 个新增",
+      "countFollowing": "{count} 个已订阅",
+      "countInvalid": "{count} 个无法导入",
+      "countDuplicates": {
+        "other": "已合并 {count} 个重复项"
+      },
+      "feedsInFile": "文件中的订阅源",
+      "importGroup": "导入“{name}”中的全部内容",
+      "noFolder": "无文件夹",
+      "existingFolder": "现有文件夹",
+      "importEntry": "导入 {title}",
+      "localNetwork": "本地网络",
+      "localNetworkTip": "此地址位于你自己的网络中。只有勾选后，Raven 才会导入。",
+      "invalidSummary": {
+        "other": "{count} 个条目无法导入"
+      },
+      "importButton": {
+        "other": "导入 {count} 个订阅源"
+      },
+      "checking": "已检查 {done}/{total}",
+      "failedCount": "{count} 个失败",
+      "stopChecking": "停止检查",
+      "progressLabel": "正在检查导入的订阅源",
+      "progressNote": "这些订阅源已在你的资料库中。Raven 检查时，你可以继续阅读。",
+      "addedSummary": "已添加 {feeds} · 已导入 {articles}",
+      "articleCount": {
+        "other": "{count} 篇文章"
+      },
+      "stoppedEarly": "检查已提前停止。所有选中的订阅源都已添加；未检查的订阅源在刷新连接之前保持为空。",
+      "failuresTitle": {
+        "other": "{count} 个订阅源无法连接"
+      },
+      "andMore": "以及另外 {count} 个",
+      "showFailing": "显示无法连接的订阅源",
+      "importAnother": "导入另一个文件",
+      "toastImported": "已导入 {feeds}",
+      "toastFailed": "{count} 个无法连接",
+      "announceStart": {
+        "other": "正在导入 {count} 个订阅源。"
+      },
+      "announceHalf": "已检查 {done}/{total} 个订阅源。",
+      "announceStopped": "导入已停止。",
+      "announceFailed": "导入完成。{count} 个无法连接。",
+      "announceDone": "导入完成。"
     }
   },
   "reader": {

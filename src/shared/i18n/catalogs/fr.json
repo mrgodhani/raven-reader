@@ -161,6 +161,160 @@
       "refresh": "Calendrier d’actualisation",
       "appearance": "Apparence",
       "proxy": "Proxy"
+    },
+    "feeds": {
+      "description": "{feeds} dans {folders}. Sélectionnez-en plusieurs pour les déplacer ou les supprimer ensemble.",
+      "folderCount": {
+        "one": "{count} dossier",
+        "many": "{count} de dossiers",
+        "other": "{count} dossiers"
+      },
+      "account": "Compte",
+      "filterLabel": "Filtrer les flux",
+      "filterPlaceholder": "Filtrer par nom ou adresse",
+      "showFolder": "Afficher le dossier",
+      "allFolders": "Tous les dossiers",
+      "cantReach": "Injoignable",
+      "bulkActions": "Actions groupées",
+      "selected": "{count} sélectionnés",
+      "moveTo": "Déplacer vers…",
+      "moveToFolder": "Déplacer vers le dossier",
+      "export": "Exporter…",
+      "delete": "Supprimer…",
+      "deleteFolder": "Supprimer",
+      "clearSelection": "Effacer la sélection",
+      "selectAll": "Sélectionner tous les flux",
+      "columnFeed": "Flux",
+      "columnStatus": "État",
+      "selectFeed": "Sélectionner {title}",
+      "ok": "OK",
+      "rowActions": "Actions pour {title}",
+      "edit": "Modifier…",
+      "moved": {
+        "one": "{count} flux déplacé vers {folder}",
+        "many": "{count} de flux déplacés vers {folder}",
+        "other": "{count} flux déplacés vers {folder}"
+      },
+      "deleted": {
+        "one": "{count} flux supprimé",
+        "many": "{count} de flux supprimés",
+        "other": "{count} flux supprimés"
+      },
+      "deleteTitle": {
+        "one": "Supprimer {count} flux ?",
+        "many": "Supprimer {count} de flux ?",
+        "other": "Supprimer {count} flux ?"
+      },
+      "deleteDescription": {
+        "one": "Vous cesserez de suivre {count} flux, et ses articles, favoris compris, seront supprimés de cet ordinateur.",
+        "many": "Vous cesserez de suivre {count} de flux, et leurs articles, favoris compris, seront supprimés de cet ordinateur.",
+        "other": "Vous cesserez de suivre {count} flux, et leurs articles, favoris compris, seront supprimés de cet ordinateur."
+      },
+      "deleteFeed": "Supprimer le flux",
+      "deleteFeeds": {
+        "one": "Supprimer {count} flux",
+        "many": "Supprimer {count} de flux",
+        "other": "Supprimer {count} flux"
+      },
+      "noMatch": "Aucun flux ne correspond à ce filtre.",
+      "notConnected": "{name} n’est pas encore connecté. Ses flux apparaîtront ici une fois la synchronisation connectée.",
+      "noFeeds": "Vous ne suivez encore aucun flux. Ajoutez-en un pour commencer.",
+      "foldersDescription": "Supprimer un dossier ne vous désabonne jamais : ses flux passent dans Sans dossier.",
+      "noFolders": "Aucun dossier pour l’instant."
+    },
+    "export": {
+      "title": "Exporter au format OPML",
+      "description": "Un fichier OPML 2.0 standard que tout lecteur de flux peut importer.",
+      "groupLabel": "Ce qu’il faut exporter",
+      "everything": "Tout",
+      "chooseFolders": "Choisir des dossiers",
+      "exportButton": {
+        "one": "Exporter {count} flux…",
+        "many": "Exporter {count} de flux…",
+        "other": "Exporter {count} flux…"
+      },
+      "exported": {
+        "one": "{count} flux exporté",
+        "many": "{count} de flux exportés",
+        "other": "{count} flux exportés"
+      },
+      "showInFinder": "Afficher dans le Finder",
+      "showInFolder": "Afficher dans le dossier",
+      "saveFailed": "Impossible d’enregistrer le fichier",
+      "saveFailedHint": "Choisissez un autre dossier et réessayez."
+    },
+    "import": {
+      "description": "Importez vos abonnements depuis un autre lecteur, ou emportez-les avec vous, grâce à OPML.",
+      "importTitle": "Importer depuis OPML",
+      "importDescription": "Feedly, Inoreader, NetNewsWire, Miniflux et la plupart des lecteurs exportent en OPML. Les dossiers sont associés par leur nom, et ceux qui manquent sont créés.",
+      "importDescriptionSync": "Feedly, Inoreader, NetNewsWire, Miniflux et la plupart des lecteurs exportent en OPML. Les dossiers sont associés par leur nom, et ceux qui manquent sont créés. Les flux importés sont ajoutés à Local.",
+      "drop": "Déposez un fichier OPML ici",
+      "chooseFile": "Choisir un fichier…",
+      "fileHint": ".opml ou .xml, jusqu’à 5 Mo",
+      "errors": {
+        "tooLarge": "Ce fichier dépasse 5 Mo, ce qui est trop pour un export OPML.",
+        "unreadable": "Raven n’a pas pu lire ce fichier.",
+        "empty": "Aucun flux trouvé dans {name}.",
+        "notOpml": "{name} n’est pas un fichier OPML. Exportez vos abonnements au format OPML depuis votre autre lecteur, puis réessayez."
+      },
+      "fileSummary": "{feeds} dans {folders}",
+      "chooseDifferent": "Choisir un autre fichier",
+      "countNew": "{count} nouveaux",
+      "countFollowing": "{count} déjà suivis",
+      "countInvalid": "{count} impossibles à importer",
+      "countDuplicates": {
+        "one": "{count} doublon fusionné",
+        "many": "{count} de doublons fusionnés",
+        "other": "{count} doublons fusionnés"
+      },
+      "feedsInFile": "Flux du fichier",
+      "importGroup": "Tout importer depuis {name}",
+      "noFolder": "Sans dossier",
+      "existingFolder": "Dossier existant",
+      "importEntry": "Importer {title}",
+      "localNetwork": "Réseau local",
+      "localNetworkTip": "Cette adresse se trouve sur votre propre réseau. Raven ne l’importe que si vous la cochez.",
+      "invalidSummary": {
+        "one": "{count} entrée impossible à importer",
+        "many": "{count} d’entrées impossibles à importer",
+        "other": "{count} entrées impossibles à importer"
+      },
+      "importButton": {
+        "one": "Importer {count} flux",
+        "many": "Importer {count} de flux",
+        "other": "Importer {count} flux"
+      },
+      "checking": "{done} vérifiés sur {total}",
+      "failedCount": "{count} en échec",
+      "stopChecking": "Arrêter la vérification",
+      "progressLabel": "Vérification des flux importés",
+      "progressNote": "Les flux sont déjà dans votre bibliothèque. Vous pouvez continuer à lire pendant que Raven les vérifie.",
+      "addedSummary": "Ajoutés : {feeds} · importés : {articles}",
+      "articleCount": {
+        "one": "{count} article",
+        "many": "{count} d’articles",
+        "other": "{count} articles"
+      },
+      "stoppedEarly": "La vérification s’est arrêtée plus tôt. Tous les flux choisis ont été ajoutés ; ceux qui n’ont pas été vérifiés restent vides jusqu’à la connexion de l’actualisation.",
+      "failuresTitle": {
+        "one": "{count} flux injoignable",
+        "many": "{count} de flux injoignables",
+        "other": "{count} flux injoignables"
+      },
+      "andMore": "et {count} de plus",
+      "showFailing": "Afficher les flux en échec",
+      "importAnother": "Importer un autre fichier",
+      "toastImported": "Importés : {feeds}",
+      "toastFailed": "{count} injoignables",
+      "announceStart": {
+        "one": "Importation de {count} flux.",
+        "many": "Importation de {count} de flux.",
+        "other": "Importation de {count} flux."
+      },
+      "announceHalf": "{done} flux vérifiés sur {total}.",
+      "announceStopped": "Importation arrêtée.",
+      "announceFailed": "Importation terminée. {count} injoignables.",
+      "announceDone": "Importation terminée."
     }
   },
   "reader": {

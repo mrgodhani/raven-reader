@@ -72,8 +72,10 @@ const confirm = ref<
 const settings = useSettingsStore()
 const { accounts, current, hasSyncAccounts, canAddFeeds } = useAccounts()
 
+const unfiled = computed(() => t('shell.sidebar.unfiled'))
 const folderName = (id: string | null): string =>
-  id ? (library.lib.folders.find((f) => f.id === id)?.name ?? 'Unfiled') : 'Unfiled'
+  (id && library.lib.folders.find((f) => f.id === id)?.name) || unfiled.value
+const feedsText = (count: number): string => t('dialogs.addFeed.feedCount', { count })
 
 // Another account brings its own feeds and folders: start its table fresh.
 watch(
@@ -125,7 +127,7 @@ function toggle(id: string): void {
 
 function moveTo(folderId: string | null, ids = [...selected]): void {
   library.moveSelected(ids, folderId)
-  toast(`Moved ${ids.length} ${ids.length === 1 ? 'feed' : 'feeds'} to ${folderName(folderId)}`)
+  toast(t('settings.feeds.moved', { count: ids.length, folder: folderName(folderId) }))
   selected.clear()
 }
 
@@ -138,16 +140,16 @@ const confirmCopy = computed(() => {
   if (!c) return { title: '', description: '', label: '' }
   if (c.kind === 'folder') {
     return {
-      title: `Delete ${c.name}?`,
-      description: 'The folder is removed. Its feeds stay subscribed and move to Unfiled.',
-      label: 'Delete folder'
+      title: t('shell.sidebar.deleteTitle', { name: c.name }),
+      description: t('shell.sidebar.deleteDescription'),
+      label: t('shell.sidebar.deleteConfirm')
     }
   }
-  const n = c.ids.length
+  const count = c.ids.length
   return {
-    title: `Delete ${n} ${n === 1 ? 'feed' : 'feeds'}?`,
-    description: `You’ll stop following ${n === 1 ? 'it' : 'them'}, and ${n === 1 ? 'its' : 'their'} articles, favourites included, are removed from this computer.`,
-    label: n === 1 ? 'Delete feed' : `Delete ${n} feeds`
+    title: t('settings.feeds.deleteTitle', { count }),
+    description: t('settings.feeds.deleteDescription', { count }),
+    label: count === 1 ? t('settings.feeds.deleteFeed') : t('settings.feeds.deleteFeeds', { count })
   }
 })
 
@@ -157,11 +159,13 @@ function runConfirm(): void {
   if (c.kind === 'feeds') {
     library.deleteSelected(c.ids)
     c.ids.forEach((id) => selected.delete(id))
-    toast(`Deleted ${c.ids.length} ${c.ids.length === 1 ? 'feed' : 'feeds'}`)
+    toast(t('settings.feeds.deleted', { count: c.ids.length }))
   } else {
     library.deleteFolder(c.id)
     if (folderFilter.value === c.id) folderFilter.value = ALL
-    toast(`Deleted ${c.name}`, { description: 'Its feeds are now unfiled.' })
+    toast(t('shell.sidebar.deleted', { name: c.name }), {
+      description: t('shell.sidebar.deletedDescription')
+    })
   }
   confirm.value = null
 }
@@ -178,15 +182,17 @@ async function exportSelected(): Promise<void> {
   const xml = serializeOpml(library.lib, { feedIds: ids })
   const result = await saveOpmlFile(xml, `Raven Reader subscriptions ${today}.opml`)
   if (result.ok) {
-    toast.success(`Exported ${ids.length} ${ids.length === 1 ? 'feed' : 'feeds'}`, {
+    toast.success(t('settings.export.exported', { count: ids.length }), {
       description: result.path,
       action: {
-        label: isMac() ? 'Show in Finder' : 'Show in folder',
+        label: t(isMac() ? 'settings.export.showInFinder' : 'settings.export.showInFolder'),
         onClick: () => void showSavedFile()
       }
     })
   } else if (result.error === 'unwritable') {
-    toast.error('Couldn’t save the file', { description: 'Choose another folder and try again.' })
+    toast.error(t('settings.export.saveFailed'), {
+      description: t('settings.export.saveFailedHint')
+    })
   }
 }
 
@@ -204,15 +210,25 @@ function openFolderDialog(id: string | null): void {
 <template>
   <div>
     <SettingsHeader
-      title="Feeds & folders"
-      :description="`${library.view.feeds.length} feeds in ${library.view.folders.length} folders. Select several to move or delete them together.`"
+      :title="t('settings.nav.feeds')"
+      :description="
+        t('settings.feeds.description', {
+          feeds: feedsText(library.view.feeds.length),
+          folders: t('settings.feeds.folderCount', { count: library.view.folders.length })
+        })
+      "
     >
       <Select
         v-if="hasSyncAccounts"
         :model-value="settings.state.account"
         @update:model-value="(id) => ui.switchAccount(String(id))"
       >
-        <SelectTrigger size="sm" class="w-40" aria-label="Account" data-feeds-account>
+        <SelectTrigger
+          size="sm"
+          class="w-40"
+          :aria-label="t('settings.feeds.account')"
+          data-feeds-account
+        >
           <span class="flex min-w-0 items-center gap-2">
             <AccountMark :entry="current" :size="16" />
             <span class="truncate">{{ current.name }}</span>
@@ -232,36 +248,38 @@ function openFolderDialog(id: string | null): void {
       </Select>
       <template v-if="canAddFeeds">
         <Button variant="outline" size="sm" @click="openFolderDialog(null)"
-          ><FolderPlus /> New folder</Button
+          ><FolderPlus /> {{ t('shell.sidebar.newFolder') }}</Button
         >
-        <Button size="sm" @click="ui.addFeedOpen = true"><Plus /> Add feed</Button>
+        <Button size="sm" @click="ui.addFeedOpen = true"
+          ><Plus /> {{ t('shell.sidebar.addFeed') }}</Button
+        >
       </template>
     </SettingsHeader>
 
     <div class="flex items-center gap-2 pb-3">
       <div class="relative flex-1">
         <Search
-          class="pointer-events-none absolute top-1/2 left-2.5 size-[15px] -translate-y-1/2 text-muted-foreground"
+          class="pointer-events-none absolute start-2.5 top-1/2 size-[15px] -translate-y-1/2 text-muted-foreground"
         />
         <input
           v-model="filter"
           type="search"
-          aria-label="Filter feeds"
-          placeholder="Filter by name or address"
-          class="h-8 w-full rounded-md border border-input bg-transparent pr-3 pl-8 text-[13px] outline-none placeholder:text-muted-foreground focus:border-ring"
+          :aria-label="t('settings.feeds.filterLabel')"
+          :placeholder="t('settings.feeds.filterPlaceholder')"
+          class="h-8 w-full rounded-md border border-input bg-transparent pe-3 ps-8 text-[13px] outline-none placeholder:text-muted-foreground focus:border-ring"
         />
       </div>
       <Select v-model="folderFilter">
-        <SelectTrigger size="sm" class="w-44" aria-label="Show folder"
+        <SelectTrigger size="sm" class="w-44" :aria-label="t('settings.feeds.showFolder')"
           ><SelectValue
         /></SelectTrigger>
         <SelectContent>
-          <SelectItem :value="ALL">All folders</SelectItem>
+          <SelectItem :value="ALL">{{ t('settings.feeds.allFolders') }}</SelectItem>
           <SelectItem v-for="f in library.folders" :key="f.id" :value="f.id">{{
             f.name
           }}</SelectItem>
-          <SelectItem :value="UNFILED">Unfiled</SelectItem>
-          <SelectItem :value="FAILING">Can’t reach</SelectItem>
+          <SelectItem :value="UNFILED">{{ unfiled }}</SelectItem>
+          <SelectItem :value="FAILING">{{ t('settings.feeds.cantReach') }}</SelectItem>
         </SelectContent>
       </Select>
     </div>
@@ -272,17 +290,21 @@ function openFolderDialog(id: string | null): void {
         data-bulk-bar
         class="flex h-10 items-center gap-1 border-b border-border bg-selected px-3 text-[13px]"
         role="region"
-        aria-label="Bulk actions"
+        :aria-label="t('settings.feeds.bulkActions')"
       >
-        <span class="mr-2 font-medium tabular-nums">{{ selected.size }} selected</span>
+        <span class="me-2 font-medium tabular-nums">{{
+          t('settings.feeds.selected', { count: selected.size })
+        }}</span>
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
-            <Button variant="ghost" size="sm" class="h-7"><FolderInput /> Move to…</Button>
+            <Button variant="ghost" size="sm" class="h-7"
+              ><FolderInput /> {{ t('settings.feeds.moveTo') }}</Button
+            >
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" class="w-48">
-            <DropdownMenuLabel class="text-[12px] font-medium text-muted-foreground"
-              >Move to folder</DropdownMenuLabel
-            >
+            <DropdownMenuLabel class="text-[12px] font-medium text-muted-foreground">{{
+              t('settings.feeds.moveToFolder')
+            }}</DropdownMenuLabel>
             <DropdownMenuItem
               v-for="f in library.folders"
               :key="f.id"
@@ -291,7 +313,7 @@ function openFolderDialog(id: string | null): void {
               >{{ f.name }}</DropdownMenuItem
             >
             <DropdownMenuSeparator />
-            <DropdownMenuItem @select="moveTo(null)">Unfiled</DropdownMenuItem>
+            <DropdownMenuItem @select="moveTo(null)">{{ unfiled }}</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
         <Button
@@ -301,7 +323,7 @@ function openFolderDialog(id: string | null): void {
           data-action="bulk-export"
           @click="exportSelected"
         >
-          <Download /> Export…
+          <Download /> {{ t('settings.feeds.export') }}
         </Button>
         <Button
           variant="ghost"
@@ -310,33 +332,33 @@ function openFolderDialog(id: string | null): void {
           data-action="bulk-delete"
           @click="askDeleteFeeds()"
         >
-          <Trash2 /> Delete…
+          <Trash2 /> {{ t('settings.feeds.delete') }}
         </Button>
         <Button
           variant="ghost"
           size="icon-sm"
-          class="ml-auto size-7"
-          aria-label="Clear selection"
+          class="ms-auto size-7"
+          :aria-label="t('settings.feeds.clearSelection')"
           @click="selected.clear()"
           ><X
         /></Button>
       </div>
 
-      <table class="w-full table-fixed text-left text-[13px]">
+      <table class="w-full table-fixed text-start text-[13px]">
         <thead class="text-[12px] text-muted-foreground">
           <tr class="h-9 border-b border-border">
-            <th class="w-10 pl-3">
+            <th class="w-10 ps-3">
               <Checkbox
                 :model-value="allSelected"
                 data-action="select-all"
-                aria-label="Select all feeds"
+                :aria-label="t('settings.feeds.selectAll')"
                 @update:model-value="toggleAll"
               />
             </th>
-            <th class="font-medium">Feed</th>
-            <th class="w-36 font-medium">Folder</th>
-            <th class="w-16 text-right font-medium">Unread</th>
-            <th class="w-32 pl-5 font-medium">Status</th>
+            <th class="text-start font-medium">{{ t('settings.feeds.columnFeed') }}</th>
+            <th class="w-36 text-start font-medium">{{ t('dialogs.folder.label') }}</th>
+            <th class="w-16 text-end font-medium">{{ t('list.unreadFilter') }}</th>
+            <th class="w-32 ps-5 text-start font-medium">{{ t('settings.feeds.columnStatus') }}</th>
             <th class="w-14" />
           </tr>
         </thead>
@@ -347,15 +369,15 @@ function openFolderDialog(id: string | null): void {
             class="h-12 border-b border-border/70 transition-colors last:border-0 hover:bg-hover"
             :class="selected.has(feed.id) ? 'bg-selected/60' : ''"
           >
-            <td class="pl-3">
+            <td class="ps-3">
               <Checkbox
                 :model-value="selected.has(feed.id)"
                 :data-select-feed="feed.id"
-                :aria-label="`Select ${feed.title}`"
+                :aria-label="t('settings.feeds.selectFeed', { title: feed.title })"
                 @update:model-value="toggle(feed.id)"
               />
             </td>
-            <td class="pr-3">
+            <td class="pe-3">
               <div class="flex min-w-0 items-center gap-2.5">
                 <FeedIcon :feed="feed" :size="18" />
                 <div class="min-w-0">
@@ -366,23 +388,24 @@ function openFolderDialog(id: string | null): void {
                 </div>
               </div>
             </td>
-            <td class="truncate pr-3 text-muted-foreground">{{ folderName(feed.folderId) }}</td>
-            <td class="text-right text-muted-foreground tabular-nums">
+            <td class="truncate pe-3 text-muted-foreground">{{ folderName(feed.folderId) }}</td>
+            <td class="text-end text-muted-foreground tabular-nums">
               {{ unreadByFeed[feed.id] ?? 0 }}
             </td>
-            <td class="pl-5">
+            <td class="ps-5">
               <span
                 v-if="feed.status === 'ok'"
                 class="inline-flex items-center gap-1.5 text-muted-foreground"
               >
-                <span class="size-1.5 rounded-full bg-success" aria-hidden="true" /> OK
+                <span class="size-1.5 rounded-full bg-success" aria-hidden="true" />
+                {{ t('settings.feeds.ok') }}
               </span>
               <span
                 v-else
                 class="inline-flex items-center gap-1.5 text-warning"
                 :title="describeStoredError(feed.lastError, t) || undefined"
               >
-                <AlertCircle class="size-3.5" /> Can’t reach
+                <AlertCircle class="size-3.5" /> {{ t('settings.feeds.cantReach') }}
               </span>
             </td>
             <td>
@@ -392,16 +415,18 @@ function openFolderDialog(id: string | null): void {
                     variant="ghost"
                     size="icon-sm"
                     class="size-7 text-muted-foreground"
-                    :aria-label="`${feed.title} actions`"
+                    :aria-label="t('settings.feeds.rowActions', { title: feed.title })"
                   >
                     <MoreHorizontal />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" class="w-44">
-                  <DropdownMenuItem @select="editFeed(feed.id)"><Pencil /> Edit…</DropdownMenuItem>
+                  <DropdownMenuItem @select="editFeed(feed.id)"
+                    ><Pencil /> {{ t('settings.feeds.edit') }}</DropdownMenuItem
+                  >
                   <DropdownMenuSeparator />
                   <DropdownMenuItem variant="destructive" @select="askDeleteFeeds([feed.id])"
-                    ><Trash2 /> Delete…</DropdownMenuItem
+                    ><Trash2 /> {{ t('settings.feeds.delete') }}</DropdownMenuItem
                   >
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -411,10 +436,10 @@ function openFolderDialog(id: string | null): void {
             <td colspan="6" class="py-10 text-center text-muted-foreground">
               {{
                 library.view.feeds.length
-                  ? 'No feeds match this filter.'
+                  ? t('settings.feeds.noMatch')
                   : current.kind === 'sync'
-                    ? `${current.name} isn’t connected yet. Its feeds appear here once sync is connected.`
-                    : 'You don’t follow any feeds yet. Add one to get started.'
+                    ? t('settings.feeds.notConnected', { name: current.name })
+                    : t('settings.feeds.noFeeds')
               }}
             </td>
           </tr>
@@ -424,8 +449,8 @@ function openFolderDialog(id: string | null): void {
 
     <SettingsGroup
       v-if="canAddFeeds || library.folders.length"
-      title="Folders"
-      description="Deleting a folder never unsubscribes you: its feeds move to Unfiled."
+      :title="t('shell.sidebar.folders')"
+      :description="t('settings.feeds.foldersDescription')"
       class="mt-8"
     >
       <ul class="overflow-hidden rounded-lg border border-border">
@@ -436,16 +461,15 @@ function openFolderDialog(id: string | null): void {
         >
           <span class="font-medium">{{ folder.name }}</span>
           <span class="text-muted-foreground tabular-nums">
-            {{ library.feedsIn(folder.id).length }}
-            {{ library.feedsIn(folder.id).length === 1 ? 'feed' : 'feeds' }}
+            {{ feedsText(library.feedsIn(folder.id).length) }}
           </span>
-          <div class="ml-auto flex items-center gap-1">
+          <div class="ms-auto flex items-center gap-1">
             <Button
               variant="ghost"
               size="sm"
               class="h-7 text-muted-foreground"
               @click="openFolderDialog(folder.id)"
-              ><Pencil /> Rename</Button
+              ><Pencil /> {{ t('dialogs.folder.rename') }}</Button
             >
             <Button
               variant="ghost"
@@ -453,7 +477,7 @@ function openFolderDialog(id: string | null): void {
               class="h-7 text-muted-foreground hover:text-destructive"
               @click="confirm = { kind: 'folder', id: folder.id, name: folder.name }"
             >
-              <Trash2 /> Delete
+              <Trash2 /> {{ t('settings.feeds.deleteFolder') }}
             </Button>
           </div>
         </li>
@@ -461,7 +485,7 @@ function openFolderDialog(id: string | null): void {
           v-if="!library.folders.length"
           class="px-3 py-6 text-center text-[13px] text-muted-foreground"
         >
-          No folders yet.
+          {{ t('settings.feeds.noFolders') }}
         </li>
       </ul>
     </SettingsGroup>

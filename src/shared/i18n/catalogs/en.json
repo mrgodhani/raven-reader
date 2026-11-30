@@ -155,6 +155,146 @@
       "refresh": "Refresh schedule",
       "appearance": "Appearance",
       "proxy": "Proxy"
+    },
+    "feeds": {
+      "description": "{feeds} in {folders}. Select several to move or delete them together.",
+      "folderCount": {
+        "one": "{count} folder",
+        "other": "{count} folders"
+      },
+      "account": "Account",
+      "filterLabel": "Filter feeds",
+      "filterPlaceholder": "Filter by name or address",
+      "showFolder": "Show folder",
+      "allFolders": "All folders",
+      "cantReach": "Can’t reach",
+      "bulkActions": "Bulk actions",
+      "selected": "{count} selected",
+      "moveTo": "Move to…",
+      "moveToFolder": "Move to folder",
+      "export": "Export…",
+      "delete": "Delete…",
+      "deleteFolder": "Delete",
+      "clearSelection": "Clear selection",
+      "selectAll": "Select all feeds",
+      "columnFeed": "Feed",
+      "columnStatus": "Status",
+      "selectFeed": "Select {title}",
+      "ok": "OK",
+      "rowActions": "{title} actions",
+      "edit": "Edit…",
+      "moved": {
+        "one": "Moved {count} feed to {folder}",
+        "other": "Moved {count} feeds to {folder}"
+      },
+      "deleted": {
+        "one": "Deleted {count} feed",
+        "other": "Deleted {count} feeds"
+      },
+      "deleteTitle": {
+        "one": "Delete {count} feed?",
+        "other": "Delete {count} feeds?"
+      },
+      "deleteDescription": {
+        "one": "You’ll stop following {count} feed, and its articles, favourites included, are removed from this computer.",
+        "other": "You’ll stop following {count} feeds, and their articles, favourites included, are removed from this computer."
+      },
+      "deleteFeed": "Delete feed",
+      "deleteFeeds": {
+        "one": "Delete {count} feed",
+        "other": "Delete {count} feeds"
+      },
+      "noMatch": "No feeds match this filter.",
+      "notConnected": "{name} isn’t connected yet. Its feeds appear here once sync is connected.",
+      "noFeeds": "You don’t follow any feeds yet. Add one to get started.",
+      "foldersDescription": "Deleting a folder never unsubscribes you: its feeds move to Unfiled.",
+      "noFolders": "No folders yet."
+    },
+    "export": {
+      "title": "Export to OPML",
+      "description": "A standard OPML 2.0 file that any feed reader can import.",
+      "groupLabel": "What to export",
+      "everything": "Everything",
+      "chooseFolders": "Choose folders",
+      "exportButton": {
+        "one": "Export {count} feed…",
+        "other": "Export {count} feeds…"
+      },
+      "exported": {
+        "one": "Exported {count} feed",
+        "other": "Exported {count} feeds"
+      },
+      "showInFinder": "Show in Finder",
+      "showInFolder": "Show in folder",
+      "saveFailed": "Couldn’t save the file",
+      "saveFailedHint": "Choose another folder and try again."
+    },
+    "import": {
+      "description": "Move your subscriptions in from another reader, or take them with you, using OPML.",
+      "importTitle": "Import from OPML",
+      "importDescription": "Feedly, Inoreader, NetNewsWire, Miniflux and most readers export OPML. Folders are matched by name, and missing ones are created.",
+      "importDescriptionSync": "Feedly, Inoreader, NetNewsWire, Miniflux and most readers export OPML. Folders are matched by name, and missing ones are created. Imported feeds are added to Local.",
+      "drop": "Drop an OPML file here",
+      "chooseFile": "Choose file…",
+      "fileHint": ".opml or .xml, up to 5 MB",
+      "errors": {
+        "tooLarge": "That file is over 5 MB, too big for an OPML export.",
+        "unreadable": "Raven couldn’t read that file.",
+        "empty": "No feeds found in {name}.",
+        "notOpml": "{name} isn’t an OPML file. Export your subscriptions as OPML from your other reader and try again."
+      },
+      "fileSummary": "{feeds} in {folders}",
+      "chooseDifferent": "Choose a different file",
+      "countNew": "{count} new",
+      "countFollowing": "{count} already following",
+      "countInvalid": "{count} can’t be imported",
+      "countDuplicates": {
+        "one": "{count} duplicate merged",
+        "other": "{count} duplicates merged"
+      },
+      "feedsInFile": "Feeds in the file",
+      "importGroup": "Import everything in {name}",
+      "noFolder": "No folder",
+      "existingFolder": "Existing folder",
+      "importEntry": "Import {title}",
+      "localNetwork": "Local network",
+      "localNetworkTip": "This address is on your own network. Raven imports it only if you tick it.",
+      "invalidSummary": {
+        "one": "{count} entry can’t be imported",
+        "other": "{count} entries can’t be imported"
+      },
+      "importButton": {
+        "one": "Import {count} feed",
+        "other": "Import {count} feeds"
+      },
+      "checking": "Checking {done} of {total}",
+      "failedCount": "{count} failed",
+      "stopChecking": "Stop checking",
+      "progressLabel": "Checking imported feeds",
+      "progressNote": "The feeds are already in your library. You can keep reading while Raven checks them.",
+      "addedSummary": "Added {feeds} · imported {articles}",
+      "articleCount": {
+        "one": "{count} article",
+        "other": "{count} articles"
+      },
+      "stoppedEarly": "Checking stopped early. Every chosen feed was added; the unchecked ones stay empty until refresh is connected.",
+      "failuresTitle": {
+        "one": "{count} feed couldn’t be reached",
+        "other": "{count} feeds couldn’t be reached"
+      },
+      "andMore": "and {count} more",
+      "showFailing": "Show failing feeds",
+      "importAnother": "Import another file",
+      "toastImported": "Imported {feeds}",
+      "toastFailed": "{count} can’t be reached",
+      "announceStart": {
+        "one": "Importing {count} feed.",
+        "other": "Importing {count} feeds."
+      },
+      "announceHalf": "Checked {done} of {total} feeds.",
+      "announceStopped": "Import stopped.",
+      "announceFailed": "Import finished. {count} can’t be reached.",
+      "announceDone": "Import finished."
     }
   },
   "reader": {

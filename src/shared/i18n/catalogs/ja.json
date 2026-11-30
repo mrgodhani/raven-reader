@@ -149,6 +149,132 @@
       "refresh": "更新スケジュール",
       "appearance": "外観",
       "proxy": "プロキシ"
+    },
+    "feeds": {
+      "description": "{feeds}（{folders}）。複数を選択すると、まとめて移動または削除できます。",
+      "folderCount": {
+        "other": "{count}個のフォルダ"
+      },
+      "account": "アカウント",
+      "filterLabel": "フィードを絞り込む",
+      "filterPlaceholder": "名前またはアドレスで絞り込み",
+      "showFolder": "表示するフォルダ",
+      "allFolders": "すべてのフォルダ",
+      "cantReach": "接続できません",
+      "bulkActions": "一括操作",
+      "selected": "{count}件を選択中",
+      "moveTo": "移動先…",
+      "moveToFolder": "フォルダへ移動",
+      "export": "エクスポート…",
+      "delete": "削除…",
+      "deleteFolder": "削除",
+      "clearSelection": "選択を解除",
+      "selectAll": "すべてのフィードを選択",
+      "columnFeed": "フィード",
+      "columnStatus": "状態",
+      "selectFeed": "{title}を選択",
+      "ok": "正常",
+      "rowActions": "{title}の操作",
+      "edit": "編集…",
+      "moved": {
+        "other": "{count}件のフィードを「{folder}」に移動しました"
+      },
+      "deleted": {
+        "other": "{count}件のフィードを削除しました"
+      },
+      "deleteTitle": {
+        "other": "{count}件のフィードを削除しますか？"
+      },
+      "deleteDescription": {
+        "other": "{count}件のフィードの購読を解除し、お気に入りを含む記事をこのコンピュータから削除します。"
+      },
+      "deleteFeed": "フィードを削除",
+      "deleteFeeds": {
+        "other": "{count}件のフィードを削除"
+      },
+      "noMatch": "この絞り込みに一致するフィードはありません。",
+      "notConnected": "{name}はまだ接続されていません。同期が接続されると、フィードがここに表示されます。",
+      "noFeeds": "まだフィードを購読していません。追加して始めましょう。",
+      "foldersDescription": "フォルダを削除しても購読は解除されません。フォルダ内のフィードは未分類に移動します。",
+      "noFolders": "フォルダはまだありません。"
+    },
+    "export": {
+      "title": "OPMLにエクスポート",
+      "description": "どのフィードリーダーでもインポートできる標準のOPML 2.0ファイルです。",
+      "groupLabel": "エクスポートする内容",
+      "everything": "すべて",
+      "chooseFolders": "フォルダを選択",
+      "exportButton": {
+        "other": "{count}件のフィードをエクスポート…"
+      },
+      "exported": {
+        "other": "{count}件のフィードをエクスポートしました"
+      },
+      "showInFinder": "Finderで表示",
+      "showInFolder": "フォルダで表示",
+      "saveFailed": "ファイルを保存できませんでした",
+      "saveFailedHint": "別のフォルダを選んで、もう一度お試しください。"
+    },
+    "import": {
+      "description": "OPMLを使って、ほかのリーダーから購読を移したり、購読を持ち出したりできます。",
+      "importTitle": "OPMLからインポート",
+      "importDescription": "Feedly、Inoreader、NetNewsWire、Minifluxなど、ほとんどのリーダーがOPMLをエクスポートできます。フォルダは名前で照合し、ないものは作成します。",
+      "importDescriptionSync": "Feedly、Inoreader、NetNewsWire、Minifluxなど、ほとんどのリーダーがOPMLをエクスポートできます。フォルダは名前で照合し、ないものは作成します。インポートしたフィードはローカルに追加されます。",
+      "drop": "OPMLファイルをここにドロップ",
+      "chooseFile": "ファイルを選択…",
+      "fileHint": ".opmlまたは.xml、5 MBまで",
+      "errors": {
+        "tooLarge": "このファイルは5 MBを超えており、OPMLのエクスポートとしては大きすぎます。",
+        "unreadable": "Ravenはこのファイルを読み込めませんでした。",
+        "empty": "{name}にフィードが見つかりませんでした。",
+        "notOpml": "{name}はOPMLファイルではありません。ほかのリーダーから購読をOPMLでエクスポートして、もう一度お試しください。"
+      },
+      "fileSummary": "{feeds}（{folders}）",
+      "chooseDifferent": "別のファイルを選択",
+      "countNew": "新規{count}件",
+      "countFollowing": "購読済み{count}件",
+      "countInvalid": "インポート不可{count}件",
+      "countDuplicates": {
+        "other": "重複{count}件を統合"
+      },
+      "feedsInFile": "ファイル内のフィード",
+      "importGroup": "{name}のすべてをインポート",
+      "noFolder": "フォルダなし",
+      "existingFolder": "既存のフォルダ",
+      "importEntry": "{title}をインポート",
+      "localNetwork": "ローカルネットワーク",
+      "localNetworkTip": "このアドレスはお使いのネットワーク内にあります。Ravenはチェックを入れた場合にのみインポートします。",
+      "invalidSummary": {
+        "other": "{count}件のエントリはインポートできません"
+      },
+      "importButton": {
+        "other": "{count}件のフィードをインポート"
+      },
+      "checking": "{total}件中{done}件を確認済み",
+      "failedCount": "失敗{count}件",
+      "stopChecking": "確認を停止",
+      "progressLabel": "インポートしたフィードを確認中",
+      "progressNote": "フィードはすでにライブラリに入っています。Ravenが確認している間も、読み続けられます。",
+      "addedSummary": "{feeds}を追加・{articles}をインポートしました",
+      "articleCount": {
+        "other": "{count}件の記事"
+      },
+      "stoppedEarly": "確認を途中で停止しました。選択したフィードはすべて追加されました。未確認のフィードは、更新が接続されるまで空のままです。",
+      "failuresTitle": {
+        "other": "{count}件のフィードに接続できませんでした"
+      },
+      "andMore": "ほか{count}件",
+      "showFailing": "接続できないフィードを表示",
+      "importAnother": "別のファイルをインポート",
+      "toastImported": "{feeds}をインポートしました",
+      "toastFailed": "{count}件に接続できません",
+      "announceStart": {
+        "other": "{count}件のフィードをインポートしています。"
+      },
+      "announceHalf": "{total}件中{done}件のフィードを確認しました。",
+      "announceStopped": "インポートを停止しました。",
+      "announceFailed": "インポートが完了しました。{count}件に接続できません。",
+      "announceDone": "インポートが完了しました。"
     }
   },
   "reader": {

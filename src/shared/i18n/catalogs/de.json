@@ -155,6 +155,146 @@
       "refresh": "Aktualisierungsplan",
       "appearance": "Darstellung",
       "proxy": "Proxy"
+    },
+    "feeds": {
+      "description": "{feeds} in {folders}. Wählen Sie mehrere aus, um sie gemeinsam zu verschieben oder zu löschen.",
+      "folderCount": {
+        "one": "{count} Ordner",
+        "other": "{count} Ordner"
+      },
+      "account": "Konto",
+      "filterLabel": "Feeds filtern",
+      "filterPlaceholder": "Nach Name oder Adresse filtern",
+      "showFolder": "Ordner anzeigen",
+      "allFolders": "Alle Ordner",
+      "cantReach": "Nicht erreichbar",
+      "bulkActions": "Mehrfachaktionen",
+      "selected": "{count} ausgewählt",
+      "moveTo": "Verschieben nach …",
+      "moveToFolder": "In Ordner verschieben",
+      "export": "Exportieren …",
+      "delete": "Löschen …",
+      "deleteFolder": "Löschen",
+      "clearSelection": "Auswahl aufheben",
+      "selectAll": "Alle Feeds auswählen",
+      "columnFeed": "Feed",
+      "columnStatus": "Status",
+      "selectFeed": "{title} auswählen",
+      "ok": "OK",
+      "rowActions": "Aktionen für {title}",
+      "edit": "Bearbeiten …",
+      "moved": {
+        "one": "{count} Feed nach {folder} verschoben",
+        "other": "{count} Feeds nach {folder} verschoben"
+      },
+      "deleted": {
+        "one": "{count} Feed gelöscht",
+        "other": "{count} Feeds gelöscht"
+      },
+      "deleteTitle": {
+        "one": "{count} Feed löschen?",
+        "other": "{count} Feeds löschen?"
+      },
+      "deleteDescription": {
+        "one": "Sie folgen {count} Feed nicht mehr, und seine Artikel, auch Favoriten, werden von diesem Computer entfernt.",
+        "other": "Sie folgen {count} Feeds nicht mehr, und ihre Artikel, auch Favoriten, werden von diesem Computer entfernt."
+      },
+      "deleteFeed": "Feed löschen",
+      "deleteFeeds": {
+        "one": "{count} Feed löschen",
+        "other": "{count} Feeds löschen"
+      },
+      "noMatch": "Kein Feed passt zu diesem Filter.",
+      "notConnected": "{name} ist noch nicht verbunden. Die Feeds erscheinen hier, sobald die Synchronisierung verbunden ist.",
+      "noFeeds": "Sie folgen noch keinen Feeds. Fügen Sie einen hinzu, um loszulegen.",
+      "foldersDescription": "Das Löschen eines Ordners beendet kein Abonnement: Seine Feeds wandern zu „Ohne Ordner“.",
+      "noFolders": "Noch keine Ordner."
+    },
+    "export": {
+      "title": "Als OPML exportieren",
+      "description": "Eine Standard-OPML-2.0-Datei, die jeder Feedreader importieren kann.",
+      "groupLabel": "Was exportiert werden soll",
+      "everything": "Alles",
+      "chooseFolders": "Ordner auswählen",
+      "exportButton": {
+        "one": "{count} Feed exportieren …",
+        "other": "{count} Feeds exportieren …"
+      },
+      "exported": {
+        "one": "{count} Feed exportiert",
+        "other": "{count} Feeds exportiert"
+      },
+      "showInFinder": "Im Finder anzeigen",
+      "showInFolder": "Im Ordner anzeigen",
+      "saveFailed": "Die Datei konnte nicht gespeichert werden",
+      "saveFailedHint": "Wählen Sie einen anderen Ordner und versuchen Sie es erneut."
+    },
+    "import": {
+      "description": "Übernehmen Sie Ihre Abonnements aus einem anderen Reader oder nehmen Sie sie per OPML mit.",
+      "importTitle": "Aus OPML importieren",
+      "importDescription": "Feedly, Inoreader, NetNewsWire, Miniflux und die meisten Reader exportieren OPML. Ordner werden nach Namen zugeordnet, fehlende werden angelegt.",
+      "importDescriptionSync": "Feedly, Inoreader, NetNewsWire, Miniflux und die meisten Reader exportieren OPML. Ordner werden nach Namen zugeordnet, fehlende werden angelegt. Importierte Feeds werden zu „Lokal“ hinzugefügt.",
+      "drop": "OPML-Datei hierher ziehen",
+      "chooseFile": "Datei auswählen …",
+      "fileHint": ".opml oder .xml, bis 5 MB",
+      "errors": {
+        "tooLarge": "Die Datei ist größer als 5 MB und damit zu groß für einen OPML-Export.",
+        "unreadable": "Raven konnte die Datei nicht lesen.",
+        "empty": "In {name} wurden keine Feeds gefunden.",
+        "notOpml": "{name} ist keine OPML-Datei. Exportieren Sie Ihre Abonnements als OPML aus Ihrem anderen Reader und versuchen Sie es erneut."
+      },
+      "fileSummary": "{feeds} in {folders}",
+      "chooseDifferent": "Andere Datei auswählen",
+      "countNew": "{count} neu",
+      "countFollowing": "{count} bereits abonniert",
+      "countInvalid": "{count} nicht importierbar",
+      "countDuplicates": {
+        "one": "{count} Duplikat zusammengeführt",
+        "other": "{count} Duplikate zusammengeführt"
+      },
+      "feedsInFile": "Feeds in der Datei",
+      "importGroup": "Alles in {name} importieren",
+      "noFolder": "Ohne Ordner",
+      "existingFolder": "Vorhandener Ordner",
+      "importEntry": "{title} importieren",
+      "localNetwork": "Lokales Netzwerk",
+      "localNetworkTip": "Diese Adresse liegt in Ihrem eigenen Netzwerk. Raven importiert sie nur, wenn Sie sie anhaken.",
+      "invalidSummary": {
+        "one": "{count} Eintrag nicht importierbar",
+        "other": "{count} Einträge nicht importierbar"
+      },
+      "importButton": {
+        "one": "{count} Feed importieren",
+        "other": "{count} Feeds importieren"
+      },
+      "checking": "{done} von {total} geprüft",
+      "failedCount": "{count} fehlgeschlagen",
+      "stopChecking": "Prüfung beenden",
+      "progressLabel": "Importierte Feeds werden geprüft",
+      "progressNote": "Die Feeds sind bereits in Ihrer Bibliothek. Sie können weiterlesen, während Raven sie prüft.",
+      "addedSummary": "{feeds} hinzugefügt · {articles} importiert",
+      "articleCount": {
+        "one": "{count} Artikel",
+        "other": "{count} Artikel"
+      },
+      "stoppedEarly": "Die Prüfung wurde vorzeitig beendet. Alle ausgewählten Feeds wurden hinzugefügt; die ungeprüften bleiben leer, bis die Aktualisierung angebunden ist.",
+      "failuresTitle": {
+        "one": "{count} Feed war nicht erreichbar",
+        "other": "{count} Feeds waren nicht erreichbar"
+      },
+      "andMore": "und {count} weitere",
+      "showFailing": "Fehlerhafte Feeds anzeigen",
+      "importAnother": "Weitere Datei importieren",
+      "toastImported": "{feeds} importiert",
+      "toastFailed": "{count} nicht erreichbar",
+      "announceStart": {
+        "one": "{count} Feed wird importiert.",
+        "other": "{count} Feeds werden importiert."
+      },
+      "announceHalf": "{done} von {total} Feeds geprüft.",
+      "announceStopped": "Import beendet.",
+      "announceFailed": "Import abgeschlossen. {count} nicht erreichbar.",
+      "announceDone": "Import abgeschlossen."
     }
   },
   "reader": {

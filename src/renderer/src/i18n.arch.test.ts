@@ -30,7 +30,9 @@ const ENROLLED: readonly string[] = [
   'components/dialogs/AddFeedDialog.vue',
   'components/dialogs/EditFeedDialog.vue',
   'components/dialogs/FolderDialog.vue',
-  'components/dialogs/ConfirmDialog.vue'
+  'components/dialogs/ConfirmDialog.vue',
+  'components/settings/FeedsSettings.vue',
+  'components/settings/ImportExportSettings.vue'
 ]
 
 // Static words allowed in an enrolled template. Punctuation and numbers always are.

@@ -2,14 +2,14 @@ import { defineStore } from 'pinia'
 import { computed, reactive, ref, shallowRef } from 'vue'
 import { toast } from 'vue-sonner'
 import type { CodedError } from '@shared/errors'
+import type { Message } from '@shared/i18n/translate'
+import { useI18n } from '@/composables/useI18n'
 import { fetchText } from '@/lib/backend'
 import { checkFeeds, type CheckProgress, type FeedCheck } from '@/lib/importRunner'
 import { LOCAL_ACCOUNT, scopeLibrary } from '@/lib/accounts'
 import { parseOpml, planImport, type ImportPlan } from '@/lib/opml'
 import { useLibraryStore } from './library'
 import { useUiStore } from './ui'
-
-const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`
 
 export interface ImportSummary {
   added: number
@@ -25,9 +25,11 @@ export interface ImportSummary {
 export const useOpmlImportStore = defineStore('opmlImport', () => {
   const library = useLibraryStore()
   const ui = useUiStore()
+  const { t } = useI18n()
   const phase = ref<'idle' | 'preview' | 'importing' | 'done'>('idle')
   const fileName = ref('')
-  const error = ref<string | null>(null)
+  /** Why a file couldn’t be loaded, as a message so the page shows it in the current language. */
+  const error = ref<Message | null>(null)
   const plan = shallowRef<ImportPlan | null>(null)
   const chosen = reactive(new Set<string>())
   const progress = ref<CheckProgress>({ done: 0, total: 0, failed: 0 })
@@ -55,10 +57,13 @@ export const useOpmlImportStore = defineStore('opmlImport', () => {
     reset()
     const parsed = parseOpml(text)
     if (!parsed.ok) {
-      error.value =
-        parsed.error === 'empty'
-          ? `No feeds found in ${name}.`
-          : `${name} isn’t an OPML file. Export your subscriptions as OPML from your other reader and try again.`
+      error.value = {
+        key:
+          parsed.error === 'empty'
+            ? 'settings.import.errors.empty'
+            : 'settings.import.errors.notOpml',
+        params: { name }
+      }
       return
     }
     fileName.value = name
@@ -71,7 +76,7 @@ export const useOpmlImportStore = defineStore('opmlImport', () => {
     phase.value = 'preview'
   }
 
-  function fail(message: string): void {
+  function fail(message: Message): void {
     reset()
     error.value = message
   }
@@ -81,15 +86,17 @@ export const useOpmlImportStore = defineStore('opmlImport', () => {
   function tellWhenOutOfSight(result: ImportSummary): void {
     if (watching()) return
     const failed = result.failures.length
-    const headline = `Imported ${plural(result.added, 'feed', 'feeds')}`
+    const headline = t('settings.import.toastImported', {
+      feeds: t('dialogs.addFeed.feedCount', { count: result.added })
+    })
     if (!failed) {
       toast.success(headline)
       return
     }
     toast(headline, {
-      description: `${failed} can’t be reached`,
+      description: t('settings.import.toastFailed', { count: failed }),
       action: {
-        label: 'Show failing feeds',
+        label: t('settings.import.showFailing'),
         onClick: () => {
           ui.feedsFilter = 'failing'
           ui.openSettings('feeds')
@@ -104,7 +111,7 @@ export const useOpmlImportStore = defineStore('opmlImport', () => {
     cancelled = false
     phase.value = 'importing'
     progress.value = { done: 0, total: added.length, failed: 0 }
-    announcement.value = `Importing ${plural(added.length, 'feed', 'feeds')}.`
+    announcement.value = t('settings.import.announceStart', { count: added.length })
     let articles = 0
     const failures: ImportSummary['failures'] = []
     const titleOf = (feedId: string, url: string): string =>
@@ -141,7 +148,7 @@ export const useOpmlImportStore = defineStore('opmlImport', () => {
           progress.value = p
           if (!halfway && p.total > 3 && p.done * 2 >= p.total && p.done < p.total) {
             halfway = true
-            announcement.value = `Checked ${p.done} of ${p.total} feeds.`
+            announcement.value = t('settings.import.announceHalf', { done: p.done, total: p.total })
           }
         },
         isCancelled: () => cancelled
@@ -155,10 +162,10 @@ export const useOpmlImportStore = defineStore('opmlImport', () => {
       summary.value = result
       phase.value = 'done'
       announcement.value = cancelled
-        ? 'Import stopped.'
+        ? t('settings.import.announceStopped')
         : failures.length
-          ? `Import finished. ${failures.length} can’t be reached.`
-          : 'Import finished.'
+          ? t('settings.import.announceFailed', { count: failures.length })
+          : t('settings.import.announceDone')
       tellWhenOutOfSight(result)
     }
   }

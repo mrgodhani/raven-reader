@@ -179,6 +179,202 @@
       "refresh": "جدول التحديث",
       "appearance": "المظهر",
       "proxy": "الوكيل"
+    },
+    "feeds": {
+      "description": "{feeds} في {folders}. حدّد عدة عناصر لنقلها أو حذفها معًا.",
+      "folderCount": {
+        "zero": "لا مجلدات",
+        "one": "مجلد واحد",
+        "two": "مجلدين",
+        "few": "{count} مجلدات",
+        "many": "{count} مجلدًا",
+        "other": "{count} مجلد"
+      },
+      "account": "الحساب",
+      "filterLabel": "تصفية الخلاصات",
+      "filterPlaceholder": "التصفية بالاسم أو العنوان",
+      "showFolder": "عرض المجلد",
+      "allFolders": "كل المجلدات",
+      "cantReach": "تعذّر الوصول",
+      "bulkActions": "إجراءات جماعية",
+      "selected": "تم تحديد {count}",
+      "moveTo": "نقل إلى…",
+      "moveToFolder": "نقل إلى مجلد",
+      "export": "تصدير…",
+      "delete": "حذف…",
+      "deleteFolder": "حذف",
+      "clearSelection": "مسح التحديد",
+      "selectAll": "تحديد كل الخلاصات",
+      "columnFeed": "الخلاصة",
+      "columnStatus": "الحالة",
+      "selectFeed": "تحديد {title}",
+      "ok": "سليمة",
+      "rowActions": "إجراءات {title}",
+      "edit": "تعديل…",
+      "moved": {
+        "zero": "لم تُنقل أي خلاصة إلى {folder}",
+        "one": "نُقلت خلاصة واحدة إلى {folder}",
+        "two": "نُقلت خلاصتان إلى {folder}",
+        "few": "نُقلت {count} خلاصات إلى {folder}",
+        "many": "نُقلت {count} خلاصة إلى {folder}",
+        "other": "نُقلت {count} خلاصة إلى {folder}"
+      },
+      "deleted": {
+        "zero": "لم تُحذف أي خلاصة",
+        "one": "حُذفت خلاصة واحدة",
+        "two": "حُذفت خلاصتان",
+        "few": "حُذفت {count} خلاصات",
+        "many": "حُذفت {count} خلاصة",
+        "other": "حُذفت {count} خلاصة"
+      },
+      "deleteTitle": {
+        "zero": "حذف {count} خلاصة؟",
+        "one": "حذف خلاصة واحدة؟",
+        "two": "حذف خلاصتين؟",
+        "few": "حذف {count} خلاصات؟",
+        "many": "حذف {count} خلاصة؟",
+        "other": "حذف {count} خلاصة؟"
+      },
+      "deleteDescription": {
+        "zero": "ستتوقف عن متابعة {count} خلاصة، وستُزال مقالاتها، بما فيها المفضلة، من هذا الكمبيوتر.",
+        "one": "ستتوقف عن متابعة خلاصة واحدة، وستُزال مقالاتها، بما فيها المفضلة، من هذا الكمبيوتر.",
+        "two": "ستتوقف عن متابعة خلاصتين، وستُزال مقالاتهما، بما فيها المفضلة، من هذا الكمبيوتر.",
+        "few": "ستتوقف عن متابعة {count} خلاصات، وستُزال مقالاتها، بما فيها المفضلة، من هذا الكمبيوتر.",
+        "many": "ستتوقف عن متابعة {count} خلاصة، وستُزال مقالاتها، بما فيها المفضلة، من هذا الكمبيوتر.",
+        "other": "ستتوقف عن متابعة {count} خلاصة، وستُزال مقالاتها، بما فيها المفضلة، من هذا الكمبيوتر."
+      },
+      "deleteFeed": "حذف الخلاصة",
+      "deleteFeeds": {
+        "zero": "حذف {count} خلاصة",
+        "one": "حذف خلاصة واحدة",
+        "two": "حذف خلاصتين",
+        "few": "حذف {count} خلاصات",
+        "many": "حذف {count} خلاصة",
+        "other": "حذف {count} خلاصة"
+      },
+      "noMatch": "لا توجد خلاصات تطابق هذه التصفية.",
+      "notConnected": "لم يتصل {name} بعد. ستظهر خلاصاته هنا بعد اتصال المزامنة.",
+      "noFeeds": "أنت لا تتابع أي خلاصة بعد. أضف واحدة للبدء.",
+      "foldersDescription": "حذف المجلد لا يُلغي اشتراكك أبدًا: تنتقل خلاصاته إلى «غير مصنّفة».",
+      "noFolders": "لا توجد مجلدات بعد."
+    },
+    "export": {
+      "title": "التصدير إلى OPML",
+      "description": "ملف OPML 2.0 قياسي يمكن لأي قارئ خلاصات استيراده.",
+      "groupLabel": "ما الذي سيُصدَّر",
+      "everything": "كل شيء",
+      "chooseFolders": "اختيار مجلدات",
+      "exportButton": {
+        "zero": "تصدير {count} خلاصة…",
+        "one": "تصدير خلاصة واحدة…",
+        "two": "تصدير خلاصتين…",
+        "few": "تصدير {count} خلاصات…",
+        "many": "تصدير {count} خلاصة…",
+        "other": "تصدير {count} خلاصة…"
+      },
+      "exported": {
+        "zero": "لم تُصدَّر أي خلاصة",
+        "one": "صُدِّرت خلاصة واحدة",
+        "two": "صُدِّرت خلاصتان",
+        "few": "صُدِّرت {count} خلاصات",
+        "many": "صُدِّرت {count} خلاصة",
+        "other": "صُدِّرت {count} خلاصة"
+      },
+      "showInFinder": "إظهار في Finder",
+      "showInFolder": "إظهار في المجلد",
+      "saveFailed": "تعذّر حفظ الملف",
+      "saveFailedHint": "اختر مجلدًا آخر وحاول مرة أخرى."
+    },
+    "import": {
+      "description": "انقل اشتراكاتك من قارئ آخر، أو خذها معك، باستخدام OPML.",
+      "importTitle": "الاستيراد من OPML",
+      "importDescription": "يصدّر Feedly وInoreader وNetNewsWire وMiniflux ومعظم القرّاء ملفات OPML. تُطابَق المجلدات بالاسم، وتُنشأ المجلدات الناقصة.",
+      "importDescriptionSync": "يصدّر Feedly وInoreader وNetNewsWire وMiniflux ومعظم القرّاء ملفات OPML. تُطابَق المجلدات بالاسم، وتُنشأ المجلدات الناقصة. تُضاف الخلاصات المستوردة إلى الحساب المحلي.",
+      "drop": "أسقط ملف OPML هنا",
+      "chooseFile": "اختيار ملف…",
+      "fileHint": ".opml أو .xml، حتى 5 ميغابايت",
+      "errors": {
+        "tooLarge": "حجم هذا الملف يتجاوز 5 ميغابايت، وهو أكبر من أن يكون تصدير OPML.",
+        "unreadable": "تعذّر على Raven قراءة هذا الملف.",
+        "empty": "لم يُعثر على خلاصات في {name}.",
+        "notOpml": "{name} ليس ملف OPML. صدّر اشتراكاتك بصيغة OPML من قارئك الآخر وحاول مرة أخرى."
+      },
+      "fileSummary": "{feeds} في {folders}",
+      "chooseDifferent": "اختيار ملف آخر",
+      "countNew": "{count} جديدة",
+      "countFollowing": "{count} متابَعة بالفعل",
+      "countInvalid": "تعذّر استيراد {count}",
+      "countDuplicates": {
+        "zero": "لم تُدمج أي نسخة مكررة",
+        "one": "دُمجت نسخة مكررة واحدة",
+        "two": "دُمجت نسختان مكررتان",
+        "few": "دُمجت {count} نسخ مكررة",
+        "many": "دُمجت {count} نسخة مكررة",
+        "other": "دُمجت {count} نسخة مكررة"
+      },
+      "feedsInFile": "الخلاصات في الملف",
+      "importGroup": "استيراد كل ما في {name}",
+      "noFolder": "بلا مجلد",
+      "existingFolder": "مجلد موجود",
+      "importEntry": "استيراد {title}",
+      "localNetwork": "الشبكة المحلية",
+      "localNetworkTip": "هذا العنوان على شبكتك الخاصة. لا يستورده Raven إلا إذا حدّدته.",
+      "invalidSummary": {
+        "zero": "لا توجد عناصر تعذّر استيرادها",
+        "one": "تعذّر استيراد عنصر واحد",
+        "two": "تعذّر استيراد عنصرين",
+        "few": "تعذّر استيراد {count} عناصر",
+        "many": "تعذّر استيراد {count} عنصرًا",
+        "other": "تعذّر استيراد {count} عنصر"
+      },
+      "importButton": {
+        "zero": "استيراد {count} خلاصة",
+        "one": "استيراد خلاصة واحدة",
+        "two": "استيراد خلاصتين",
+        "few": "استيراد {count} خلاصات",
+        "many": "استيراد {count} خلاصة",
+        "other": "استيراد {count} خلاصة"
+      },
+      "checking": "تم فحص {done} من {total}",
+      "failedCount": "فشل {count}",
+      "stopChecking": "إيقاف الفحص",
+      "progressLabel": "جارٍ فحص الخلاصات المستوردة",
+      "progressNote": "الخلاصات موجودة بالفعل في مكتبتك. يمكنك مواصلة القراءة أثناء فحص Raven لها.",
+      "addedSummary": "أُضيف: {feeds} · استُورد: {articles}",
+      "articleCount": {
+        "zero": "لا مقالات",
+        "one": "مقالة واحدة",
+        "two": "مقالتان",
+        "few": "{count} مقالات",
+        "many": "{count} مقالة",
+        "other": "{count} مقالة"
+      },
+      "stoppedEarly": "توقف الفحص مبكرًا. أُضيفت كل الخلاصات المختارة؛ وتبقى غير المفحوصة فارغة إلى أن يتصل التحديث.",
+      "failuresTitle": {
+        "zero": "لا خلاصات تعذّر الوصول إليها",
+        "one": "تعذّر الوصول إلى خلاصة واحدة",
+        "two": "تعذّر الوصول إلى خلاصتين",
+        "few": "تعذّر الوصول إلى {count} خلاصات",
+        "many": "تعذّر الوصول إلى {count} خلاصة",
+        "other": "تعذّر الوصول إلى {count} خلاصة"
+      },
+      "andMore": "و{count} أخرى",
+      "showFailing": "عرض الخلاصات التي تعذّر الوصول إليها",
+      "importAnother": "استيراد ملف آخر",
+      "toastImported": "استُورد: {feeds}",
+      "toastFailed": "تعذّر الوصول إلى {count}",
+      "announceStart": {
+        "zero": "جارٍ استيراد {count} خلاصة.",
+        "one": "جارٍ استيراد خلاصة واحدة.",
+        "two": "جارٍ استيراد خلاصتين.",
+        "few": "جارٍ استيراد {count} خلاصات.",
+        "many": "جارٍ استيراد {count} خلاصة.",
+        "other": "جارٍ استيراد {count} خلاصة."
+      },
+      "announceHalf": "تم فحص {done} من {total} خلاصة.",
+      "announceStopped": "توقف الاستيراد.",
+      "announceFailed": "انتهى الاستيراد. تعذّر الوصول إلى {count}.",
+      "announceDone": "انتهى الاستيراد."
     }
   },
   "reader": {

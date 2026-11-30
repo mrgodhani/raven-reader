@@ -100,7 +100,7 @@ Checkpoint B: criteria 9 and 10 pass; `npm test`, `npm run test:db`, typecheck, 
   - Verify: `npx vitest run src/renderer/src/components/dialogs src/renderer/src/lib/library.test.ts src/renderer/src/lib/discovery.test.ts`
   - Files: `components/dialogs/*.vue`, `lib/library.ts`, `lib/discovery.ts`, catalogs (+ tests)
 
-- [ ] Task 11: Extract Settings, feeds and import
+- [x] Task 11: Extract Settings, feeds and import
   - Agent: sonnet, extraction with plurals and error codes; standard
   - Acceptance: `FeedsSettings`, `ImportExportSettings`, plus `lib/opml.ts`, `lib/importRunner.ts`, `stores/opmlImport.ts` (summaries, "Can't reach" reasons as codes, "No feeds found in {name}", the toast action label). Plurals for feed and folder counts. Enrolled.
   - Verify: `npx vitest run src/renderer/src/components/settings/FeedsSettings.test.ts src/renderer/src/components/settings/ImportExportSettings.test.ts src/renderer/src/lib/opml.test.ts src/renderer/src/stores/opmlImport.test.ts`

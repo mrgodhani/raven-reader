@@ -167,6 +167,174 @@
       "refresh": "Harmonogram odświeżania",
       "appearance": "Wygląd",
       "proxy": "Proxy"
+    },
+    "feeds": {
+      "description": "{feeds} w {folders}. Zaznacz kilka, aby przenieść je lub usunąć razem.",
+      "folderCount": {
+        "one": "{count} folderze",
+        "few": "{count} folderach",
+        "many": "{count} folderach",
+        "other": "{count} folderu"
+      },
+      "account": "Konto",
+      "filterLabel": "Filtruj kanały",
+      "filterPlaceholder": "Filtruj według nazwy lub adresu",
+      "showFolder": "Pokaż folder",
+      "allFolders": "Wszystkie foldery",
+      "cantReach": "Brak połączenia",
+      "bulkActions": "Działania zbiorcze",
+      "selected": "Zaznaczono: {count}",
+      "moveTo": "Przenieś do…",
+      "moveToFolder": "Przenieś do folderu",
+      "export": "Eksportuj…",
+      "delete": "Usuń…",
+      "deleteFolder": "Usuń",
+      "clearSelection": "Wyczyść zaznaczenie",
+      "selectAll": "Zaznacz wszystkie kanały",
+      "columnFeed": "Kanał",
+      "columnStatus": "Stan",
+      "selectFeed": "Zaznacz: {title}",
+      "ok": "OK",
+      "rowActions": "Działania: {title}",
+      "edit": "Edytuj…",
+      "moved": {
+        "one": "Przeniesiono {count} kanał do folderu {folder}",
+        "few": "Przeniesiono {count} kanały do folderu {folder}",
+        "many": "Przeniesiono {count} kanałów do folderu {folder}",
+        "other": "Przeniesiono {count} kanału do folderu {folder}"
+      },
+      "deleted": {
+        "one": "Usunięto {count} kanał",
+        "few": "Usunięto {count} kanały",
+        "many": "Usunięto {count} kanałów",
+        "other": "Usunięto {count} kanału"
+      },
+      "deleteTitle": {
+        "one": "Usunąć {count} kanał?",
+        "few": "Usunąć {count} kanały?",
+        "many": "Usunąć {count} kanałów?",
+        "other": "Usunąć {count} kanału?"
+      },
+      "deleteDescription": {
+        "one": "Przestaniesz subskrybować {count} kanał, a jego artykuły, także ulubione, zostaną usunięte z tego komputera.",
+        "few": "Przestaniesz subskrybować {count} kanały, a ich artykuły, także ulubione, zostaną usunięte z tego komputera.",
+        "many": "Przestaniesz subskrybować {count} kanałów, a ich artykuły, także ulubione, zostaną usunięte z tego komputera.",
+        "other": "Przestaniesz subskrybować {count} kanału, a jego artykuły, także ulubione, zostaną usunięte z tego komputera."
+      },
+      "deleteFeed": "Usuń kanał",
+      "deleteFeeds": {
+        "one": "Usuń {count} kanał",
+        "few": "Usuń {count} kanały",
+        "many": "Usuń {count} kanałów",
+        "other": "Usuń {count} kanału"
+      },
+      "noMatch": "Żaden kanał nie pasuje do tego filtra.",
+      "notConnected": "Konto {name} nie jest jeszcze połączone. Jego kanały pojawią się tutaj po połączeniu synchronizacji.",
+      "noFeeds": "Nie subskrybujesz jeszcze żadnych kanałów. Dodaj pierwszy, aby zacząć.",
+      "foldersDescription": "Usunięcie folderu nigdy nie anuluje subskrypcji: jego kanały trafiają do sekcji „Bez folderu”.",
+      "noFolders": "Nie ma jeszcze folderów."
+    },
+    "export": {
+      "title": "Eksport do OPML",
+      "description": "Standardowy plik OPML 2.0, który zaimportuje każdy czytnik kanałów.",
+      "groupLabel": "Co wyeksportować",
+      "everything": "Wszystko",
+      "chooseFolders": "Wybierz foldery",
+      "exportButton": {
+        "one": "Eksportuj {count} kanał…",
+        "few": "Eksportuj {count} kanały…",
+        "many": "Eksportuj {count} kanałów…",
+        "other": "Eksportuj {count} kanału…"
+      },
+      "exported": {
+        "one": "Wyeksportowano {count} kanał",
+        "few": "Wyeksportowano {count} kanały",
+        "many": "Wyeksportowano {count} kanałów",
+        "other": "Wyeksportowano {count} kanału"
+      },
+      "showInFinder": "Pokaż w Finderze",
+      "showInFolder": "Pokaż w folderze",
+      "saveFailed": "Nie udało się zapisać pliku",
+      "saveFailedHint": "Wybierz inny folder i spróbuj ponownie."
+    },
+    "import": {
+      "description": "Przenieś subskrypcje z innego czytnika albo zabierz je ze sobą, używając OPML.",
+      "importTitle": "Import z OPML",
+      "importDescription": "Feedly, Inoreader, NetNewsWire, Miniflux i większość czytników eksportuje OPML. Foldery są dopasowywane według nazwy, a brakujące zostaną utworzone.",
+      "importDescriptionSync": "Feedly, Inoreader, NetNewsWire, Miniflux i większość czytników eksportuje OPML. Foldery są dopasowywane według nazwy, a brakujące zostaną utworzone. Zaimportowane kanały trafiają do konta Lokalne.",
+      "drop": "Upuść tutaj plik OPML",
+      "chooseFile": "Wybierz plik…",
+      "fileHint": ".opml lub .xml, do 5 MB",
+      "errors": {
+        "tooLarge": "Ten plik ma ponad 5 MB, to za dużo jak na eksport OPML.",
+        "unreadable": "Raven nie mógł odczytać tego pliku.",
+        "empty": "W pliku {name} nie znaleziono kanałów.",
+        "notOpml": "{name} nie jest plikiem OPML. Wyeksportuj subskrypcje jako OPML z drugiego czytnika i spróbuj ponownie."
+      },
+      "fileSummary": "{feeds} w {folders}",
+      "chooseDifferent": "Wybierz inny plik",
+      "countNew": "Nowe: {count}",
+      "countFollowing": "Już subskrybowane: {count}",
+      "countInvalid": "Nie do zaimportowania: {count}",
+      "countDuplicates": {
+        "one": "Scalono {count} duplikat",
+        "few": "Scalono {count} duplikaty",
+        "many": "Scalono {count} duplikatów",
+        "other": "Scalono {count} duplikatu"
+      },
+      "feedsInFile": "Kanały w pliku",
+      "importGroup": "Importuj wszystko z: {name}",
+      "noFolder": "Bez folderu",
+      "existingFolder": "Istniejący folder",
+      "importEntry": "Importuj: {title}",
+      "localNetwork": "Sieć lokalna",
+      "localNetworkTip": "Ten adres jest w Twojej własnej sieci. Raven zaimportuje go tylko po zaznaczeniu.",
+      "invalidSummary": {
+        "one": "{count} wpis nie do zaimportowania",
+        "few": "{count} wpisy nie do zaimportowania",
+        "many": "{count} wpisów nie do zaimportowania",
+        "other": "{count} wpisu nie do zaimportowania"
+      },
+      "importButton": {
+        "one": "Importuj {count} kanał",
+        "few": "Importuj {count} kanały",
+        "many": "Importuj {count} kanałów",
+        "other": "Importuj {count} kanału"
+      },
+      "checking": "Sprawdzono {done} z {total}",
+      "failedCount": "Niepowodzenia: {count}",
+      "stopChecking": "Przerwij sprawdzanie",
+      "progressLabel": "Sprawdzanie zaimportowanych kanałów",
+      "progressNote": "Kanały są już w Twojej bibliotece. Możesz czytać dalej, gdy Raven je sprawdza.",
+      "addedSummary": "Dodano: {feeds} · zaimportowano: {articles}",
+      "articleCount": {
+        "one": "{count} artykuł",
+        "few": "{count} artykuły",
+        "many": "{count} artykułów",
+        "other": "{count} artykułu"
+      },
+      "stoppedEarly": "Sprawdzanie przerwano wcześniej. Wszystkie wybrane kanały zostały dodane; niesprawdzone pozostaną puste, dopóki nie zostanie połączone odświeżanie.",
+      "failuresTitle": {
+        "one": "Nie udało się połączyć z {count} kanałem",
+        "few": "Nie udało się połączyć z {count} kanałami",
+        "many": "Nie udało się połączyć z {count} kanałami",
+        "other": "Nie udało się połączyć z {count} kanału"
+      },
+      "andMore": "i {count} więcej",
+      "showFailing": "Pokaż kanały z błędami",
+      "importAnother": "Importuj kolejny plik",
+      "toastImported": "Zaimportowano: {feeds}",
+      "toastFailed": "Brak połączenia: {count}",
+      "announceStart": {
+        "one": "Importowanie {count} kanału.",
+        "few": "Importowanie {count} kanałów.",
+        "many": "Importowanie {count} kanałów.",
+        "other": "Importowanie {count} kanału."
+      },
+      "announceHalf": "Sprawdzono {done} z {total} kanałów.",
+      "announceStopped": "Import przerwany.",
+      "announceFailed": "Import zakończony. Brak połączenia: {count}.",
+      "announceDone": "Import zakończony."
     }
   },
   "reader": {

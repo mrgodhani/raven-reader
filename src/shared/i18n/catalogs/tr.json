@@ -155,6 +155,146 @@
       "refresh": "Yenileme zamanlaması",
       "appearance": "Görünüm",
       "proxy": "Proxy"
+    },
+    "feeds": {
+      "description": "{feeds}, {folders} içinde. Birlikte taşımak veya silmek için birden fazlasını seçin.",
+      "folderCount": {
+        "one": "{count} klasör",
+        "other": "{count} klasör"
+      },
+      "account": "Hesap",
+      "filterLabel": "Beslemeleri süz",
+      "filterPlaceholder": "Ada veya adrese göre süz",
+      "showFolder": "Klasörü göster",
+      "allFolders": "Tüm klasörler",
+      "cantReach": "Ulaşılamıyor",
+      "bulkActions": "Toplu işlemler",
+      "selected": "{count} seçili",
+      "moveTo": "Şuraya taşı…",
+      "moveToFolder": "Klasöre taşı",
+      "export": "Dışa aktar…",
+      "delete": "Sil…",
+      "deleteFolder": "Sil",
+      "clearSelection": "Seçimi temizle",
+      "selectAll": "Tüm beslemeleri seç",
+      "columnFeed": "Besleme",
+      "columnStatus": "Durum",
+      "selectFeed": "{title} beslemesini seç",
+      "ok": "Tamam",
+      "rowActions": "{title} işlemleri",
+      "edit": "Düzenle…",
+      "moved": {
+        "one": "{count} besleme {folder} klasörüne taşındı",
+        "other": "{count} besleme {folder} klasörüne taşındı"
+      },
+      "deleted": {
+        "one": "{count} besleme silindi",
+        "other": "{count} besleme silindi"
+      },
+      "deleteTitle": {
+        "one": "{count} besleme silinsin mi?",
+        "other": "{count} besleme silinsin mi?"
+      },
+      "deleteDescription": {
+        "one": "{count} beslemeyi takip etmeyi bırakırsınız; makaleleri, favoriler dahil, bu bilgisayardan kaldırılır.",
+        "other": "{count} beslemeyi takip etmeyi bırakırsınız; makaleleri, favoriler dahil, bu bilgisayardan kaldırılır."
+      },
+      "deleteFeed": "Beslemeyi sil",
+      "deleteFeeds": {
+        "one": "{count} beslemeyi sil",
+        "other": "{count} beslemeyi sil"
+      },
+      "noMatch": "Bu süzgece uyan besleme yok.",
+      "notConnected": "{name} henüz bağlı değil. Eşzamanlama bağlandığında beslemeleri burada görünür.",
+      "noFeeds": "Henüz hiçbir beslemeyi takip etmiyorsunuz. Başlamak için bir tane ekleyin.",
+      "foldersDescription": "Bir klasörü silmek aboneliğinizi asla bitirmez: beslemeleri Klasörsüz bölümüne taşınır.",
+      "noFolders": "Henüz klasör yok."
+    },
+    "export": {
+      "title": "OPML olarak dışa aktar",
+      "description": "Her besleme okuyucunun içe aktarabildiği standart bir OPML 2.0 dosyası.",
+      "groupLabel": "Neyin dışa aktarılacağı",
+      "everything": "Her şey",
+      "chooseFolders": "Klasör seç",
+      "exportButton": {
+        "one": "{count} beslemeyi dışa aktar…",
+        "other": "{count} beslemeyi dışa aktar…"
+      },
+      "exported": {
+        "one": "{count} besleme dışa aktarıldı",
+        "other": "{count} besleme dışa aktarıldı"
+      },
+      "showInFinder": "Finder’da göster",
+      "showInFolder": "Klasörde göster",
+      "saveFailed": "Dosya kaydedilemedi",
+      "saveFailedHint": "Başka bir klasör seçip yeniden deneyin."
+    },
+    "import": {
+      "description": "Aboneliklerinizi başka bir okuyucudan getirin ya da OPML ile yanınızda götürün.",
+      "importTitle": "OPML’den içe aktar",
+      "importDescription": "Feedly, Inoreader, NetNewsWire, Miniflux ve çoğu okuyucu OPML dışa aktarır. Klasörler ada göre eşleştirilir, eksik olanlar oluşturulur.",
+      "importDescriptionSync": "Feedly, Inoreader, NetNewsWire, Miniflux ve çoğu okuyucu OPML dışa aktarır. Klasörler ada göre eşleştirilir, eksik olanlar oluşturulur. İçe aktarılan beslemeler Yerel hesaba eklenir.",
+      "drop": "Bir OPML dosyasını buraya bırakın",
+      "chooseFile": "Dosya seç…",
+      "fileHint": ".opml veya .xml, en fazla 5 MB",
+      "errors": {
+        "tooLarge": "Bu dosya 5 MB’tan büyük, bir OPML dışa aktarımı için çok büyük.",
+        "unreadable": "Raven bu dosyayı okuyamadı.",
+        "empty": "{name} içinde besleme bulunamadı.",
+        "notOpml": "{name} bir OPML dosyası değil. Aboneliklerinizi diğer okuyucunuzdan OPML olarak dışa aktarıp yeniden deneyin."
+      },
+      "fileSummary": "{feeds}, {folders} içinde",
+      "chooseDifferent": "Başka bir dosya seç",
+      "countNew": "{count} yeni",
+      "countFollowing": "{count} zaten takipte",
+      "countInvalid": "{count} içe aktarılamıyor",
+      "countDuplicates": {
+        "one": "{count} yineleme birleştirildi",
+        "other": "{count} yineleme birleştirildi"
+      },
+      "feedsInFile": "Dosyadaki beslemeler",
+      "importGroup": "{name} içindekilerin tümünü içe aktar",
+      "noFolder": "Klasörsüz",
+      "existingFolder": "Var olan klasör",
+      "importEntry": "{title} beslemesini içe aktar",
+      "localNetwork": "Yerel ağ",
+      "localNetworkTip": "Bu adres kendi ağınızda. Raven bunu yalnızca işaretlerseniz içe aktarır.",
+      "invalidSummary": {
+        "one": "{count} kayıt içe aktarılamıyor",
+        "other": "{count} kayıt içe aktarılamıyor"
+      },
+      "importButton": {
+        "one": "{count} beslemeyi içe aktar",
+        "other": "{count} beslemeyi içe aktar"
+      },
+      "checking": "{done} / {total} denetlendi",
+      "failedCount": "{count} başarısız",
+      "stopChecking": "Denetimi durdur",
+      "progressLabel": "İçe aktarılan beslemeler denetleniyor",
+      "progressNote": "Beslemeler zaten kitaplığınızda. Raven onları denetlerken okumaya devam edebilirsiniz.",
+      "addedSummary": "{feeds} eklendi · {articles} içe aktarıldı",
+      "articleCount": {
+        "one": "{count} makale",
+        "other": "{count} makale"
+      },
+      "stoppedEarly": "Denetim erken durduruldu. Seçilen her besleme eklendi; denetlenmeyenler yenileme bağlanana kadar boş kalır.",
+      "failuresTitle": {
+        "one": "{count} besleme ulaşılamadı",
+        "other": "{count} besleme ulaşılamadı"
+      },
+      "andMore": "ve {count} tane daha",
+      "showFailing": "Başarısız beslemeleri göster",
+      "importAnother": "Başka bir dosya içe aktar",
+      "toastImported": "{feeds} içe aktarıldı",
+      "toastFailed": "{count} ulaşılamıyor",
+      "announceStart": {
+        "one": "{count} besleme içe aktarılıyor.",
+        "other": "{count} besleme içe aktarılıyor."
+      },
+      "announceHalf": "{total} beslemeden {done} tanesi denetlendi.",
+      "announceStopped": "İçe aktarma durduruldu.",
+      "announceFailed": "İçe aktarma bitti. {count} ulaşılamıyor.",
+      "announceDone": "İçe aktarma bitti."
     }
   },
   "reader": {
