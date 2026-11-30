@@ -284,6 +284,14 @@ export function toggleFavourite(db: Db, id: string): boolean {
   return row?.favourite ?? false
 }
 
+/** Saves the page's full text and its reading time; content_html stays as the feed sent it. */
+export function setFullContent(db: Db, id: string, html: string): void {
+  db.update(articles)
+    .set({ fullContentHtml: html, readingMinutes: readingMinutes(html) })
+    .where(eq(articles.id, id))
+    .run()
+}
+
 /**
  * Marks every unread article the filter's view holds. Like the unread count, search and the open
  * article's exemption don't narrow it. Returns the ids it changed, so Undo is setRead(ids, false).

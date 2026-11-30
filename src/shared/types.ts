@@ -239,6 +239,8 @@ export interface LibraryBackend {
   setRead(ids: string[], read: boolean): Promise<void>
   /** Returns the new favourite value. */
   toggleFavourite(id: string): Promise<boolean>
+  /** Saves the full article text fetched from the page; the feed's own text is never touched. */
+  setFullContent(id: string, html: string): Promise<void>
   /** Marks every unread article the filter matches; returns the ids it changed, for Undo. */
   markAllRead(filter: ArticleFilter): Promise<string[]>
   /** Adds new articles from fetched items; returns how many were added. */

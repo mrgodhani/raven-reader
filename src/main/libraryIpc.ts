@@ -316,6 +316,8 @@ export function createLibraryHandlers(library: LibraryBackend): LibraryHandlers 
     get: async (articleId) => library.get(id(articleId)),
     setRead: async (articleIds, read) => library.setRead(ids(articleIds), boolean(read, 'read')),
     toggleFavourite: async (articleId) => library.toggleFavourite(id(articleId)),
+    setFullContent: async (articleId, html) =>
+      library.setFullContent(id(articleId), text(html, 'content', MAX_BODY)),
     markAllRead: async (f) => library.markAllRead(filter(f)),
     importItems: async (feedId, parsed) => library.importItems(id(feedId), items(parsed)),
     applyFeedCheck: async (check) => library.applyFeedCheck(feedCheck(check)),

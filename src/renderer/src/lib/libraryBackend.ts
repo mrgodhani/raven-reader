@@ -201,6 +201,14 @@ export async function createMemoryLibrary(options: MemoryLibraryOptions): Promis
       return favourite
     },
 
+    async setFullContent(id: string, html: string): Promise<void> {
+      if (!state.articles.some((a) => a.id === id)) return
+      commit({
+        ...state,
+        articles: state.articles.map((a) => (a.id === id ? { ...a, fullContentHtml: html } : a))
+      })
+    },
+
     async markAllRead(filter: ArticleFilter): Promise<string[]> {
       // Like the unread count, "all" means everything the view holds: search and the open
       // article's exemption don't narrow it.

@@ -400,6 +400,31 @@ export function runBackendContract(name: string, make: MakeBackend): void {
         expect((await b.counts({ account: 'local', today: TODAY })).all).toBe(6)
       })
 
+      it('saves full text beside the feed text, replaces it on a second save, and ignores unknown ids', async () => {
+        const b = await make(contractFixture())
+        const long = `<p>${'word '.repeat(700)}</p>`
+        const minutes = async (): Promise<number | undefined> =>
+          (await b.page(query())).items.find((a) => a.id === 'f1:rust')?.readingMinutes
+        expect(await minutes()).toBe(1)
+
+        await b.setFullContent('f1:rust', long)
+        const saved = await b.get('f1:rust')
+        expect(saved?.fullContentHtml).toBe(long)
+        expect(saved?.contentHtml).toBe('<p>Body of f1:rust</p>')
+        expect(await minutes()).toBe(4)
+        const row = (await b.page(query())).items.find((a) => a.id === 'f1:rust')
+        expect(row).not.toHaveProperty('contentHtml')
+        expect(row).not.toHaveProperty('fullContentHtml')
+
+        await b.setFullContent('f1:rust', '<p>short</p>')
+        expect((await b.get('f1:rust'))?.fullContentHtml).toBe('<p>short</p>')
+        expect(await minutes()).toBe(1)
+
+        await b.setFullContent('nope', long)
+        expect(await b.get('nope')).toBeNull()
+        expect((await b.page(query())).items.map((a) => a.id)).toEqual(LOCAL_NEWEST_FIRST)
+      })
+
       it('marks everything a filter matches as read and says which ones changed', async () => {
         const b = await make(contractFixture())
         const changed = await b.markAllRead({ ...base, source: { kind: 'feed', id: 'f3' } })

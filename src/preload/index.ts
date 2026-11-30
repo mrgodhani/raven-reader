@@ -21,6 +21,7 @@ const api: RavenApi = {
     get: (id) => ipcRenderer.invoke('library:get', id),
     setRead: (ids, read) => ipcRenderer.invoke('library:setRead', ids, read),
     toggleFavourite: (id) => ipcRenderer.invoke('library:toggleFavourite', id),
+    setFullContent: (id, html) => ipcRenderer.invoke('library:setFullContent', id, html),
     markAllRead: (filter) => ipcRenderer.invoke('library:markAllRead', filter),
     importItems: (feedId, items) => ipcRenderer.invoke('library:importItems', feedId, items),
     applyFeedCheck: (check) => ipcRenderer.invoke('library:applyFeedCheck', check),

@@ -21,6 +21,7 @@ function stub(): { lib: LibraryBackend; calls: Record<string, unknown[][]> } {
     get: spy('get', null),
     setRead: spy('setRead', undefined),
     toggleFavourite: spy('toggleFavourite', true),
+    setFullContent: spy('setFullContent', undefined),
     markAllRead: spy('markAllRead', []),
     importItems: spy('importItems', 0),
     applyFeedCheck: spy('applyFeedCheck', { feed: null, added: 0 }),
@@ -107,6 +108,21 @@ describe('library bridge handlers', () => {
     await expect(
       h.page({ ...filter, limit: 10, cursor: null, keepId: null })
     ).resolves.toBeDefined()
+  })
+
+  it('validates setFullContent: id, string body, at most 2 MB', async () => {
+    const { lib, calls } = stub()
+    const h = createLibraryHandlers(lib)
+    for (const bad of [5, '', null, 'x'.repeat(600), 'a\u0000b']) {
+      await expect(h.setFullContent(bad, '<p>x</p>')).rejects.toThrow()
+    }
+    for (const bad of [5, null, undefined, {}]) {
+      await expect(h.setFullContent('f1:a', bad)).rejects.toThrow()
+    }
+    await expect(h.setFullContent('f1:a', 'x'.repeat(2 * 1024 * 1024 + 1))).rejects.toThrow()
+    expect(calls.setFullContent).toBeUndefined()
+    await h.setFullContent('f1:a', 'x'.repeat(2 * 1024 * 1024))
+    expect(calls.setFullContent[0][0]).toBe('f1:a')
   })
 
   it('validates ids and the read flag', async () => {

@@ -16,6 +16,7 @@ export function createLibraryRepository(db: Db): LibraryBackend {
     get: async (id) => articleOps.getArticle(db, id),
     setRead: async (ids, read) => articleOps.setRead(db, ids, read),
     toggleFavourite: async (id) => articleOps.toggleFavourite(db, id),
+    setFullContent: async (id, html) => articleOps.setFullContent(db, id, html),
     markAllRead: async (filter) => articleOps.markAllRead(db, filter),
     importItems: async (feedId, items, now) =>
       articleOps.importItems(db, feedId, items, now ? new Date(now) : undefined),
