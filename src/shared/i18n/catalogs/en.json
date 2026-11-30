@@ -437,10 +437,6 @@
       "moreActions": "More actions"
     },
     "toast": {
-      "fullFailed": "Couldn’t fetch the full article",
-      "alreadyFull": "This feed already includes the full article",
-      "fullNotConnected": "Fetching the full article from the site isn’t connected yet",
-      "fullNotConnectedHint": "Use Open in browser to read the rest.",
       "openFailed": "Couldn’t open this link",
       "openFailedHint": "Only web addresses can open in the browser."
     },
@@ -453,7 +449,7 @@
       "checkFeedSettings": "Check feed settings",
       "fetching": "Fetching the full article",
       "fullFailed": "Couldn’t fetch the full article. {reason}",
-      "openInstead": "Open it in the browser instead.",
+      "tryAgain": "Try again",
       "readOn": "Read on {host}",
       "copyCode": "Copy code",
       "copied": "Copied",

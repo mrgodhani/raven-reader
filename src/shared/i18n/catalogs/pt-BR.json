@@ -458,10 +458,6 @@
       "moreActions": "Mais ações"
     },
     "toast": {
-      "fullFailed": "Não foi possível buscar o artigo completo",
-      "alreadyFull": "Este feed já inclui o artigo completo",
-      "fullNotConnected": "A busca do artigo completo no site ainda não está conectada",
-      "fullNotConnectedHint": "Use Abrir no navegador para ler o resto.",
       "openFailed": "Não foi possível abrir este link",
       "openFailedHint": "Só endereços web podem ser abertos no navegador."
     },
@@ -475,7 +471,7 @@
       "checkFeedSettings": "Verificar as configurações do feed",
       "fetching": "Buscando o artigo completo",
       "fullFailed": "Não foi possível buscar o artigo completo. {reason}",
-      "openInstead": "Abra-o no navegador.",
+      "tryAgain": "Tentar de novo",
       "readOn": "Ler em {host}",
       "copyCode": "Copiar código",
       "copied": "Copiado",

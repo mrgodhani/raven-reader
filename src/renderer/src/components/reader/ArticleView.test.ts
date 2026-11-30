@@ -1,14 +1,17 @@
-import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Article, Feed } from '@shared/types'
 import { initI18n, resetI18nForTests } from '@/composables/useI18n'
+import type { FullArticleResult } from '@/lib/fullArticle'
 import { createMemoryBackend } from '@/lib/persist'
+import { useFullArticleStore } from '@/stores/fullArticle'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
 import ArticleView from './ArticleView.vue'
 
-const { colour, openExternalMock, toastError } = vi.hoisted(() => ({
+const { colour, fetchFullArticle, openExternalMock, toastError } = vi.hoisted(() => ({
+  fetchFullArticle: vi.fn(),
   colour: vi.fn(async () => {}),
   openExternalMock: vi.fn(),
   toastError: vi.fn()
@@ -21,6 +24,7 @@ vi.mock('@/lib/backend', async (importActual) => ({
   ...(await importActual<typeof import('@/lib/backend')>()),
   openExternal: openExternalMock
 }))
+vi.mock('@/lib/fullArticle', () => ({ fetchFullArticle }))
 vi.mock('vue-sonner', () => ({ toast: { error: toastError, success: vi.fn() } }))
 
 const feed: Feed = {
@@ -141,14 +145,6 @@ describe('ArticleView last error', () => {
     expect(w.text()).toContain(`Last refresh failed. ${legacy}`)
   })
 
-  it('says in words why the full article couldn’t be fetched', () => {
-    useUiStore().fullContent[base.id] = 'error'
-    const w = mount(ArticleView, { props: { article: base, feed: failing('not-a-feed') } })
-    expect(w.get('[role="alert"]').text()).toContain(
-      'Couldn’t fetch the full article. This address isn’t a feed.'
-    )
-  })
-
   it('translates the reason again when the language changes', async () => {
     await initI18n(['en'])
     const w = mount(ArticleView, { props: { article: base, feed: failing('timeout') } })
@@ -262,5 +258,126 @@ describe('ArticleView code blocks', () => {
     const w = mountCode()
     expect(w.find('.article-body p b.bionic').exists()).toBe(true)
     expect(w.get('.code-block').html()).toBe(plain)
+  })
+})
+
+describe('ArticleView full article', () => {
+  // Fresh objects each test: a successful fetch writes the text onto the article it was asked for.
+  let plain: Article
+  let withFull: Article
+
+  beforeEach(() => {
+    plain = { ...base, contentHtml: '<p>Feed excerpt</p>' }
+    withFull = { ...plain, fullContentHtml: '<p>The whole article</p>' }
+    fetchFullArticle.mockReset()
+    openExternalMock.mockClear()
+    toastError.mockClear()
+  })
+
+  it('shows feed text with no full text', () => {
+    const w = mount(ArticleView, { props: { article: plain, feed } })
+    expect(w.text()).toContain('Feed excerpt')
+    expect(w.find('[role="status"]').exists()).toBe(false)
+    expect(w.find('[role="alert"]').exists()).toBe(false)
+  })
+
+  it('opens with saved full text, and switches to feed text and back through the store', async () => {
+    const w = mount(ArticleView, { props: { article: withFull, feed } })
+    expect(w.text()).toContain('The whole article')
+    expect(w.text()).not.toContain('Feed excerpt')
+    useFullArticleStore().toggle(withFull)
+    await flushPromises()
+    expect(w.text()).toContain('Feed excerpt')
+    useFullArticleStore().toggle(withFull)
+    await flushPromises()
+    expect(w.text()).toContain('The whole article')
+  })
+
+  it('keeps the feed text and shows skeleton lines while loading, then swaps in the full text', async () => {
+    let finish!: (r: FullArticleResult) => void
+    fetchFullArticle.mockReturnValue(new Promise<FullArticleResult>((r) => (finish = r)))
+    const w = mount(ArticleView, { props: { article: plain, feed } })
+    void useFullArticleStore().request(plain)
+    await flushPromises()
+    expect(w.text()).toContain('Feed excerpt')
+    const status = w.get('[role="status"]')
+    expect(status.attributes('aria-label')).toBe('Fetching the full article')
+    expect(status.findAll('span').length).toBe(5)
+    finish({ ok: true, html: '<p>Fetched whole</p>' })
+    await flushPromises()
+    expect(w.text()).toContain('Fetched whole')
+    expect(w.text()).not.toContain('Feed excerpt')
+    expect(w.find('[role="status"]').exists()).toBe(false)
+  })
+
+  it('shows the full text fetched this session even when the article object is a copy', async () => {
+    fetchFullArticle.mockResolvedValue({ ok: true, html: '<p>Fetched whole</p>' })
+    const w = mount(ArticleView, { props: { article: plain, feed } })
+    await useFullArticleStore().request({ ...plain })
+    await flushPromises()
+    expect(w.text()).toContain('Fetched whole')
+  })
+
+  it('says why it failed, with Try again and Open in browser, and no toast', async () => {
+    fetchFullArticle.mockResolvedValueOnce({ ok: false, error: { code: 'timeout' } })
+    const w = mount(ArticleView, { props: { article: plain, feed } })
+    void useFullArticleStore().request(plain)
+    await flushPromises()
+    const alert = w.get('[role="alert"]')
+    expect(alert.text()).toContain(
+      'Couldn’t fetch the full article. The site took too long to respond.'
+    )
+    expect(w.text()).toContain('Feed excerpt')
+    expect(toastError).not.toHaveBeenCalled()
+
+    const buttons = alert.findAll('button')
+    expect(buttons.map((b) => b.text())).toEqual(['Try again', 'Open in browser'])
+    await buttons[1].trigger('click')
+    expect(openExternalMock).toHaveBeenCalledWith(plain.url)
+
+    fetchFullArticle.mockResolvedValueOnce({ ok: true, html: '<p>Second time lucky</p>' })
+    await buttons[0].trigger('click')
+    await flushPromises()
+    expect(fetchFullArticle).toHaveBeenCalledTimes(2)
+    expect(w.find('[role="alert"]').exists()).toBe(false)
+    expect(w.text()).toContain('Second time lucky')
+  })
+
+  it('uses the failure’s own reason, not the feed’s', async () => {
+    fetchFullArticle.mockResolvedValue({ ok: false, error: { code: 'http', status: 404 } })
+    const w = mount(ArticleView, {
+      props: { article: plain, feed: { ...feed, status: 'error', lastError: 'timeout' } }
+    })
+    void useFullArticleStore().request(plain)
+    await flushPromises()
+    const alert = w.get('[role="alert"]').text()
+    expect(alert).toContain('The site answered with HTTP 404.')
+    expect(alert).not.toContain('took too long')
+  })
+
+  describe('returning to the start of the body', () => {
+    const scrollIntoView = vi.fn()
+    beforeEach(() => {
+      scrollIntoView.mockReset()
+      Element.prototype.scrollIntoView = scrollIntoView
+    })
+
+    it('scrolls back when the text swaps after the reader scrolled into the body', async () => {
+      const w = mount(ArticleView, { props: { article: withFull, feed }, attachTo: document.body })
+      const body = w.get('.article-body').element
+      body.getBoundingClientRect = () => ({ top: -240 }) as DOMRect
+      useFullArticleStore().toggle(withFull)
+      await flushPromises()
+      expect(scrollIntoView).toHaveBeenCalledTimes(1)
+      expect(scrollIntoView.mock.contexts[0]).toBe(body)
+    })
+
+    it('leaves the scroll alone when the body’s start is still in view', async () => {
+      const w = mount(ArticleView, { props: { article: withFull, feed }, attachTo: document.body })
+      w.get('.article-body').element.getBoundingClientRect = () => ({ top: 120 }) as DOMRect
+      useFullArticleStore().toggle(withFull)
+      await flushPromises()
+      expect(scrollIntoView).not.toHaveBeenCalled()
+    })
   })
 })

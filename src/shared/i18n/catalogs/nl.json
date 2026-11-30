@@ -437,10 +437,6 @@
       "moreActions": "Meer acties"
     },
     "toast": {
-      "fullFailed": "Kon het volledige artikel niet ophalen",
-      "alreadyFull": "Deze feed bevat al het volledige artikel",
-      "fullNotConnected": "Het volledige artikel van de site ophalen is nog niet verbonden",
-      "fullNotConnectedHint": "Gebruik Openen in browser om de rest te lezen.",
       "openFailed": "Kon deze link niet openen",
       "openFailedHint": "Alleen webadressen kunnen in de browser worden geopend."
     },
@@ -453,7 +449,7 @@
       "checkFeedSettings": "Feedinstellingen controleren",
       "fetching": "Volledig artikel ophalen",
       "fullFailed": "Kon het volledige artikel niet ophalen. {reason}",
-      "openInstead": "Open het in plaats daarvan in de browser.",
+      "tryAgain": "Opnieuw proberen",
       "readOn": "Verder lezen op {host}",
       "copyCode": "Code kopiëren",
       "copied": "Gekopieerd",

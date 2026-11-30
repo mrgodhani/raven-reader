@@ -7,13 +7,14 @@ import { createMemoryBackend } from '@/lib/persist'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
 import { useLibraryStore } from '@/stores/library'
 import { useSettingsStore } from '@/stores/settings'
-import { useUiStore } from '@/stores/ui'
+import { useFullArticleStore } from '@/stores/fullArticle'
 import ReaderToolbar from './ReaderToolbar.vue'
 
 const { toast } = vi.hoisted(() => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() })
 }))
 vi.mock('vue-sonner', () => ({ toast }))
+vi.mock('@/lib/fullArticle', () => ({ fetchFullArticle: () => new Promise(() => {}) }))
 
 let article: Article
 let mediaArticle: Article
@@ -154,9 +155,10 @@ describe('ReaderToolbar fits its own width', () => {
     await openMenu(w)
     item('full-article')!.click()
     await flushPromises()
-    // The sample article either starts a fetch or says why not; either way the same code ran.
-    const started = useUiStore().fullContent[article.id] === 'loading'
-    expect(started || toast.mock.calls.length + toast.error.mock.calls.length > 0).toBe(true)
+    // The same toggle the button runs: an article with saved text switches to feed text.
+    const store = useFullArticleStore()
+    const started = store.stateFor(article.id) === 'loading'
+    expect(started || !store.showingFull(article)).toBe(true)
     expect(item('full-article')).toBeNull()
   })
 

@@ -458,10 +458,6 @@
       "moreActions": "Plus d’actions"
     },
     "toast": {
-      "fullFailed": "Impossible de récupérer l’article complet",
-      "alreadyFull": "Ce flux inclut déjà l’article complet",
-      "fullNotConnected": "La récupération de l’article complet depuis le site n’est pas encore connectée",
-      "fullNotConnectedHint": "Utilisez Ouvrir dans le navigateur pour lire la suite.",
       "openFailed": "Impossible d’ouvrir ce lien",
       "openFailedHint": "Seules les adresses web peuvent s’ouvrir dans le navigateur."
     },
@@ -475,7 +471,7 @@
       "checkFeedSettings": "Vérifier les paramètres du flux",
       "fetching": "Récupération de l’article complet",
       "fullFailed": "Impossible de récupérer l’article complet. {reason}",
-      "openInstead": "Ouvrez-le plutôt dans le navigateur.",
+      "tryAgain": "Réessayer",
       "readOn": "Lire sur {host}",
       "copyCode": "Copier le code",
       "copied": "Copié",

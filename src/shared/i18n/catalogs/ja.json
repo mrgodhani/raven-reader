@@ -416,10 +416,6 @@
       "moreActions": "その他の操作"
     },
     "toast": {
-      "fullFailed": "全文を取得できませんでした",
-      "alreadyFull": "このフィードにはすでに全文が含まれています",
-      "fullNotConnected": "サイトからの全文取得はまだ利用できません",
-      "fullNotConnectedHint": "続きは「ブラウザで開く」でお読みください。",
       "openFailed": "このリンクを開けませんでした",
       "openFailedHint": "ブラウザで開けるのはウェブアドレスだけです。"
     },
@@ -431,7 +427,7 @@
       "checkFeedSettings": "フィードの設定を確認",
       "fetching": "全文を取得しています",
       "fullFailed": "全文を取得できませんでした。{reason}",
-      "openInstead": "代わりにブラウザで開いてください。",
+      "tryAgain": "もう一度試す",
       "readOn": "{host} で続きを読む",
       "copyCode": "コードをコピー",
       "copied": "コピーしました",

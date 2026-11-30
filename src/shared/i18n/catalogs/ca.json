@@ -458,10 +458,6 @@
       "moreActions": "Més accions"
     },
     "toast": {
-      "fullFailed": "No s’ha pogut obtenir l’article complet",
-      "alreadyFull": "Aquest canal ja inclou l’article complet",
-      "fullNotConnected": "L’obtenció de l’article complet des del lloc encara no està connectada",
-      "fullNotConnectedHint": "Utilitza Obrir al navegador per llegir la resta.",
       "openFailed": "No s’ha pogut obrir aquest enllaç",
       "openFailedHint": "Només es poden obrir adreces web al navegador."
     },
@@ -475,7 +471,7 @@
       "checkFeedSettings": "Revisa la configuració del canal",
       "fetching": "Obtenint l’article complet",
       "fullFailed": "No s’ha pogut obtenir l’article complet. {reason}",
-      "openInstead": "Obre’l al navegador.",
+      "tryAgain": "Torna-ho a provar",
       "readOn": "Llegeix a {host}",
       "copyCode": "Copiar el codi",
       "copied": "Copiat",

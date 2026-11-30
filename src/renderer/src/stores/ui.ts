@@ -4,7 +4,6 @@ import type { SourceView } from '@shared/types'
 import { useSettingsStore } from './settings'
 
 export type SettingsSection = 'feeds' | 'import' | 'sync' | 'refresh' | 'appearance' | 'proxy'
-export type FullContentState = 'loading' | 'shown' | 'error'
 
 /** Session-only interface state: what is open, selected and toggled right now. */
 export const useUiStore = defineStore('ui', () => {
@@ -21,7 +20,6 @@ export const useUiStore = defineStore('ui', () => {
   /** Settings › Accounts opens straight to the add form when this is set. */
   const addAccountRequested = ref(false)
   const bionic = reactive(new Set<string>())
-  const fullContent = reactive<Record<string, FullContentState>>({})
 
   function openSettings(section?: SettingsSection): void {
     if (section) settingsSection.value = section
@@ -60,7 +58,6 @@ export const useUiStore = defineStore('ui', () => {
     addFeedPrefill,
     feedsFilter,
     addAccountRequested,
-    fullContent,
     openSettings,
     selectSource,
     switchAccount,

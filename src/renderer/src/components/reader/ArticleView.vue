@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { AlertCircle, ExternalLink } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import type { Article, Feed } from '@shared/types'
+import { errorMessage } from '@shared/errors'
 import { hostnameOf } from '@shared/url'
 import FeedIcon from '@/components/shell/FeedIcon.vue'
 import { useI18n } from '@/composables/useI18n'
@@ -12,6 +13,7 @@ import { renderArticleBody } from '@/lib/articleBody'
 import { describeStoredError } from '@/lib/errorText'
 import { colourCodeBlocks } from '@/lib/highlight'
 import { formatDuration, formatLongDate, readingMinutes } from '@/lib/time'
+import { useFullArticleStore } from '@/stores/fullArticle'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
 import AudioPlayer from './AudioPlayer.vue'
@@ -24,10 +26,14 @@ const ui = useUiStore()
 const settings = useSettingsStore()
 const { t, locale, format } = useI18n()
 
-const full = computed(() => ui.fullContent[props.article.id])
-const showFull = computed(() => full.value === 'shown' && Boolean(props.article.fullContentHtml))
+const fullArticle = useFullArticleStore()
+const loading = computed(() => fullArticle.stateFor(props.article.id) === 'loading')
+const fullError = computed(() => fullArticle.errorFor(props.article.id))
+const showFull = computed(() => fullArticle.showingFull(props.article))
 const sourceHtml = computed(() =>
-  showFull.value ? props.article.fullContentHtml! : props.article.contentHtml
+  showFull.value
+    ? (fullArticle.fullHtmlFor(props.article) ?? props.article.contentHtml)
+    : props.article.contentHtml
 )
 // hints → sanitise → decorate → bionic; the labels make it follow a language switch.
 const bodyHtml = computed(() =>
@@ -41,6 +47,17 @@ const bodyHtml = computed(() =>
 )
 
 const body = ref<HTMLElement | null>(null)
+
+// When the text swaps (full text arriving, or switching back) after the reader has scrolled
+// into the body, return the pane to the start of the body. The title and byline stay put.
+watch(
+  showFull,
+  () => {
+    const el = body.value
+    if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start' })
+  },
+  { flush: 'post' }
+)
 const announcement = ref('')
 let colouring: AbortController | null = null
 
@@ -131,7 +148,7 @@ const length = computed(() =>
       ? formatDuration(props.article.media.durationSec, { format: format.value })
       : ''
     : t('reader.article.minRead', {
-        count: readingMinutes(props.article.fullContentHtml ?? props.article.contentHtml)
+        count: readingMinutes(sourceHtml.value)
       })
 )
 
@@ -259,7 +276,7 @@ function onBodyClick(event: MouseEvent): void {
     <span class="sr-only" aria-live="polite" aria-atomic="true">{{ announcement }}</span>
 
     <div
-      v-if="full === 'loading'"
+      v-if="loading"
       class="mt-5 grid gap-3"
       :aria-label="t('reader.article.fetching')"
       role="status"
@@ -272,19 +289,26 @@ function onBodyClick(event: MouseEvent): void {
       />
     </div>
     <p
-      v-else-if="full === 'error'"
+      v-else-if="fullError"
       class="mt-6 flex items-start gap-2 rounded-lg border border-border p-3 text-[13px] text-muted-foreground"
       role="alert"
     >
-      <AlertCircle class="mt-0.5 size-4 shrink-0 text-warning" />
+      <AlertCircle class="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
       <span>
-        {{ t('reader.article.fullFailed', { reason: describeStoredError(feed.lastError, t) }) }}
+        {{ t('reader.article.fullFailed', { reason: t(errorMessage(fullError)) }) }}
         <button
           type="button"
           class="ms-1 font-medium text-foreground underline underline-offset-2"
+          @click="fullArticle.request(article)"
+        >
+          {{ t('reader.article.tryAgain') }}
+        </button>
+        <button
+          type="button"
+          class="ms-2 font-medium text-foreground underline underline-offset-2"
           @click="openExternal(article.url)"
         >
-          {{ t('reader.article.openInstead') }}
+          {{ t('list.menu.openInBrowser') }}
         </button>
       </span>
     </p>

@@ -479,10 +479,6 @@
       "moreActions": "Więcej akcji"
     },
     "toast": {
-      "fullFailed": "Nie udało się pobrać pełnego artykułu",
-      "alreadyFull": "Ten kanał już zawiera pełny artykuł",
-      "fullNotConnected": "Pobieranie pełnego artykułu ze strony nie jest jeszcze podłączone",
-      "fullNotConnectedHint": "Użyj opcji Otwórz w przeglądarce, aby przeczytać resztę.",
       "openFailed": "Nie udało się otworzyć tego linku",
       "openFailedHint": "W przeglądarce można otworzyć tylko adresy internetowe."
     },
@@ -497,7 +493,7 @@
       "checkFeedSettings": "Sprawdź ustawienia kanału",
       "fetching": "Pobieranie pełnego artykułu",
       "fullFailed": "Nie udało się pobrać pełnego artykułu. {reason}",
-      "openInstead": "Otwórz go w przeglądarce.",
+      "tryAgain": "Spróbuj ponownie",
       "readOn": "Czytaj dalej na {host}",
       "copyCode": "Kopiuj kod",
       "copied": "Skopiowano",

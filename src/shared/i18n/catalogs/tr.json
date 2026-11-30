@@ -437,10 +437,6 @@
       "moreActions": "Diğer eylemler"
     },
     "toast": {
-      "fullFailed": "Tam makale getirilemedi",
-      "alreadyFull": "Bu besleme zaten tam makaleyi içeriyor",
-      "fullNotConnected": "Tam makalenin siteden getirilmesi henüz bağlı değil",
-      "fullNotConnectedHint": "Geri kalanını okumak için “Tarayıcıda aç” seçeneğini kullanın.",
       "openFailed": "Bu bağlantı açılamadı",
       "openFailedHint": "Tarayıcıda yalnızca web adresleri açılabilir."
     },
@@ -453,7 +449,7 @@
       "checkFeedSettings": "Besleme ayarlarını denetle",
       "fetching": "Tam makale getiriliyor",
       "fullFailed": "Tam makale getirilemedi. {reason}",
-      "openInstead": "Bunun yerine tarayıcıda açın.",
+      "tryAgain": "Yeniden dene",
       "readOn": "Şurada oku: {host}",
       "copyCode": "Kodu kopyala",
       "copied": "Kopyalandı",

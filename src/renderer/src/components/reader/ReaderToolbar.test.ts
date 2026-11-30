@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Article } from '@shared/types'
+import type { FullArticleResult } from '@/lib/fullArticle'
 import { createMemoryBackend } from '@/lib/persist'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
 import { useLibraryStore } from '@/stores/library'
@@ -13,6 +14,8 @@ const { toast } = vi.hoisted(() => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() })
 }))
 vi.mock('vue-sonner', () => ({ toast }))
+const { fetchFullArticle } = vi.hoisted(() => ({ fetchFullArticle: vi.fn() }))
+vi.mock('@/lib/fullArticle', () => ({ fetchFullArticle }))
 
 let article: Article
 let mediaArticle: Article
@@ -79,36 +82,79 @@ describe('ReaderToolbar', () => {
   })
 })
 
-describe('ReaderToolbar on a failing feed', () => {
-  const failFeed = (lastError: string): void => {
+describe('ReaderToolbar full article button', () => {
+  const plain = (): Article => ({ ...article, fullContentHtml: undefined })
+  const button = (w: ReturnType<typeof mountBar>) => w.get('[data-action="full-article"]')
+
+  beforeEach(() => {
+    toast.mockClear()
+    toast.error.mockClear()
+    fetchFullArticle.mockReset()
+  })
+
+  it('is offered with long feed text and after a failed refresh, and is idle at first', () => {
+    const long = { ...plain(), contentHtml: `<p>${'word '.repeat(800)}</p>` }
     const library = useLibraryStore()
     library.lib = {
       ...library.lib,
       feeds: library.lib.feeds.map((f) =>
-        f.id === article.feedId ? { ...f, status: 'error' as const, lastError } : f
+        f.id === article.feedId ? { ...f, status: 'error' as const, lastError: 'timeout' } : f
       )
     }
-  }
-
-  beforeEach(() => {
-    toast.error.mockClear()
+    const w = mount(ReaderToolbar, {
+      props: { article: long },
+      global: { stubs: { teleport: true } }
+    })
+    expect(button(w).attributes('aria-pressed')).toBe('false')
+    expect(button(w).attributes('aria-busy')).toBe('false')
   })
 
-  it('says in words why the full article can’t be fetched', async () => {
-    failFeed('timeout')
-    const w = mountBar()
-    await w.get('[data-action="full-article"]').trigger('click')
-    expect(toast.error).toHaveBeenCalledWith('Couldn’t fetch the full article', {
-      description: 'The site took too long to respond.'
+  it('is not offered without a web address', () => {
+    const w = mount(ReaderToolbar, {
+      props: { article: { ...plain(), url: '' } },
+      global: { stubs: { teleport: true } }
     })
+    expect(w.find('[data-action="full-article"]').exists()).toBe(false)
   })
 
-  it('shows an error stored as a sentence, from before codes, as it is', async () => {
-    failFeed('The site answered with HTTP 500.')
-    const w = mountBar()
-    await w.get('[data-action="full-article"]').trigger('click')
-    expect(toast.error).toHaveBeenCalledWith('Couldn’t fetch the full article', {
-      description: 'The site answered with HTTP 500.'
+  it('starts a fetch, shows loading, then on, with no toast', async () => {
+    let finish!: (r: FullArticleResult) => void
+    fetchFullArticle.mockReturnValue(new Promise<FullArticleResult>((r) => (finish = r)))
+    const a = plain()
+    const w = mount(ReaderToolbar, { props: { article: a }, global: { stubs: { teleport: true } } })
+    await button(w).trigger('click')
+    expect(fetchFullArticle).toHaveBeenCalledTimes(1)
+    expect(button(w).attributes('aria-busy')).toBe('true')
+    expect(button(w).attributes('aria-pressed')).toBe('false')
+    finish({ ok: true, html: '<p>Whole thing</p>' })
+    await flushPromises()
+    expect(button(w).attributes('aria-busy')).toBe('false')
+    expect(button(w).attributes('aria-pressed')).toBe('true')
+    expect(toast).not.toHaveBeenCalled()
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it('opens on for an article with saved full text and toggles without fetching', async () => {
+    const a = { ...article, fullContentHtml: '<p>Saved</p>' }
+    const w = mount(ReaderToolbar, { props: { article: a }, global: { stubs: { teleport: true } } })
+    expect(button(w).attributes('aria-pressed')).toBe('true')
+    await button(w).trigger('click')
+    expect(button(w).attributes('aria-pressed')).toBe('false')
+    await button(w).trigger('click')
+    expect(button(w).attributes('aria-pressed')).toBe('true')
+    expect(fetchFullArticle).not.toHaveBeenCalled()
+  })
+
+  it('goes back to idle after a failure, without a toast', async () => {
+    fetchFullArticle.mockResolvedValue({ ok: false, error: { code: 'timeout' } })
+    const w = mount(ReaderToolbar, {
+      props: { article: plain() },
+      global: { stubs: { teleport: true } }
     })
+    await button(w).trigger('click')
+    await flushPromises()
+    expect(button(w).attributes('aria-pressed')).toBe('false')
+    expect(button(w).attributes('aria-busy')).toBe('false')
+    expect(toast.error).not.toHaveBeenCalled()
   })
 })

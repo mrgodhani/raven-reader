@@ -416,10 +416,6 @@
       "moreActions": "更多動作"
     },
     "toast": {
-      "fullFailed": "無法取得全文",
-      "alreadyFull": "此訂閱源已包含全文",
-      "fullNotConnected": "暫不支援從網站取得全文",
-      "fullNotConnectedHint": "請使用「在瀏覽器中開啟」閱讀其餘內容。",
       "openFailed": "無法開啟此連結",
       "openFailedHint": "只有網址可以在瀏覽器中開啟。"
     },
@@ -431,7 +427,7 @@
       "checkFeedSettings": "檢查訂閱源設定",
       "fetching": "正在取得全文",
       "fullFailed": "無法取得全文。{reason}",
-      "openInstead": "改為在瀏覽器中開啟。",
+      "tryAgain": "重試",
       "readOn": "在 {host} 繼續閱讀",
       "copyCode": "拷貝程式碼",
       "copied": "已拷貝",

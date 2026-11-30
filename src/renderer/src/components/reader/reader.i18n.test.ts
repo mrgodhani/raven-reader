@@ -1,13 +1,13 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import type { Article, Feed } from '@shared/types'
 import { initI18n, setSessionLanguage } from '@/composables/useI18n'
 import { createMemoryBackend } from '@/lib/persist'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
+import { useFullArticleStore } from '@/stores/fullArticle'
 import { useLibraryStore } from '@/stores/library'
 import { useSettingsStore } from '@/stores/settings'
-import { useUiStore } from '@/stores/ui'
 import { useI18nTestReset } from '@/test/i18nSetup'
 import ArticleView from './ArticleView.vue'
 import AudioPlayer from './AudioPlayer.vue'
@@ -22,6 +22,8 @@ const { toast } = vi.hoisted(() => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() })
 }))
 vi.mock('vue-sonner', () => ({ toast }))
+const { fetchFullArticle } = vi.hoisted(() => ({ fetchFullArticle: vi.fn() }))
+vi.mock('@/lib/fullArticle', () => ({ fetchFullArticle }))
 
 const feed: Feed = {
   id: 'f',
@@ -136,18 +138,24 @@ describe('the reading pane in a pseudo-language', () => {
 
   it('translates the full-article failure and its link', async () => {
     await setSessionLanguage('en-XA')
-    useUiStore().fullContent[article.id] = 'error'
+    fetchFullArticle.mockResolvedValue({ ok: false, error: { code: 'timeout' } })
     const w = mount(ArticleView, { props: { article, feed: failing } })
+    void useFullArticleStore().request(article)
+    await flushPromises()
     const alert = w.get('[role="alert"]').text()
     expect(alert).not.toContain('Couldn’t fetch')
-    expect(alert).not.toContain('Open it in the browser')
+    expect(alert).not.toContain('Try again')
+    expect(alert).not.toContain('Open in browser')
+    expect(alert).not.toContain('took too long')
     bracketed(alert)
   })
 
   it('translates the loading placeholder label', async () => {
     await setSessionLanguage('en-XA')
-    useUiStore().fullContent[article.id] = 'loading'
+    fetchFullArticle.mockReturnValue(new Promise(() => {}))
     const w = mount(ArticleView, { props: { article, feed } })
+    void useFullArticleStore().request(article)
+    await flushPromises()
     expect(w.get('[role="status"]').attributes('aria-label')).toMatch(/^\[/)
   })
 

@@ -17,6 +17,7 @@ import {
 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import type { Article } from '@shared/types'
+import { isSafeExternalUrl } from '@shared/url'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -32,7 +33,7 @@ import { isMac } from '@/composables/useApp'
 import Trans from '@/components/i18n/Trans.vue'
 import { useI18n } from '@/composables/useI18n'
 import { openExternal, ravenApi } from '@/lib/backend'
-import { describeStoredError } from '@/lib/errorText'
+import { useFullArticleStore } from '@/stores/fullArticle'
 import { useLibraryStore } from '@/stores/library'
 import { FONT_SIZE } from '@/stores/defaults'
 import { useSettingsStore } from '@/stores/settings'
@@ -41,6 +42,7 @@ import { useUiStore } from '@/stores/ui'
 const props = defineProps<{ article: Article }>()
 
 const ui = useUiStore()
+const fullArticle = useFullArticleStore()
 const library = useLibraryStore()
 const settings = useSettingsStore()
 const { t, uiLocale } = useI18n()
@@ -48,8 +50,10 @@ const mac = isMac()
 
 const favourite = computed(() => library.stateFor(props.article.id).favourite)
 const bionic = computed(() => ui.isBionic(props.article.id))
-const full = computed(() => ui.fullContent[props.article.id])
-const feed = computed(() => library.feedsById.get(props.article.feedId))
+const loading = computed(() => fullArticle.stateFor(props.article.id) === 'loading')
+const showingFull = computed(() => fullArticle.showingFull(props.article))
+// Podcasts and videos have no article page to fetch; anything else needs a web address.
+const canFetchFull = computed(() => !props.article.media && isSafeExternalUrl(props.article.url))
 const fontSize = computed({
   get: () => [settings.state.reader.fontSize],
   set: ([v]) => (settings.state.reader.fontSize = v)
@@ -92,7 +96,13 @@ async function fit(): Promise<void> {
 onMounted(() => void fit())
 useResizeObserver(bar, () => void fit())
 watch(
-  [() => uiLocale.value, () => props.article.id, () => !!props.article.media, () => full.value],
+  [
+    () => uiLocale.value,
+    () => props.article.id,
+    () => canFetchFull.value,
+    () => loading.value,
+    () => showingFull.value
+  ],
   () => void fit(),
   { flush: 'post' }
 )
@@ -107,36 +117,7 @@ function toggleFavourite(): void {
 }
 
 function toggleFullArticle(): void {
-  const id = props.article.id
-  if (full.value === 'shown') {
-    delete ui.fullContent[id]
-    return
-  }
-  if (full.value === 'loading') return
-  if (feed.value?.status === 'error') {
-    ui.fullContent[id] = 'error'
-    toast.error(t('reader.toast.fullFailed'), {
-      description: describeStoredError(feed.value.lastError, t)
-    })
-    return
-  }
-  if (!props.article.fullContentHtml) {
-    const shown = props.article.contentHtml
-      .replace(/<[^>]*>/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-    if (shown.length > 1500) toast(t('reader.toast.alreadyFull'))
-    else
-      toast(t('reader.toast.fullNotConnected'), {
-        description: t('reader.toast.fullNotConnectedHint')
-      })
-    return
-  }
-  ui.fullContent[id] = 'loading'
-  // Sample library: the full text ships with the article; real fetching replaces this delay.
-  setTimeout(() => {
-    if (ui.fullContent[id] === 'loading') ui.fullContent[id] = 'shown'
-  }, 650)
+  fullArticle.toggle(props.article)
 }
 
 async function openOriginal(): Promise<void> {
@@ -283,7 +264,7 @@ async function nativeShare(): Promise<void> {
 
       <span class="mx-1 h-4 w-px shrink-0 bg-border" aria-hidden="true" />
 
-      <template v-if="!article.media && !overflowing">
+      <template v-if="canFetchFull && !overflowing">
         <Tooltip :disabled="labels">
           <TooltipTrigger as-child>
             <Button
@@ -296,12 +277,12 @@ async function nativeShare(): Promise<void> {
                 'aria-pressed:bg-selected aria-pressed:text-foreground'
               ]"
               :aria-label="t('reader.toolbar.fullArticle')"
-              :aria-pressed="full === 'shown'"
-              :aria-busy="full === 'loading'"
+              :aria-pressed="showingFull"
+              :aria-busy="loading"
               @click="toggleFullArticle"
             >
-              <Loader2 v-if="full === 'loading'" class="size-4 animate-spin" />
-              <Check v-else-if="full === 'shown'" class="size-4" />
+              <Loader2 v-if="loading" class="size-4 animate-spin" />
+              <Check v-else-if="showingFull" class="size-4" />
               <FileText v-else class="size-4" />
               <template v-if="labels">{{ t('reader.toolbar.fullArticle') }}</template>
             </Button>
@@ -383,12 +364,12 @@ async function nativeShare(): Promise<void> {
         </Tooltip>
         <DropdownMenuContent align="end" class="w-48">
           <DropdownMenuItem
-            v-if="!article.media"
+            v-if="canFetchFull"
             data-action="full-article"
             @select="toggleFullArticle"
           >
-            <Loader2 v-if="full === 'loading'" class="animate-spin" />
-            <Check v-else-if="full === 'shown'" />
+            <Loader2 v-if="loading" class="animate-spin" />
+            <Check v-else-if="showingFull" />
             <FileText v-else />
             {{ t('reader.toolbar.fullArticle') }}
           </DropdownMenuItem>

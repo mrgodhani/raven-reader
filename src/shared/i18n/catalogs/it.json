@@ -458,10 +458,6 @@
       "moreActions": "Altre azioni"
     },
     "toast": {
-      "fullFailed": "Impossibile recuperare l’articolo completo",
-      "alreadyFull": "Questo feed include già l’articolo completo",
-      "fullNotConnected": "Il recupero dell’articolo completo dal sito non è ancora connesso",
-      "fullNotConnectedHint": "Usa Apri nel browser per leggere il resto.",
       "openFailed": "Impossibile aprire questo link",
       "openFailedHint": "Solo gli indirizzi web si possono aprire nel browser."
     },
@@ -475,7 +471,7 @@
       "checkFeedSettings": "Controlla le impostazioni del feed",
       "fetching": "Recupero dell’articolo completo",
       "fullFailed": "Impossibile recuperare l’articolo completo. {reason}",
-      "openInstead": "Aprilo invece nel browser.",
+      "tryAgain": "Riprova",
       "readOn": "Leggi su {host}",
       "copyCode": "Copia codice",
       "copied": "Copiato",
