@@ -66,6 +66,7 @@ const label = computed(() =>
 
     <span class="min-w-0 flex-1">
       <span
+        dir="auto"
         class="line-clamp-2 text-[14px] leading-[1.35] tracking-[-0.005em]"
         :class="
           !read
@@ -79,6 +80,7 @@ const label = computed(() =>
       </span>
       <span
         v-if="display.showSummary && article.summary"
+        dir="auto"
         class="mt-1 line-clamp-2 text-[13px] leading-[1.45] text-muted-foreground"
       >
         {{ article.summary }}
@@ -88,7 +90,7 @@ const label = computed(() =>
       >
         <template v-if="display.showFeed">
           <FeedIcon :feed="feed" :size="14" />
-          <span v-trunc-title class="truncate">{{ feed.title }}</span>
+          <span v-trunc-title dir="auto" class="truncate">{{ feed.title }}</span>
           <span aria-hidden="true">·</span>
         </template>
         <time class="shrink-0 tabular-nums" :datetime="article.publishedAt">{{ time }}</time>

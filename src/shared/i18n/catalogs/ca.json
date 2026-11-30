@@ -250,7 +250,7 @@
       "importDescriptionSync": "Feedly, Inoreader, NetNewsWire, Miniflux i la majoria de lectors exporten OPML. Les carpetes es fan coincidir pel nom i es creen les que falten. Els canals importats s’afegeixen a Local.",
       "drop": "Deixeu anar aquí un fitxer OPML",
       "chooseFile": "Triar un fitxer…",
-      "fileHint": ".opml o .xml, fins a 5 MB",
+      "fileHint": "{opml} o {xml}, fins a 5 MB",
       "errors": {
         "tooLarge": "Aquest fitxer fa més de 5 MB, massa per a una exportació OPML.",
         "unreadable": "Raven no ha pogut llegir aquest fitxer.",

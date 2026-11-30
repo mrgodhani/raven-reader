@@ -432,7 +432,7 @@ async function subscribe(): Promise<void> {
               />
               <div class="min-w-0 flex-1" @click="toggle(feed)">
                 <p class="flex items-center gap-2">
-                  <span class="truncate text-[14px] font-medium">{{ feed.title }}</span>
+                  <span dir="auto" class="truncate text-[14px] font-medium">{{ feed.title }}</span>
                   <span
                     v-if="following(feed)"
                     class="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[12px] leading-none font-medium text-muted-foreground"
@@ -440,7 +440,9 @@ async function subscribe(): Promise<void> {
                     {{ t('dialogs.addFeed.followingBadge') }}
                   </span>
                 </p>
-                <p class="truncate text-[12px] text-muted-foreground">{{ shortUrl(feed.url) }}</p>
+                <p dir="ltr" class="truncate text-[12px] text-muted-foreground">
+                  {{ shortUrl(feed.url) }}
+                </p>
                 <p class="mt-0.5 text-[12px] text-muted-foreground tabular-nums">
                   {{ meta(feed) }}
                 </p>
@@ -450,7 +452,7 @@ async function subscribe(): Promise<void> {
                 >
                   <Trans k="dialogs.addFeed.latest" :params="{ title: latestTitle(feed) }">
                     <template #title="{ text }"
-                      ><span class="text-foreground/80">{{ text }}</span></template
+                      ><span dir="auto" class="text-foreground/80">{{ text }}</span></template
                     >
                   </Trans>
                 </p>
@@ -468,7 +470,7 @@ async function subscribe(): Promise<void> {
                 <SelectContent>
                   <SelectItem :value="UNFILED">{{ t('shell.sidebar.unfiled') }}</SelectItem>
                   <SelectItem v-for="f in localFolders" :key="f.id" :value="f.id">
-                    {{ f.name }}
+                    <span dir="auto">{{ f.name }}</span>
                   </SelectItem>
                 </SelectContent>
               </Select>
@@ -489,6 +491,7 @@ async function subscribe(): Promise<void> {
                 <Input
                   id="new-folder-name"
                   v-model="folderName"
+                  dir="auto"
                   class="h-8 w-52"
                   :placeholder="t('dialogs.folder.placeholder')"
                   :aria-label="t('dialogs.addFeed.newFolderName')"

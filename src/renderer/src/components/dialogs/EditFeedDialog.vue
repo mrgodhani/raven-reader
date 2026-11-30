@@ -78,6 +78,7 @@ function save(): void {
           <Input
             id="edit-title"
             v-model="title"
+            dir="auto"
             :aria-invalid="error?.field === 'title'"
             @input="error = null"
           />
@@ -107,9 +108,9 @@ function save(): void {
             /></SelectTrigger>
             <SelectContent>
               <SelectItem :value="UNFILED">{{ t('shell.sidebar.unfiled') }}</SelectItem>
-              <SelectItem v-for="f in library.folders" :key="f.id" :value="f.id">{{
-                f.name
-              }}</SelectItem>
+              <SelectItem v-for="f in library.folders" :key="f.id" :value="f.id"
+                ><span dir="auto">{{ f.name }}</span></SelectItem
+              >
             </SelectContent>
           </Select>
         </div>

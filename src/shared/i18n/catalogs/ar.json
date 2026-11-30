@@ -292,7 +292,7 @@
       "importDescriptionSync": "يصدّر Feedly وInoreader وNetNewsWire وMiniflux ومعظم القرّاء ملفات OPML. تُطابَق المجلدات بالاسم، وتُنشأ المجلدات الناقصة. تُضاف الخلاصات المستوردة إلى الحساب المحلي.",
       "drop": "أسقط ملف OPML هنا",
       "chooseFile": "اختيار ملف…",
-      "fileHint": ".opml أو .xml، حتى 5 ميغابايت",
+      "fileHint": "{opml} أو {xml}، حتى 5 ميغابايت",
       "errors": {
         "tooLarge": "حجم هذا الملف يتجاوز 5 ميغابايت، وهو أكبر من أن يكون تصدير OPML.",
         "unreadable": "تعذّر على Raven قراءة هذا الملف.",

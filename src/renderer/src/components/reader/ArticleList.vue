@@ -178,6 +178,7 @@ const empty = computed(() => {
           ref="searchInput"
           v-model="ui.query"
           type="search"
+          dir="auto"
           :placeholder="t('list.searchPlaceholder')"
           :aria-label="t('list.searchLabel')"
           class="h-8 w-full rounded-md border border-transparent bg-muted px-8 text-[13px] outline-none transition-colors placeholder:text-muted-foreground focus:border-ring/60 focus:bg-background [&::-webkit-search-cancel-button]:hidden"
@@ -233,7 +234,8 @@ const empty = computed(() => {
             </ContextMenuItem>
             <ContextMenuSeparator />
             <ContextMenuItem @select="openExternal(a.url)"
-              ><ExternalLink /> {{ t('list.menu.openInBrowser') }}</ContextMenuItem
+              ><ExternalLink class="rtl:-scale-x-100" />
+              {{ t('list.menu.openInBrowser') }}</ContextMenuItem
             >
             <ContextMenuItem @select="copyLink(a.url)"
               ><Link2 /> {{ t('list.menu.copyLink') }}</ContextMenuItem

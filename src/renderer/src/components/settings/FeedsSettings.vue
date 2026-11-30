@@ -238,7 +238,7 @@ function openFolderDialog(id: string | null): void {
           <SelectItem v-for="a in accounts" :key="a.id" :value="a.id">
             <AccountMark :entry="a" :size="16" />
             <span class="flex min-w-0 flex-col">
-              <span class="truncate">{{ a.name }}</span>
+              <span dir="auto" class="truncate">{{ a.name }}</span>
               <span class="truncate text-[12px] text-muted-foreground">{{
                 localize(t, accountSubtitleMessage(a))
               }}</span>
@@ -275,9 +275,9 @@ function openFolderDialog(id: string | null): void {
         /></SelectTrigger>
         <SelectContent>
           <SelectItem :value="ALL">{{ t('settings.feeds.allFolders') }}</SelectItem>
-          <SelectItem v-for="f in library.folders" :key="f.id" :value="f.id">{{
-            f.name
-          }}</SelectItem>
+          <SelectItem v-for="f in library.folders" :key="f.id" :value="f.id"
+            ><span dir="auto">{{ f.name }}</span></SelectItem
+          >
           <SelectItem :value="UNFILED">{{ unfiled }}</SelectItem>
           <SelectItem :value="FAILING">{{ t('settings.feeds.cantReach') }}</SelectItem>
         </SelectContent>
@@ -310,7 +310,7 @@ function openFolderDialog(id: string | null): void {
               :key="f.id"
               :data-move-to="f.id"
               @select="moveTo(f.id)"
-              >{{ f.name }}</DropdownMenuItem
+              ><span dir="auto">{{ f.name }}</span></DropdownMenuItem
             >
             <DropdownMenuSeparator />
             <DropdownMenuItem @select="moveTo(null)">{{ unfiled }}</DropdownMenuItem>
@@ -381,14 +381,16 @@ function openFolderDialog(id: string | null): void {
               <div class="flex min-w-0 items-center gap-2.5">
                 <FeedIcon :feed="feed" :size="18" />
                 <div class="min-w-0">
-                  <p class="truncate font-medium">{{ feed.title }}</p>
-                  <p class="truncate text-[12px] text-muted-foreground">
+                  <p dir="auto" class="truncate font-medium">{{ feed.title }}</p>
+                  <p dir="ltr" class="truncate text-[12px] text-muted-foreground">
                     {{ hostnameOf(feed.url) }}
                   </p>
                 </div>
               </div>
             </td>
-            <td class="truncate pe-3 text-muted-foreground">{{ folderName(feed.folderId) }}</td>
+            <td dir="auto" class="truncate pe-3 text-muted-foreground">
+              {{ folderName(feed.folderId) }}
+            </td>
             <td class="text-end text-muted-foreground tabular-nums">
               {{ unreadByFeed[feed.id] ?? 0 }}
             </td>
@@ -459,7 +461,7 @@ function openFolderDialog(id: string | null): void {
           :key="folder.id"
           class="group flex h-11 items-center gap-3 border-b border-border/70 px-3 text-[13px] last:border-0 hover:bg-hover"
         >
-          <span class="font-medium">{{ folder.name }}</span>
+          <span dir="auto" class="font-medium">{{ folder.name }}</span>
           <span class="text-muted-foreground tabular-nums">
             {{ feedsText(library.feedsIn(folder.id).length) }}
           </span>

@@ -172,6 +172,7 @@ async function nativeShare(): Promise<void> {
   <div
     ref="bar"
     class="app-drag flex h-[52px] min-w-0 shrink-0 items-center gap-1 overflow-hidden border-b border-border px-3"
+    :class="mac ? 'rtl:pe-20' : ''"
     role="toolbar"
     :aria-label="t('reader.toolbar.label')"
   >
@@ -356,7 +357,7 @@ async function nativeShare(): Promise<void> {
             :aria-label="t('list.menu.openInBrowser')"
             @click="openOriginal"
           >
-            <ExternalLink class="size-4" />
+            <ExternalLink class="size-4 rtl:-scale-x-100" />
             <template v-if="labels">{{ t('list.menu.openInBrowser') }}</template>
           </Button>
         </TooltipTrigger>
@@ -392,7 +393,8 @@ async function nativeShare(): Promise<void> {
             {{ t('reader.toolbar.fullArticle') }}
           </DropdownMenuItem>
           <DropdownMenuItem data-action="open-original" @select="openOriginal"
-            ><ExternalLink /> {{ t('list.menu.openInBrowser') }}</DropdownMenuItem
+            ><ExternalLink class="rtl:-scale-x-100" />
+            {{ t('list.menu.openInBrowser') }}</DropdownMenuItem
           >
         </DropdownMenuContent>
       </DropdownMenu>

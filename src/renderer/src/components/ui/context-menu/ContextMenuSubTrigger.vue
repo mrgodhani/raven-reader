@@ -28,6 +28,6 @@ const forwardedProps = useForwardProps(delegatedProps)
     "
   >
     <slot />
-    <ChevronRight class="ms-auto" />
+    <ChevronRight class="ms-auto rtl:-scale-x-100" />
   </ContextMenuSubTrigger>
 </template>

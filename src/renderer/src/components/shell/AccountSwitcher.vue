@@ -43,9 +43,12 @@ function addAccount(): void {
         :aria-label="t('shell.accounts.switchLabel', { name: nameOf(current) })"
       >
         <AccountMark :entry="current" :size="22" />
-        <span v-trunc-title class="truncate text-[15px] font-semibold tracking-[-0.01em]">{{
-          nameOf(current)
-        }}</span>
+        <span
+          v-trunc-title
+          dir="auto"
+          class="truncate text-[15px] font-semibold tracking-[-0.01em]"
+          >{{ nameOf(current) }}</span
+        >
         <ChevronsUpDown class="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
       </button>
     </DropdownMenuTrigger>
@@ -64,7 +67,7 @@ function addAccount(): void {
         >
           <AccountMark :entry="a" :size="18" />
           <span class="min-w-0 flex-1">
-            <span v-trunc-title class="block truncate text-[13px]">{{ nameOf(a) }}</span>
+            <span v-trunc-title dir="auto" class="block truncate text-[13px]">{{ nameOf(a) }}</span>
             <span v-trunc-title class="block truncate text-[12px] text-muted-foreground">{{
               localize(t, accountSubtitleMessage(a))
             }}</span>

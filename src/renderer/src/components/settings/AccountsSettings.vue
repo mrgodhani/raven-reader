@@ -261,7 +261,7 @@ async function remove(): Promise<void> {
         >
           <AccountMark :entry="a" :size="28" />
           <span class="min-w-0 flex-1">
-            <span class="block truncate text-[14px] font-medium">{{
+            <span dir="auto" class="block truncate text-[14px] font-medium">{{
               localize(t, accountLabel(a))
             }}</span>
             <span class="block truncate text-[12px] text-muted-foreground">{{
@@ -359,6 +359,7 @@ async function remove(): Promise<void> {
           <Input
             id="sync-name"
             v-model="accountName"
+            dir="auto"
             :placeholder="SERVICE_NAMES[service]"
             maxlength="40"
           />
@@ -396,6 +397,7 @@ async function remove(): Promise<void> {
           <Input
             id="account-name"
             v-model="nameDraft"
+            dir="auto"
             :placeholder="SERVICE_NAMES[selected.account.service]"
             maxlength="40"
             @change="commitName"

@@ -151,10 +151,11 @@ Checkpoint D: criteria 3 (first paint), 15 and the menu tests pass; manual real-
   - Verify: arch test; `npm test`; screenshots of a menu, select, switch and dialog
   - Files: `components/ui/**` (several small edits; commit per primitive group)
 
-- [ ] Task 18: Arabic behaviour
+- [x] Task 18: Arabic behaviour
   - Agent: opus, subtle: what mirrors and what must not, key direction, traffic-light clearance
   - Acceptance: spec §8 as component tests and screenshots. Mirrored: Back arrow, disclosure and submenu chevrons, sliders, switches, import progress; layout panes order. Not mirrored: media controls and scrubbers (`dir="ltr"`), play glyph, Raven mark, search glyph. `dir="auto"` on feed and folder names, row titles and summaries, article title and body, account names, the search field; `dir="ltr"` on URLs, hosts, file names, cron and proxy fields. Traffic-light clearance in RTL. Pane widths persist per pane.
   - Verify: `npx vitest run` for the touched components; `ar` and `ar-XB` screenshots, light and dark
+  - Result: `dir="auto"` on user content and `dir="ltr"` on URLs, hosts and file names (spec §8) with per-block `dir="auto"` in sanitized article bodies; directional icons mirror, enforced by a new architecture rule; traffic-light clearance on a Mac in RTL; ".opml" and ".xml" keep their leading dots in an RTL sentence. Already right and only verified in a browser (no change needed): pane order, splitter drag direction, per-pane width persistence across a direction change, slider, switches, radio and arrow-key direction, import progress, media controls. `stores/settings.ts` needed no change. Not exercised: macOS itself (traffic lights are unit-tested only).
   - Files: shell and reader components, `ReaderToolbar.vue`, `stores/settings.ts` if layout persistence needs a change
 
 Checkpoint E: criteria 11 and 12 in `ar` and `ar-XB` screenshots at 960×580 and 1360×860.

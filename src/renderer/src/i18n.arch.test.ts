@@ -133,6 +133,26 @@ function staticTextProblem(text: string): boolean {
   return HAS_LETTER.test(trimmed) && !ALLOW_STATIC.includes(trimmed)
 }
 
+// Icons whose meaning depends on which way they point: they mirror in a right-to-left layout.
+// (Play, search and the Raven mark are not here: they never mirror.)
+const DIRECTIONAL_ICONS: ReadonlySet<string> = new Set([
+  'ArrowLeft',
+  'ArrowRight',
+  'ArrowUpRight',
+  'ChevronLeft',
+  'ChevronRight',
+  'ChevronsLeft',
+  'ChevronsRight',
+  'ExternalLink',
+  'CornerDownLeft',
+  'CornerDownRight',
+  'Undo',
+  'Redo',
+  'Reply',
+  'Forward'
+])
+const MIRROR = /(^|:)rtl:-scale-x-100$/
+
 const ELEMENT = 1
 const TEXT = 2
 const ATTRIBUTE = 6
@@ -170,6 +190,9 @@ function walk(nodes: readonly TemplateChildNode[], findings: Finding[]): void {
       }
     }
     const text = classes.join(' ')
+    if (DIRECTIONAL_ICONS.has(node.tag) && !classes.some((c) => MIRROR.test(c))) {
+      findings.push({ rule: 'directional-icon', detail: node.tag })
+    }
     for (const token of physicalUtilities(text)) findings.push({ rule: 'physical', detail: token })
     for (const token of horizontalTransformProblems(text)) {
       findings.push({ rule: 'transform', detail: token })
@@ -445,5 +468,28 @@ describe('the whole renderer', () => {
     expect(
       horizontalTransformProblems(tokens.join(' ')).filter((t) => !SIDE_KEYED.test(t))
     ).toEqual([])
+  })
+})
+
+describe('directional icons', () => {
+  const check = (template: string) =>
+    checkTemplate(`<template>${template}</template>`).filter((f) => f.rule === 'directional-icon')
+
+  it('flags a directional icon that does not mirror in right-to-left', () => {
+    expect(check('<ChevronRight class="size-4" />')).toEqual([
+      { rule: 'directional-icon', detail: 'ChevronRight' }
+    ])
+    expect(check('<ArrowLeft />')).toHaveLength(1)
+    expect(check('<ExternalLink class="size-3.5" />')).toHaveLength(1)
+  })
+
+  it('accepts one that carries the mirror, statically or in a bound class', () => {
+    expect(check('<ArrowLeft class="size-4 rtl:-scale-x-100" />')).toEqual([])
+    expect(check(`<ChevronRight :class="open ? 'rotate-90' : 'rtl:-scale-x-100'" />`)).toEqual([])
+    expect(check('<ChevronRight class="ms-auto rtl:-scale-x-100" />')).toEqual([])
+  })
+
+  it('leaves icons that never mirror alone', () => {
+    expect(check('<Search class="size-4" /><Play /><Rss />')).toEqual([])
   })
 })

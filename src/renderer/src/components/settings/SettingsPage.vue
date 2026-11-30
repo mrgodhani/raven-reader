@@ -18,7 +18,10 @@ import RefreshSettings from './RefreshSettings.vue'
 const ui = useUiStore()
 const settings = useSettingsStore()
 const mac = isMac()
-const { t } = useI18n()
+// The settings navigation sits at the start edge, so the macOS window buttons (physically top-left)
+// are over it only in a left-to-right layout.
+const lightsOverNav = computed(() => mac && dir.value !== 'rtl')
+const { t, dir } = useI18n()
 
 const sections: { id: SettingsSection; label: MessageKey; icon: typeof Rss }[] = [
   { id: 'feeds', label: 'settings.nav.feeds', icon: Rss },
@@ -58,8 +61,11 @@ useEventListener(window, 'keydown', (e: KeyboardEvent) => {
       :style="{ width: `${settings.state.layout.sidebar}%` }"
       :aria-label="t('settings.nav.title')"
     >
-      <div v-if="mac" class="app-drag h-[38px] shrink-0" />
-      <div class="app-drag flex min-h-11 shrink-0 items-center" :class="mac ? '' : 'mt-2'">
+      <div v-if="lightsOverNav" class="app-drag h-[38px] shrink-0" />
+      <div
+        class="app-drag flex min-h-11 shrink-0 items-center"
+        :class="lightsOverNav ? '' : 'mt-2'"
+      >
         <button
           type="button"
           class="app-no-drag flex min-h-[30px] items-center gap-2 rounded-md px-2 py-1 text-[14px] text-muted-foreground transition-colors hover:bg-hover hover:text-foreground"

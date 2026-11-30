@@ -222,7 +222,7 @@
       "importDescriptionSync": "Feedly、Inoreader、NetNewsWire、Miniflux 等大多数阅读器都能导出 OPML。文件夹按名称匹配，缺少的会自动创建。导入的订阅源会添加到“本地”账户。",
       "drop": "将 OPML 文件拖放到此处",
       "chooseFile": "选择文件…",
-      "fileHint": ".opml 或 .xml，最大 5 MB",
+      "fileHint": "{opml} 或 {xml}，最大 5 MB",
       "errors": {
         "tooLarge": "该文件超过 5 MB，对 OPML 导出来说太大了。",
         "unreadable": "Raven 无法读取该文件。",

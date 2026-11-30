@@ -222,7 +222,7 @@
       "importDescriptionSync": "Feedly、Inoreader、NetNewsWire、Minifluxなど、ほとんどのリーダーがOPMLをエクスポートできます。フォルダは名前で照合し、ないものは作成します。インポートしたフィードはローカルに追加されます。",
       "drop": "OPMLファイルをここにドロップ",
       "chooseFile": "ファイルを選択…",
-      "fileHint": ".opmlまたは.xml、5 MBまで",
+      "fileHint": "{opml}または{xml}、5 MBまで",
       "errors": {
         "tooLarge": "このファイルは5 MBを超えており、OPMLのエクスポートとしては大きすぎます。",
         "unreadable": "Ravenはこのファイルを読み込めませんでした。",

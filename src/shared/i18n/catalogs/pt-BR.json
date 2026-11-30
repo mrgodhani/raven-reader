@@ -250,7 +250,7 @@
       "importDescriptionSync": "Feedly, Inoreader, NetNewsWire, Miniflux e a maioria dos leitores exportam OPML. As pastas são associadas pelo nome e as que faltam são criadas. Os feeds importados são adicionados a Local.",
       "drop": "Solte um arquivo OPML aqui",
       "chooseFile": "Escolher arquivo…",
-      "fileHint": ".opml ou .xml, até 5 MB",
+      "fileHint": "{opml} ou {xml}, até 5 MB",
       "errors": {
         "tooLarge": "Esse arquivo tem mais de 5 MB, grande demais para uma exportação OPML.",
         "unreadable": "O Raven não conseguiu ler esse arquivo.",

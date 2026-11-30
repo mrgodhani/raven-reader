@@ -47,6 +47,10 @@ const ui = useUiStore()
 const library = useLibraryStore()
 const settings = useSettingsStore()
 const mac = isMac()
+// The macOS window buttons sit at the physical top-left. In a left-to-right layout that is over the
+// sidebar, which keeps a title-bar band for them; in right-to-left the sidebar is on the right and
+// the reader's toolbar clears them instead.
+const lightsOverSidebar = computed(() => mac && dir.value !== 'rtl')
 const { t, format, dir } = useI18n()
 const { current, hasSyncAccounts, canAddFeeds } = useAccounts()
 const currentName = computed(() => localize(t, accountLabel(current.value)))
@@ -169,10 +173,10 @@ const feedTip = (feed: Feed): string =>
     class="flex h-full min-h-0 flex-col bg-sidebar text-sidebar-foreground"
     :aria-label="t('shell.sidebar.sourcesLabel')"
   >
-    <div v-if="mac" class="app-drag h-[38px] shrink-0" />
+    <div v-if="lightsOverSidebar" class="app-drag h-[38px] shrink-0" />
     <div
       class="app-drag flex h-11 shrink-0 items-center gap-2 pe-2 ps-3.5"
-      :class="mac ? '' : 'mt-2'"
+      :class="lightsOverSidebar ? '' : 'mt-2'"
     >
       <AccountSwitcher v-if="hasSyncAccounts" />
       <template v-else>
@@ -286,7 +290,7 @@ const feedTip = (feed: Feed): string =>
               :aria-current="isActive({ kind: 'folder', id: folder.id }) ? 'page' : undefined"
               @click="select({ kind: 'folder', id: folder.id })"
             >
-              <span v-trunc-title class="truncate">{{ folder.name }}</span>
+              <span v-trunc-title dir="auto" class="truncate">{{ folder.name }}</span>
             </button>
             <DropdownMenu>
               <DropdownMenuTrigger as-child>
@@ -339,6 +343,7 @@ const feedTip = (feed: Feed): string =>
                 <FeedIcon :feed="feed" />
                 <span
                   v-trunc-title
+                  dir="auto"
                   class="truncate"
                   :class="feed.status === 'error' ? 'text-muted-foreground' : ''"
                   >{{ feed.title }}</span
@@ -387,7 +392,7 @@ const feedTip = (feed: Feed): string =>
               @click="select({ kind: 'feed', id: feed.id })"
             >
               <FeedIcon :feed="feed" />
-              <span v-trunc-title class="truncate">{{ feed.title }}</span>
+              <span v-trunc-title dir="auto" class="truncate">{{ feed.title }}</span>
               <span
                 v-if="counts.byFeed[feed.id]"
                 class="ms-auto text-[12px] text-muted-foreground tabular-nums"

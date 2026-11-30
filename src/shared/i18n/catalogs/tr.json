@@ -236,7 +236,7 @@
       "importDescriptionSync": "Feedly, Inoreader, NetNewsWire, Miniflux ve çoğu okuyucu OPML dışa aktarır. Klasörler ada göre eşleştirilir, eksik olanlar oluşturulur. İçe aktarılan beslemeler Yerel hesaba eklenir.",
       "drop": "Bir OPML dosyasını buraya bırakın",
       "chooseFile": "Dosya seç…",
-      "fileHint": ".opml veya .xml, en fazla 5 MB",
+      "fileHint": "{opml} veya {xml}, en fazla 5 MB",
       "errors": {
         "tooLarge": "Bu dosya 5 MB’tan büyük, bir OPML dışa aktarımı için çok büyük.",
         "unreadable": "Raven bu dosyayı okuyamadı.",

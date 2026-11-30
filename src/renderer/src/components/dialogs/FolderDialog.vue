@@ -68,6 +68,7 @@ function submit(): void {
         <Input
           id="folder-name"
           v-model="name"
+          dir="auto"
           autofocus
           :placeholder="t('dialogs.folder.placeholder')"
           :aria-invalid="Boolean(error)"

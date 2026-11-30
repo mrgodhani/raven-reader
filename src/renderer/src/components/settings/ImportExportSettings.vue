@@ -23,6 +23,9 @@ import SettingsGroup from './SettingsGroup.vue'
 import SettingsHeader from './SettingsHeader.vue'
 
 const UNFILED = '__unfiled'
+// File extensions are passed as values, so a right-to-left sentence keeps each one as written (".opml"
+// would otherwise lose its leading dot to the end of the run).
+const FILE_EXTENSIONS = { opml: '.opml', xml: '.xml' }
 const library = useLibraryStore()
 const importer = useOpmlImportStore()
 const ui = useUiStore()
@@ -184,7 +187,9 @@ async function exportOpml(): Promise<void> {
           >
             {{ t('settings.import.chooseFile') }}
           </Button>
-          <p class="mt-3 text-[12px] text-muted-foreground">{{ t('settings.import.fileHint') }}</p>
+          <p class="mt-3 text-[12px] text-muted-foreground">
+            {{ t('settings.import.fileHint', FILE_EXTENSIONS) }}
+          </p>
         </div>
         <p v-if="importer.error" class="mt-3 text-[12px] text-destructive" role="alert">
           {{ t(importer.error.key, importer.error.params) }}
@@ -194,7 +199,7 @@ async function exportOpml(): Promise<void> {
       <template v-else-if="importer.phase === 'preview' && plan">
         <div class="flex items-center gap-2 text-[13px]">
           <FileText class="size-4 text-muted-foreground" aria-hidden="true" />
-          <span class="font-medium">{{ importer.fileName }}</span>
+          <span dir="ltr" class="font-medium">{{ importer.fileName }}</span>
           <span class="text-muted-foreground tabular-nums">
             ·
             {{
@@ -233,7 +238,7 @@ async function exportOpml(): Promise<void> {
                 "
                 @update:model-value="toggleGroup(group)"
               />
-              <span class="text-[13px] font-semibold">{{
+              <span dir="auto" class="text-[13px] font-semibold">{{
                 group.name ?? t('settings.import.noFolder')
               }}</span>
               <span v-if="group.name" class="text-[12px] text-muted-foreground">
@@ -269,11 +274,12 @@ async function exportOpml(): Promise<void> {
                   <FeedIcon :feed="tileFor(entry)" :size="18" />
                   <span class="min-w-0 flex-1" data-feed-title>
                     <span
+                      dir="auto"
                       class="block truncate text-[13px]"
                       :class="entry.following ? 'text-muted-foreground' : ''"
                       >{{ entry.title }}</span
                     >
-                    <span class="block truncate text-[12px] text-muted-foreground">{{
+                    <span dir="ltr" class="block truncate text-[12px] text-muted-foreground">{{
                       hostnameOf(entry.url)
                     }}</span>
                   </span>
@@ -301,14 +307,14 @@ async function exportOpml(): Promise<void> {
             class="flex cursor-default list-none items-center gap-1.5 text-muted-foreground hover:text-foreground"
           >
             <ChevronRight
-              class="size-3.5 transition-transform group-open:rotate-90"
+              class="size-3.5 transition-transform group-open:rotate-90 rtl:-scale-x-100 rtl:group-open:scale-x-100"
               aria-hidden="true"
             />
             {{ t('settings.import.invalidSummary', { count: plan.invalid.length }) }}
           </summary>
           <ul class="mt-2 grid gap-1 ps-5 text-muted-foreground">
             <li v-for="(bad, i) in plan.invalid" :key="i">
-              <span class="text-foreground">{{ bad.title }}</span>:
+              <span dir="auto" class="text-foreground">{{ bad.title }}</span>:
               {{ t(errorMessage(bad.reason)) }}
             </li>
           </ul>
@@ -396,7 +402,8 @@ async function exportOpml(): Promise<void> {
           </p>
           <ul class="mt-1.5 grid gap-0.5 ps-6 text-[12px] text-muted-foreground">
             <li v-for="f in importer.summary.failures.slice(0, 5)" :key="f.feedId" class="truncate">
-              <span class="text-foreground">{{ f.title }}</span>: {{ t(errorMessage(f.error)) }}
+              <span dir="auto" class="text-foreground">{{ f.title }}</span>:
+              {{ t(errorMessage(f.error)) }}
             </li>
             <li v-if="importer.summary.failures.length > 5">
               {{ t('settings.import.andMore', { count: importer.summary.failures.length - 5 }) }}
@@ -443,7 +450,7 @@ async function exportOpml(): Promise<void> {
                 exportFolders.has(f.id) ? exportFolders.delete(f.id) : exportFolders.add(f.id)
               "
             />
-            {{ f.name }}
+            <span dir="auto">{{ f.name }}</span>
             <span class="text-[12px] text-muted-foreground tabular-nums">{{ f.count }}</span>
           </label>
         </li>

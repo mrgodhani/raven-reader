@@ -73,16 +73,19 @@ function onBodyClick(event: MouseEvent): void {
       @click="ui.selectSource({ kind: 'feed', id: feed.id })"
     >
       <FeedIcon :feed="feed" :size="16" />
-      {{ feed.title }}
+      <span dir="auto">{{ feed.title }}</span>
     </button>
 
     <h1
+      dir="auto"
       class="selectable mt-3 text-[1.75em] leading-[1.18] font-semibold tracking-[-0.022em] text-balance text-foreground"
     >
       {{ article.title }}
     </h1>
     <p class="mt-3 text-[13px] text-muted-foreground">
-      <span v-if="article.author">{{ article.author }} · </span>
+      <span v-if="article.author"
+        ><span dir="auto">{{ article.author }}</span> ·
+      </span>
       <time :datetime="article.publishedAt">{{ formatLongDate(article.publishedAt, locale) }}</time>
       <template v-if="length">
         · <span class="tabular-nums">{{ length }}</span></template
@@ -154,6 +157,7 @@ function onBodyClick(event: MouseEvent): void {
     <!-- bodyHtml always passes through sanitizeArticleHtml (DOMPurify) before it reaches v-html. -->
     <!-- eslint-disable vue/no-v-html -->
     <div
+      dir="auto"
       class="article-body mt-7"
       :style="{ '--reader-size': `${settings.state.reader.fontSize}px` }"
       @click="onBodyClick"
@@ -199,7 +203,7 @@ function onBodyClick(event: MouseEvent): void {
         @click="openExternal(article.url)"
       >
         {{ t('reader.article.readOn', { host: hostnameOf(article.url) }) }}
-        <ExternalLink class="size-3.5" />
+        <ExternalLink class="size-3.5 rtl:-scale-x-100" />
       </button>
     </div>
   </article>
