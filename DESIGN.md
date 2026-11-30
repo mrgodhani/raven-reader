@@ -285,8 +285,8 @@ One neutral ladder per theme and one blue, which splits into three strengths in 
 ### Status
 
 - **Amber** (`warning-dark` / `warning-light`): a failing feed. The alert-circle icon in the sidebar, the "Can't reach" status in the feeds table, the quiet notice under the reader byline, the full-article fetch error, and the icon in the import summary's failure box.
-- **Green** (`success-dark` / `success-light`): a 6px dot beside "OK" in the feeds table. Nowhere else.
-- **Red** (`destructive-dark` / `destructive-light`): destructive menu items, confirm buttons and field errors, and the hover of a muted ghost button that starts a removal (Remove account…).
+- **Green** (`success-dark` / `success-light`): a 6px dot beside "OK" in the feeds table. Nowhere else, except diff additions in code (see Syntax).
+- **Red** (`destructive-dark` / `destructive-light`): destructive menu items, confirm buttons and field errors, and the hover of a muted ghost button that starts a removal (Remove account…). Also diff deletions in code (see Syntax).
 
 ### Syntax
 
@@ -294,7 +294,7 @@ Five tokens colour code in article bodies (`--syntax-keyword`, `--syntax-string`
 
 - **Keyword** violet (`#6b4fb8` / `#b79cf2`), **String** rust (`#8a4a2a` / `#e0a27a`), **Number** teal (`#1f6f78` / `#6cc4cc`), **Title** orchid (`#8a4b8f` / `#d69be0`): low-chroma, and none is Signal Blue or an amber, green or red at its token value.
 - **Comment** (`#63666d` / `#8b9099`): the Muted Ink step, which also carries punctuation and operators.
-- Diff additions and deletions use the status green and red, the one place they colour code, because there they report state.
+- Diff additions and deletions use green and red, the one place they colour code, because there they report state. They have their own code-only steps, `--diff-addition` (`#1f7a45` / `#3fb96b`) and `--diff-deletion` (`#c4262c` / `#f05252`), because the light status values fall short of 4.5:1 on the code ground; they still read as green and red, never the accent blue.
 - `syntaxTokens.test.ts` reads these values and asserts 4.5:1 on the code ground in both themes.
 
 ### Named Rules

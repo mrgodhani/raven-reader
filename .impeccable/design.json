@@ -955,12 +955,12 @@
       },
       {
         "name": "The Status Is Not Brand Rule",
-        "body": "Amber, green and red only report state. They are never used for emphasis or decoration.",
+        "body": "Amber, green and red only report state. They are never used for emphasis or decoration. Green is a 6px dot beside OK in the feeds table, nowhere else except diff additions in code; red is destructive actions and errors, and diff deletions in code.",
         "section": "colors"
       },
       {
         "name": "The Quiet Syntax Rule",
-        "body": "Code colour is five tokens, not a theme: four low-chroma hues (keyword, string, number, title) and a comment step that is Muted Ink. Comments and punctuation are ink, not hue; none of the five is Signal Blue or a status colour; each holds 4.5:1 on the code ground in both themes; no bold, italics or tints per token. Diff additions and deletions are the one place status green and red appear in code, because there they report state.",
+        "body": "Code colour is five tokens, not a theme: four low-chroma hues (keyword, string, number, title) and a comment step that is Muted Ink. Comments and punctuation are ink, not hue; none of the five is Signal Blue or a status colour; each holds 4.5:1 on the code ground in both themes; no bold, italics or tints per token. Diff additions (green) and deletions (red) are the one place green and red appear in code, because there they report state; they use code-only steps (--diff-addition #1f7a45 / #3fb96b, --diff-deletion #c4262c / #f05252) that hold 4.5:1 on the code ground in both themes.",
         "section": "colors"
       },
       {

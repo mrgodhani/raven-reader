@@ -39,10 +39,7 @@ const sourceHtml = computed(() =>
 const bodyHtml = computed(() =>
   renderArticleBody(sourceHtml.value, {
     bionic: ui.isBionic(props.article.id),
-    labels: {
-      copy: t('reader.article.copyCode'),
-      scrollable: t('reader.article.codeScrollable')
-    }
+    labels: { copy: t('reader.article.copyCode') }
   })
 )
 
@@ -60,6 +57,31 @@ watch(
 )
 const announcement = ref('')
 let colouring: AbortController | null = null
+let resizeWatch: ResizeObserver | null = null
+
+// A code block is only a tab stop (and a named region) while it actually scrolls sideways.
+function syncScrollable(root: HTMLElement): void {
+  for (const pre of root.querySelectorAll<HTMLElement>('.code-block > pre')) {
+    if (pre.scrollWidth > pre.clientWidth) {
+      pre.setAttribute('tabindex', '0')
+      pre.setAttribute('role', 'region')
+      pre.setAttribute('aria-label', t('reader.article.codeScrollable'))
+    } else {
+      pre.removeAttribute('tabindex')
+      pre.removeAttribute('role')
+      pre.removeAttribute('aria-label')
+    }
+  }
+}
+
+function watchScrollable(root: HTMLElement): void {
+  resizeWatch?.disconnect()
+  resizeWatch = null
+  syncScrollable(root)
+  if (typeof ResizeObserver === 'undefined') return
+  resizeWatch = new ResizeObserver(() => syncScrollable(root))
+  for (const pre of root.querySelectorAll('.code-block > pre')) resizeWatch.observe(pre)
+}
 
 // After each render, colour the code blocks. A newer render, another
 // article or unmounting aborts the run in flight; coloured results are cached by code text.
@@ -72,10 +94,24 @@ watch(
     await nextTick()
     const root = body.value
     if (!root || controller.signal.aborted) return
+    watchScrollable(root)
     await colourCodeBlocks(root, controller.signal)
+    if (!controller.signal.aborted) watchScrollable(root)
   },
   { flush: 'post', immediate: true }
 )
+
+// Retrying swaps the failure notice for the loading skeleton, which unmounts the focused button.
+// Hand focus to the toolbar's Full article button (it stays mounted and shows the busy state),
+// or to the skeleton itself when the toolbar is not on screen.
+const skeleton = ref<HTMLElement | null>(null)
+async function retryFull(): Promise<void> {
+  void fullArticle.request(props.article)
+  await nextTick()
+  const target =
+    document.querySelector<HTMLElement>('button[data-action="full-article"]') ?? skeleton.value
+  target?.focus()
+}
 
 const COPIED_MS = 1500
 const copyTimers = new WeakMap<HTMLElement, { timer: number; icon: Node[] }>()
@@ -131,6 +167,7 @@ async function copyCode(button: HTMLElement): Promise<void> {
 
 onBeforeUnmount(() => {
   colouring?.abort()
+  resizeWatch?.disconnect()
   window.clearTimeout(announceTimer)
 })
 
@@ -277,7 +314,9 @@ function onBodyClick(event: MouseEvent): void {
 
     <div
       v-if="loading"
-      class="mt-5 grid gap-3"
+      ref="skeleton"
+      tabindex="-1"
+      class="mt-5 grid gap-3 outline-none"
       :aria-label="t('reader.article.fetching')"
       role="status"
     >
@@ -299,7 +338,7 @@ function onBodyClick(event: MouseEvent): void {
         <button
           type="button"
           class="ms-1 font-medium text-foreground underline underline-offset-2"
-          @click="fullArticle.request(article)"
+          @click="retryFull"
         >
           {{ t('reader.article.tryAgain') }}
         </button>

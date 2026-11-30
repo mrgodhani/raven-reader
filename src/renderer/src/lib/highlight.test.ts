@@ -88,7 +88,7 @@ describe('decorateCodeBlocks', () => {
     expect(button.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true')
     const pre = wrapper.lastElementChild!
     expect(pre.tagName).toBe('PRE')
-    expect(pre.getAttribute('tabindex')).toBe('0')
+    expect(pre.hasAttribute('tabindex')).toBe(false)
     expect(pre.getAttribute('data-lang')).toBe('typescript')
     expect(pre.innerHTML).toBe('<code>let a = 1</code>')
     expect(root.firstElementChild!.outerHTML).toBe('<p>Before</p>')
@@ -137,7 +137,7 @@ describe('decorateCodeBlocks', () => {
     const pre = root.querySelector('pre')!
     expect(pre.querySelectorAll('*')).toHaveLength(1) // the code element only
     expect(pre.querySelector('code')!.attributes).toHaveLength(0)
-    expect(Array.from(pre.attributes, (a) => a.name).sort()).toEqual(['data-lang', 'tabindex'])
+    expect(Array.from(pre.attributes, (a) => a.name).sort()).toEqual(['data-lang'])
     expect(root.querySelectorAll('img, script, a, b, [onclick], [onerror], [style]')).toHaveLength(
       0
     )

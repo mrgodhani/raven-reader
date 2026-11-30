@@ -181,7 +181,64 @@ describe('ArticleView code blocks', () => {
     const w = mountCode()
     expect(w.get('.code-block .code-lang').text()).toBe('JavaScript')
     expect(w.get('button[data-copy]').attributes('aria-label')).toBe('Copy code')
-    expect(w.get('.code-block pre').attributes('aria-label')).toBe('Scrollable code block')
+  })
+
+  describe('scrollable blocks', () => {
+    let widths = { scroll: 100, client: 100 }
+    let resize: (() => void) | undefined
+    let disconnect: ReturnType<typeof vi.fn>
+    beforeEach(() => {
+      widths = { scroll: 100, client: 100 }
+      resize = undefined
+      disconnect = vi.fn()
+      vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(() => widths.scroll)
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => widths.client)
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(cb: () => void) {
+            resize = cb
+          }
+          observe = vi.fn()
+          disconnect = disconnect
+        }
+      )
+    })
+    afterEach(() => vi.restoreAllMocks())
+
+    it('leaves a block that fits as a plain pre', async () => {
+      const pre = mountCode().get('.code-block pre')
+      await vi.waitFor(() => expect(resize).toBeDefined())
+      expect(pre.attributes('tabindex')).toBeUndefined()
+      expect(pre.attributes('role')).toBeUndefined()
+      expect(pre.attributes('aria-label')).toBeUndefined()
+    })
+
+    it('makes an overflowing block a focusable, named region, and the Copy button stays tabbable', async () => {
+      widths = { scroll: 400, client: 100 }
+      const w = mountCode()
+      const pre = w.get('.code-block pre')
+      await vi.waitFor(() => expect(pre.attributes('tabindex')).toBe('0'))
+      expect(pre.attributes('tabindex')).toBe('0')
+      expect(pre.attributes('role')).toBe('region')
+      expect(pre.attributes('aria-label')).toBe('Scrollable code block')
+      expect((w.get('button[data-copy]').element as HTMLButtonElement).tabIndex).toBe(0)
+    })
+
+    it('follows a resize both ways, and stops watching on unmount', async () => {
+      const w = mountCode()
+      const pre = w.get('.code-block pre')
+      await vi.waitFor(() => expect(resize).toBeDefined())
+      widths = { scroll: 400, client: 100 }
+      resize!()
+      expect(pre.attributes('tabindex')).toBe('0')
+      widths = { scroll: 100, client: 100 }
+      resize!()
+      expect(pre.attributes('tabindex')).toBeUndefined()
+      expect(pre.attributes('role')).toBeUndefined()
+      w.unmount()
+      expect(disconnect).toHaveBeenCalled()
+    })
   })
 
   it('colours the blocks after each render, and aborts the previous run on change', async () => {
@@ -341,6 +398,35 @@ describe('ArticleView full article', () => {
     expect(fetchFullArticle).toHaveBeenCalledTimes(2)
     expect(w.find('[role="alert"]').exists()).toBe(false)
     expect(w.text()).toContain('Second time lucky')
+  })
+
+  it('keeps focus on the toolbar’s Full article button when Try again replaces the notice', async () => {
+    const toolbarButton = document.createElement('button')
+    toolbarButton.setAttribute('data-action', 'full-article')
+    document.body.append(toolbarButton)
+    fetchFullArticle.mockResolvedValueOnce({ ok: false, error: { code: 'timeout' } })
+    const w = mount(ArticleView, { props: { article: plain, feed }, attachTo: document.body })
+    void useFullArticleStore().request(plain)
+    await flushPromises()
+    fetchFullArticle.mockReturnValueOnce(new Promise(() => {}))
+    const retry = w.get('[role="alert"] button')
+    ;(retry.element as HTMLElement).focus()
+    await retry.trigger('click')
+    await flushPromises()
+    expect(w.find('[role="alert"]').exists()).toBe(false)
+    expect(document.activeElement).toBe(toolbarButton)
+    toolbarButton.remove()
+  })
+
+  it('falls back to the loading status when no toolbar button is on screen', async () => {
+    fetchFullArticle.mockResolvedValueOnce({ ok: false, error: { code: 'timeout' } })
+    const w = mount(ArticleView, { props: { article: plain, feed }, attachTo: document.body })
+    void useFullArticleStore().request(plain)
+    await flushPromises()
+    fetchFullArticle.mockReturnValueOnce(new Promise(() => {}))
+    await w.get('[role="alert"] button').trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(w.get('[role="status"]').element)
   })
 
   it('uses the failure’s own reason, not the feed’s', async () => {

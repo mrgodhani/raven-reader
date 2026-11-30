@@ -138,7 +138,7 @@ describe('ReaderToolbar fits its own width', () => {
     await flushPromises()
   }
   const item = (action: string) =>
-    document.querySelector<HTMLElement>(`[role="menuitem"][data-action="${action}"]`)
+    document.querySelector<HTMLElement>(`[role^="menuitem"][data-action="${action}"]`)
 
   it('offers both actions in the menu and runs them like the buttons', async () => {
     const w = await mountFitted({ value: 450 })
@@ -160,6 +160,32 @@ describe('ReaderToolbar fits its own width', () => {
     const started = store.stateFor(article.id) === 'loading'
     expect(started || !store.showingFull(article)).toBe(true)
     expect(item('full-article')).toBeNull()
+  })
+
+  it('shows Full article in the menu as a checkbox item with its on state', async () => {
+    const w = await mountFitted(
+      { value: 450 },
+      { article: { ...article, fullContentHtml: undefined } }
+    )
+    await openMenu(w)
+    expect(item('full-article')!.getAttribute('role')).toBe('menuitemcheckbox')
+    expect(item('full-article')!.getAttribute('aria-checked')).toBe('false')
+    expect(item('full-article')!.getAttribute('aria-busy')).toBe('false')
+    item('full-article')!.click()
+    await flushPromises()
+    await openMenu(w)
+    // The fetch never settles here, so the item reads busy while it is still off.
+    expect(item('full-article')!.getAttribute('aria-busy')).toBe('true')
+    expect(item('full-article')!.getAttribute('aria-checked')).toBe('false')
+  })
+
+  it('reads on when the article already has full text', async () => {
+    const w = await mountFitted(
+      { value: 450 },
+      { article: { ...article, fullContentHtml: '<p>Saved</p>' } }
+    )
+    await openMenu(w)
+    expect(item('full-article')!.getAttribute('aria-checked')).toBe('true')
   })
 
   it('has no Full article in the menu of a podcast or video', async () => {

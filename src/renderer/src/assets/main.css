@@ -40,6 +40,8 @@
   --syntax-number: #1f6f78;
   --syntax-title: #8a4b8f;
   --syntax-comment: #63666d;
+  --diff-addition: #1f7a45;
+  --diff-deletion: #c4262c;
 }
 
 /* Dark: midnight black, not dark grey. */
@@ -77,6 +79,8 @@
   --syntax-number: #6cc4cc;
   --syntax-title: #d69be0;
   --syntax-comment: #8b9099;
+  --diff-addition: #3fb96b;
+  --diff-deletion: #f05252;
 }
 
 @theme inline {
@@ -433,10 +437,10 @@
   color: var(--syntax-comment);
 }
 .article-body .hljs-addition {
-  color: var(--success);
+  color: var(--diff-addition);
 }
 .article-body .hljs-deletion {
-  color: var(--destructive);
+  color: var(--diff-deletion);
 }
 .article-body .hljs-keyword,
 .article-body .hljs-title,

@@ -9,7 +9,7 @@ import { sanitizeArticleHtml } from './sanitize'
 
 export interface ArticleBodyOptions {
   bionic: boolean
-  labels: { copy: string; scrollable: string }
+  labels: { copy: string }
 }
 
 const PLACEHOLDER = 'data-raven-code'
@@ -42,23 +42,11 @@ function bionicAroundCode(html: string): string {
   return out.body.innerHTML
 }
 
-/** A focusable, scrollable `pre` needs a name; the text names it for assistive technology. */
-function nameBlocks(html: string, scrollable: string): string {
-  if (!html.includes('code-block')) return html
-  const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html')
-  for (const pre of doc.body.querySelectorAll('.code-block > pre')) {
-    pre.setAttribute('role', 'region')
-    pre.setAttribute('aria-label', scrollable)
-  }
-  return doc.body.innerHTML
-}
-
 /** Article HTML ready for `v-html`: hints → sanitise → decorate → bionic. */
 export function renderArticleBody(html: string, options: ArticleBodyOptions): string {
   if (!html) return ''
-  const decorated = nameBlocks(
-    decorateCodeBlocks(sanitizeArticleHtml(withHints(html)), { copy: options.labels.copy }),
-    options.labels.scrollable
-  )
+  const decorated = decorateCodeBlocks(sanitizeArticleHtml(withHints(html)), {
+    copy: options.labels.copy
+  })
   return options.bionic ? bionicAroundCode(decorated) : decorated
 }

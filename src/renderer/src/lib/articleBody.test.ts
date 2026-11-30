@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { renderArticleBody } from './articleBody'
 import { sanitizeArticleHtml } from './sanitize'
 
-const labels = { copy: 'Copy code', scrollable: 'Scrollable code block' }
+const labels = { copy: 'Copy code' }
 const parse = (html: string): HTMLElement =>
   new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html').body
 
@@ -18,11 +18,12 @@ describe('renderArticleBody', () => {
     expect(body.querySelector('button[data-copy]')!.getAttribute('aria-label')).toBe('Copy code')
   })
 
-  it('names each scrollable block', () => {
+  it('leaves blocks as plain pre elements until the reader finds they scroll', () => {
     const body = parse(renderArticleBody('<pre><code>x</code></pre>', { bionic: true, labels }))
     const pre = body.querySelector('.code-block pre')!
-    expect(pre.getAttribute('aria-label')).toBe('Scrollable code block')
-    expect(pre.getAttribute('role')).toBe('region')
+    expect(pre.hasAttribute('tabindex')).toBe(false)
+    expect(pre.hasAttribute('role')).toBe(false)
+    expect(pre.hasAttribute('aria-label')).toBe(false)
   })
 
   it('leaves prose without code untouched by decoration', () => {

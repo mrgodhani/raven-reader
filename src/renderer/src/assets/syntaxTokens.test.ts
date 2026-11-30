@@ -34,6 +34,7 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05)
 }
 
+const DIFF = ['diff-addition', 'diff-deletion']
 const NAMES = ['syntax-keyword', 'syntax-string', 'syntax-number', 'syntax-title', 'syntax-comment']
 
 describe.each([
@@ -49,6 +50,11 @@ describe.each([
   })
 
   it.each(NAMES)('%s holds 4.5:1 on the code ground', (n) => {
+    expect(contrast(t[n], ground)).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it.each(DIFF)('%s holds 4.5:1 on the code ground', (n) => {
+    expect(t[n], n).toMatch(/^#[0-9a-f]{6}$/)
     expect(contrast(t[n], ground)).toBeGreaterThanOrEqual(4.5)
   })
 
@@ -74,7 +80,7 @@ describe('hljs mapping', () => {
     expect(css).toMatch(/\.hljs-keyword[^{]*\{[^}]*var\(--syntax-keyword\)/)
     expect(css).toMatch(/\.hljs-string[^{]*\{[^}]*var\(--syntax-string\)/)
     expect(css).toMatch(/\.hljs-comment[^{]*\{[^}]*var\(--syntax-comment\)/)
-    expect(css).toMatch(/\.hljs-addition[^{]*\{[^}]*var\(--success\)/)
-    expect(css).toMatch(/\.hljs-deletion[^{]*\{[^}]*var\(--destructive\)/)
+    expect(css).toMatch(/\.hljs-addition[^{]*\{[^}]*var\(--diff-addition\)/)
+    expect(css).toMatch(/\.hljs-deletion[^{]*\{[^}]*var\(--diff-deletion\)/)
   })
 })

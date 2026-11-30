@@ -362,7 +362,6 @@ function buildBlock(doc: Document, text: string, language: string | null, copy: 
   strip.append(label, button)
 
   const pre = doc.createElement('pre')
-  pre.setAttribute('tabindex', '0')
   if (language) pre.setAttribute('data-lang', language)
   const code = doc.createElement('code')
   code.textContent = text
@@ -374,8 +373,8 @@ function buildBlock(doc: Document, text: string, language: string | null, copy: 
 
 /**
  * Wraps every `pre` in sanitised article HTML in Raven's code block: a strip with the language's
- * name (blank when `data-lang` names no known language) and a Copy button, then a focusable
- * `pre` holding the block's text and nothing else. Inline `code` is left alone. Run it once on
+ * name (blank when `data-lang` names no known language) and a Copy button, then a `pre`
+ * (made focusable by the reader only when it scrolls) holding the block's text and nothing else. Inline `code` is left alone. Run it once on
  * sanitised HTML, before bionic reading.
  */
 export function decorateCodeBlocks(html: string, labels: { copy: string }): string {

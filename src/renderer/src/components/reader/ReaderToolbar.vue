@@ -21,6 +21,7 @@ import { isSafeExternalUrl } from '@shared/url'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
@@ -363,16 +364,17 @@ async function nativeShare(): Promise<void> {
           <TooltipContent side="bottom">{{ t('reader.toolbar.moreActions') }}</TooltipContent>
         </Tooltip>
         <DropdownMenuContent align="end" class="w-48">
-          <DropdownMenuItem
+          <DropdownMenuCheckboxItem
             v-if="canFetchFull"
             data-action="full-article"
+            :model-value="showingFull"
+            :aria-busy="loading"
             @select="toggleFullArticle"
           >
             <Loader2 v-if="loading" class="animate-spin" />
-            <Check v-else-if="showingFull" />
             <FileText v-else />
             {{ t('reader.toolbar.fullArticle') }}
-          </DropdownMenuItem>
+          </DropdownMenuCheckboxItem>
           <DropdownMenuItem data-action="open-original" @select="openOriginal"
             ><ExternalLink class="rtl:-scale-x-100" />
             {{ t('list.menu.openInBrowser') }}</DropdownMenuItem
