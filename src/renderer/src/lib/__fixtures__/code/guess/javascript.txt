@@ -1,0 +1,16 @@
+const express = require('express')
+const app = express()
+
+app.get('/api/items', async (req, res) => {
+  const limit = Number(req.query.limit) || 20
+  const items = await db.items.find({}).limit(limit).toArray()
+  res.json({ items, count: items.length })
+})
+
+document.querySelectorAll('.item').forEach((el) => {
+  el.addEventListener('click', () => {
+    console.log(`clicked ${el.dataset.id}`)
+  })
+})
+
+module.exports = app

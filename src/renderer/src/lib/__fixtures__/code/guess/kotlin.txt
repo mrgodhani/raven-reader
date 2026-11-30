@@ -1,0 +1,22 @@
+package com.example.reader
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+data class Article(val id: String, val title: String, val read: Boolean = false)
+
+class ArticleRepository(private val dao: ArticleDao) {
+    fun unread(): Flow<List<Article>> = dao.observeAll().map { list ->
+        list.filter { !it.read }
+    }
+
+    suspend fun markRead(id: String) {
+        val article = dao.find(id) ?: return
+        dao.update(article.copy(read = true))
+    }
+}
+
+fun main() {
+    val greeting: String? = null
+    println(greeting ?: "nothing to read")
+}

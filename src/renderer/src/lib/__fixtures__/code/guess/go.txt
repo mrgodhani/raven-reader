@@ -1,0 +1,24 @@
+package main
+
+import (
+	"fmt"
+	"net/http"
+	"time"
+)
+
+type Server struct {
+	addr    string
+	timeout time.Duration
+}
+
+func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
+	fmt.Fprintf(w, "hello from %s\n", r.URL.Path)
+}
+
+func main() {
+	s := &Server{addr: ":8080", timeout: 5 * time.Second}
+	http.HandleFunc("/", s.handle)
+	if err := http.ListenAndServe(s.addr, nil); err != nil {
+		panic(err)
+	}
+}

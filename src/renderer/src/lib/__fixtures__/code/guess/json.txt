@@ -1,0 +1,15 @@
+{
+  "version": "https://jsonfeed.org/version/1.1",
+  "title": "Example feed",
+  "home_page_url": "https://example.com/",
+  "items": [
+    {
+      "id": "1",
+      "title": "First post",
+      "content_text": "Hello, world.",
+      "date_published": "2026-11-29T10:00:00Z",
+      "tags": ["news", "meta"],
+      "_reading": { "minutes": 3, "featured": false, "rating": null }
+    }
+  ]
+}

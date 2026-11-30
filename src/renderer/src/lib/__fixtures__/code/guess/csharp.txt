@@ -1,0 +1,22 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Reader
+{
+    public class Feed
+    {
+        public string Title { get; set; }
+        public List<string> Items { get; } = new List<string>();
+    }
+
+    public static class Program
+    {
+        public static void Main(string[] args)
+        {
+            var feed = new Feed { Title = "News" };
+            var count = feed.Items.Where(i => !string.IsNullOrEmpty(i)).Count();
+            Console.WriteLine($"{feed.Title}: {count}");
+        }
+    }
+}

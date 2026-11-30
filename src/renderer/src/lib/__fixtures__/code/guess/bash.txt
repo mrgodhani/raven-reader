@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+OUT_DIR="${1:-./build}"
+mkdir -p "$OUT_DIR"
+
+for file in src/*.md; do
+  name=$(basename "$file" .md)
+  if [[ -f "$OUT_DIR/$name.html" ]]; then
+    echo "skipping $name"
+    continue
+  fi
+  pandoc "$file" -o "$OUT_DIR/$name.html"
+done
+
+echo "done: $(ls "$OUT_DIR" | wc -l) files"

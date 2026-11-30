@@ -1,0 +1,24 @@
+#include <iostream>
+#include <vector>
+#include <string>
+
+namespace reader {
+
+template <typename T>
+class Queue {
+public:
+    void push(const T& value) { items_.push_back(value); }
+    std::size_t size() const noexcept { return items_.size(); }
+
+private:
+    std::vector<T> items_;
+};
+
+}  // namespace reader
+
+int main() {
+    reader::Queue<std::string> queue;
+    queue.push("first");
+    std::cout << "size: " << queue.size() << std::endl;
+    return 0;
+}
