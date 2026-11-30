@@ -5,6 +5,10 @@
 // &menu=accounts to open the account switcher, and &lang=<code> to open in one of the 15
 // languages or a pseudo-locale for this session only (nothing is saved), e.g.
 // /?lang=ar-XB&theme=dark (en-XA is the long accented English).
+// With &select=<articleId>, &full=loading opens the article with its full-article fetch under way,
+// &full=shown shows a fixture of full text for this session, and &full=error opens a failed fetch
+// with the error named by &fullerror=<code> (any error code except http; default no-article).
+// Nothing is fetched or saved for these.
 // Loaded only when import.meta.env.DEV, so it never ships in a production build.
 import type { Pinia } from 'pinia'
 import type { SyncAccount } from '@shared/types'
@@ -18,6 +22,8 @@ import { useLibraryStore } from '@/stores/library'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
 import { useOpmlImportStore } from '@/stores/opmlImport'
+import { useFullArticleStore } from '@/stores/fullArticle'
+import { isErrorCode, type CodedError } from '@shared/errors'
 
 const DEMO_ACCOUNTS: SyncAccount[] = [
   {
@@ -69,6 +75,36 @@ const DEMO_OPML = `<?xml version="1.0" encoding="UTF-8"?>
   </outline>
 </body></opml>`
 
+// Two paragraphs and a TypeScript block, for previewing full text (&full=shown).
+const PREVIEW_FULL_HTML = `<p>The full article keeps the whole text of the page the feed only summarised, so a reader can stay in Raven without opening a browser.</p>
+<p>Code in the article keeps its language, so a block like this one can be read and copied as it was written.</p>
+<pre><code class="language-ts">const greeting: string = 'hello'
+console.log(greeting)</code></pre>
+<p>This fixture is shown for this session only and is never saved.</p>`
+
+export type FullPreview =
+  'loading' | { html: string } | { code: Exclude<CodedError['code'], 'http'> }
+
+/**
+ * The full-article state asked for by &full=, or null. `fullerror` names an error code; `http`
+ * needs a status the preview doesn't have, so it and anything unknown fall back to no-article.
+ */
+export function parseFullParam(search: string): FullPreview | null {
+  const params = new URLSearchParams(search)
+  switch (params.get('full')) {
+    case 'loading':
+      return 'loading'
+    case 'shown':
+      return { html: PREVIEW_FULL_HTML }
+    case 'error': {
+      const code = params.get('fullerror')
+      return { code: isErrorCode(code) && code !== 'http' ? code : 'no-article' }
+    }
+    default:
+      return null
+  }
+}
+
 /** The `?lang=` value when it is one of the 15 languages or a pseudo-locale, else null. */
 export function parseLangParam(search: string): UiLocale | null {
   const code = new URLSearchParams(search).get('lang')
@@ -113,6 +149,8 @@ export async function applyPreviewParams(pinia: Pinia, search: string): Promise<
     ui.selectedId = select
     library.setRead(select, true)
     if (params.get('bionic') === '1') ui.toggleBionic(select)
+    const full = parseFullParam(search)
+    if (full) useFullArticleStore(pinia).seedPreview(select, full)
   }
   if (params.get('menu') === 'display') ui.displayMenuOpen = true
   if (params.get('add')) {

@@ -1,5 +1,5 @@
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { reactive } from 'vue'
 import type { CodedError } from '@shared/errors'
 import type { Article, LibraryBackend } from '@shared/types'
@@ -305,5 +305,65 @@ describe('the full-article store', () => {
     answer(article.url, { ok: true, html: fullHtml('A') })
     await settle()
     expect(store.showingFull(article)).toBe(true)
+  })
+
+  describe('seedPreview (development builds only)', () => {
+    afterEach(() => {
+      vi.unstubAllEnvs()
+    })
+
+    it('seeds loading with no fetch and no save', async () => {
+      const [id] = await plainIds(1)
+      const article = await open(id)
+      const store = useFullArticleStore()
+      store.seedPreview(id, 'loading')
+      expect(store.stateFor(id)).toBe('loading')
+      expect(store.errorFor(id)).toBeUndefined()
+      expect(fetchFullArticle).not.toHaveBeenCalled()
+      await useLibraryStore().settled()
+      expect((await backend.get(id))?.fullContentHtml).toBeUndefined()
+      expect(store.showingFull(article)).toBe(false)
+    })
+
+    it('seeds a named error with no fetch and no save', async () => {
+      const [id] = await plainIds(1)
+      const article = await open(id)
+      const store = useFullArticleStore()
+      store.seedPreview(id, { code: 'no-article' })
+      expect(store.stateFor(id)).toBe('error')
+      expect(store.errorFor(id)).toEqual({ code: 'no-article' })
+      expect(fetchFullArticle).not.toHaveBeenCalled()
+      await useLibraryStore().settled()
+      expect((await backend.get(id))?.fullContentHtml).toBeUndefined()
+      expect(store.showingFull(article)).toBe(false)
+    })
+
+    it('seeds shown full text for the session, leaving the article and library untouched', async () => {
+      const [id] = await plainIds(1)
+      const article = await open(id)
+      const store = useFullArticleStore()
+      store.seedPreview(id, { html: fullHtml('P') })
+      expect(store.stateFor(id)).toBe('idle')
+      expect(store.errorFor(id)).toBeUndefined()
+      expect(store.showingFull(article)).toBe(true)
+      expect(store.fullHtmlFor(article)).toBe(fullHtml('P'))
+      expect(article.fullContentHtml).toBeUndefined()
+      expect(fetchFullArticle).not.toHaveBeenCalled()
+      await useLibraryStore().settled()
+      expect((await backend.get(id))?.fullContentHtml).toBeUndefined()
+    })
+
+    it('does nothing outside a development build', async () => {
+      vi.stubEnv('DEV', false)
+      const [id] = await plainIds(1)
+      const article = await open(id)
+      const store = useFullArticleStore()
+      store.seedPreview(id, 'loading')
+      store.seedPreview(id, { code: 'no-article' })
+      store.seedPreview(id, { html: fullHtml('P') })
+      expect(store.stateFor(id)).toBe('idle')
+      expect(store.errorFor(id)).toBeUndefined()
+      expect(store.showingFull(article)).toBe(false)
+    })
   })
 })

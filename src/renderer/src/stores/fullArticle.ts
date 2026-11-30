@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { reactive } from 'vue'
-import type { CodedError } from '@shared/errors'
+import type { CodedError, ErrorCode } from '@shared/errors'
 import type { Article } from '@shared/types'
 import { fetchFullArticle } from '@/lib/fullArticle'
 import { useLibraryStore } from './library'
@@ -88,5 +88,29 @@ export const useFullArticleStore = defineStore('fullArticle', () => {
     else feedText.add(article.id)
   }
 
-  return { stateFor, errorFor, showingFull, fullHtmlFor, request, toggle }
+  /**
+   * Development preview only: sets an article's fetch state without a network call or a save.
+   * `loading` and a coded error go in the fetch map; `{ html }` is full text for this session,
+   * the same as a fetch that succeeded but couldn't be saved, and the article and library are
+   * left alone. Does nothing outside a development build.
+   */
+  function seedPreview(
+    id: string,
+    state: 'loading' | { code: Exclude<ErrorCode, 'http'> } | { html: string }
+  ): void {
+    if (!import.meta.env.DEV) return
+    if (state === 'loading') {
+      fetches.set(id, { state: 'loading' })
+      return
+    }
+    if ('code' in state) {
+      fetches.set(id, { state: 'error', error: { code: state.code } as CodedError })
+      return
+    }
+    fetches.delete(id)
+    fetched.set(id, state.html)
+    feedText.delete(id)
+  }
+
+  return { stateFor, errorFor, showingFull, fullHtmlFor, request, toggle, seedPreview }
 })
