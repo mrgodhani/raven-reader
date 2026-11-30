@@ -601,5 +601,36 @@
       "wrongProfileTitle": "This library file belongs to another profile",
       "wrongProfileDescription": "You’re seeing an empty library, and changes you make now won’t be kept after you quit."
     }
+  },
+  "menu": {
+    "about": "About {name}",
+    "services": "Services",
+    "hide": "Hide {name}",
+    "hideOthers": "Hide Others",
+    "showAll": "Show All",
+    "quit": "Quit {name}",
+    "file": "File",
+    "edit": "Edit",
+    "undo": "Undo",
+    "redo": "Redo",
+    "cut": "Cut",
+    "copy": "Copy",
+    "paste": "Paste",
+    "pasteAndMatchStyle": "Paste and Match Style",
+    "delete": "Delete",
+    "selectAll": "Select All",
+    "speech": "Speech",
+    "startSpeaking": "Start Speaking",
+    "stopSpeaking": "Stop Speaking",
+    "view": "View",
+    "actualSize": "Actual Size",
+    "zoomIn": "Zoom In",
+    "zoomOut": "Zoom Out",
+    "toggleFullScreen": "Toggle Full Screen",
+    "window": "Window",
+    "minimize": "Minimize",
+    "zoom": "Zoom",
+    "close": "Close",
+    "bringAllToFront": "Bring All to Front"
   }
 }

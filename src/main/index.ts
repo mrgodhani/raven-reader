@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, nativeTheme, session, shell } from 'electron'
+import { app, BrowserWindow, dialog, Menu, nativeTheme, session, shell } from 'electron'
 import { join } from 'node:path'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
@@ -7,7 +7,9 @@ import { closeDb } from './db'
 import { chooseProfile } from './db/profile'
 import { openProfileSafely } from './db/recovery'
 import { createLibraryRepository } from './db/repository'
+import { readSavedLanguage, resolveStartupLocale, translatorFor } from './i18n'
 import { registerIpc } from './ipc'
+import { createMenuController } from './menu'
 
 function createWindow(): void {
   const mac = process.platform === 'darwin'
@@ -67,6 +69,21 @@ app.whenReady().then(() => {
 
   app.on('browser-window-created', (_, window) => optimizer.watchWindowShortcuts(window))
   const userData = app.getPath('userData')
+
+  // The language is read before the menu and the window exist, so neither flashes English. The
+  // renderer later reports the language it resolved; the menu rebuilds only if that differs.
+  const startLocale = resolveStartupLocale(
+    readSavedLanguage(userData),
+    app.getPreferredSystemLanguages()
+  )
+  const menu = createMenuController({
+    platform: process.platform,
+    dev: is.dev,
+    translatorFor,
+    install: (template) => Menu.setApplicationMenu(Menu.buildFromTemplate(template)),
+    initial: startLocale
+  })
+  menu.install()
   const profile = chooseProfile({ dev: is.dev, env: process.env })
   let opened: ReturnType<typeof openProfileSafely>
   try {
@@ -85,7 +102,9 @@ app.whenReady().then(() => {
   }
   const { db, problem } = opened
   app.on('will-quit', () => closeDb(db))
-  registerIpc(userData, createLibraryRepository(db), problem)
+  registerIpc(userData, createLibraryRepository(db), problem, (code) => {
+    menu.setLanguage(code)
+  })
   createWindow()
 
   app.on('activate', () => {

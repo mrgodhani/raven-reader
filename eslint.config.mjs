@@ -41,5 +41,24 @@ export default defineConfig(
     files: ['**/*.test.ts'],
     rules: { '@typescript-eslint/explicit-function-return-type': 'off' }
   },
+  {
+    // The bundled catalogs hold all fifteen languages for the main process. The renderer loads one
+    // at a time (catalogs/index.ts), so it must not pull them all into its bundle.
+    files: ['src/renderer/**/*.{ts,vue}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/catalogs/bundled', '**/catalogs/bundled.ts'],
+              message:
+                'The renderer loads one language at a time through catalogs/index.ts; bundled.ts is for the main process.'
+            }
+          ]
+        }
+      ]
+    }
+  },
   eslintConfigPrettier
 )

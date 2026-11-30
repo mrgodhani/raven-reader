@@ -572,5 +572,36 @@
       "wrongProfileTitle": "这个资料库文件属于另一个配置文件",
       "wrongProfileDescription": "你看到的是一个空资料库，现在所做的更改在退出后不会保留。"
     }
+  },
+  "menu": {
+    "about": "关于 {name}",
+    "services": "服务",
+    "hide": "隐藏 {name}",
+    "hideOthers": "隐藏其他",
+    "showAll": "全部显示",
+    "quit": "退出 {name}",
+    "file": "文件",
+    "edit": "编辑",
+    "undo": "撤销",
+    "redo": "重做",
+    "cut": "剪切",
+    "copy": "拷贝",
+    "paste": "粘贴",
+    "pasteAndMatchStyle": "粘贴并匹配样式",
+    "delete": "删除",
+    "selectAll": "全选",
+    "speech": "语音",
+    "startSpeaking": "开始朗读",
+    "stopSpeaking": "停止朗读",
+    "view": "显示",
+    "actualSize": "实际大小",
+    "zoomIn": "放大",
+    "zoomOut": "缩小",
+    "toggleFullScreen": "切换全屏",
+    "window": "窗口",
+    "minimize": "最小化",
+    "zoom": "缩放",
+    "close": "关闭",
+    "bringAllToFront": "前置全部窗口"
   }
 }

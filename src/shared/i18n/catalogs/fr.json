@@ -630,5 +630,36 @@
       "wrongProfileTitle": "Ce fichier de bibliothèque appartient à un autre profil",
       "wrongProfileDescription": "Vous voyez une bibliothèque vide, et les modifications que vous faites maintenant ne seront pas conservées à la fermeture."
     }
+  },
+  "menu": {
+    "about": "À propos de {name}",
+    "services": "Services",
+    "hide": "Masquer {name}",
+    "hideOthers": "Masquer les autres",
+    "showAll": "Tout afficher",
+    "quit": "Quitter {name}",
+    "file": "Fichier",
+    "edit": "Édition",
+    "undo": "Annuler",
+    "redo": "Rétablir",
+    "cut": "Couper",
+    "copy": "Copier",
+    "paste": "Coller",
+    "pasteAndMatchStyle": "Coller en adaptant le style",
+    "delete": "Supprimer",
+    "selectAll": "Tout sélectionner",
+    "speech": "Synthèse vocale",
+    "startSpeaking": "Démarrer la lecture",
+    "stopSpeaking": "Arrêter la lecture",
+    "view": "Affichage",
+    "actualSize": "Taille réelle",
+    "zoomIn": "Zoom avant",
+    "zoomOut": "Zoom arrière",
+    "toggleFullScreen": "Activer/désactiver le plein écran",
+    "window": "Fenêtre",
+    "minimize": "Réduire",
+    "zoom": "Zoom",
+    "close": "Fermer",
+    "bringAllToFront": "Tout ramener au premier plan"
   }
 }

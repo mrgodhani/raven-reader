@@ -572,5 +572,36 @@
       "wrongProfileTitle": "這個資料庫檔案屬於另一個設定檔",
       "wrongProfileDescription": "你看到的是一個空資料庫，現在所做的變更在結束後不會保留。"
     }
+  },
+  "menu": {
+    "about": "關於 {name}",
+    "services": "服務",
+    "hide": "隱藏 {name}",
+    "hideOthers": "隱藏其他",
+    "showAll": "顯示全部",
+    "quit": "結束 {name}",
+    "file": "檔案",
+    "edit": "編輯",
+    "undo": "還原",
+    "redo": "重做",
+    "cut": "剪下",
+    "copy": "拷貝",
+    "paste": "貼上",
+    "pasteAndMatchStyle": "貼上並符合樣式",
+    "delete": "刪除",
+    "selectAll": "全選",
+    "speech": "語音",
+    "startSpeaking": "開始朗讀",
+    "stopSpeaking": "停止朗讀",
+    "view": "顯示方式",
+    "actualSize": "實際大小",
+    "zoomIn": "放大",
+    "zoomOut": "縮小",
+    "toggleFullScreen": "切換全螢幕",
+    "window": "視窗",
+    "minimize": "最小化",
+    "zoom": "縮放",
+    "close": "關閉",
+    "bringAllToFront": "全部移至最前"
   }
 }

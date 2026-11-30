@@ -601,5 +601,36 @@
       "wrongProfileTitle": "Dit bibliotheekbestand hoort bij een ander profiel",
       "wrongProfileDescription": "Je ziet een lege bibliotheek en wijzigingen die je nu maakt, blijven niet bewaard nadat je de app sluit."
     }
+  },
+  "menu": {
+    "about": "Over {name}",
+    "services": "Voorzieningen",
+    "hide": "{name} verbergen",
+    "hideOthers": "Andere verbergen",
+    "showAll": "Alles tonen",
+    "quit": "{name} afsluiten",
+    "file": "Bestand",
+    "edit": "Bewerken",
+    "undo": "Ongedaan maken",
+    "redo": "Opnieuw",
+    "cut": "Knippen",
+    "copy": "Kopiëren",
+    "paste": "Plakken",
+    "pasteAndMatchStyle": "Plakken en stijl aanpassen",
+    "delete": "Verwijderen",
+    "selectAll": "Alles selecteren",
+    "speech": "Spraak",
+    "startSpeaking": "Beginnen met spreken",
+    "stopSpeaking": "Stoppen met spreken",
+    "view": "Weergave",
+    "actualSize": "Ware grootte",
+    "zoomIn": "Inzoomen",
+    "zoomOut": "Uitzoomen",
+    "toggleFullScreen": "Volledig scherm aan/uit",
+    "window": "Venster",
+    "minimize": "Minimaliseren",
+    "zoom": "Zoomen",
+    "close": "Sluiten",
+    "bringAllToFront": "Alles naar voren halen"
   }
 }

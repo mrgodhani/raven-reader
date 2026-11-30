@@ -572,5 +572,36 @@
       "wrongProfileTitle": "このライブラリファイルは別のプロファイルのものです",
       "wrongProfileDescription": "空のライブラリが表示されており、今行った変更は終了すると保持されません。"
     }
+  },
+  "menu": {
+    "about": "{name}について",
+    "services": "サービス",
+    "hide": "{name}を隠す",
+    "hideOthers": "ほかを隠す",
+    "showAll": "すべてを表示",
+    "quit": "{name}を終了",
+    "file": "ファイル",
+    "edit": "編集",
+    "undo": "取り消す",
+    "redo": "やり直す",
+    "cut": "切り取り",
+    "copy": "コピー",
+    "paste": "ペースト",
+    "pasteAndMatchStyle": "ペーストしてスタイルを合わせる",
+    "delete": "削除",
+    "selectAll": "すべてを選択",
+    "speech": "スピーチ",
+    "startSpeaking": "読み上げを開始",
+    "stopSpeaking": "読み上げを停止",
+    "view": "表示",
+    "actualSize": "実際のサイズ",
+    "zoomIn": "拡大",
+    "zoomOut": "縮小",
+    "toggleFullScreen": "フルスクリーンを切り替える",
+    "window": "ウインドウ",
+    "minimize": "しまう",
+    "zoom": "拡大/縮小",
+    "close": "閉じる",
+    "bringAllToFront": "すべてを手前に移動"
   }
 }

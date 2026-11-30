@@ -601,5 +601,36 @@
       "wrongProfileTitle": "Bu kitaplık dosyası başka bir profile ait",
       "wrongProfileDescription": "Boş bir kitaplık görüyorsunuz ve şimdi yaptığınız değişiklikler çıktıktan sonra korunmaz."
     }
+  },
+  "menu": {
+    "about": "{name} Hakkında",
+    "services": "Hizmetler",
+    "hide": "{name} uygulamasını gizle",
+    "hideOthers": "Diğerlerini gizle",
+    "showAll": "Tümünü göster",
+    "quit": "{name} uygulamasından çık",
+    "file": "Dosya",
+    "edit": "Düzen",
+    "undo": "Geri al",
+    "redo": "Yinele",
+    "cut": "Kes",
+    "copy": "Kopyala",
+    "paste": "Yapıştır",
+    "pasteAndMatchStyle": "Yapıştır ve stili eşleştir",
+    "delete": "Sil",
+    "selectAll": "Tümünü seç",
+    "speech": "Konuşma",
+    "startSpeaking": "Konuşmayı başlat",
+    "stopSpeaking": "Konuşmayı durdur",
+    "view": "Görünüm",
+    "actualSize": "Gerçek boyut",
+    "zoomIn": "Yakınlaştır",
+    "zoomOut": "Uzaklaştır",
+    "toggleFullScreen": "Tam ekranı aç/kapat",
+    "window": "Pencere",
+    "minimize": "Küçült",
+    "zoom": "Büyüt",
+    "close": "Kapat",
+    "bringAllToFront": "Tümünü öne getir"
   }
 }

@@ -630,5 +630,36 @@
       "wrongProfileTitle": "Questo file di libreria appartiene a un altro profilo",
       "wrongProfileDescription": "Vedi una libreria vuota e le modifiche che fai ora non verranno conservate dopo l’uscita."
     }
+  },
+  "menu": {
+    "about": "Informazioni su {name}",
+    "services": "Servizi",
+    "hide": "Nascondi {name}",
+    "hideOthers": "Nascondi altri",
+    "showAll": "Mostra tutti",
+    "quit": "Esci da {name}",
+    "file": "File",
+    "edit": "Modifica",
+    "undo": "Annulla",
+    "redo": "Ripeti",
+    "cut": "Taglia",
+    "copy": "Copia",
+    "paste": "Incolla",
+    "pasteAndMatchStyle": "Incolla e adatta lo stile",
+    "delete": "Elimina",
+    "selectAll": "Seleziona tutto",
+    "speech": "Voce",
+    "startSpeaking": "Avvia lettura",
+    "stopSpeaking": "Interrompi lettura",
+    "view": "Vista",
+    "actualSize": "Dimensione reale",
+    "zoomIn": "Ingrandisci",
+    "zoomOut": "Riduci",
+    "toggleFullScreen": "Attiva/disattiva schermo intero",
+    "window": "Finestra",
+    "minimize": "Riduci a icona",
+    "zoom": "Zoom",
+    "close": "Chiudi",
+    "bringAllToFront": "Porta tutto in primo piano"
   }
 }

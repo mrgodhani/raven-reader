@@ -717,5 +717,36 @@
       "wrongProfileTitle": "ملف المكتبة هذا يخص ملفًّا شخصيًا آخر",
       "wrongProfileDescription": "ترى مكتبة فارغة، والتغييرات التي تجريها الآن لن تبقى بعد الإغلاق."
     }
+  },
+  "menu": {
+    "about": "حول {name}",
+    "services": "الخدمات",
+    "hide": "إخفاء {name}",
+    "hideOthers": "إخفاء الآخرين",
+    "showAll": "إظهار الكل",
+    "quit": "إنهاء {name}",
+    "file": "ملف",
+    "edit": "تحرير",
+    "undo": "تراجع",
+    "redo": "إعادة",
+    "cut": "قص",
+    "copy": "نسخ",
+    "paste": "لصق",
+    "pasteAndMatchStyle": "لصق ومطابقة النمط",
+    "delete": "حذف",
+    "selectAll": "تحديد الكل",
+    "speech": "النطق",
+    "startSpeaking": "بدء النطق",
+    "stopSpeaking": "إيقاف النطق",
+    "view": "عرض",
+    "actualSize": "الحجم الفعلي",
+    "zoomIn": "تكبير",
+    "zoomOut": "تصغير",
+    "toggleFullScreen": "تبديل ملء الشاشة",
+    "window": "نافذة",
+    "minimize": "طيّ النافذة",
+    "zoom": "تحجيم النافذة",
+    "close": "إغلاق",
+    "bringAllToFront": "إحضار الكل إلى الأمام"
   }
 }

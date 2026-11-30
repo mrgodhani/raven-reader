@@ -116,7 +116,7 @@ Checkpoint C: criteria 1 to 3, 5 to 8 and 12 pass; en-XA screenshots of the read
 
 ## Phase D: main process
 
-- [ ] Task 13: Menu bar
+- [x] Task 13: Menu bar
   - Agent: opus, platform-specific menu templates and the startup read-before-window ordering
   - Acceptance: `buildMenuTemplate(t, platform, dev)` is pure and keeps Electron's default structure with translated labels (spec §7); Help is dropped; Reload, Force Reload and Toggle Developer Tools exist only when `dev` is true and a packaged template contains none of them. `main/i18n.ts` reads `language` from `settings.json` synchronously before the menu and window are built (missing or corrupt file → System); `setLanguage` rebuilds the menu only when the resolved language changes. **From the review:** give the main process a static `catalogs/bundled.ts` map (all 15, so `t` works without awaiting) that the renderer never imports (lint rule); Linux `--lang` and the first menu need a synchronous `settings.json` read (`store.ts` reads asynchronously) and `app.getPreferredSystemLanguages()` before ready, so verify that call works before `ready`. `onLanguage` is already plumbed (Task 4) and fires after every activation, so the rebuild must be idempotent.
   - Verify: `npx vitest run src/main/menu.test.ts src/main/i18n.test.ts`; `npm run dev` in `de` once, by hand

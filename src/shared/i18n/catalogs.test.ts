@@ -151,6 +151,15 @@ const SETTINGS_IDENTICAL: Readonly<Record<string, readonly string[]>> = {
   ]
 }
 
+/** Menu labels that are the same word in a language: "Zoom", French "Services", Italian "File". */
+const MENU_IDENTICAL: Readonly<Record<string, readonly string[]>> = {
+  ca: ['menu.zoom'],
+  es: ['menu.zoom'],
+  fr: ['menu.services', 'menu.zoom'],
+  it: ['menu.file', 'menu.zoom'],
+  'pt-BR': ['menu.zoom']
+}
+
 /** How many whole numbers from 0 to 1000 a language puts in a plural category. */
 function integersIn(code: string, category: string): number {
   const rules = new Intl.PluralRules(code)
@@ -324,7 +333,8 @@ describe.each(LOCALES.map((l) => l.code))('%s catalog', (code) => {
         STRUCTURAL.has(key) ||
         ALLOW_IDENTICAL[code]?.has(key) ||
         DIALOGS_IDENTICAL[code]?.includes(key) ||
-        SETTINGS_IDENTICAL[code]?.includes(key)
+        SETTINGS_IDENTICAL[code]?.includes(key) ||
+        MENU_IDENTICAL[code]?.includes(key)
       )
         continue
       for (const [category, text] of strings(leaf)) {

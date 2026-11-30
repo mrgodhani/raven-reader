@@ -659,5 +659,36 @@
       "wrongProfileTitle": "Ten plik biblioteki należy do innego profilu",
       "wrongProfileDescription": "Widzisz pustą bibliotekę, a zmiany wprowadzone teraz nie zostaną zachowane po zamknięciu aplikacji."
     }
+  },
+  "menu": {
+    "about": "O programie {name}",
+    "services": "Usługi",
+    "hide": "Ukryj {name}",
+    "hideOthers": "Ukryj pozostałe",
+    "showAll": "Pokaż wszystko",
+    "quit": "Zakończ {name}",
+    "file": "Plik",
+    "edit": "Edycja",
+    "undo": "Cofnij",
+    "redo": "Ponów",
+    "cut": "Wytnij",
+    "copy": "Kopiuj",
+    "paste": "Wklej",
+    "pasteAndMatchStyle": "Wklej i dopasuj styl",
+    "delete": "Usuń",
+    "selectAll": "Zaznacz wszystko",
+    "speech": "Mowa",
+    "startSpeaking": "Rozpocznij mówienie",
+    "stopSpeaking": "Zakończ mówienie",
+    "view": "Widok",
+    "actualSize": "Rzeczywisty rozmiar",
+    "zoomIn": "Powiększ",
+    "zoomOut": "Pomniejsz",
+    "toggleFullScreen": "Przełącz pełny ekran",
+    "window": "Okno",
+    "minimize": "Zwiń",
+    "zoom": "Powiększ okno",
+    "close": "Zamknij",
+    "bringAllToFront": "Przenieś wszystko na wierzch"
   }
 }

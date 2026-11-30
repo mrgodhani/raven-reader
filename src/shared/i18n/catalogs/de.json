@@ -601,5 +601,36 @@
       "wrongProfileTitle": "Diese Bibliotheksdatei gehört zu einem anderen Profil",
       "wrongProfileDescription": "Sie sehen eine leere Bibliothek, und Änderungen, die Sie jetzt vornehmen, gehen beim Beenden verloren."
     }
+  },
+  "menu": {
+    "about": "Über {name}",
+    "services": "Dienste",
+    "hide": "{name} ausblenden",
+    "hideOthers": "Andere ausblenden",
+    "showAll": "Alle einblenden",
+    "quit": "{name} beenden",
+    "file": "Datei",
+    "edit": "Bearbeiten",
+    "undo": "Rückgängig",
+    "redo": "Wiederholen",
+    "cut": "Ausschneiden",
+    "copy": "Kopieren",
+    "paste": "Einfügen",
+    "pasteAndMatchStyle": "Einfügen und Stil anpassen",
+    "delete": "Löschen",
+    "selectAll": "Alles auswählen",
+    "speech": "Sprachausgabe",
+    "startSpeaking": "Sprachausgabe starten",
+    "stopSpeaking": "Sprachausgabe stoppen",
+    "view": "Ansicht",
+    "actualSize": "Tatsächliche Größe",
+    "zoomIn": "Vergrößern",
+    "zoomOut": "Verkleinern",
+    "toggleFullScreen": "Vollbild ein/aus",
+    "window": "Fenster",
+    "minimize": "Minimieren",
+    "zoom": "Zoomen",
+    "close": "Schließen",
+    "bringAllToFront": "Alle nach vorne bringen"
   }
 }

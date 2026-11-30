@@ -630,5 +630,36 @@
       "wrongProfileTitle": "Aquest fitxer de biblioteca pertany a un altre perfil",
       "wrongProfileDescription": "Veieu una biblioteca buida i els canvis que feu ara no es conservaran en sortir."
     }
+  },
+  "menu": {
+    "about": "Quant a {name}",
+    "services": "Serveis",
+    "hide": "Amagar {name}",
+    "hideOthers": "Amagar els altres",
+    "showAll": "Mostrar-ho tot",
+    "quit": "Sortir de {name}",
+    "file": "Fitxer",
+    "edit": "Edició",
+    "undo": "Desfer",
+    "redo": "Refer",
+    "cut": "Retallar",
+    "copy": "Copiar",
+    "paste": "Enganxar",
+    "pasteAndMatchStyle": "Enganxar i adaptar l’estil",
+    "delete": "Suprimir",
+    "selectAll": "Seleccionar-ho tot",
+    "speech": "Veu",
+    "startSpeaking": "Començar a parlar",
+    "stopSpeaking": "Deixar de parlar",
+    "view": "Visualització",
+    "actualSize": "Mida real",
+    "zoomIn": "Ampliar",
+    "zoomOut": "Reduir",
+    "toggleFullScreen": "Alternar la pantalla completa",
+    "window": "Finestra",
+    "minimize": "Minimitzar",
+    "zoom": "Zoom",
+    "close": "Tancar",
+    "bringAllToFront": "Portar-ho tot al davant"
   }
 }
