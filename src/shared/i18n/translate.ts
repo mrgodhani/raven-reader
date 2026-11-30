@@ -1,4 +1,5 @@
 import type en from './catalogs/en.json'
+import { isolate } from './bidi'
 
 export const PLURAL_CATEGORIES = ['zero', 'one', 'two', 'few', 'many', 'other'] as const
 export type PluralCategory = (typeof PLURAL_CATEGORIES)[number]
@@ -65,6 +66,8 @@ export interface Translate {
 export interface TranslatorOptions {
   /** The formatting locale (see `formattingLocale`): it picks plural forms and formats numbers. */
   readonly locale: string
+  /** The language's direction (default `ltr`): in `rtl` every filled value is isolated. */
+  readonly dir?: 'ltr' | 'rtl'
   readonly catalog: PartialCatalog
   /** The English catalog, used for any key `catalog` lacks. */
   readonly fallback: Catalog
@@ -72,8 +75,6 @@ export interface TranslatorOptions {
   readonly onMissing?: (key: string, locale: string) => void
 }
 
-const FSI = '\u2068'
-const PDI = '\u2069'
 const PLACEHOLDER = /\{(\w+)\}/g
 
 export function msg(key: MessageKey, params?: Params): Message {
@@ -105,13 +106,13 @@ function flatten(tree: unknown, prefix = '', out = new Map<string, Leaf>()): Map
 }
 
 /**
- * Looks messages up by key, fills `{name}` placeholders and picks plural forms. Every
- * filled value is wrapped in Unicode bidi isolates, so a name in one script can't reorder
- * the sentence around it. `t` never throws: a missing key falls back to English, then to
+ * Looks messages up by key, fills `{name}` placeholders and picks plural forms. A
+ * filled value is wrapped in Unicode bidi isolates when that can matter (see `isolate`), so a
+ * name in one script can't reorder the sentence around it. `t` never throws: a missing key falls back to English, then to
  * the key itself. A malformed `locale` tag throws a RangeError here, at creation.
  */
 export function createTranslator(options: TranslatorOptions): Translate {
-  const { locale, onMissing } = options
+  const { locale, onMissing, dir = 'ltr' } = options
   const numbers = new Intl.NumberFormat(locale)
   const plurals = new Intl.PluralRules(locale)
   const own = flatten(options.catalog)
@@ -124,11 +125,12 @@ export function createTranslator(options: TranslatorOptions): Translate {
     onMissing(key, locale)
   }
 
-  function fill(template: string, params: Params): string {
+  function fill(key: string, template: string, params: Params): string {
     return template.replace(PLACEHOLDER, (whole, name: string) => {
       const value = Object.hasOwn(params, name) ? params[name] : undefined
-      if (typeof value === 'number') return FSI + numbers.format(value) + PDI
-      if (typeof value === 'string') return FSI + value + PDI
+      if (typeof value === 'number') return isolate(numbers.format(value), dir)
+      if (typeof value === 'string') return isolate(value, dir)
+      report(`${key}#${name}`)
       return whole
     })
   }
@@ -147,7 +149,7 @@ export function createTranslator(options: TranslatorOptions): Translate {
       leaf = english.get(message.key)
       if (leaf === undefined) return message.key
     }
-    return fill(typeof leaf === 'string' ? leaf : pick(leaf, values.count), values)
+    return fill(message.key, typeof leaf === 'string' ? leaf : pick(leaf, values.count), values)
   }
 
   return t

@@ -82,7 +82,7 @@ A small typed module in `src/shared/i18n/` that the main process and the rendere
 
 - **Catalogs** are JSON, one per language (`catalogs/en.json` is the source), with nested keys by area (`settings.appearance.language.title`). Values contain no HTML.
 - **Lookup** with `t(key, params?)`. Keys are typed from `en.json`, so a misspelt or missing key fails `npm run typecheck`.
-- **Interpolation** uses `{name}`. Every interpolated value is wrapped in Unicode bidi isolates (U+2068 … U+2069), so a feed name, host or file name can't scramble the sentence around it in Arabic, or an Arabic feed name in English.
+- **Interpolation** uses `{name}`. An interpolated value is wrapped in Unicode bidi isolates (U+2068 … U+2069) only when its direction can differ from the sentence's: in every right-to-left interface language, and, in any language, when the value itself contains right-to-left script (Arabic, Hebrew, Syriac, Thaana, N'Ko) or bidi control characters. So a feed name, host or file name can't scramble an Arabic sentence, and an Arabic feed name can't scramble an English one, while English text with Latin values stays plain text with no invisible marks. Stray bidi controls inside a value are stripped first, so a feed name can't end an isolate early (amended 2026-11-29 after the Checkpoint A review: always isolating put invisible marks into plain English output and broke success criterion 7).
 - **Plurals** are an object keyed by CLDR category (`zero`, `one`, `two`, `few`, `many`, `other`), selected with the platform's `Intl.PluralRules`, with `{count}` formatted for the locale. Arabic needs six forms, Polish and Russian need `few` and `many`, Japanese and Chinese only `other`.
 - **Sentences with elements inside** (a link or a button within a sentence) use a `<Trans>` component with named slots. Fragments are never concatenated and `v-html` is never used for translated text.
 - **Fallback.** A key missing from a language falls back to English with a dev-console warning. The catalog tests make this impossible in a release.
@@ -93,8 +93,8 @@ Alternatives considered. vue-i18n covers the renderer only, has its own message 
 
 ### 5. Formatting
 
-- **Formatting locale:** if one of the OS's preferred languages has the same base language as the interface language, that full tag is used (keeping en-US vs en-GB date order, and ar-EG Arabic-Indic digits vs ar-AE Western digits); otherwise the interface language's own code.
-- Dates and times (`formatListTime`, `formatLongDate`) use the formatting locale. The list keeps its 24-hour times as today. "Yesterday" and "just now" come from the catalog, and "N min ago" and "N h ago" from `Intl.RelativeTimeFormat`.
+- **Formatting locale:** if one of the OS's preferred languages has the same base language as the interface language, that full tag is used (keeping en-US vs en-GB date order, and ar-EG Arabic-Indic digits vs ar-AE Western digits); otherwise the interface language's own code. Chinese and Portuguese use the interface code (zh-CN, zh-TW, pt-BR) whatever regional variant the OS reports, since Raven doesn't distinguish their regional formats.
+- Dates and times (`formatListTime`, `formatLongDate`) use the formatting locale. The list keeps its 24-hour times as today. "Yesterday", "just now", "N min ago" and "N h ago" all come from the catalog (the last two as plural messages, so English keeps today's wording; `Intl.RelativeTimeFormat` can't produce "5 min ago"). Decided 2026-11-29.
 - Every number shown (counts, unread badges, durations, sizes, percentages, progress) goes through `Intl.NumberFormat` for the formatting locale. Tabular numerals stay, under the Counting Numerals rule.
 - Language names in the picker come from `Intl.DisplayNames`; lists ("A, B and C") from `Intl.ListFormat`; sorting by name from an `Intl.Collator` for the interface language.
 - **Name matching never depends on the interface language.** Duplicate-folder checks and OPML folder matching use a fixed, locale-independent case fold, so `Inbox` and `INBOX` match whether the interface is English or Turkish.
@@ -179,7 +179,7 @@ German and Russian run 30 to 40% longer than English, and the window can be 960�
   - **Typography:** the script stacks and the zeroed tracking, under a new named rule: "**The Native Script Rule.** Inter sets Latin, Cyrillic and Greek in every language. Japanese, Chinese and Arabic use the platform's own face for that script, chosen by `lang`, never a Chinese face for Japanese. Arabic is never letter-spaced."
   - **Layout:** the mirrored pane order, the traffic-light clearance in RTL, and a new named rule: "**The Mirror Rule.** In right-to-left, layout and direction-bearing icons mirror; time (media playback and scrubbers), brand marks and addresses don't."
   - **Components:** a "Language Picker" entry, and the truncation policy as a named rule: "**The Labels Breathe Rule.** Single-line chrome truncates with an ellipsis and a tooltip; buttons, errors and descriptions never truncate."
-  - **Do's and Don'ts:** use logical properties only, never physical left/right; bidi-isolate interpolated names; mark endonyms with their own `lang`; no `text-transform` or letter-spacing on translated strings.
+  - **Do's and Don'ts:** use logical properties only, never physical left/right; bidi-isolate interpolated names where direction can differ (right-to-left interface or right-to-left content); mark endonyms with their own `lang`; no `text-transform` or letter-spacing on translated strings.
   - **`.impeccable/design.json`:** updated font stacks.
 
 ## Tech Stack
@@ -247,15 +247,21 @@ Catalog shape (plural objects keyed by CLDR category, placeholders in braces, ty
 Translator core: pure, returns rather than throws, platform `Intl` only.
 
 ```ts
-const FSI = '⁨'
-const PDI = '⁩'
+const NEEDS_ISOLATE =
+  /[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}\u202A-\u202E\u2066-\u2069]/u
 
-function fill(template: string, params: Params, locale: LocaleCode): string {
+function isolate(value: string, dir: 'ltr' | 'rtl'): string {
+  const needs = dir === 'rtl' || NEEDS_ISOLATE.test(value)
+  const clean = value.replace(/[\u202A-\u202E\u2066-\u2069]/g, '')
+  return needs ? `\u2068${clean}\u2069` : clean
+}
+
+function fill(template: string, params: Params, locale: string, dir: 'ltr' | 'rtl'): string {
   return template.replace(/\{(\w+)\}/g, (_, name: string) => {
     const value = params[name]
     if (value === undefined) return `{${name}}`
     const text = typeof value === 'number' ? new Intl.NumberFormat(locale).format(value) : value
-    return FSI + text + PDI
+    return isolate(text, dir)
   })
 }
 
@@ -315,7 +321,7 @@ Test-first, per `CLAUDE.md`. Main-process and shared tests start with `// @vites
   - Write the failing test first.
   - Put every new user-facing string in `en.json` and draft all 14 translations in the same change.
   - Use logical utilities.
-  - Bidi-isolate interpolated values.
+  - Bidi-isolate interpolated values where their direction can differ from the sentence's (right-to-left interface, or right-to-left content in any language).
   - Keep `dir="ltr"` on addresses and `dir="auto"` on feed and reader text.
   - Keep errors as codes across process and storage boundaries.
   - Update DESIGN.md, `.impeccable/design.json`, PRODUCT.md, CLAUDE.md and TRANSLATING.md.
@@ -343,7 +349,7 @@ Test-first, per `CLAUDE.md`. Main-process and shared tests start with `// @vites
 5. Every string Raven writes, in both processes, comes from a catalog. The arch test passes, and en-XA screenshots of the listed surfaces show no unbracketed text except feed content, names and the brand.
 6. All 14 catalogs pass `catalogs.test.ts`: key parity, plural categories, placeholders, typography and the untranslated allow-list.
 7. In English, every existing test passes with its assertions unchanged.
-8. Dates, relative times, counts, durations and sizes follow the formatting locale. A list date shows as "12. Nov" in de, "11月12日" in ja, "Nov 12" in en-US and "12 Nov" in en-GB. ar-EG uses Arabic-Indic digits ("١٬٢٣٤"); ar-AE and plain ar use Western digits. Numerals stay tabular.
+8. Dates, relative times, counts, durations and sizes follow the formatting locale. A list date shows as "12. Nov." in de (the platform's own form), "11月12日" in ja, "Nov 12" in en-US and "12 Nov" in en-GB. ar-EG uses Arabic-Indic digits ("١٬٢٣٤"); ar-AE and plain ar use Western digits. Numerals stay tabular.
 9. A feed's last error shows in the current language and re-translates on a switch. A legacy English `lastError` shows verbatim. Both backends pass the contract case.
 10. With a Turkish interface, "Inbox" and "INBOX" are still duplicate folder names, and OPML folder matching gives the same result as in English.
 11. In Arabic:
@@ -382,7 +388,13 @@ Test-first, per `CLAUDE.md`. Main-process and shared tests start with `// @vites
 
 4. Menu bar: Electron's Help menu is dropped, and Reload, Force Reload and Developer Tools exist strictly in development builds, never in a packaged one (decided 2026-11-29).
 
-Proposed in this spec, confirm at review:
+Decided during the build (2026-11-29, after the Checkpoint A review):
+
+- Bidi isolates are added only where direction can differ (see §4), not around every value.
+- "N min ago" and "N h ago" stay as catalog plural messages; English wording doesn't change.
+- Errors travel as codes and are shown through the catalog; two rare English error sentences were merged and raw low-level messages ("fetch failed") became "Couldn’t reach the site." (Task 5, PR #12).
+
+Proposed in this spec, confirmed at approval:
 
 5. No i18n dependency: a shared typed module on platform `Intl`.
 6. System follows the OS with the region and script rules in 2, and English as the final fallback.

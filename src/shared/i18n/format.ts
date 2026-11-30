@@ -1,5 +1,4 @@
-const FSI = '\u2068'
-const PDI = '\u2069'
+import { isolate } from './bidi'
 
 const SIZE_UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte'] as const
 
@@ -22,7 +21,7 @@ export interface Formatters {
   duration(totalSeconds: number): string
   /** Bytes in steps of 1,024, one decimal at most: "512 bytes", "1.5 kB", "5 MB". */
   fileSize(bytes: number): string
-  /** "A, B and C" with each item bidi-isolated, so mixed-script names keep their order. */
+  /** "A, B and C"; an item is bidi-isolated when that matters (see `isolate`), so mixed-script names keep their order. */
   list(items: readonly string[], type?: ListType): string
   /** A language's name in `inLocale` (default this locale), capitalised as a menu item. */
   languageName(tag: string, inLocale?: string): string
@@ -41,8 +40,11 @@ function cached<K, V>(make: (key: K) => V): (key: K) => V {
   }
 }
 
-/** Formatters for one locale, built on the platform's Intl. A malformed tag throws a RangeError. */
-export function createFormatters(locale: string): Formatters {
+/**
+ * Formatters for one locale, built on the platform's Intl. `dir` is the sentence direction
+ * that list items are isolated for. A malformed tag throws a RangeError.
+ */
+export function createFormatters(locale: string, dir: 'ltr' | 'rtl' = 'ltr'): Formatters {
   const numberFormat = cached(
     (options: Intl.NumberFormatOptions) => new Intl.NumberFormat(locale, options)
   )
@@ -108,7 +110,7 @@ export function createFormatters(locale: string): Formatters {
     },
 
     list(items, type = 'conjunction') {
-      return listFormat(type).format(items.map((item) => FSI + item + PDI))
+      return listFormat(type).format(items.map((item) => isolate(item, dir)))
     },
 
     languageName(tag, inLocale = locale) {

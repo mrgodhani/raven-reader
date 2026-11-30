@@ -151,29 +151,30 @@ describe('fileSize', () => {
 })
 
 describe('list', () => {
-  it('joins items with the locale’s conjunction and isolates each item', () => {
-    expect(createFormatters('en').list(['A', 'B', 'C'])).toBe(
+  it('joins Latin items with the locale’s conjunction, with no marks in ltr', () => {
+    expect(createFormatters('en').list(['A', 'B', 'C'])).toBe('A, B, and C')
+    expect(createFormatters('de').list(['A', 'B', 'C'])).toBe('A, B und C')
+    expect(createFormatters('ja').list(['A', 'B', 'C'])).toBe('A、B、C')
+  })
+
+  it('isolates each item in a right-to-left sentence', () => {
+    expect(createFormatters('en', 'rtl').list(['A', 'B', 'C'])).toBe(
       `${iso('A')}, ${iso('B')}, and ${iso('C')}`
     )
-    expect(createFormatters('de').list(['A', 'B', 'C'])).toBe(
-      `${iso('A')}, ${iso('B')} und ${iso('C')}`
-    )
-    expect(createFormatters('ja').list(['A', 'B', 'C'])).toBe(
-      `${iso('A')}、${iso('B')}、${iso('C')}`
-    )
+  })
+
+  it('isolates an Arabic item in a left-to-right sentence, and only that item', () => {
+    expect(createFormatters('en').list(['A', 'العربية'])).toBe(`A and ${iso('العربية')}`)
   })
 
   it('takes a disjunction', () => {
-    expect(createFormatters('en').list(['A', 'B'], 'disjunction')).toBe(
-      `${iso('A')} or ${iso('B')}`
-    )
-    expect(createFormatters('de').list(['A', 'B'], 'disjunction')).toBe(
-      `${iso('A')} oder ${iso('B')}`
-    )
+    expect(createFormatters('en').list(['A', 'B'], 'disjunction')).toBe('A or B')
+    expect(createFormatters('de').list(['A', 'B'], 'disjunction')).toBe('A oder B')
   })
 
   it('handles one item and none', () => {
-    expect(createFormatters('en').list(['A'])).toBe(iso('A'))
+    expect(createFormatters('en').list(['A'])).toBe('A')
+    expect(createFormatters('en', 'rtl').list(['A'])).toBe(iso('A'))
     expect(createFormatters('en').list([])).toBe('')
   })
 })

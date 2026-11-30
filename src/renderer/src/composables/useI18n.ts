@@ -28,8 +28,25 @@ interface ActiveLanguage {
 
 const fallback: Catalog = en
 
+function englishHas(key: string): boolean {
+  let node: unknown = fallback
+  for (const part of key.split('.')) {
+    if (typeof node !== 'object' || node === null || !Object.hasOwn(node, part)) return false
+    node = (node as Record<string, unknown>)[part]
+  }
+  return node !== undefined
+}
+
 function onMissing(key: string, locale: string): void {
-  if (import.meta.env.DEV) console.warn(`[i18n] No "${locale}" or English text for "${key}".`)
+  if (!import.meta.env.DEV) return
+  const [message, placeholder] = key.split('#')
+  if (placeholder !== undefined) {
+    console.warn(`[i18n] "${message}" has no value for {${placeholder}}.`)
+  } else if (englishHas(key)) {
+    console.warn(`[i18n] "${locale}" has no text for "${key}"; showing English.`)
+  } else {
+    console.warn(`[i18n] No text for "${key}" in "${locale}" or English; showing the key.`)
+  }
 }
 
 function build(
@@ -38,12 +55,13 @@ function build(
   preferred: readonly string[]
 ): ActiveLanguage {
   const locale = formattingLocale(uiLocale, preferred)
+  const { dir } = localeInfo(uiLocale)
   return {
-    translator: createTranslator({ locale, catalog, fallback, onMissing }),
-    formatters: createFormatters(locale),
+    translator: createTranslator({ locale, dir, catalog, fallback, onMissing }),
+    formatters: createFormatters(locale, dir),
     uiLocale,
     locale,
-    dir: localeInfo(uiLocale).dir
+    dir
   }
 }
 
@@ -126,13 +144,12 @@ function t(keyOrMessage: MessageKey | Message, params?: Params): string {
 }
 
 export function useI18n(): I18n {
-  const settings = useSettingsStore()
   return {
     t,
     locale: computed(() => active.value.locale),
     uiLocale: computed(() => active.value.uiLocale),
     dir: computed(() => active.value.dir),
     format: computed(() => active.value.formatters),
-    language: computed(() => settings.state.language)
+    language: computed(() => useSettingsStore().state.language)
   }
 }

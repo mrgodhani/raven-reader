@@ -9,7 +9,7 @@ import { describeStoredError } from './errorText'
 const fallback: Catalog = en
 const english = createTranslator({ locale: 'en', catalog: fallback, fallback })
 /** What the reader sees: the bidi isolates around filled-in values are invisible. */
-const visible = (text: string): string => text.replace(/[⁨⁩]/g, '')
+const visible = (text: string): string => text.replace(/[\u2068\u2069]/g, '')
 
 const every: CodedError[] = ERROR_CODES.map((code) =>
   code === 'http' ? { code, status: 503 } : { code }

@@ -1,11 +1,13 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { ConfigProvider } from 'reka-ui'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { defineComponent, h, nextTick, ref, type VNode } from 'vue'
 import { mount } from '@vue/test-utils'
 import { catalogLoaders } from '@shared/i18n/catalogs'
 import type { Catalog } from '@shared/i18n/catalogs'
 import type { LocaleCode } from '@shared/i18n/locales'
+import ar from '@shared/i18n/catalogs/ar.json'
+import de from '@shared/i18n/catalogs/de.json'
 import type { MessageKey } from '@shared/i18n/translate'
 import { createMemoryBackend } from '@/lib/persist'
 import { useSettingsStore } from '@/stores/settings'
@@ -293,6 +295,36 @@ describe('reactivity', () => {
   })
 })
 
+describe('direction in interpolation', () => {
+  it('isolates a Latin value in Arabic, and leaves it plain in German', async () => {
+    const settings = await start('ar')
+    expect(useI18n().t('language.system', { language: 'Deutsch' })).toBe(
+      `${ar.language.system.replace('{language}', '\u2068Deutsch\u2069')}`
+    )
+    settings.state.language = 'de'
+    await vi.waitFor(() => expect(html.lang).toBe('de'))
+    expect(useI18n().t('language.system', { language: 'Deutsch' })).toBe(
+      de.language.system.replace('{language}', 'Deutsch')
+    )
+  })
+
+  it('isolates list items in Arabic only', async () => {
+    const settings = await start('ar')
+    expect(useI18n().format.value.list(['A', 'B'])).toContain('\u2068A\u2069')
+    settings.state.language = 'en'
+    await vi.waitFor(() => expect(html.lang).toBe('en'))
+    expect(useI18n().format.value.list(['A', 'B'])).toBe('A and B')
+  })
+})
+
+describe('without Pinia', () => {
+  it('lets a component call useI18n and render t', () => {
+    setActivePinia(undefined)
+    const Plain = (): VNode => h('p', useI18n().t('list.markAllRead'))
+    expect(mount(Plain).text()).toBe('Mark all as read')
+  })
+})
+
 describe('missing keys', () => {
   it('warns once per key in development builds', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
@@ -302,5 +334,34 @@ describe('missing keys', () => {
     t(missing)
     t(missing)
     expect(warn).toHaveBeenCalledTimes(1)
+  })
+
+  it('says English was shown when only the language lacks the key', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    catalogLoaders.de = async () => ({
+      ...(await realLoaders.de()),
+      time: { ...(await realLoaders.de()).time, justNow: undefined as never }
+    })
+    await start('de')
+    useI18n().t('time.justNow')
+    expect(warn).toHaveBeenCalledWith(
+      '[i18n] "de" has no text for "time.justNow"; showing English.'
+    )
+  })
+
+  it('says the key is shown when English lacks it too', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    await start('en')
+    useI18n().t('nope.nothing' as MessageKey)
+    expect(warn).toHaveBeenCalledWith(
+      '[i18n] No text for "nope.nothing" in "en" or English; showing the key.'
+    )
+  })
+
+  it('warns about a placeholder with no value', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    await start('en')
+    useI18n().t('errors.http')
+    expect(warn).toHaveBeenCalledWith('[i18n] "errors.http" has no value for {status}.')
   })
 })
