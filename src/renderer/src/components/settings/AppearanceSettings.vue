@@ -10,6 +10,7 @@ import { useArticleListStore } from '@/stores/articleList'
 import { useLibraryStore } from '@/stores/library'
 import { FONT_SIZE } from '@/stores/defaults'
 import { useSettingsStore } from '@/stores/settings'
+import LanguagePicker from './LanguagePicker.vue'
 import SettingsGroup from './SettingsGroup.vue'
 import SettingsHeader from './SettingsHeader.vue'
 
@@ -47,6 +48,8 @@ const fontSize = computed({
       title="Appearance"
       description="Changes apply straight away and are remembered the next time you open Raven."
     />
+
+    <LanguagePicker />
 
     <SettingsGroup title="Theme">
       <div class="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Theme">

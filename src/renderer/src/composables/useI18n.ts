@@ -11,7 +11,9 @@ import {
   type Message,
   type MessageKey,
   type Params,
-  type Translate
+  type Segment,
+  type Translate,
+  type Translator
 } from '@shared/i18n/translate'
 import type { Settings } from '@shared/types'
 import * as backend from '@/lib/backend'
@@ -20,7 +22,7 @@ import { useSettingsStore } from '@/stores/settings'
 type Direction = 'ltr' | 'rtl'
 
 interface ActiveLanguage {
-  readonly translator: Translate
+  readonly translator: Translator
   readonly formatters: Formatters
   readonly uiLocale: UiLocale
   readonly locale: string
@@ -69,7 +71,7 @@ function initial(): ActiveLanguage {
 }
 
 const active = shallowRef<ActiveLanguage>(initial())
-let preferred: readonly string[] = []
+const preferred = shallowRef<readonly string[]>([])
 let latestRequest = 0
 let stopWatching: WatchHandle | null = null
 
@@ -80,7 +82,7 @@ function applyToDocument({ uiLocale, dir }: ActiveLanguage): void {
 
 async function activate(language: Settings['language']): Promise<void> {
   const request = ++latestRequest
-  const uiLocale: UiLocale = language === 'system' ? resolveSystemLocale(preferred) : language
+  const uiLocale: UiLocale = language === 'system' ? resolveSystemLocale(preferred.value) : language
   let next: ActiveLanguage
   try {
     const catalog = isPseudoCode(uiLocale)
@@ -88,7 +90,7 @@ async function activate(language: Settings['language']): Promise<void> {
       : uiLocale === 'en'
         ? fallback
         : await catalogLoaders[uiLocale]()
-    next = build(uiLocale, catalog, preferred)
+    next = build(uiLocale, catalog, preferred.value)
   } catch (error) {
     if (request === latestRequest) console.error(`Could not load the "${uiLocale}" language`, error)
     return
@@ -109,7 +111,7 @@ async function activate(language: Settings['language']): Promise<void> {
  * every later switch.
  */
 export async function initI18n(languages?: readonly string[]): Promise<void> {
-  preferred = languages ?? (await backend.preferredLanguages())
+  preferred.value = languages ?? (await backend.preferredLanguages())
   const settings = useSettingsStore()
   stopWatching?.()
   await activate(settings.state.language)
@@ -132,7 +134,7 @@ export function resetI18nForTests(): void {
   stopWatching?.()
   stopWatching = null
   latestRequest++
-  preferred = []
+  preferred.value = []
   active.value = initial()
   applyToDocument(active.value)
 }
@@ -140,8 +142,12 @@ export function resetI18nForTests(): void {
 export interface I18n {
   /** Reactive: reading it in a template or computed re-runs when the language changes. */
   readonly t: Translate
+  /** Like `t` for messages with `{#name}…{/name}` tag pairs; read by `<Trans>`. */
+  readonly segments: (key: MessageKey, params?: Params) => Segment[]
   readonly locale: ComputedRef<string>
   readonly uiLocale: ComputedRef<UiLocale>
+  /** The language System would pick from the OS's languages, whatever is chosen now. */
+  readonly systemLocale: ComputedRef<LocaleCode>
   readonly dir: ComputedRef<Direction>
   readonly format: ComputedRef<Formatters>
   readonly language: ComputedRef<Settings['language']>
@@ -154,11 +160,17 @@ function t(keyOrMessage: MessageKey | Message, params?: Params): string {
     : translator(keyOrMessage)
 }
 
+function segments(key: MessageKey, params?: Params): Segment[] {
+  return active.value.translator.segments(key, params)
+}
+
 export function useI18n(): I18n {
   return {
     t,
+    segments,
     locale: computed(() => active.value.locale),
     uiLocale: computed(() => active.value.uiLocale),
+    systemLocale: computed(() => resolveSystemLocale(preferred.value)),
     dir: computed(() => active.value.dir),
     format: computed(() => active.value.formatters),
     language: computed(() => useSettingsStore().state.language)

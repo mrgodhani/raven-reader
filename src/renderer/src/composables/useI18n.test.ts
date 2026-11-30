@@ -447,3 +447,25 @@ describe('missing keys', () => {
     expect(warn).toHaveBeenCalledWith('[i18n] "errors.http" has no value for {status}.')
   })
 })
+
+describe('segments', () => {
+  it('follows the language like t', async () => {
+    await start('en')
+    const { segments } = useI18n()
+    expect(segments('language.title')).toEqual([{ kind: 'text', text: 'Language' }])
+    await setSessionLanguage('de')
+    expect(segments('language.title')).toEqual([{ kind: 'text', text: 'Sprache' }])
+  })
+})
+
+describe('systemLocale', () => {
+  it('is what System would pick, whichever language is chosen', async () => {
+    const settings = await start('fr', ['de-AT', 'en'])
+    const { systemLocale, uiLocale } = useI18n()
+    expect(uiLocale.value).toBe('fr')
+    expect(systemLocale.value).toBe('de')
+    settings.state.language = 'system'
+    await vi.waitFor(() => expect(uiLocale.value).toBe('de'))
+    expect(systemLocale.value).toBe('de')
+  })
+})

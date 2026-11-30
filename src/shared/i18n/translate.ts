@@ -63,6 +63,16 @@ export interface Translate {
   (message: Message): string
 }
 
+/** One piece of a message with tag pairs: plain text, or the text of a `{#name}…{/name}` pair. */
+export type Segment =
+  | { readonly kind: 'text'; readonly text: string }
+  | { readonly kind: 'slot'; readonly name: string; readonly text: string }
+
+/** `t`, plus `segments` for messages that put elements (a link, bold text) inside a sentence. */
+export interface Translator extends Translate {
+  segments(key: MessageKey, params?: Params): Segment[]
+}
+
 export interface TranslatorOptions {
   /** The formatting locale (see `formattingLocale`): it picks plural forms and formats numbers. */
   readonly locale: string
@@ -76,6 +86,8 @@ export interface TranslatorOptions {
 }
 
 const PLACEHOLDER = /\{(\w+)\}/g
+// `{#name}text{/name}`: `#` and `/` keep it clear of PLACEHOLDER. One level, so no nesting.
+const TAG_PAIR = /\{#(\w+)\}([\s\S]*?)\{\/\1\}/g
 
 export function msg(key: MessageKey, params?: Params): Message {
   return params === undefined ? { key } : { key, params }
@@ -111,7 +123,7 @@ function flatten(tree: unknown, prefix = '', out = new Map<string, Leaf>()): Map
  * name in one script can't reorder the sentence around it. `t` never throws: a missing key falls back to English, then to
  * the key itself. A malformed `locale` tag throws a RangeError here, at creation.
  */
-export function createTranslator(options: TranslatorOptions): Translate {
+export function createTranslator(options: TranslatorOptions): Translator {
   const { locale, onMissing, dir = 'ltr' } = options
   const numbers = new Intl.NumberFormat(locale)
   const plurals = new Intl.PluralRules(locale)
@@ -140,17 +152,41 @@ export function createTranslator(options: TranslatorOptions): Translate {
     return forms[plurals.select(count)] ?? forms.other
   }
 
+  /** The message's template after plural selection, or null when no catalog has the key. */
+  function template(key: string, values: Params): string | null {
+    let leaf = own.get(key)
+    if (leaf === undefined) {
+      report(key)
+      leaf = english.get(key)
+      if (leaf === undefined) return null
+    }
+    return typeof leaf === 'string' ? leaf : pick(leaf, values.count)
+  }
+
   function t(keyOrMessage: MessageKey | Message, params?: Params): string {
     const message = typeof keyOrMessage === 'string' ? { key: keyOrMessage, params } : keyOrMessage
     const values = message.params ?? {}
-    let leaf = own.get(message.key)
-    if (leaf === undefined) {
-      report(message.key)
-      leaf = english.get(message.key)
-      if (leaf === undefined) return message.key
-    }
-    return fill(message.key, typeof leaf === 'string' ? leaf : pick(leaf, values.count), values)
+    const text = template(message.key, values)
+    return text === null ? message.key : fill(message.key, text, values)
   }
 
-  return t
+  function segments(key: MessageKey, params?: Params): Segment[] {
+    const values = params ?? {}
+    const text = template(key, values)
+    if (text === null) return [{ kind: 'text', text: key }]
+    const out: Segment[] = []
+    const addText = (raw: string): void => {
+      if (raw !== '') out.push({ kind: 'text', text: fill(key, raw, values) })
+    }
+    let last = 0
+    for (const match of text.matchAll(TAG_PAIR)) {
+      addText(text.slice(last, match.index))
+      out.push({ kind: 'slot', name: match[1], text: fill(key, match[2], values) })
+      last = match.index + match[0].length
+    }
+    addText(text.slice(last))
+    return out.length === 0 ? [{ kind: 'text', text: '' }] : out
+  }
+
+  return Object.assign(t, { segments })
 }

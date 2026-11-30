@@ -291,3 +291,109 @@ describe('isPluralForms', () => {
     expect(isPluralForms(['other'])).toBe(false)
   })
 })
+
+describe('createTranslator: segments', () => {
+  const KEY: MessageKey = 'list.markAllRead'
+  const one = (text: string, locale = 'en', dir: 'ltr' | 'rtl' = 'ltr') =>
+    createTranslator({ locale, dir, catalog: { list: { markAllRead: text } }, fallback: en })
+
+  it('returns one text segment for a plain message', () => {
+    expect(one('Mark all').segments(KEY)).toEqual([{ kind: 'text', text: 'Mark all' }])
+  })
+
+  it('splits one tag pair into text, slot, text', () => {
+    expect(one('Press {#b}Bi{/b}onic now').segments(KEY)).toEqual([
+      { kind: 'text', text: 'Press ' },
+      { kind: 'slot', name: 'b', text: 'Bi' },
+      { kind: 'text', text: 'onic now' }
+    ])
+  })
+
+  it('handles two slots in order, with adjacent slots and no empty text', () => {
+    expect(one('{#a}one{/a}{#b}two{/b} and {#a}three{/a}').segments(KEY)).toEqual([
+      { kind: 'slot', name: 'a', text: 'one' },
+      { kind: 'slot', name: 'b', text: 'two' },
+      { kind: 'text', text: ' and ' },
+      { kind: 'slot', name: 'a', text: 'three' }
+    ])
+  })
+
+  it('selects the plural form first, then splits it', () => {
+    const t = createTranslator({
+      locale: 'en',
+      catalog: {
+        list: {
+          unreadCount: {
+            one: '{count} unread: {#a}open{/a}',
+            other: '{count} unread: {#a}open them{/a}'
+          }
+        }
+      },
+      fallback: en
+    })
+    expect(t.segments('list.unreadCount', { count: 1 })).toEqual([
+      { kind: 'text', text: '1 unread: ' },
+      { kind: 'slot', name: 'a', text: 'open' }
+    ])
+    expect(t.segments('list.unreadCount', { count: 3 })).toEqual([
+      { kind: 'text', text: '3 unread: ' },
+      { kind: 'slot', name: 'a', text: 'open them' }
+    ])
+  })
+
+  it('fills {count} and other params inside a slot, formatted for the locale', () => {
+    const t = one('Read {#a}{count} items{/a}', 'de')
+    expect(t.segments(KEY, { count: 1234 })).toEqual([
+      { kind: 'text', text: 'Read ' },
+      { kind: 'slot', name: 'a', text: '1.234 items' }
+    ])
+  })
+
+  it('isolates a filled string value only where t would', () => {
+    const rtl = one('{#a}{name}{/a}', 'ar', 'rtl')
+    expect(rtl.segments(KEY, { name: 'Feed' })).toEqual([
+      { kind: 'slot', name: 'a', text: iso('Feed') }
+    ])
+    expect(one('{#a}{name}{/a}').segments(KEY, { name: 'Feed' })).toEqual([
+      { kind: 'slot', name: 'a', text: 'Feed' }
+    ])
+  })
+
+  it('leaves an unbalanced or stray tag as plain text and never throws', () => {
+    expect(one('{#a}x').segments(KEY)).toEqual([{ kind: 'text', text: '{#a}x' }])
+    expect(one('x{/a}').segments(KEY)).toEqual([{ kind: 'text', text: 'x{/a}' }])
+    expect(one('{#a}x{/b}').segments(KEY)).toEqual([{ kind: 'text', text: '{#a}x{/b}' }])
+  })
+
+  it('does not nest: an inner pair stays text inside the outer slot', () => {
+    expect(one('{#a}x {#b}y{/b}{/a}').segments(KEY)).toEqual([
+      { kind: 'slot', name: 'a', text: 'x {#b}y{/b}' }
+    ])
+  })
+
+  it('falls back to English, then to the key, like t', () => {
+    const fb = { ...en, list: { ...en.list, markAllRead: 'All {#b}read{/b}' } }
+    const t = createTranslator({ locale: 'de', catalog: {}, fallback: fb })
+    expect(t.segments(KEY)).toEqual([
+      { kind: 'text', text: 'All ' },
+      { kind: 'slot', name: 'b', text: 'read' }
+    ])
+    expect(t.segments('no.such.key' as MessageKey)).toEqual([{ kind: 'text', text: 'no.such.key' }])
+  })
+
+  it('reports a missing key and a missing param once, like t', () => {
+    const onMissing = vi.fn()
+    const t = createTranslator({
+      locale: 'de',
+      catalog: { list: { markAllRead: '{#a}{who}{/a}' } },
+      fallback: en,
+      onMissing
+    })
+    expect(t.segments(KEY)).toEqual([{ kind: 'slot', name: 'a', text: '{who}' }])
+    expect(onMissing).toHaveBeenCalledWith(`${KEY}#who`, 'de')
+  })
+
+  it('keeps t callable: it returns the raw tags, which only segments reads', () => {
+    expect(one('A {#b}B{/b}')(KEY)).toBe('A {#b}B{/b}')
+  })
+})

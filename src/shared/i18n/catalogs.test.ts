@@ -42,6 +42,23 @@ function placeholders(text: string): string[] {
   return [...new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))].sort()
 }
 
+/** The tags in a message (`{#name}` opens, `{/name}` closes), as `#name` and `/name`, sorted. */
+function tagNames(text: string): string[] {
+  return [...new Set([...text.matchAll(/\{([#/])(\w+)\}/g)].map((m) => m[1] + m[2]))].sort()
+}
+
+describe('tagNames', () => {
+  it('lists each tag, opening and closing, sorted and de-duplicated', () => {
+    expect(tagNames('a {#b}x{/b} {#a}y{/a} {#b}z{/b}')).toEqual(['#a', '#b', '/a', '/b'])
+  })
+
+  it('ignores placeholders and plain text, and spots an unbalanced tag', () => {
+    expect(tagNames('{count} items')).toEqual([])
+    expect(tagNames('{#b}x')).toEqual(['#b'])
+    expect(tagNames('{#b}x')).not.toEqual(tagNames('{#b}x{/b}'))
+  })
+})
+
 const english = leaves(read('en')) as Map<string, Leaf>
 
 function englishFor(key: string, category: string): string {
@@ -111,6 +128,15 @@ describe.each(LOCALES.map((l) => l.code))('%s catalog', (code) => {
       const expected = placeholders(englishFor(key, 'other'))
       for (const [category, text] of strings(leaf)) {
         expect(placeholders(text), `${key} ${category}`).toEqual(expected)
+      }
+    }
+  })
+
+  it.skipIf(code === 'en')('keeps exactly the English tags', () => {
+    for (const [key, leaf] of entries) {
+      const expected = tagNames(englishFor(key, 'other'))
+      for (const [category, text] of strings(leaf)) {
+        expect(tagNames(text), `${key} ${category}`).toEqual(expected)
       }
     }
   })
