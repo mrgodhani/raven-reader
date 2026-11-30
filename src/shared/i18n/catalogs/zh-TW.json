@@ -150,5 +150,61 @@
       "appearance": "外觀",
       "proxy": "代理伺服器"
     }
+  },
+  "reader": {
+    "label": "閱讀器",
+    "empty": {
+      "title": "選擇一篇文章開始閱讀",
+      "unread": {
+        "other": "資料庫中共有 {count} 篇未讀。"
+      },
+      "caughtUp": "你已讀完所有文章。",
+      "awaitingSync": "{name} 中尚無可讀內容"
+    },
+    "toolbar": {
+      "label": "文章",
+      "textSize": "文字大小",
+      "textSizeGlyph": "Aa",
+      "sizeValue": "{size} px",
+      "smaller": "縮小文字",
+      "larger": "放大文字",
+      "resetSize": "還原為 {size} px",
+      "bionic": "{#b}仿生閱讀{/b}",
+      "bionicTip": "以仿生閱讀模式閱讀本文",
+      "fullArticle": "全文",
+      "share": "分享",
+      "emailLink": "以電子郵件傳送連結",
+      "more": "更多…"
+    },
+    "toast": {
+      "fullFailed": "無法取得全文",
+      "alreadyFull": "此訂閱源已包含全文",
+      "fullNotConnected": "暫不支援從網站取得全文",
+      "fullNotConnectedHint": "請使用「在瀏覽器中開啟」閱讀其餘內容。",
+      "openFailed": "無法開啟此連結",
+      "openFailedHint": "只有網址可以在瀏覽器中開啟。"
+    },
+    "article": {
+      "minRead": {
+        "other": "{count} 分鐘閱讀"
+      },
+      "refreshFailed": "上次重新整理失敗。{reason}",
+      "checkFeedSettings": "檢查訂閱源設定",
+      "fetching": "正在取得全文",
+      "fullFailed": "無法取得全文。{reason}",
+      "openInstead": "改為在瀏覽器中開啟。",
+      "readOn": "在 {host} 繼續閱讀"
+    },
+    "player": {
+      "back": "倒退 15 秒",
+      "forward": "快轉 30 秒",
+      "play": "播放 {title}",
+      "pause": "暫停 {title}",
+      "speed": "播放速度 {rate}×",
+      "speedValue": "{rate}×",
+      "position": "播放位置",
+      "audioError": "無法播放此單集。請檢查網路連線後再試一次。",
+      "videoError": "無法播放此影片。請開啟文章，在網站上觀看。"
+    }
   }
 }

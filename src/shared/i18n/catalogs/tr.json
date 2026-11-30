@@ -156,5 +156,63 @@
       "appearance": "Görünüm",
       "proxy": "Proxy"
     }
+  },
+  "reader": {
+    "label": "Okuma bölmesi",
+    "empty": {
+      "title": "Okumaya başlamak için bir makale seçin",
+      "unread": {
+        "one": "Kitaplığınızda {count} okunmamış makale var.",
+        "other": "Kitaplığınızda {count} okunmamış makale var."
+      },
+      "caughtUp": "Hepsini okudunuz.",
+      "awaitingSync": "Henüz okunacak bir şey yok: {name}"
+    },
+    "toolbar": {
+      "label": "Makale",
+      "textSize": "Metin boyutu",
+      "textSizeGlyph": "Aa",
+      "sizeValue": "{size} px",
+      "smaller": "Daha küçük metin",
+      "larger": "Daha büyük metin",
+      "resetSize": "Sıfırla: {size} px",
+      "bionic": "{#b}Biyo{/b}nik",
+      "bionicTip": "Bu makale için biyonik okuma",
+      "fullArticle": "Tam makale",
+      "share": "Paylaş",
+      "emailLink": "Bağlantıyı e-postayla gönder",
+      "more": "Daha fazla…"
+    },
+    "toast": {
+      "fullFailed": "Tam makale getirilemedi",
+      "alreadyFull": "Bu besleme zaten tam makaleyi içeriyor",
+      "fullNotConnected": "Tam makalenin siteden getirilmesi henüz bağlı değil",
+      "fullNotConnectedHint": "Geri kalanını okumak için “Tarayıcıda aç” seçeneğini kullanın.",
+      "openFailed": "Bu bağlantı açılamadı",
+      "openFailedHint": "Tarayıcıda yalnızca web adresleri açılabilir."
+    },
+    "article": {
+      "minRead": {
+        "one": "{count} dk okuma",
+        "other": "{count} dk okuma"
+      },
+      "refreshFailed": "Son yenileme başarısız oldu. {reason}",
+      "checkFeedSettings": "Besleme ayarlarını denetle",
+      "fetching": "Tam makale getiriliyor",
+      "fullFailed": "Tam makale getirilemedi. {reason}",
+      "openInstead": "Bunun yerine tarayıcıda açın.",
+      "readOn": "Şurada oku: {host}"
+    },
+    "player": {
+      "back": "15 saniye geri",
+      "forward": "30 saniye ileri",
+      "play": "Oynat: {title}",
+      "pause": "Duraklat: {title}",
+      "speed": "Oynatma hızı {rate}×",
+      "speedValue": "{rate}×",
+      "position": "Oynatma konumu",
+      "audioError": "Bu bölüm oynatılamadı. Bağlantıyı denetleyip yeniden deneyin.",
+      "videoError": "Bu video oynatılamadı. Sitede izlemek için makaleyi açın."
+    }
   }
 }

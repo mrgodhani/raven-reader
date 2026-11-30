@@ -156,5 +156,63 @@
       "appearance": "Appearance",
       "proxy": "Proxy"
     }
+  },
+  "reader": {
+    "label": "Reader",
+    "empty": {
+      "title": "Pick an article to start reading",
+      "unread": {
+        "one": "{count} unread across your library.",
+        "other": "{count} unread across your library."
+      },
+      "caughtUp": "You’re all caught up.",
+      "awaitingSync": "Nothing to read in {name} yet"
+    },
+    "toolbar": {
+      "label": "Article",
+      "textSize": "Text size",
+      "textSizeGlyph": "Aa",
+      "sizeValue": "{size} px",
+      "smaller": "Smaller text",
+      "larger": "Larger text",
+      "resetSize": "Reset to {size} px",
+      "bionic": "{#b}Bi{/b}onic",
+      "bionicTip": "Bionic reading for this article",
+      "fullArticle": "Full article",
+      "share": "Share",
+      "emailLink": "Email link",
+      "more": "More…"
+    },
+    "toast": {
+      "fullFailed": "Couldn’t fetch the full article",
+      "alreadyFull": "This feed already includes the full article",
+      "fullNotConnected": "Fetching the full article from the site isn’t connected yet",
+      "fullNotConnectedHint": "Use Open in browser to read the rest.",
+      "openFailed": "Couldn’t open this link",
+      "openFailedHint": "Only web addresses can open in the browser."
+    },
+    "article": {
+      "minRead": {
+        "one": "{count} min read",
+        "other": "{count} min read"
+      },
+      "refreshFailed": "Last refresh failed. {reason}",
+      "checkFeedSettings": "Check feed settings",
+      "fetching": "Fetching the full article",
+      "fullFailed": "Couldn’t fetch the full article. {reason}",
+      "openInstead": "Open it in the browser instead.",
+      "readOn": "Read on {host}"
+    },
+    "player": {
+      "back": "Back 15 seconds",
+      "forward": "Forward 30 seconds",
+      "play": "Play {title}",
+      "pause": "Pause {title}",
+      "speed": "Playback speed {rate}×",
+      "speedValue": "{rate}×",
+      "position": "Playback position",
+      "audioError": "This episode couldn’t be played. Check the connection and try again.",
+      "videoError": "This video couldn’t be played. Open the article to watch it on the site."
+    }
   }
 }

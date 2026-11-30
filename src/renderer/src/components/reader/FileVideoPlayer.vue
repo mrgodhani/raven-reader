@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue'
+import { useI18n } from '@/composables/useI18n'
 
 defineProps<{
   src: string
@@ -9,6 +10,7 @@ defineProps<{
   poster?: string
 }>()
 
+const { t } = useI18n()
 const video = ref<HTMLVideoElement | null>(null)
 const error = ref(false)
 
@@ -18,7 +20,11 @@ onBeforeUnmount(() => video.value?.pause())
 
 <template>
   <div>
-    <div class="relative aspect-video overflow-hidden rounded-md border border-border bg-black">
+    <!-- The native controls run left to right in every language. -->
+    <div
+      dir="ltr"
+      class="relative aspect-video overflow-hidden rounded-md border border-border bg-black"
+    >
       <!-- preload="none": nothing is requested from the feed's server until the reader presses play. -->
       <video
         ref="video"
@@ -34,7 +40,7 @@ onBeforeUnmount(() => video.value?.pause())
       </video>
     </div>
     <p v-if="error" class="mt-1.5 text-[12px] text-destructive" role="alert">
-      This video couldn’t be played. Open the article to watch it on the site.
+      {{ t('reader.player.videoError') }}
     </p>
   </div>
 </template>

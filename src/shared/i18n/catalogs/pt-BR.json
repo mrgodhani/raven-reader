@@ -162,5 +162,65 @@
       "appearance": "Aparência",
       "proxy": "Proxy"
     }
+  },
+  "reader": {
+    "label": "Leitor",
+    "empty": {
+      "title": "Escolha um artigo para começar a ler",
+      "unread": {
+        "one": "{count} não lido em toda a sua biblioteca.",
+        "many": "{count} não lidos em toda a sua biblioteca.",
+        "other": "{count} não lidos em toda a sua biblioteca."
+      },
+      "caughtUp": "Você está em dia.",
+      "awaitingSync": "Nada para ler na conta {name} ainda"
+    },
+    "toolbar": {
+      "label": "Artigo",
+      "textSize": "Tamanho do texto",
+      "textSizeGlyph": "Aa",
+      "sizeValue": "{size} px",
+      "smaller": "Texto menor",
+      "larger": "Texto maior",
+      "resetSize": "Redefinir para {size} px",
+      "bionic": "{#b}Bi{/b}ônica",
+      "bionicTip": "Leitura biônica para este artigo",
+      "fullArticle": "Artigo completo",
+      "share": "Compartilhar",
+      "emailLink": "Link por e-mail",
+      "more": "Mais…"
+    },
+    "toast": {
+      "fullFailed": "Não foi possível buscar o artigo completo",
+      "alreadyFull": "Este feed já inclui o artigo completo",
+      "fullNotConnected": "A busca do artigo completo no site ainda não está conectada",
+      "fullNotConnectedHint": "Use Abrir no navegador para ler o resto.",
+      "openFailed": "Não foi possível abrir este link",
+      "openFailedHint": "Só endereços web podem ser abertos no navegador."
+    },
+    "article": {
+      "minRead": {
+        "one": "{count} min de leitura",
+        "many": "{count} min de leitura",
+        "other": "{count} min de leitura"
+      },
+      "refreshFailed": "A última atualização falhou. {reason}",
+      "checkFeedSettings": "Verificar as configurações do feed",
+      "fetching": "Buscando o artigo completo",
+      "fullFailed": "Não foi possível buscar o artigo completo. {reason}",
+      "openInstead": "Abra-o no navegador.",
+      "readOn": "Ler em {host}"
+    },
+    "player": {
+      "back": "Voltar 15 segundos",
+      "forward": "Avançar 30 segundos",
+      "play": "Reproduzir {title}",
+      "pause": "Pausar {title}",
+      "speed": "Velocidade de reprodução {rate}×",
+      "speedValue": "{rate}×",
+      "position": "Posição da reprodução",
+      "audioError": "Não foi possível reproduzir este episódio. Verifique a conexão e tente novamente.",
+      "videoError": "Não foi possível reproduzir este vídeo. Abra o artigo para assisti-lo no site."
+    }
   }
 }

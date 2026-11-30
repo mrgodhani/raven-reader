@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Play } from '@lucide/vue'
+import { useI18n } from '@/composables/useI18n'
 import { formatDuration } from '@/lib/time'
 
 const props = defineProps<{
@@ -10,6 +11,9 @@ const props = defineProps<{
   durationSec: number
 }>()
 
+const { t, format } = useI18n()
+
+// The player's chrome runs left to right in every language (dir="ltr" on the root).
 // The player only loads after the reader asks for it: no YouTube requests until then.
 const started = ref(false)
 const src = computed(
@@ -19,7 +23,10 @@ const src = computed(
 </script>
 
 <template>
-  <div class="relative aspect-video overflow-hidden rounded-md border border-border bg-black">
+  <div
+    dir="ltr"
+    class="relative aspect-video overflow-hidden rounded-md border border-border bg-black"
+  >
     <iframe
       v-if="started"
       :src="src"
@@ -33,7 +40,7 @@ const src = computed(
       v-else
       type="button"
       class="group absolute inset-0 grid place-items-center"
-      :aria-label="`Play ${title}`"
+      :aria-label="t('reader.player.play', { title })"
       @click="started = true"
     >
       <img
@@ -45,13 +52,13 @@ const src = computed(
       <span
         class="relative grid size-16 place-items-center rounded-full bg-black/70 text-white shadow-[0_8px_24px_rgb(0_0_0/0.35)] transition-transform duration-200 group-hover:scale-105"
       >
-        <Play class="size-6 translate-x-0.5 fill-current" />
+        <Play class="size-6 ms-1 fill-current" />
       </span>
       <span
         v-if="durationSec > 0"
-        class="absolute right-3 bottom-3 rounded bg-black/75 px-1.5 py-0.5 text-[12px] font-medium text-white tabular-nums"
+        class="absolute end-3 bottom-3 rounded bg-black/75 px-1.5 py-0.5 text-[12px] font-medium text-white tabular-nums"
       >
-        {{ formatDuration(durationSec) }}
+        {{ formatDuration(durationSec, { format }) }}
       </span>
     </button>
   </div>

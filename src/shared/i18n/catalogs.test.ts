@@ -16,11 +16,22 @@ const read = (code: string): unknown => FILES[`./catalogs/${code}.json`]
  * Messages that are a pattern of placeholders and punctuation, not words, so a language may
  * legitimately write them exactly as English does ("{status}{title}. {feed}, {time}").
  */
-const STRUCTURAL: ReadonlySet<string> = new Set(['list.row.label'])
+const STRUCTURAL: ReadonlySet<string> = new Set([
+  'list.row.label',
+  // A glyph, and units written the same way in every language.
+  'reader.toolbar.textSizeGlyph',
+  'reader.toolbar.sizeValue',
+  'reader.player.speedValue'
+])
 
 const ALLOW_IDENTICAL: Readonly<Record<string, ReadonlySet<string>>> = {
   // "Proxy" is the same word in these languages.
-  ca: new Set(['settings.nav.proxy', 'shell.accounts.local', 'list.readingMinutes']),
+  ca: new Set([
+    'settings.nav.proxy',
+    'shell.accounts.local',
+    'list.readingMinutes',
+    'reader.toolbar.label'
+  ]),
   de: new Set(['settings.nav.proxy', 'list.fallbackFeed']),
   es: new Set([
     'settings.nav.proxy',
@@ -33,7 +44,8 @@ const ALLOW_IDENTICAL: Readonly<Record<string, ReadonlySet<string>>> = {
     'settings.nav.proxy',
     'shell.accounts.local',
     'shell.sidebar.sourcesLabel',
-    'list.readingMinutes'
+    'list.readingMinutes',
+    'reader.toolbar.label'
   ]),
   it: new Set(['settings.nav.proxy', 'list.readingMinutes', 'list.fallbackFeed']),
   // "Accounts" is the Dutch word too.

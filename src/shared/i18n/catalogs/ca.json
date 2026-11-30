@@ -162,5 +162,65 @@
       "appearance": "Aparença",
       "proxy": "Proxy"
     }
+  },
+  "reader": {
+    "label": "Lector",
+    "empty": {
+      "title": "Tria un article per començar a llegir",
+      "unread": {
+        "one": "{count} sense llegir a tota la biblioteca.",
+        "many": "{count} sense llegir a tota la biblioteca.",
+        "other": "{count} sense llegir a tota la biblioteca."
+      },
+      "caughtUp": "Ja ho tens tot llegit.",
+      "awaitingSync": "Encara no hi ha res per llegir al compte {name}"
+    },
+    "toolbar": {
+      "label": "Article",
+      "textSize": "Mida del text",
+      "textSizeGlyph": "Aa",
+      "sizeValue": "{size} px",
+      "smaller": "Text més petit",
+      "larger": "Text més gran",
+      "resetSize": "Restablir a {size} px",
+      "bionic": "{#b}Bi{/b}ònic",
+      "bionicTip": "Lectura biònica per a aquest article",
+      "fullArticle": "Article complet",
+      "share": "Compartir",
+      "emailLink": "Enllaç per correu",
+      "more": "Més…"
+    },
+    "toast": {
+      "fullFailed": "No s’ha pogut obtenir l’article complet",
+      "alreadyFull": "Aquest canal ja inclou l’article complet",
+      "fullNotConnected": "L’obtenció de l’article complet des del lloc encara no està connectada",
+      "fullNotConnectedHint": "Utilitza Obrir al navegador per llegir la resta.",
+      "openFailed": "No s’ha pogut obrir aquest enllaç",
+      "openFailedHint": "Només es poden obrir adreces web al navegador."
+    },
+    "article": {
+      "minRead": {
+        "one": "{count} min de lectura",
+        "many": "{count} min de lectura",
+        "other": "{count} min de lectura"
+      },
+      "refreshFailed": "L’última actualització ha fallat. {reason}",
+      "checkFeedSettings": "Revisa la configuració del canal",
+      "fetching": "Obtenint l’article complet",
+      "fullFailed": "No s’ha pogut obtenir l’article complet. {reason}",
+      "openInstead": "Obre’l al navegador.",
+      "readOn": "Llegeix a {host}"
+    },
+    "player": {
+      "back": "Enrere 15 segons",
+      "forward": "Avançar 30 segons",
+      "play": "Reproduir {title}",
+      "pause": "Posar en pausa {title}",
+      "speed": "Velocitat de reproducció {rate}×",
+      "speedValue": "{rate}×",
+      "position": "Posició de reproducció",
+      "audioError": "No s’ha pogut reproduir aquest episodi. Comprova la connexió i torna-ho a provar.",
+      "videoError": "No s’ha pogut reproduir aquest vídeo. Obre l’article per veure’l al lloc."
+    }
   }
 }

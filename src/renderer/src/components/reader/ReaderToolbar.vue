@@ -27,6 +27,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Slider } from '@/components/ui/slider'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { isMac } from '@/composables/useApp'
+import Trans from '@/components/i18n/Trans.vue'
 import { useI18n } from '@/composables/useI18n'
 import { openExternal, ravenApi } from '@/lib/backend'
 import { describeStoredError } from '@/lib/errorText'
@@ -70,7 +71,7 @@ function toggleFullArticle(): void {
   if (full.value === 'loading') return
   if (feed.value?.status === 'error') {
     ui.fullContent[id] = 'error'
-    toast.error('Couldn’t fetch the full article', {
+    toast.error(t('reader.toast.fullFailed'), {
       description: describeStoredError(feed.value.lastError, t)
     })
     return
@@ -80,10 +81,10 @@ function toggleFullArticle(): void {
       .replace(/<[^>]*>/g, ' ')
       .replace(/\s+/g, ' ')
       .trim()
-    if (shown.length > 1500) toast('This feed already includes the full article')
+    if (shown.length > 1500) toast(t('reader.toast.alreadyFull'))
     else
-      toast('Fetching the full article from the site isn’t connected yet', {
-        description: 'Use Open in browser to read the rest.'
+      toast(t('reader.toast.fullNotConnected'), {
+        description: t('reader.toast.fullNotConnectedHint')
       })
     return
   }
@@ -97,17 +98,17 @@ function toggleFullArticle(): void {
 async function openOriginal(): Promise<void> {
   const ok = await openExternal(props.article.url)
   if (!ok)
-    toast.error('Couldn’t open this link', {
-      description: 'Only web addresses can open in the browser.'
+    toast.error(t('reader.toast.openFailed'), {
+      description: t('reader.toast.openFailedHint')
     })
 }
 
 async function copyLink(): Promise<void> {
   try {
     await navigator.clipboard.writeText(props.article.url)
-    toast.success('Link copied')
+    toast.success(t('list.linkCopied'))
   } catch {
-    toast.error('Couldn’t copy the link', { description: 'Clipboard access was refused.' })
+    toast.error(t('list.copyFailed'), { description: t('list.copyFailedDescription') })
   }
 }
 
@@ -127,7 +128,7 @@ async function nativeShare(): Promise<void> {
   <div
     class="app-drag flex h-[52px] shrink-0 items-center gap-1 border-b border-border px-3"
     role="toolbar"
-    aria-label="Article"
+    :aria-label="t('reader.toolbar.label')"
   >
     <div class="app-no-drag flex items-center gap-1">
       <Popover>
@@ -138,24 +139,28 @@ async function nativeShare(): Promise<void> {
                 variant="ghost"
                 size="sm"
                 class="h-8 gap-1.5 px-2 text-muted-foreground hover:text-foreground data-[state=open]:bg-accent"
-                aria-label="Text size"
+                :aria-label="t('reader.toolbar.textSize')"
               >
                 <Type class="size-4" />
-                <span class="text-[13px] font-medium">Aa</span>
+                <span class="text-[13px] font-medium">{{ t('reader.toolbar.textSizeGlyph') }}</span>
               </Button>
             </PopoverTrigger>
           </TooltipTrigger>
-          <TooltipContent side="bottom">Text size</TooltipContent>
+          <TooltipContent side="bottom">{{ t('reader.toolbar.textSize') }}</TooltipContent>
         </Tooltip>
         <PopoverContent align="start" class="w-64 p-3">
           <div class="flex items-center justify-between">
-            <p class="text-[13px] font-medium">Text size</p>
-            <span class="text-[12px] text-muted-foreground tabular-nums"
-              >{{ settings.state.reader.fontSize }} px</span
-            >
+            <p class="text-[13px] font-medium">{{ t('reader.toolbar.textSize') }}</p>
+            <span class="text-[12px] text-muted-foreground tabular-nums">{{
+              t('reader.toolbar.sizeValue', { size: settings.state.reader.fontSize })
+            }}</span>
           </div>
           <div class="mt-3 flex items-center gap-2">
-            <Button variant="ghost" size="icon-xs" aria-label="Smaller text" @click="stepFont(-1)"
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              :aria-label="t('reader.toolbar.smaller')"
+              @click="stepFont(-1)"
               ><Minus
             /></Button>
             <Slider
@@ -163,9 +168,13 @@ async function nativeShare(): Promise<void> {
               :min="FONT_SIZE.min"
               :max="FONT_SIZE.max"
               :step="1"
-              aria-label="Text size"
+              :aria-label="t('reader.toolbar.textSize')"
             />
-            <Button variant="ghost" size="icon-xs" aria-label="Larger text" @click="stepFont(1)"
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              :aria-label="t('reader.toolbar.larger')"
+              @click="stepFont(1)"
               ><Plus
             /></Button>
           </div>
@@ -175,7 +184,7 @@ async function nativeShare(): Promise<void> {
             :disabled="settings.state.reader.fontSize === FONT_SIZE.default"
             @click="settings.state.reader.fontSize = FONT_SIZE.default"
           >
-            Reset to {{ FONT_SIZE.default }} px
+            {{ t('reader.toolbar.resetSize', { size: FONT_SIZE.default }) }}
           </button>
         </PopoverContent>
       </Popover>
@@ -190,14 +199,20 @@ async function nativeShare(): Promise<void> {
             :aria-pressed="bionic"
             @click="ui.toggleBionic(article.id)"
           >
-            <span><b class="font-bold">Bi</b>onic</span>
+            <span
+              ><Trans k="reader.toolbar.bionic"
+                ><template #b="{ text }"
+                  ><b class="font-bold">{{ text }}</b></template
+                ></Trans
+              ></span
+            >
           </Button>
         </TooltipTrigger>
-        <TooltipContent side="bottom">Bionic reading for this article</TooltipContent>
+        <TooltipContent side="bottom">{{ t('reader.toolbar.bionicTip') }}</TooltipContent>
       </Tooltip>
     </div>
 
-    <div class="app-no-drag ml-auto flex items-center gap-1">
+    <div class="app-no-drag ms-auto flex items-center gap-1">
       <Tooltip>
         <TooltipTrigger as-child>
           <Button
@@ -206,7 +221,7 @@ async function nativeShare(): Promise<void> {
             data-action="favourite"
             class="size-8 text-muted-foreground hover:text-foreground aria-pressed:text-foreground"
             :aria-pressed="favourite"
-            :aria-label="favourite ? 'Remove from favourites' : 'Add to favourites'"
+            :aria-label="favourite ? t('list.menu.removeFavourite') : t('list.menu.addFavourite')"
             @click="toggleFavourite"
           >
             <Star
@@ -216,7 +231,7 @@ async function nativeShare(): Promise<void> {
           </Button>
         </TooltipTrigger>
         <TooltipContent side="bottom">{{
-          favourite ? 'Remove from favourites' : 'Add to favourites'
+          favourite ? t('list.menu.removeFavourite') : t('list.menu.addFavourite')
         }}</TooltipContent>
       </Tooltip>
 
@@ -235,7 +250,7 @@ async function nativeShare(): Promise<void> {
         <Loader2 v-if="full === 'loading'" class="size-4 animate-spin" />
         <Check v-else-if="full === 'shown'" class="size-4" />
         <FileText v-else class="size-4" />
-        Full article
+        {{ t('reader.toolbar.fullArticle') }}
       </Button>
 
       <DropdownMenu>
@@ -244,18 +259,24 @@ async function nativeShare(): Promise<void> {
             variant="ghost"
             size="sm"
             class="h-8 gap-1.5 px-2.5 text-[13px] text-muted-foreground hover:text-foreground data-[state=open]:bg-accent"
-            aria-label="Share"
+            :aria-label="t('reader.toolbar.share')"
           >
             <Share class="size-4" />
-            Share
+            {{ t('reader.toolbar.share') }}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" class="w-48">
-          <DropdownMenuItem @select="copyLink"><Link2 /> Copy link</DropdownMenuItem>
-          <DropdownMenuItem @select="emailLink"><Mail /> Email link</DropdownMenuItem>
+          <DropdownMenuItem @select="copyLink"
+            ><Link2 /> {{ t('list.menu.copyLink') }}</DropdownMenuItem
+          >
+          <DropdownMenuItem @select="emailLink"
+            ><Mail /> {{ t('reader.toolbar.emailLink') }}</DropdownMenuItem
+          >
           <template v-if="mac">
             <DropdownMenuSeparator />
-            <DropdownMenuItem @select="nativeShare"><Share /> More…</DropdownMenuItem>
+            <DropdownMenuItem @select="nativeShare"
+              ><Share /> {{ t('reader.toolbar.more') }}</DropdownMenuItem
+            >
           </template>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -268,7 +289,7 @@ async function nativeShare(): Promise<void> {
         @click="openOriginal"
       >
         <ExternalLink class="size-4" />
-        Open in browser
+        {{ t('list.menu.openInBrowser') }}
       </Button>
     </div>
   </div>

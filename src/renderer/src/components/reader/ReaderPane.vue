@@ -3,11 +3,14 @@ import { computed, ref, watch } from 'vue'
 import type { Article } from '@shared/types'
 import ravenMark from '@/assets/brand/raven-mark.svg'
 import { useAccounts } from '@/composables/useAccounts'
+import { useI18n } from '@/composables/useI18n'
+import { accountLabel, localize } from '@/lib/accounts'
 import { useLibraryStore } from '@/stores/library'
 import { useUiStore } from '@/stores/ui'
 import ArticleView from './ArticleView.vue'
 import ReaderToolbar from './ReaderToolbar.vue'
 
+const { t } = useI18n()
 const ui = useUiStore()
 const library = useLibraryStore()
 const scroller = ref<HTMLElement | null>(null)
@@ -47,7 +50,7 @@ watch(
 </script>
 
 <template>
-  <main class="flex h-full min-h-0 flex-col bg-background" aria-label="Reader">
+  <main class="flex h-full min-h-0 flex-col bg-background" :aria-label="t('reader.label')">
     <template v-if="article && feed">
       <ReaderToolbar :article="article" />
       <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto">
@@ -59,13 +62,15 @@ watch(
       <div class="flex flex-1 flex-col items-center justify-center pb-20 text-center">
         <img :src="ravenMark" alt="" class="size-12 opacity-80 grayscale-[0.3]" draggable="false" />
         <p v-if="awaitingSync" class="mt-4 text-[15px] font-medium">
-          Nothing to read in {{ current.name }} yet
+          {{ t('reader.empty.awaitingSync', { name: localize(t, accountLabel(current)) }) }}
         </p>
         <template v-else>
-          <p class="mt-4 text-[15px] font-medium">Pick an article to start reading</p>
+          <p class="mt-4 text-[15px] font-medium">{{ t('reader.empty.title') }}</p>
           <p class="mt-1 text-[13px] text-muted-foreground">
             {{
-              unreadTotal ? `${unreadTotal} unread across your library.` : 'You’re all caught up.'
+              unreadTotal
+                ? t('reader.empty.unread', { count: unreadTotal })
+                : t('reader.empty.caughtUp')
             }}
           </p>
         </template>

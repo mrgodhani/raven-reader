@@ -168,5 +168,67 @@
       "appearance": "Wygląd",
       "proxy": "Proxy"
     }
+  },
+  "reader": {
+    "label": "Okienko odczytu",
+    "empty": {
+      "title": "Wybierz artykuł, aby zacząć czytać",
+      "unread": {
+        "one": "{count} nieprzeczytany artykuł w bibliotece.",
+        "few": "{count} nieprzeczytane artykuły w bibliotece.",
+        "many": "{count} nieprzeczytanych artykułów w bibliotece.",
+        "other": "{count} nieprzeczytanego artykułu w bibliotece."
+      },
+      "caughtUp": "Wszystko przeczytane.",
+      "awaitingSync": "W „{name}” nie ma jeszcze nic do przeczytania"
+    },
+    "toolbar": {
+      "label": "Artykuł",
+      "textSize": "Rozmiar tekstu",
+      "textSizeGlyph": "Aa",
+      "sizeValue": "{size} px",
+      "smaller": "Mniejszy tekst",
+      "larger": "Większy tekst",
+      "resetSize": "Przywróć {size} px",
+      "bionic": "{#b}Bio{/b}niczne",
+      "bionicTip": "Czytanie bioniczne dla tego artykułu",
+      "fullArticle": "Pełny artykuł",
+      "share": "Udostępnij",
+      "emailLink": "Wyślij link e-mailem",
+      "more": "Więcej…"
+    },
+    "toast": {
+      "fullFailed": "Nie udało się pobrać pełnego artykułu",
+      "alreadyFull": "Ten kanał już zawiera pełny artykuł",
+      "fullNotConnected": "Pobieranie pełnego artykułu ze strony nie jest jeszcze podłączone",
+      "fullNotConnectedHint": "Użyj opcji Otwórz w przeglądarce, aby przeczytać resztę.",
+      "openFailed": "Nie udało się otworzyć tego linku",
+      "openFailedHint": "W przeglądarce można otworzyć tylko adresy internetowe."
+    },
+    "article": {
+      "minRead": {
+        "one": "{count} min czytania",
+        "few": "{count} min czytania",
+        "many": "{count} min czytania",
+        "other": "{count} min czytania"
+      },
+      "refreshFailed": "Ostatnie odświeżenie nie powiodło się. {reason}",
+      "checkFeedSettings": "Sprawdź ustawienia kanału",
+      "fetching": "Pobieranie pełnego artykułu",
+      "fullFailed": "Nie udało się pobrać pełnego artykułu. {reason}",
+      "openInstead": "Otwórz go w przeglądarce.",
+      "readOn": "Czytaj dalej na {host}"
+    },
+    "player": {
+      "back": "Cofnij o 15 sekund",
+      "forward": "Przewiń do przodu o 30 sekund",
+      "play": "Odtwórz: {title}",
+      "pause": "Wstrzymaj: {title}",
+      "speed": "Szybkość odtwarzania {rate}×",
+      "speedValue": "{rate}×",
+      "position": "Pozycja odtwarzania",
+      "audioError": "Nie udało się odtworzyć tego odcinka. Sprawdź połączenie i spróbuj ponownie.",
+      "videoError": "Nie udało się odtworzyć tego wideo. Otwórz artykuł, aby obejrzeć je na stronie."
+    }
   }
 }

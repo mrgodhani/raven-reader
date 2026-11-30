@@ -156,5 +156,63 @@
       "appearance": "Darstellung",
       "proxy": "Proxy"
     }
+  },
+  "reader": {
+    "label": "Lesebereich",
+    "empty": {
+      "title": "Wählen Sie einen Artikel zum Lesen aus",
+      "unread": {
+        "one": "{count} ungelesen in Ihrer Bibliothek.",
+        "other": "{count} ungelesen in Ihrer Bibliothek."
+      },
+      "caughtUp": "Sie sind auf dem neuesten Stand.",
+      "awaitingSync": "In {name} gibt es noch nichts zu lesen"
+    },
+    "toolbar": {
+      "label": "Artikel",
+      "textSize": "Textgröße",
+      "textSizeGlyph": "Aa",
+      "sizeValue": "{size} px",
+      "smaller": "Kleinerer Text",
+      "larger": "Größerer Text",
+      "resetSize": "Auf {size} px zurücksetzen",
+      "bionic": "{#b}Bio{/b}nisch",
+      "bionicTip": "Bionisches Lesen für diesen Artikel",
+      "fullArticle": "Vollständiger Artikel",
+      "share": "Teilen",
+      "emailLink": "Link per E-Mail",
+      "more": "Mehr…"
+    },
+    "toast": {
+      "fullFailed": "Vollständiger Artikel konnte nicht abgerufen werden",
+      "alreadyFull": "Dieser Feed enthält bereits den vollständigen Artikel",
+      "fullNotConnected": "Das Abrufen des vollständigen Artikels von der Website ist noch nicht verbunden",
+      "fullNotConnectedHint": "Lesen Sie den Rest über „Im Browser öffnen“.",
+      "openFailed": "Link konnte nicht geöffnet werden",
+      "openFailedHint": "Nur Webadressen lassen sich im Browser öffnen."
+    },
+    "article": {
+      "minRead": {
+        "one": "{count} Min. Lesezeit",
+        "other": "{count} Min. Lesezeit"
+      },
+      "refreshFailed": "Letzte Aktualisierung fehlgeschlagen. {reason}",
+      "checkFeedSettings": "Feed-Einstellungen prüfen",
+      "fetching": "Vollständiger Artikel wird abgerufen",
+      "fullFailed": "Vollständiger Artikel konnte nicht abgerufen werden. {reason}",
+      "openInstead": "Öffnen Sie ihn stattdessen im Browser.",
+      "readOn": "Weiterlesen auf {host}"
+    },
+    "player": {
+      "back": "15 Sekunden zurück",
+      "forward": "30 Sekunden vor",
+      "play": "{title} abspielen",
+      "pause": "{title} pausieren",
+      "speed": "Wiedergabegeschwindigkeit {rate}×",
+      "speedValue": "{rate}×",
+      "position": "Wiedergabeposition",
+      "audioError": "Diese Folge konnte nicht abgespielt werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
+      "videoError": "Dieses Video konnte nicht abgespielt werden. Öffnen Sie den Artikel, um es auf der Website anzusehen."
+    }
   }
 }

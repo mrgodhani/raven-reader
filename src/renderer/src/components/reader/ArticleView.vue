@@ -21,7 +21,7 @@ const props = defineProps<{ article: Article; feed: Feed }>()
 
 const ui = useUiStore()
 const settings = useSettingsStore()
-const { t } = useI18n()
+const { t, locale, format } = useI18n()
 
 const full = computed(() => ui.fullContent[props.article.id])
 const showFull = computed(() => full.value === 'shown' && Boolean(props.article.fullContentHtml))
@@ -44,9 +44,11 @@ const audioSrc = computed(() =>
 const length = computed(() =>
   props.article.media
     ? props.article.media.durationSec > 0
-      ? formatDuration(props.article.media.durationSec)
+      ? formatDuration(props.article.media.durationSec, { format: format.value })
       : ''
-    : `${readingMinutes(props.article.fullContentHtml ?? props.article.contentHtml)} min read`
+    : t('reader.article.minRead', {
+        count: readingMinutes(props.article.fullContentHtml ?? props.article.contentHtml)
+      })
 )
 
 // Links inside articles always leave for the system browser, never navigate the app.
@@ -81,7 +83,7 @@ function onBodyClick(event: MouseEvent): void {
     </h1>
     <p class="mt-3 text-[13px] text-muted-foreground">
       <span v-if="article.author">{{ article.author }} · </span>
-      <time :datetime="article.publishedAt">{{ formatLongDate(article.publishedAt) }}</time>
+      <time :datetime="article.publishedAt">{{ formatLongDate(article.publishedAt, locale) }}</time>
       <template v-if="length">
         · <span class="tabular-nums">{{ length }}</span></template
       >
@@ -93,13 +95,13 @@ function onBodyClick(event: MouseEvent): void {
     >
       <AlertCircle class="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
       <span>
-        Last refresh failed. {{ describeStoredError(feed.lastError, t) }}
+        {{ t('reader.article.refreshFailed', { reason: describeStoredError(feed.lastError, t) }) }}
         <button
           type="button"
-          class="ml-0.5 font-medium text-foreground underline underline-offset-2"
+          class="ms-0.5 font-medium text-foreground underline underline-offset-2"
           @click="ui.openSettings('feeds')"
         >
-          Check feed settings
+          {{ t('reader.article.checkFeedSettings') }}
         </button>
       </span>
     </p>
@@ -162,7 +164,7 @@ function onBodyClick(event: MouseEvent): void {
     <div
       v-if="full === 'loading'"
       class="mt-5 grid gap-3"
-      aria-label="Fetching the full article"
+      :aria-label="t('reader.article.fetching')"
       role="status"
     >
       <span
@@ -179,13 +181,13 @@ function onBodyClick(event: MouseEvent): void {
     >
       <AlertCircle class="mt-0.5 size-4 shrink-0 text-warning" />
       <span>
-        Couldn’t fetch the full article. {{ describeStoredError(feed.lastError, t) }}
+        {{ t('reader.article.fullFailed', { reason: describeStoredError(feed.lastError, t) }) }}
         <button
           type="button"
-          class="ml-1 font-medium text-foreground underline underline-offset-2"
+          class="ms-1 font-medium text-foreground underline underline-offset-2"
           @click="openExternal(article.url)"
         >
-          Open it in the browser instead.
+          {{ t('reader.article.openInstead') }}
         </button>
       </span>
     </p>
@@ -196,7 +198,7 @@ function onBodyClick(event: MouseEvent): void {
         class="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground"
         @click="openExternal(article.url)"
       >
-        Read on {{ hostnameOf(article.url) }}
+        {{ t('reader.article.readOn', { host: hostnameOf(article.url) }) }}
         <ExternalLink class="size-3.5" />
       </button>
     </div>

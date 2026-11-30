@@ -150,5 +150,61 @@
       "appearance": "外观",
       "proxy": "代理"
     }
+  },
+  "reader": {
+    "label": "阅读器",
+    "empty": {
+      "title": "选择一篇文章开始阅读",
+      "unread": {
+        "other": "资料库中共有 {count} 篇未读。"
+      },
+      "caughtUp": "你已读完全部文章。",
+      "awaitingSync": "{name} 中暂无可读内容"
+    },
+    "toolbar": {
+      "label": "文章",
+      "textSize": "文字大小",
+      "textSizeGlyph": "Aa",
+      "sizeValue": "{size} px",
+      "smaller": "缩小文字",
+      "larger": "放大文字",
+      "resetSize": "恢复为 {size} px",
+      "bionic": "{#b}仿生阅读{/b}",
+      "bionicTip": "以仿生阅读模式阅读本文",
+      "fullArticle": "全文",
+      "share": "分享",
+      "emailLink": "邮件发送链接",
+      "more": "更多…"
+    },
+    "toast": {
+      "fullFailed": "无法获取全文",
+      "alreadyFull": "此订阅源已包含全文",
+      "fullNotConnected": "暂不支持从网站获取全文",
+      "fullNotConnectedHint": "请使用“在浏览器中打开”阅读其余内容。",
+      "openFailed": "无法打开此链接",
+      "openFailedHint": "只有网页地址可以在浏览器中打开。"
+    },
+    "article": {
+      "minRead": {
+        "other": "{count} 分钟阅读"
+      },
+      "refreshFailed": "上次刷新失败。{reason}",
+      "checkFeedSettings": "检查订阅源设置",
+      "fetching": "正在获取全文",
+      "fullFailed": "无法获取全文。{reason}",
+      "openInstead": "改为在浏览器中打开。",
+      "readOn": "在 {host} 继续阅读"
+    },
+    "player": {
+      "back": "后退 15 秒",
+      "forward": "快进 30 秒",
+      "play": "播放 {title}",
+      "pause": "暂停 {title}",
+      "speed": "播放速度 {rate}×",
+      "speedValue": "{rate}×",
+      "position": "播放位置",
+      "audioError": "无法播放此单集。请检查网络连接后重试。",
+      "videoError": "无法播放此视频。请打开文章，在网站上观看。"
+    }
   }
 }

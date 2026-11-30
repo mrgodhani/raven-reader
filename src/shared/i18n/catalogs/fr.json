@@ -162,5 +162,65 @@
       "appearance": "Apparence",
       "proxy": "Proxy"
     }
+  },
+  "reader": {
+    "label": "Lecteur",
+    "empty": {
+      "title": "Choisissez un article pour commencer à lire",
+      "unread": {
+        "one": "{count} non lu dans toute votre bibliothèque.",
+        "many": "{count} non lus dans toute votre bibliothèque.",
+        "other": "{count} non lus dans toute votre bibliothèque."
+      },
+      "caughtUp": "Vous êtes à jour.",
+      "awaitingSync": "Rien à lire pour l’instant dans le compte {name}"
+    },
+    "toolbar": {
+      "label": "Article",
+      "textSize": "Taille du texte",
+      "textSizeGlyph": "Aa",
+      "sizeValue": "{size} px",
+      "smaller": "Texte plus petit",
+      "larger": "Texte plus grand",
+      "resetSize": "Rétablir à {size} px",
+      "bionic": "{#b}Bio{/b}nique",
+      "bionicTip": "Lecture bionique pour cet article",
+      "fullArticle": "Article complet",
+      "share": "Partager",
+      "emailLink": "Lien par e-mail",
+      "more": "Plus…"
+    },
+    "toast": {
+      "fullFailed": "Impossible de récupérer l’article complet",
+      "alreadyFull": "Ce flux inclut déjà l’article complet",
+      "fullNotConnected": "La récupération de l’article complet depuis le site n’est pas encore connectée",
+      "fullNotConnectedHint": "Utilisez Ouvrir dans le navigateur pour lire la suite.",
+      "openFailed": "Impossible d’ouvrir ce lien",
+      "openFailedHint": "Seules les adresses web peuvent s’ouvrir dans le navigateur."
+    },
+    "article": {
+      "minRead": {
+        "one": "{count} min de lecture",
+        "many": "{count} min de lecture",
+        "other": "{count} min de lecture"
+      },
+      "refreshFailed": "La dernière actualisation a échoué. {reason}",
+      "checkFeedSettings": "Vérifier les paramètres du flux",
+      "fetching": "Récupération de l’article complet",
+      "fullFailed": "Impossible de récupérer l’article complet. {reason}",
+      "openInstead": "Ouvrez-le plutôt dans le navigateur.",
+      "readOn": "Lire sur {host}"
+    },
+    "player": {
+      "back": "Reculer de 15 secondes",
+      "forward": "Avancer de 30 secondes",
+      "play": "Lire {title}",
+      "pause": "Mettre {title} en pause",
+      "speed": "Vitesse de lecture {rate}×",
+      "speedValue": "{rate}×",
+      "position": "Position de lecture",
+      "audioError": "Impossible de lire cet épisode. Vérifiez la connexion et réessayez.",
+      "videoError": "Impossible de lire cette vidéo. Ouvrez l’article pour la regarder sur le site."
+    }
   }
 }

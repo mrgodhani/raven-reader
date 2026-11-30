@@ -70,7 +70,7 @@ const ACCENTS: Readonly<Record<string, string>> = {
   Z: 'Ž'
 }
 
-const PLACEHOLDER = /(\{\w+\})/
+const PLACEHOLDER = /(\{[#/]?\w+\})/
 const EXPANSION = 1.35
 
 function accent(text: string): string {

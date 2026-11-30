@@ -150,5 +150,61 @@
       "appearance": "外観",
       "proxy": "プロキシ"
     }
+  },
+  "reader": {
+    "label": "リーダー",
+    "empty": {
+      "title": "読む記事を選んでください",
+      "unread": {
+        "other": "ライブラリに未読が{count}件あります。"
+      },
+      "caughtUp": "すべて読み終えました。",
+      "awaitingSync": "{name} にはまだ読む記事がありません"
+    },
+    "toolbar": {
+      "label": "記事",
+      "textSize": "文字サイズ",
+      "textSizeGlyph": "Aa",
+      "sizeValue": "{size} px",
+      "smaller": "文字を小さく",
+      "larger": "文字を大きく",
+      "resetSize": "{size} px に戻す",
+      "bionic": "{#b}バイオニック{/b}",
+      "bionicTip": "この記事をバイオニックリーディングで読む",
+      "fullArticle": "全文",
+      "share": "共有",
+      "emailLink": "リンクをメールで送信",
+      "more": "その他…"
+    },
+    "toast": {
+      "fullFailed": "全文を取得できませんでした",
+      "alreadyFull": "このフィードにはすでに全文が含まれています",
+      "fullNotConnected": "サイトからの全文取得はまだ利用できません",
+      "fullNotConnectedHint": "続きは「ブラウザで開く」でお読みください。",
+      "openFailed": "このリンクを開けませんでした",
+      "openFailedHint": "ブラウザで開けるのはウェブアドレスだけです。"
+    },
+    "article": {
+      "minRead": {
+        "other": "読了目安{count}分"
+      },
+      "refreshFailed": "前回の更新に失敗しました。{reason}",
+      "checkFeedSettings": "フィードの設定を確認",
+      "fetching": "全文を取得しています",
+      "fullFailed": "全文を取得できませんでした。{reason}",
+      "openInstead": "代わりにブラウザで開いてください。",
+      "readOn": "{host} で続きを読む"
+    },
+    "player": {
+      "back": "15秒戻る",
+      "forward": "30秒進む",
+      "play": "{title} を再生",
+      "pause": "{title} を一時停止",
+      "speed": "再生速度 {rate}×",
+      "speedValue": "{rate}×",
+      "position": "再生位置",
+      "audioError": "このエピソードを再生できませんでした。接続を確認して、もう一度お試しください。",
+      "videoError": "この動画を再生できませんでした。記事を開いて、サイトで視聴してください。"
+    }
   }
 }

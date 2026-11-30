@@ -105,3 +105,13 @@ describe('ar-XB', () => {
     expect(catalog).toEqual(en)
   })
 })
+
+describe('tag pairs in a pseudo-language', () => {
+  it('keep their {#name} and {/name} markers so <Trans> still finds them', () => {
+    for (const code of ['en-XA', 'ar-XB'] as const) {
+      const value = leaves(pseudoCatalog(en, code)).get('reader.toolbar.bionic') ?? ''
+      expect(value, code).toContain('{#b}')
+      expect(value, code).toContain('{/b}')
+    }
+  })
+})

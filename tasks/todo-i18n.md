@@ -82,11 +82,17 @@ Checkpoint B: criteria 9 and 10 pass; `npm test`, `npm run test:db`, typecheck, 
   - Verify: `npx vitest run src/renderer/src/components/reader/ArticleList.test.ts src/renderer/src/components/reader/ArticleRow.test.ts src/renderer/src/lib/time.test.ts src/renderer/src/i18n.arch.test.ts`
   - Files: `ArticleList.vue`, `ArticleRow.vue`, `ListDisplayMenu.vue`, `lib/time.ts`, catalogs (+ tests)
 
-- [ ] Task 9b: Extract the reading pane and players
+- [x] Task 9b: Extract the reading pane and players
   - Agent: sonnet, extraction; standard
   - Acceptance: `ArticleView`, `ReaderToolbar`, `ReaderPane`, `AudioPlayer`, `VideoEmbed` and `FileVideoPlayer` use `t()`; `ReaderToolbar`'s `<b>Bi</b>onic` goes through `Trans`; the reader's date and duration use the formatters; every place a feed's `lastError` is shown uses `describeStoredError` (already wired in Task 5) with the rest of the sentence translated. Media controls and scrubbers keep `dir="ltr"` (spec §8, wired for real in Task 18). Files enrolled, logical utilities, English layout unchanged.
   - Verify: `npx vitest run src/renderer/src/components/reader src/renderer/src/i18n.arch.test.ts`
   - Files: the six components above, catalogs (+ tests)
+
+- [ ] Task 9c: The reader toolbar at narrow widths
+  - Agent: sonnet with the `impeccable` skill (layout and responsive behaviour), design call by the orchestrator; standard
+  - Acceptance: found by the Task 9b screenshots: at the minimum window (960x580, default pane layout) the reader pane is about 500px and the toolbar clips "Open in browser" even in English; longer languages clip more. Fix it so that at 960x580 in English, German, Russian, Arabic and the long-text pseudo-language no toolbar label is clipped or overlapping: the toolbar adapts to the width of its own pane (a container query on the toolbar, not the window), first dropping the labels of secondary buttons to icon-only with their tooltips, then moving the lowest-priority actions into the existing "More…" menu, in a fixed priority order recorded in DESIGN.md; buttons never truncate or wrap (spec §10); direction-bearing icons mirror in RTL. DESIGN.md's Reader Toolbar entry is updated.
+  - Verify: component tests for each width tier (stub the container width), `impeccable shot` at 960x580 in en, de, ru, ar, en-XA light and dark (look at them)
+  - Files: `ReaderToolbar.vue`, `ReaderPane.vue` if the container lives there, `DESIGN.md` (+ tests)
 
 - [ ] Task 10: Extract the dialogs
   - Agent: sonnet, extraction; standard
