@@ -126,6 +126,14 @@ function classTokens(expression: string): string[] {
   return out
 }
 
+// Translated text is never restyled: no case change (Turkish dotted İ, German ß) and no italics
+// (they have no place in Arabic or CJK). Article content styles itself in main.css.
+const TEXT_STYLE = /^(uppercase|lowercase|capitalize|normal-case|italic|not-italic)$/
+
+function textStyleUtilities(classText: string): string[] {
+  return splitClasses(classText).filter((token) => TEXT_STYLE.test(baseUtility(token)))
+}
+
 const HAS_LETTER = /\p{L}/u
 
 function staticTextProblem(text: string): boolean {
@@ -190,6 +198,8 @@ function walk(nodes: readonly TemplateChildNode[], findings: Finding[]): void {
       }
     }
     const text = classes.join(' ')
+    for (const token of textStyleUtilities(text))
+      findings.push({ rule: 'text-style', detail: token })
     if (DIRECTIONAL_ICONS.has(node.tag) && !classes.some((c) => MIRROR.test(c))) {
       findings.push({ rule: 'directional-icon', detail: node.tag })
     }
@@ -491,5 +501,21 @@ describe('directional icons', () => {
 
   it('leaves icons that never mirror alone', () => {
     expect(check('<Search class="size-4" /><Play /><Rss />')).toEqual([])
+  })
+})
+
+describe('textStyleUtilities', () => {
+  it('flags case changes and italics', () => {
+    expect(textStyleUtilities('uppercase text-sm')).toEqual(['uppercase'])
+    expect(textStyleUtilities('md:italic lowercase capitalize normal-case')).toEqual([
+      'md:italic',
+      'lowercase',
+      'capitalize',
+      'normal-case'
+    ])
+  })
+
+  it('leaves everything else alone', () => {
+    expect(textStyleUtilities('font-semibold tracking-tight underline')).toEqual([])
   })
 })

@@ -180,6 +180,47 @@
   }
 }
 
+/*
+ * Typography by script. Inter stays first in every stack, so Latin, Cyrillic and Greek letters and
+ * Western digits are set in Inter in every language, even inside a Japanese, Chinese or Arabic
+ * sentence. After it, the platform's own face for the script follows, so Han characters get the
+ * right regional forms (a Japanese 直 is not a Chinese 直). No font is bundled: macOS ships every
+ * face below, and on Linux the Noto faces come with the distribution's language support.
+ * The tail is the default stack's.
+ */
+:root:lang(ja) {
+  --font-sans:
+    'Inter Variable', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP',
+    'Noto Sans JP', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+:root:lang(zh-CN) {
+  --font-sans:
+    'Inter Variable', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', ui-sans-serif, system-ui,
+    -apple-system, 'Segoe UI', sans-serif;
+}
+:root:lang(zh-TW) {
+  --font-sans:
+    'Inter Variable', 'PingFang TC', 'Noto Sans CJK TC', 'Noto Sans TC', ui-sans-serif, system-ui,
+    -apple-system, 'Segoe UI', sans-serif;
+}
+:root:lang(ar) {
+  --font-sans:
+    'Inter Variable', 'SF Arabic', 'Geeza Pro', 'Noto Sans Arabic', 'Noto Naskh Arabic',
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+/*
+ * Negative tracking is tuned for Latin letters: the headline, the page title and the title. It
+ * is zeroed for these scripts, and Arabic is never letter-spaced at all. The language is the
+ * element's own, so the reading column (lang="en") keeps its tracking.
+ */
+[class*='tracking-']:lang(ja),
+[class*='tracking-']:lang(zh-CN),
+[class*='tracking-']:lang(zh-TW),
+[class*='tracking-']:lang(ar) {
+  letter-spacing: 0;
+}
+
 /* Article body typography: Notion's calm with Reeder's measure. */
 .article-body {
   font-size: var(--reader-size, 18px);

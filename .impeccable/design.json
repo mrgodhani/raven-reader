@@ -608,7 +608,64 @@
         "purpose": "Global override for all transitions and animations under prefers-reduced-motion."
       }
     ],
-    "breakpoints": []
+    "breakpoints": [],
+    "scriptStacks": {
+      "rule": "Inter Variable stays first in every stack, so Latin, Cyrillic and Greek letters and Western digits are set in Inter in every language. After it, a :lang() rule adds the platform face for the script, then the default tail. No fonts are bundled; macOS ships every face below and on Linux the Noto faces come with the distribution’s language support.",
+      "tail": [
+        "ui-sans-serif",
+        "system-ui",
+        "-apple-system",
+        "Segoe UI",
+        "sans-serif"
+      ],
+      "ja": [
+        "Inter Variable",
+        "Hiragino Sans",
+        "Hiragino Kaku Gothic ProN",
+        "Noto Sans CJK JP",
+        "Noto Sans JP",
+        "ui-sans-serif",
+        "system-ui",
+        "-apple-system",
+        "Segoe UI",
+        "sans-serif"
+      ],
+      "zh-CN": [
+        "Inter Variable",
+        "PingFang SC",
+        "Noto Sans CJK SC",
+        "Noto Sans SC",
+        "ui-sans-serif",
+        "system-ui",
+        "-apple-system",
+        "Segoe UI",
+        "sans-serif"
+      ],
+      "zh-TW": [
+        "Inter Variable",
+        "PingFang TC",
+        "Noto Sans CJK TC",
+        "Noto Sans TC",
+        "ui-sans-serif",
+        "system-ui",
+        "-apple-system",
+        "Segoe UI",
+        "sans-serif"
+      ],
+      "ar": [
+        "Inter Variable",
+        "SF Arabic",
+        "Geeza Pro",
+        "Noto Sans Arabic",
+        "Noto Naskh Arabic",
+        "ui-sans-serif",
+        "system-ui",
+        "-apple-system",
+        "Segoe UI",
+        "sans-serif"
+      ],
+      "tracking": "Negative tracking (headline -0.022em, page title -0.015em, title -0.01em) is zeroed for ja, zh-CN, zh-TW and ar, on the element’s own language, so the reading column (lang=\"en\") keeps it. Arabic is never letter-spaced. Translated text uses no text-transform and no italics."
+    }
   },
   "components": [
     {

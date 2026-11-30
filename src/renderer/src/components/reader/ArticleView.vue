@@ -158,6 +158,7 @@ function onBodyClick(event: MouseEvent): void {
     <!-- eslint-disable vue/no-v-html -->
     <div
       dir="auto"
+      lang="en"
       class="article-body mt-7"
       :style="{ '--reader-size': `${settings.state.reader.fontSize}px` }"
       @click="onBodyClick"

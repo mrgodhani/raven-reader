@@ -162,10 +162,11 @@ Checkpoint E: criteria 11 and 12 in `ar` and `ar-XB` screenshots at 960×580 and
 
 ## Phase F: type and close
 
-- [ ] Task 19: Typography by script
+- [x] Task 19: Typography by script
   - Agent: sonnet, CSS stacks and a rule test; standard
   - Acceptance: `main.css` `:lang()` stacks for `ja`, `zh-CN`, `zh-TW`, `ar` after Inter (spec §9); tracking zeroed for those languages; no `text-transform` or letter-spacing on translated strings; picker endonyms keep their own `lang`; the reading column keeps `lang="en"`. A CSS-level test checks the rules exist and the tracking reset covers headline, page title and title.
   - Verify: test; screenshots in `ja`, `zh-CN`, `zh-TW`, `ar`
+  - Result: stacks and tracking reset in `main.css`, recorded in `.impeccable/design.json`; the article body now carries `lang="en"` (it had none, so under a non-English interface its hyphenation would have changed). A new check fails on `uppercase`/`lowercase`/`capitalize`/`italic` classes anywhere in the renderer. Screenshots taken in `ja`, `zh-CN`, `zh-TW`, `ar` on a machine with CJK and Arabic fonts but **none of the named faces** (no Noto, Hiragino or PingFang), so they show the fallback faces: glyphs, spacing and tracking are checked, the named stacks are checked by computed style and by test only. DESIGN.md’s named rules are Task 21.
   - Files: `assets/main.css`, `.impeccable/design.json` font stacks (+ test)
 
 - [ ] Task 20: Arch tests enforced for the whole renderer
