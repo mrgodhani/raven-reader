@@ -432,7 +432,10 @@
       "fetching": "正在取得全文",
       "fullFailed": "無法取得全文。{reason}",
       "openInstead": "改為在瀏覽器中開啟。",
-      "readOn": "在 {host} 繼續閱讀"
+      "readOn": "在 {host} 繼續閱讀",
+      "copyCode": "拷貝程式碼",
+      "copied": "已拷貝",
+      "codeScrollable": "可捲動的程式碼區塊"
     },
     "player": {
       "back": "倒退 15 秒",

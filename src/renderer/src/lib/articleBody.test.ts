@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest'
+import { renderArticleBody } from './articleBody'
+import { sanitizeArticleHtml } from './sanitize'
+
+const labels = { copy: 'Copy code', scrollable: 'Scrollable code block' }
+const parse = (html: string): HTMLElement =>
+  new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html').body
+
+describe('renderArticleBody', () => {
+  it('reads hints, sanitises, then decorates', () => {
+    const html =
+      '<div class="highlight-source-python"><pre><code>print(1)</code></pre></div>' +
+      '<script>alert(1)</script>'
+    const body = parse(renderArticleBody(html, { bionic: false, labels }))
+    expect(body.querySelector('script')).toBeNull()
+    expect(body.querySelector('.code-block .code-lang')!.textContent).toBe('Python')
+    expect(body.querySelector('.code-block pre')!.getAttribute('data-lang')).toBe('python')
+    expect(body.querySelector('button[data-copy]')!.getAttribute('aria-label')).toBe('Copy code')
+  })
+
+  it('names each scrollable block', () => {
+    const body = parse(renderArticleBody('<pre><code>x</code></pre>', { bionic: true, labels }))
+    const pre = body.querySelector('.code-block pre')!
+    expect(pre.getAttribute('aria-label')).toBe('Scrollable code block')
+    expect(pre.getAttribute('role')).toBe('region')
+  })
+
+  it('leaves prose without code untouched by decoration', () => {
+    const out = renderArticleBody('<p>Hello <code>x</code></p>', { bionic: false, labels })
+    expect(out).toBe(sanitizeArticleHtml('<p>Hello <code>x</code></p>'))
+    expect(out).not.toContain('code-block')
+  })
+
+  it('applies bionic reading to prose', () => {
+    const out = renderArticleBody('<p>Reading words</p>', { bionic: true, labels })
+    expect(out).toContain('<b class="bionic">')
+  })
+
+  it('leaves code blocks exactly as they are under bionic reading', () => {
+    const html =
+      '<p>Some prose here</p><pre data-lang="javascript"><code>const answer = 42</code></pre>'
+    const plain = parse(renderArticleBody(html, { bionic: false, labels }))
+    const bionic = parse(renderArticleBody(html, { bionic: true, labels }))
+    expect(bionic.querySelector('p b.bionic')).not.toBeNull()
+    expect(bionic.querySelector('.code-block')!.outerHTML).toBe(
+      plain.querySelector('.code-block')!.outerHTML
+    )
+    expect(bionic.querySelector('.code-block .bionic')).toBeNull()
+    expect(bionic.querySelector('.code-lang')!.textContent).toBe('JavaScript')
+  })
+
+  it('keeps two blocks and the prose between them in order under bionic reading', () => {
+    const html = '<pre><code>one</code></pre><p>between words</p><pre><code>two</code></pre>'
+    const body = parse(renderArticleBody(html, { bionic: true, labels }))
+    const kids = Array.from(body.children)
+    expect(kids.map((k) => k.tagName + '.' + k.className)).toEqual([
+      'DIV.code-block',
+      'P.',
+      'DIV.code-block'
+    ])
+    expect(kids[0].querySelector('code')!.textContent).toBe('one')
+    expect(kids[2].querySelector('code')!.textContent).toBe('two')
+  })
+
+  it('returns an empty string for empty input', () => {
+    expect(renderArticleBody('', { bionic: true, labels })).toBe('')
+  })
+})

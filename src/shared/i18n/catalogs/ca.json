@@ -476,7 +476,10 @@
       "fetching": "Obtenint l’article complet",
       "fullFailed": "No s’ha pogut obtenir l’article complet. {reason}",
       "openInstead": "Obre’l al navegador.",
-      "readOn": "Llegeix a {host}"
+      "readOn": "Llegeix a {host}",
+      "copyCode": "Copiar el codi",
+      "copied": "Copiat",
+      "codeScrollable": "Bloc de codi amb desplaçament"
     },
     "player": {
       "back": "Enrere 15 segons",

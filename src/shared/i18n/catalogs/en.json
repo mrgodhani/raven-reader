@@ -454,7 +454,10 @@
       "fetching": "Fetching the full article",
       "fullFailed": "Couldn’t fetch the full article. {reason}",
       "openInstead": "Open it in the browser instead.",
-      "readOn": "Read on {host}"
+      "readOn": "Read on {host}",
+      "copyCode": "Copy code",
+      "copied": "Copied",
+      "codeScrollable": "Scrollable code block"
     },
     "player": {
       "back": "Back 15 seconds",

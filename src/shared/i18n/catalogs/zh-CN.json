@@ -432,7 +432,10 @@
       "fetching": "正在获取全文",
       "fullFailed": "无法获取全文。{reason}",
       "openInstead": "改为在浏览器中打开。",
-      "readOn": "在 {host} 继续阅读"
+      "readOn": "在 {host} 继续阅读",
+      "copyCode": "复制代码",
+      "copied": "已复制",
+      "codeScrollable": "可滚动的代码块"
     },
     "player": {
       "back": "后退 15 秒",

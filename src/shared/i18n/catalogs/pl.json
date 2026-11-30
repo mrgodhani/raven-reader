@@ -498,7 +498,10 @@
       "fetching": "Pobieranie pełnego artykułu",
       "fullFailed": "Nie udało się pobrać pełnego artykułu. {reason}",
       "openInstead": "Otwórz go w przeglądarce.",
-      "readOn": "Czytaj dalej na {host}"
+      "readOn": "Czytaj dalej na {host}",
+      "copyCode": "Kopiuj kod",
+      "copied": "Skopiowano",
+      "codeScrollable": "Przewijany blok kodu"
     },
     "player": {
       "back": "Cofnij o 15 sekund",

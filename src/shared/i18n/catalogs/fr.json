@@ -476,7 +476,10 @@
       "fetching": "Récupération de l’article complet",
       "fullFailed": "Impossible de récupérer l’article complet. {reason}",
       "openInstead": "Ouvrez-le plutôt dans le navigateur.",
-      "readOn": "Lire sur {host}"
+      "readOn": "Lire sur {host}",
+      "copyCode": "Copier le code",
+      "copied": "Copié",
+      "codeScrollable": "Bloc de code défilant"
     },
     "player": {
       "back": "Reculer de 15 secondes",

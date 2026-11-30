@@ -454,7 +454,10 @@
       "fetching": "Vollständiger Artikel wird abgerufen",
       "fullFailed": "Vollständiger Artikel konnte nicht abgerufen werden. {reason}",
       "openInstead": "Öffnen Sie ihn stattdessen im Browser.",
-      "readOn": "Weiterlesen auf {host}"
+      "readOn": "Weiterlesen auf {host}",
+      "copyCode": "Code kopieren",
+      "copied": "Kopiert",
+      "codeScrollable": "Scrollbarer Codeblock"
     },
     "player": {
       "back": "15 Sekunden zurück",

@@ -454,7 +454,10 @@
       "fetching": "Tam makale getiriliyor",
       "fullFailed": "Tam makale getirilemedi. {reason}",
       "openInstead": "Bunun yerine tarayıcıda açın.",
-      "readOn": "Şurada oku: {host}"
+      "readOn": "Şurada oku: {host}",
+      "copyCode": "Kodu kopyala",
+      "copied": "Kopyalandı",
+      "codeScrollable": "Kaydırılabilir kod bloğu"
     },
     "player": {
       "back": "15 saniye geri",

@@ -432,7 +432,10 @@
       "fetching": "全文を取得しています",
       "fullFailed": "全文を取得できませんでした。{reason}",
       "openInstead": "代わりにブラウザで開いてください。",
-      "readOn": "{host} で続きを読む"
+      "readOn": "{host} で続きを読む",
+      "copyCode": "コードをコピー",
+      "copied": "コピーしました",
+      "codeScrollable": "スクロールできるコードブロック"
     },
     "player": {
       "back": "15秒戻る",

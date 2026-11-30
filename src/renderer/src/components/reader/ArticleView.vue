@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { AlertCircle, ExternalLink } from '@lucide/vue'
+import { toast } from 'vue-sonner'
 import type { Article, Feed } from '@shared/types'
 import { hostnameOf } from '@shared/url'
 import FeedIcon from '@/components/shell/FeedIcon.vue'
 import { useI18n } from '@/composables/useI18n'
 import { resolveAsset } from '@/lib/assets'
 import { openExternal } from '@/lib/backend'
-import { toBionicHtml } from '@/lib/bionic'
+import { renderArticleBody } from '@/lib/articleBody'
 import { describeStoredError } from '@/lib/errorText'
-import { sanitizeArticleHtml } from '@/lib/sanitize'
+import { colourCodeBlocks } from '@/lib/highlight'
 import { formatDuration, formatLongDate, readingMinutes } from '@/lib/time'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
@@ -28,10 +29,93 @@ const showFull = computed(() => full.value === 'shown' && Boolean(props.article.
 const sourceHtml = computed(() =>
   showFull.value ? props.article.fullContentHtml! : props.article.contentHtml
 )
-const safeHtml = computed(() => sanitizeArticleHtml(sourceHtml.value))
+// hints → sanitise → decorate → bionic; the labels make it follow a language switch.
 const bodyHtml = computed(() =>
-  ui.isBionic(props.article.id) ? toBionicHtml(safeHtml.value) : safeHtml.value
+  renderArticleBody(sourceHtml.value, {
+    bionic: ui.isBionic(props.article.id),
+    labels: {
+      copy: t('reader.article.copyCode'),
+      scrollable: t('reader.article.codeScrollable')
+    }
+  })
 )
+
+const body = ref<HTMLElement | null>(null)
+const announcement = ref('')
+let colouring: AbortController | null = null
+
+// After each render, colour the code blocks. A newer render, another
+// article or unmounting aborts the run in flight; coloured results are cached by code text.
+watch(
+  bodyHtml,
+  async () => {
+    colouring?.abort()
+    const controller = new AbortController()
+    colouring = controller
+    await nextTick()
+    const root = body.value
+    if (!root || controller.signal.aborted) return
+    await colourCodeBlocks(root, controller.signal)
+  },
+  { flush: 'post', immediate: true }
+)
+
+const COPIED_MS = 1500
+const copyTimers = new WeakMap<HTMLElement, { timer: number; icon: Node[] }>()
+let announceTimer: number | undefined
+
+function checkIcon(doc: Document): SVGSVGElement {
+  const ns = 'http://www.w3.org/2000/svg'
+  const svg = doc.createElementNS(ns, 'svg')
+  const attrs = {
+    width: '16',
+    height: '16',
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    'stroke-width': '2',
+    'stroke-linecap': 'round',
+    'stroke-linejoin': 'round',
+    'aria-hidden': 'true'
+  }
+  for (const [name, value] of Object.entries(attrs)) svg.setAttribute(name, value)
+  const path = doc.createElementNS(ns, 'path')
+  path.setAttribute('d', 'M20 6 9 17l-5-5')
+  svg.append(path)
+  return svg
+}
+
+function showCopied(button: HTMLElement): void {
+  const running = copyTimers.get(button)
+  const icon = running ? running.icon : Array.from(button.childNodes)
+  if (running) window.clearTimeout(running.timer)
+  else button.replaceChildren(checkIcon(button.ownerDocument))
+  button.setAttribute('data-copied', '')
+  const timer = window.setTimeout(() => {
+    button.replaceChildren(...icon)
+    button.removeAttribute('data-copied')
+    copyTimers.delete(button)
+  }, COPIED_MS)
+  copyTimers.set(button, { timer, icon })
+  announcement.value = t('reader.article.copied')
+  window.clearTimeout(announceTimer)
+  announceTimer = window.setTimeout(() => (announcement.value = ''), COPIED_MS)
+}
+
+async function copyCode(button: HTMLElement): Promise<void> {
+  const text = button.closest('.code-block')?.querySelector('pre')?.textContent ?? ''
+  try {
+    await navigator.clipboard.writeText(text)
+    showCopied(button)
+  } catch {
+    toast.error(t('list.copyFailed'), { description: t('list.copyFailedDescription') })
+  }
+}
+
+onBeforeUnmount(() => {
+  colouring?.abort()
+  window.clearTimeout(announceTimer)
+})
 
 const cover = computed(() => resolveAsset(props.article.thumbnail))
 // Feeds often take the thumbnail from the article's own first image; show it once, not twice.
@@ -53,6 +137,12 @@ const length = computed(() =>
 
 // Links inside articles always leave for the system browser, never navigate the app.
 function onBodyClick(event: MouseEvent): void {
+  const copy = (event.target as Element).closest<HTMLElement>('button[data-copy]')
+  if (copy) {
+    event.preventDefault()
+    void copyCode(copy)
+    return
+  }
   const link = (event.target as HTMLElement).closest('a')
   if (!link) return
   event.preventDefault()
@@ -157,6 +247,7 @@ function onBodyClick(event: MouseEvent): void {
     <!-- bodyHtml always passes through sanitizeArticleHtml (DOMPurify) before it reaches v-html. -->
     <!-- eslint-disable vue/no-v-html -->
     <div
+      ref="body"
       dir="auto"
       lang="en"
       class="article-body mt-7"
@@ -165,6 +256,7 @@ function onBodyClick(event: MouseEvent): void {
       v-html="bodyHtml"
     />
     <!-- eslint-enable vue/no-v-html -->
+    <span class="sr-only" aria-live="polite" aria-atomic="true">{{ announcement }}</span>
 
     <div
       v-if="full === 'loading'"

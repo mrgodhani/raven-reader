@@ -454,7 +454,10 @@
       "fetching": "Volledig artikel ophalen",
       "fullFailed": "Kon het volledige artikel niet ophalen. {reason}",
       "openInstead": "Open het in plaats daarvan in de browser.",
-      "readOn": "Verder lezen op {host}"
+      "readOn": "Verder lezen op {host}",
+      "copyCode": "Code kopiëren",
+      "copied": "Gekopieerd",
+      "codeScrollable": "Scrollbaar codeblok"
     },
     "player": {
       "back": "15 seconden terug",
