@@ -36,6 +36,16 @@ colors:
   success-light: "#2c9a5a"
   destructive-dark: "#f05252"
   destructive-light: "#d93036"
+  syntax-keyword-light: "#6b4fb8"
+  syntax-keyword-dark: "#b79cf2"
+  syntax-string-light: "#8a4a2a"
+  syntax-string-dark: "#e0a27a"
+  syntax-number-light: "#1f6f78"
+  syntax-number-dark: "#6cc4cc"
+  syntax-title-light: "#8a4b8f"
+  syntax-title-dark: "#d69be0"
+  syntax-comment-light: "#63666d"
+  syntax-comment-dark: "#8b9099"
 typography:
   headline:
     fontFamily: "Inter Variable, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
@@ -278,6 +288,15 @@ One neutral ladder per theme and one blue, which splits into three strengths in 
 - **Green** (`success-dark` / `success-light`): a 6px dot beside "OK" in the feeds table. Nowhere else.
 - **Red** (`destructive-dark` / `destructive-light`): destructive menu items, confirm buttons and field errors, and the hover of a muted ghost button that starts a removal (Remove account…).
 
+### Syntax
+
+Five tokens colour code in article bodies (`--syntax-keyword`, `--syntax-string`, `--syntax-number`, `--syntax-title`, `--syntax-comment`), each with a light and a midnight value, on the code ground (Muted).
+
+- **Keyword** violet (`#6b4fb8` / `#b79cf2`), **String** rust (`#8a4a2a` / `#e0a27a`), **Number** teal (`#1f6f78` / `#6cc4cc`), **Title** orchid (`#8a4b8f` / `#d69be0`): low-chroma, and none is Signal Blue or an amber, green or red at its token value.
+- **Comment** (`#63666d` / `#8b9099`): the Muted Ink step, which also carries punctuation and operators.
+- Diff additions and deletions use the status green and red, the one place they colour code, because there they report state.
+- `syntaxTokens.test.ts` reads these values and asserts 4.5:1 on the code ground in both themes.
+
 ### Named Rules
 
 **The One Blue Rule.** The blue marks new, selected, primary, linked and focused. It never decorates: no blue headings, icons, decorative borders or section fills. A pressed toggle is a state of the chrome, not a selection, and stays neutral.
@@ -285,6 +304,8 @@ One neutral ladder per theme and one blue, which splits into three strengths in 
 **The Midnight Ladder Rule.** In dark, panes get darker toward the article: sidebar, then list, then reader. Panes are separated by tone and a hairline, never by shadow or a mid-grey.
 
 **The Status Is Not Brand Rule.** Amber, green and red only report state. They are never used for emphasis or decoration.
+
+**The Quiet Syntax Rule.** Code colour is five tokens, not a theme: four low-chroma hues and a comment step that is Muted Ink. Comments and punctuation are ink, not hue; none of the five is Signal Blue or a status colour; each holds 4.5:1 on the code ground in both themes; no bold, italics or tints per token.
 
 ## Typography
 
@@ -487,6 +508,10 @@ A square with 4px corners at the size the context asks for (14px in meta lines, 
 ### Article Images
 
 Images in the article body take 8px corners and the Muted ground while they load, so a loading image holds a quiet tone rather than a hole. The lead image is skipped when the body already contains it; an article never shows the same picture twice.
+
+### Code Block
+
+The existing box (Muted ground, hairline, 8px corners) with a strip inside its top edge: the language name in 12px medium Muted Ink at the start, and a 28px ghost icon button (16px copy icon, 6px corners, Active tone on hover) at the end. The button is hidden until the block is hovered or holds focus, but it stays in the tab order, and it shows when focused. Code never wraps: long lines scroll sideways, and the scrolling `pre` is keyboard-focusable with a visible 2px ring. Code is always left to right, in every interface language, and keeps the 0.82em monospace of the body. Colour comes from the syntax tokens.
 
 ### Motion
 

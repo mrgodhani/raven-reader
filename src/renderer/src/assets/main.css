@@ -35,6 +35,11 @@
   --hover: #f1f1f3;
   --unread: #2f6feb;
   --link: #2f6feb;
+  --syntax-keyword: #6b4fb8;
+  --syntax-string: #8a4a2a;
+  --syntax-number: #1f6f78;
+  --syntax-title: #8a4b8f;
+  --syntax-comment: #63666d;
 }
 
 /* Dark: midnight black, not dark grey. */
@@ -67,6 +72,11 @@
   --hover: #151618;
   --unread: #4c8dff;
   --link: #6ea3ff;
+  --syntax-keyword: #b79cf2;
+  --syntax-string: #e0a27a;
+  --syntax-number: #6cc4cc;
+  --syntax-title: #d69be0;
+  --syntax-comment: #8b9099;
 }
 
 @theme inline {
@@ -306,6 +316,137 @@
   background: none;
   padding: 0;
   font-size: 0.82em;
+}
+/* Code blocks: the strip sits inside the existing box; the pre loses its own box. */
+.article-body .code-block {
+  background: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  direction: ltr;
+  text-align: start;
+}
+.article-body .code-block pre {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  white-space: pre;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.article-body .code-block pre:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.article-body .code-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+  padding-inline: 1.1em 4px;
+  padding-block-start: 4px;
+}
+.article-body .code-lang {
+  font-family: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+.article-body .code-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 28px;
+  block-size: 28px;
+  flex: none;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity 0.15s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.15s cubic-bezier(0.16, 1, 0.3, 1),
+    color 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.article-body .code-block:hover .code-copy,
+.article-body .code-block:focus-within .code-copy,
+.article-body .code-copy:focus-visible {
+  opacity: 1;
+}
+.article-body .code-copy:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+.article-body .code-copy:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.article-body .code-copy svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+/* Syntax colour: one low-chroma hue per role, no weight, italics or tints. */
+.article-body .hljs-keyword,
+.article-body .hljs-built_in,
+.article-body .hljs-literal,
+.article-body .hljs-selector-tag,
+.article-body .hljs-meta,
+.article-body .hljs-doctag {
+  color: var(--syntax-keyword);
+}
+.article-body .hljs-string,
+.article-body .hljs-regexp,
+.article-body .hljs-symbol,
+.article-body .hljs-char,
+.article-body .hljs-template-variable,
+.article-body .hljs-meta .hljs-string {
+  color: var(--syntax-string);
+}
+.article-body .hljs-number,
+.article-body .hljs-attr,
+.article-body .hljs-attribute,
+.article-body .hljs-variable,
+.article-body .hljs-bullet {
+  color: var(--syntax-number);
+}
+.article-body .hljs-title,
+.article-body .hljs-title.class_,
+.article-body .hljs-title.function_,
+.article-body .hljs-type,
+.article-body .hljs-class,
+.article-body .hljs-section,
+.article-body .hljs-name,
+.article-body .hljs-selector-class,
+.article-body .hljs-selector-id {
+  color: var(--syntax-title);
+}
+.article-body .hljs-comment,
+.article-body .hljs-quote,
+.article-body .hljs-punctuation,
+.article-body .hljs-operator {
+  color: var(--syntax-comment);
+}
+.article-body .hljs-addition {
+  color: var(--success);
+}
+.article-body .hljs-deletion {
+  color: var(--destructive);
+}
+.article-body .hljs-keyword,
+.article-body .hljs-title,
+.article-body .hljs-section,
+.article-body .hljs-strong,
+.article-body .hljs-emphasis,
+.article-body .hljs-comment,
+.article-body .hljs-quote {
+  font-weight: 400;
+  font-style: normal;
 }
 .article-body img {
   max-width: 100%;

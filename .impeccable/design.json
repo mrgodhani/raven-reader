@@ -513,6 +513,156 @@
           "#e9c2c3",
           "#f9f1f1"
         ]
+      },
+      "syntax-keyword-light": {
+        "role": "syntax",
+        "displayName": "Syntax Violet (light)",
+        "canonical": "#6b4fb8",
+        "tonalRamp": [
+          "#201837",
+          "#36285c",
+          "#4b3781",
+          "#6047a6",
+          "#7a61bf",
+          "#9784cd",
+          "#b5a7dc",
+          "#d3caea"
+        ]
+      },
+      "syntax-keyword-dark": {
+        "role": "syntax",
+        "displayName": "Syntax Violet (dark)",
+        "canonical": "#b79cf2",
+        "tonalRamp": [
+          "#372f49",
+          "#5c4e79",
+          "#806da9",
+          "#a58cda",
+          "#bea6f3",
+          "#cdbaf6",
+          "#dbcef8",
+          "#e9e1fb"
+        ]
+      },
+      "syntax-string-light": {
+        "role": "syntax",
+        "displayName": "Syntax Rust (light)",
+        "canonical": "#8a4a2a",
+        "tonalRamp": [
+          "#29160d",
+          "#452515",
+          "#61341d",
+          "#7c4326",
+          "#965c3f",
+          "#ad806a",
+          "#c4a494",
+          "#dcc9bf"
+        ]
+      },
+      "syntax-string-dark": {
+        "role": "syntax",
+        "displayName": "Syntax Rust (dark)",
+        "canonical": "#e0a27a",
+        "tonalRamp": [
+          "#433125",
+          "#70513d",
+          "#9d7155",
+          "#ca926e",
+          "#e3ab87",
+          "#e9bea2",
+          "#f0d0bc",
+          "#f6e3d7"
+        ]
+      },
+      "syntax-number-light": {
+        "role": "syntax",
+        "displayName": "Syntax Teal (light)",
+        "canonical": "#1f6f78",
+        "tonalRamp": [
+          "#092124",
+          "#10383c",
+          "#164e54",
+          "#1c646c",
+          "#357d86",
+          "#629aa0",
+          "#8fb7bc",
+          "#bcd4d6"
+        ]
+      },
+      "syntax-number-dark": {
+        "role": "syntax",
+        "displayName": "Syntax Teal (dark)",
+        "canonical": "#6cc4cc",
+        "tonalRamp": [
+          "#203b3d",
+          "#366266",
+          "#4c898f",
+          "#61b0b8",
+          "#7bcad1",
+          "#98d6db",
+          "#b6e2e6",
+          "#d3edf0"
+        ]
+      },
+      "syntax-title-light": {
+        "role": "syntax",
+        "displayName": "Syntax Orchid (light)",
+        "canonical": "#8a4b8f",
+        "tonalRamp": [
+          "#29162b",
+          "#452648",
+          "#613464",
+          "#7c4481",
+          "#965d9a",
+          "#ad81b1",
+          "#c4a5c7",
+          "#dcc9dd"
+        ]
+      },
+      "syntax-title-dark": {
+        "role": "syntax",
+        "displayName": "Syntax Orchid (dark)",
+        "canonical": "#d69be0",
+        "tonalRamp": [
+          "#402e43",
+          "#6b4e70",
+          "#966c9d",
+          "#c18cca",
+          "#daa5e3",
+          "#e2b9e9",
+          "#eacdf0",
+          "#f3e1f6"
+        ]
+      },
+      "syntax-comment-light": {
+        "role": "syntax",
+        "displayName": "Syntax Comment Ink (light)",
+        "canonical": "#63666d",
+        "tonalRamp": [
+          "#1e1f21",
+          "#323336",
+          "#45474c",
+          "#595c62",
+          "#73757c",
+          "#929499",
+          "#b1b2b6",
+          "#d0d1d3"
+        ]
+      },
+      "syntax-comment-dark": {
+        "role": "syntax",
+        "displayName": "Syntax Comment Ink (dark)",
+        "canonical": "#8b9099",
+        "tonalRamp": [
+          "#2a2b2e",
+          "#46484c",
+          "#61656b",
+          "#7d828a",
+          "#979ba3",
+          "#aeb1b8",
+          "#c5c8cc",
+          "#dcdee0"
+        ]
       }
     },
     "typographyMeta": {
@@ -611,7 +761,13 @@
     "breakpoints": [],
     "scriptStacks": {
       "rule": "Inter Variable stays first in every stack, so Latin, Cyrillic and Greek letters and Western digits are set in Inter in every language. After it, a :lang() rule adds the platform face for the script, then the default tail. No fonts are bundled; macOS ships every face below and on Linux the Noto faces come with the distribution’s language support.",
-      "tail": ["ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
+      "tail": [
+        "ui-sans-serif",
+        "system-ui",
+        "-apple-system",
+        "Segoe UI",
+        "sans-serif"
+      ],
       "ja": [
         "Inter Variable",
         "Hiragino Sans",
@@ -765,6 +921,14 @@
       "description": "Settings › Appearance, first group: System (resolved language) first, then the 15 endonyms in one fixed order, each with its own lang; the name in the current language follows in Muted Ink unless it repeats the endonym.",
       "html": "<div class=\"ds-lang\"><button class=\"ds-lang-trigger\" aria-label=\"Language\"><span lang=\"de\">Deutsch</span></button><ul class=\"ds-lang-list\"><li>System (Deutsch)</li><li class=\"ds-sep\"></li><li><span lang=\"ca\">Català</span></li><li><span lang=\"de\">Deutsch</span></li><li><span lang=\"ja\">日本語</span> <small>Japanese</small></li></ul></div>",
       "css": ".ds-lang-trigger{display:flex;align-items:center;width:100%;max-width:320px;height:36px;padding:0 12px;border:1px solid var(--input,#dcdce0);border-radius:6px;background:transparent;color:var(--foreground,#1b1b1f);font:400 14px 'Inter Variable',system-ui,sans-serif}.ds-lang-list{list-style:none;margin:4px 0 0;padding:4px;max-width:320px;border:1px solid var(--border,#e6e6e9);border-radius:6px;background:var(--popover,#fff);box-shadow:0 8px 24px rgb(0 0 0/.12);font:400 14px 'Inter Variable',system-ui,sans-serif}.ds-lang-list li{padding:6px 8px;border-radius:4px}.ds-lang-list small{margin-inline-start:8px;font-size:12px;color:var(--muted-foreground,#63666d)}.ds-sep{height:1px;padding:0!important;margin:4px 0;background:var(--border,#e6e6e9)}"
+    },
+    {
+      "name": "Code Block",
+      "kind": "container",
+      "refersTo": "code-block",
+      "description": "The existing Muted box with 8px corners and a hairline, plus a strip: language name in 12px Muted Ink and a 28px ghost Copy button shown on hover and keyboard focus. Code never wraps and is always left to right.",
+      "html": "<div class=\"ds-code\" dir=\"ltr\"><div class=\"ds-code-strip\"><span>TypeScript</span><button class=\"ds-code-copy\" aria-label=\"Copy\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/></svg></button></div><pre><span class=\"k\">const</span> n = <span class=\"d\">42</span> <span class=\"c\">// answer</span></pre></div>",
+      "css": ".ds-code{background:var(--muted,#f1f1f3);border:1px solid var(--border,#e6e6e9);border-radius:8px;overflow:hidden}.ds-code-strip{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 0 1.1em;font:500 12px 'Inter Variable',system-ui,sans-serif;color:var(--muted-foreground,#63666d)}.ds-code-copy{width:28px;height:28px;border:0;border-radius:6px;background:transparent;color:inherit;opacity:0;display:inline-flex;align-items:center;justify-content:center}.ds-code:hover .ds-code-copy,.ds-code-copy:focus-visible{opacity:1}.ds-code pre{margin:0;padding:.9em 1.1em;font:13px ui-monospace,Menlo,monospace;overflow-x:auto;white-space:pre}.ds-code .k{color:var(--syntax-keyword,#6b4fb8)}.ds-code .d{color:var(--syntax-number,#1f6f78)}.ds-code .c{color:var(--syntax-comment,#63666d)}"
     }
   ],
   "narrative": {
@@ -792,6 +956,11 @@
       {
         "name": "The Status Is Not Brand Rule",
         "body": "Amber, green and red only report state. They are never used for emphasis or decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Quiet Syntax Rule",
+        "body": "Code colour is five tokens, not a theme: four low-chroma hues (keyword, string, number, title) and a comment step that is Muted Ink. Comments and punctuation are ink, not hue; none of the five is Signal Blue or a status colour; each holds 4.5:1 on the code ground in both themes; no bold, italics or tints per token. Diff additions and deletions are the one place status green and red appear in code, because there they report state.",
         "section": "colors"
       },
       {
