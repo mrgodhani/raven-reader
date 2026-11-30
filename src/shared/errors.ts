@@ -24,7 +24,13 @@ export const ERROR_CODES = [
   /** Fetching was asked for outside the desktop app. */
   'needs-desktop',
   /** The check worked but Raven couldn't record what it found. */
-  'save-failed'
+  'save-failed',
+  /** The page loaded, but no article text could be found in it. */
+  'no-article',
+  /** The address answered with something other than a web page. */
+  'not-a-page',
+  /** The page is too large to read. */
+  'too-large'
 ] as const
 
 export type ErrorCode = (typeof ERROR_CODES)[number]

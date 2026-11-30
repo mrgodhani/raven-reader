@@ -26,7 +26,10 @@ describe('ERROR_CODES', () => {
       'network',
       'check-failed',
       'needs-desktop',
-      'save-failed'
+      'save-failed',
+      'no-article',
+      'not-a-page',
+      'too-large'
     ])
   })
 

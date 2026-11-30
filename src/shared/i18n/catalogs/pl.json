@@ -101,7 +101,10 @@
     "network": "Nie udało się połączyć z witryną.",
     "check-failed": "Sprawdzanie nie powiodło się.",
     "needs-desktop": "Pobieranie wymaga aplikacji na komputer.",
-    "save-failed": "Raven nie zdołał zapisać tego, co znalazł w tym kanale."
+    "save-failed": "Raven nie zdołał zapisać tego, co znalazł w tym kanale.",
+    "no-article": "Raven nie znalazł artykułu na tej stronie.",
+    "not-a-page": "Ten adres nie jest stroną internetową.",
+    "too-large": "Ta strona jest za duża, by ją wczytać."
   },
   "shell": {
     "sidebar": {

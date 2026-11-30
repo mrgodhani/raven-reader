@@ -96,7 +96,10 @@
     "network": "Não foi possível acessar o site.",
     "check-failed": "A verificação falhou.",
     "needs-desktop": "Para buscar conteúdo, é preciso o aplicativo para desktop.",
-    "save-failed": "O Raven não conseguiu salvar o que encontrou neste feed."
+    "save-failed": "O Raven não conseguiu salvar o que encontrou neste feed.",
+    "no-article": "O Raven não encontrou nenhum artigo nessa página.",
+    "not-a-page": "Esse endereço não é uma página da web.",
+    "too-large": "Essa página é grande demais para ser carregada."
   },
   "shell": {
     "sidebar": {

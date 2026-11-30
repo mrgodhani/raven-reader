@@ -91,7 +91,10 @@
     "network": "Siteye ulaşılamadı.",
     "check-failed": "Denetim başarısız oldu.",
     "needs-desktop": "İçerik almak için masaüstü uygulaması gerekir.",
-    "save-failed": "Raven bu besleme için bulduklarını kaydedemedi."
+    "save-failed": "Raven bu besleme için bulduklarını kaydedemedi.",
+    "no-article": "Raven bu sayfada bir makale bulamadı.",
+    "not-a-page": "Bu adres bir web sayfası değil.",
+    "too-large": "Bu sayfa yüklenemeyecek kadar büyük."
   },
   "shell": {
     "sidebar": {

@@ -96,7 +96,10 @@
     "network": "Impossibile raggiungere il sito.",
     "check-failed": "Il controllo non è riuscito.",
     "needs-desktop": "Per scaricare i contenuti serve l’app desktop.",
-    "save-failed": "Raven non è riuscito a salvare ciò che ha trovato per questo feed."
+    "save-failed": "Raven non è riuscito a salvare ciò che ha trovato per questo feed.",
+    "no-article": "Raven non ha trovato alcun articolo in quella pagina.",
+    "not-a-page": "Quell’indirizzo non è una pagina web.",
+    "too-large": "Quella pagina è troppo grande per essere caricata."
   },
   "shell": {
     "sidebar": {

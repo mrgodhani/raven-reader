@@ -96,7 +96,10 @@
     "network": "Impossible de joindre le site.",
     "check-failed": "La vérification a échoué.",
     "needs-desktop": "La récupération nécessite l’application de bureau.",
-    "save-failed": "Raven n’a pas pu enregistrer ce qu’il a trouvé pour ce flux."
+    "save-failed": "Raven n’a pas pu enregistrer ce qu’il a trouvé pour ce flux.",
+    "no-article": "Raven n’a trouvé aucun article sur cette page.",
+    "not-a-page": "Cette adresse n’est pas une page web.",
+    "too-large": "Cette page est trop volumineuse pour être chargée."
   },
   "shell": {
     "sidebar": {

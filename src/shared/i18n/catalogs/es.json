@@ -96,7 +96,10 @@
     "network": "No se pudo conectar con el sitio.",
     "check-failed": "La comprobación falló.",
     "needs-desktop": "Para obtener contenido hace falta la aplicación de escritorio.",
-    "save-failed": "Raven no pudo guardar lo que encontró en este feed."
+    "save-failed": "Raven no pudo guardar lo que encontró en este feed.",
+    "no-article": "Raven no encontró ningún artículo en esa página.",
+    "not-a-page": "Esa dirección no es una página web.",
+    "too-large": "Esa página es demasiado grande para cargarla."
   },
   "shell": {
     "sidebar": {

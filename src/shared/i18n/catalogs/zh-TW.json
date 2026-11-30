@@ -86,7 +86,10 @@
     "network": "無法連線到網站。",
     "check-failed": "檢查失敗。",
     "needs-desktop": "需要桌面應用程式才能擷取內容。",
-    "save-failed": "Raven 無法儲存在此訂閱源找到的內容。"
+    "save-failed": "Raven 無法儲存在此訂閱源找到的內容。",
+    "no-article": "Raven 在該頁面上找不到文章。",
+    "not-a-page": "該位址不是網頁。",
+    "too-large": "該頁面太大，無法載入。"
   },
   "shell": {
     "sidebar": {

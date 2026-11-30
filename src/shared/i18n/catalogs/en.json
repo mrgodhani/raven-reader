@@ -91,7 +91,10 @@
     "network": "Couldn’t reach the site.",
     "check-failed": "The check failed.",
     "needs-desktop": "Fetching needs the desktop app.",
-    "save-failed": "Raven couldn’t save what it found for this feed."
+    "save-failed": "Raven couldn’t save what it found for this feed.",
+    "no-article": "Raven couldn’t find an article on that page.",
+    "not-a-page": "That address isn’t a web page.",
+    "too-large": "That page is too large to load."
   },
   "shell": {
     "sidebar": {

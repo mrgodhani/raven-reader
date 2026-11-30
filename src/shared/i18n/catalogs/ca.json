@@ -96,7 +96,10 @@
     "network": "No s’ha pogut accedir al lloc web.",
     "check-failed": "La comprovació ha fallat.",
     "needs-desktop": "La descàrrega requereix l’aplicació d’escriptori.",
-    "save-failed": "Raven no ha pogut desar el que ha trobat en aquest canal."
+    "save-failed": "Raven no ha pogut desar el que ha trobat en aquest canal.",
+    "no-article": "Raven no ha trobat cap article en aquesta pàgina.",
+    "not-a-page": "Aquesta adreça no és una pàgina web.",
+    "too-large": "Aquesta pàgina és massa gran per carregar-la."
   },
   "shell": {
     "sidebar": {

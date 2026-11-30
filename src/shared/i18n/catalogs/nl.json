@@ -91,7 +91,10 @@
     "network": "De website kon niet worden bereikt.",
     "check-failed": "De controle is mislukt.",
     "needs-desktop": "Voor ophalen is de desktopapp nodig.",
-    "save-failed": "Raven kon niet bewaren wat het voor deze feed vond."
+    "save-failed": "Raven kon niet bewaren wat het voor deze feed vond.",
+    "no-article": "Raven kon op die pagina geen artikel vinden.",
+    "not-a-page": "Dat adres is geen webpagina.",
+    "too-large": "Die pagina is te groot om te laden."
   },
   "shell": {
     "sidebar": {

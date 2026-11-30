@@ -91,7 +91,10 @@
     "network": "Die Website war nicht erreichbar.",
     "check-failed": "Die Prüfung ist fehlgeschlagen.",
     "needs-desktop": "Zum Abrufen wird die Desktop-App benötigt.",
-    "save-failed": "Raven konnte nicht speichern, was für diesen Feed gefunden wurde."
+    "save-failed": "Raven konnte nicht speichern, was für diesen Feed gefunden wurde.",
+    "no-article": "Raven konnte auf dieser Seite keinen Artikel finden.",
+    "not-a-page": "Diese Adresse ist keine Webseite.",
+    "too-large": "Diese Seite ist zu groß zum Laden."
   },
   "shell": {
     "sidebar": {
