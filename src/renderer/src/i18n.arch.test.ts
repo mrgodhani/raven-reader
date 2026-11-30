@@ -1,48 +1,14 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import ts from 'typescript'
 import { parse } from '@vue/compiler-sfc'
 import type { RootNode, TemplateChildNode } from '@vue/compiler-core'
 
-// Architecture rules for the i18n work: invisible bidi characters in source, and, for the
-// files enrolled below, physical left/right utilities, horizontal transforms without an
-// `rtl:` counterpart, and static (untranslated) text.
+// Architecture rules for the i18n work: invisible bidi characters in source, and, for every
+// renderer component, physical left/right utilities, horizontal transforms without an `rtl:`
+// counterpart, static (untranslated) text and untranslated string literals in bindings.
 
-// Paths relative to src/renderer/src. Every extraction task (8 to 12) appends the files it
-// converts; Task 20 replaces this list with a glob over the renderer.
-const ENROLLED: readonly string[] = [
-  'components/settings/LanguagePicker.vue',
-  'components/i18n/Trans.vue',
-  'components/shell/Sidebar.vue',
-  'components/shell/AccountSwitcher.vue',
-  'components/shell/AppShell.vue',
-  'components/shell/AccountMark.vue',
-  'components/shell/FeedIcon.vue',
-  'components/settings/SettingsPage.vue',
-  'components/reader/ArticleList.vue',
-  'components/reader/ArticleRow.vue',
-  'components/reader/ListDisplayMenu.vue',
-  'components/reader/ArticleView.vue',
-  'components/reader/ReaderToolbar.vue',
-  'components/reader/ReaderPane.vue',
-  'components/reader/AudioPlayer.vue',
-  'components/reader/VideoEmbed.vue',
-  'components/reader/FileVideoPlayer.vue',
-  'components/dialogs/AddFeedDialog.vue',
-  'components/dialogs/EditFeedDialog.vue',
-  'components/dialogs/FolderDialog.vue',
-  'components/dialogs/ConfirmDialog.vue',
-  'components/settings/FeedsSettings.vue',
-  'components/settings/ImportExportSettings.vue',
-  'components/settings/RefreshSettings.vue',
-  'components/settings/ProxySettings.vue',
-  'components/settings/AppearanceSettings.vue',
-  'components/settings/AccountsSettings.vue',
-  'components/settings/SettingsHeader.vue',
-  'components/settings/SettingsGroup.vue',
-  'App.vue'
-]
-
-// Static words allowed in an enrolled template. Punctuation and numbers always are.
+// Static words allowed in a template. Punctuation and numbers always are.
 const ALLOW_STATIC: readonly string[] = [
   'Raven', // the brand, kept in Latin script in every language
   // The dev-only pseudo-locale group in LanguagePicker: a developer tool, not translated.
@@ -60,7 +26,10 @@ const TEXT_ATTRIBUTES = [
   'aria-label',
   'alt',
   'description',
-  'hint'
+  'hint',
+  'aria-description',
+  'aria-roledescription',
+  'aria-valuetext'
 ]
 
 // ---- Rule a: raw bidi control characters ----
@@ -136,6 +105,48 @@ function textStyleUtilities(classText: string): string[] {
 
 const HAS_LETTER = /\p{L}/u
 
+/** An expression with every `t(...)` call removed: their arguments are message keys and params. */
+function withoutTranslatorCalls(expression: string): string {
+  let out = ''
+  let i = 0
+  while (i < expression.length) {
+    const call = /(?<![\w$.])t\(/.exec(expression.slice(i))
+    if (!call) return out + expression.slice(i)
+    out += expression.slice(i, i + call.index)
+    let j = i + call.index + call[0].length
+    let depth = 1
+    let quote = ''
+    while (j < expression.length && depth > 0) {
+      const ch = expression[j]
+      if (quote) {
+        if (ch === '\\') j++
+        else if (ch === quote) quote = ''
+      } else if (ch === "'" || ch === '"' || ch === '`') quote = ch
+      else if (ch === '(') depth++
+      else if (ch === ')') depth--
+      j++
+    }
+    i = j
+  }
+  return out
+}
+
+// A literal that is only compared with something (`kind === 'sync'`) is a value, not display text.
+const COMPARED_AFTER = /[!=]==?\s*(['"`])(?:\\.|(?!\1)[\s\S])*\1/g
+const COMPARED_BEFORE = /(['"`])(?:\\.|(?!\1)[\s\S])*\1\s*[!=]==?/g
+
+/** The string literals in an expression, outside `t(...)` calls, without their `${...}` parts. */
+function stringLiterals(expression: string): string[] {
+  const remaining = withoutTranslatorCalls(expression)
+    .replace(COMPARED_AFTER, ' ')
+    .replace(COMPARED_BEFORE, ' ')
+  const out: string[] = []
+  for (const m of remaining.matchAll(/(['"`])((?:\\.|(?!\1)[\s\S])*)\1/g)) {
+    out.push(m[2].replace(/\$\{[^}]*\}/g, ' '))
+  }
+  return out
+}
+
 function staticTextProblem(text: string): boolean {
   const trimmed = text.trim()
   return HAS_LETTER.test(trimmed) && !ALLOW_STATIC.includes(trimmed)
@@ -163,6 +174,7 @@ const MIRROR = /(^|:)rtl:-scale-x-100$/
 
 const ELEMENT = 1
 const TEXT = 2
+const INTERPOLATION = 5
 const ATTRIBUTE = 6
 const DIRECTIVE = 7
 
@@ -171,6 +183,14 @@ function walk(nodes: readonly TemplateChildNode[], findings: Finding[]): void {
     if (node.type === TEXT) {
       if (staticTextProblem(node.content)) {
         findings.push({ rule: 'static-text', detail: node.content.trim() })
+      }
+      continue
+    }
+    if (node.type === INTERPOLATION) {
+      const source = node.content.loc.source
+      for (const literal of stringLiterals(source)) {
+        if (staticTextProblem(literal))
+          findings.push({ rule: 'static-text', detail: `{{ ${literal} }}` })
       }
       continue
     }
@@ -195,6 +215,13 @@ function walk(nodes: readonly TemplateChildNode[], findings: Finding[]): void {
       } else if (prop.type === DIRECTIVE && prop.name === 'bind') {
         const arg = prop.arg && 'content' in prop.arg ? prop.arg.content : ''
         if (arg === 'class' && prop.exp) classes.push(...classTokens(prop.exp.loc.source))
+        else if (TEXT_ATTRIBUTES.includes(arg) && prop.exp) {
+          for (const literal of stringLiterals(prop.exp.loc.source)) {
+            if (staticTextProblem(literal)) {
+              findings.push({ rule: 'static-text', detail: `:${arg}="${literal}"` })
+            }
+          }
+        }
       }
     }
     const text = classes.join(' ')
@@ -365,6 +392,42 @@ describe('checkTemplate', () => {
     expect(rules('<b aria-label="12" title="•"></b>')).toEqual([])
   })
 
+  it('flags a string literal in an interpolation, or a branch of one', () => {
+    expect(rules(`<p>{{ 'Close' }}</p>`)).toEqual(['static-text'])
+    expect(rules(`<p>{{ open ? 'Hide' : 'Show' }}</p>`)).toEqual(['static-text', 'static-text'])
+    expect(rules('<p>{{ `Delete ${n} feeds` }}</p>')).toEqual(['static-text'])
+  })
+
+  it('does not flag what is inside a t() call: those are message keys', () => {
+    expect(rules(`<p>{{ t('a.b') }}</p>`)).toEqual([])
+    expect(rules(`<p>{{ open ? t('a.hide') : t('a.show') }}</p>`)).toEqual([])
+    expect(rules(`<p>{{ t('a.count', { count: items.length, name: 'x y' }) }}</p>`)).toEqual([])
+    expect(rules(`<p>{{ t(open ? 'a.hide' : 'a.show') }}</p>`)).toEqual([])
+    expect(rules(`<p>{{ format.number(n) }} · {{ other('12') }}</p>`)).toEqual([])
+  })
+
+  it('does not flag a literal that is only compared with something', () => {
+    expect(rules(`<p>{{ kind === 'favourites' ? t('a') : t('b') }}</p>`)).toEqual([])
+    expect(rules(`<p>{{ 'sync' !== kind ? t('a') : t('b') }}</p>`)).toEqual([])
+    expect(rules(`<b :title="step == 'choose' ? t('a') : t('b')"></b>`)).toEqual([])
+    // ...but the text it chooses between still counts
+    expect(rules(`<p>{{ kind === 'x' ? 'Yes' : 'No' }}</p>`)).toEqual([
+      'static-text',
+      'static-text'
+    ])
+  })
+
+  it('flags a string literal in a bound text attribute', () => {
+    expect(rules(`<b :aria-label="'Close'"></b>`)).toEqual(['static-text'])
+    expect(rules('<b :title="`Open ${name}`"></b>')).toEqual(['static-text'])
+    expect(rules(`<b :placeholder="on ? 'Search' : t('a.b')"></b>`)).toEqual(['static-text'])
+  })
+
+  it('leaves a bound attribute that holds a message, a variable or a symbol alone', () => {
+    expect(rules(`<b :aria-label="t('a.b')" :title="label" :alt="'·'"></b>`)).toEqual([])
+    expect(rules(`<b :label="items[0].name" :hint="a ? t('x') : t('y')"></b>`)).toEqual([])
+  })
+
   it('does not treat other attributes as copy', () => {
     expect(rules('<b data-action="subscribe" lang="de" dir="rtl" type="button"></b>')).toEqual([])
   })
@@ -413,21 +476,6 @@ describe('the source tree', () => {
   })
 })
 
-describe('enrolled files', () => {
-  const rendererSources = (path: string): string | undefined => SOURCES[`renderer/src/${path}`]
-
-  it('exist', () => {
-    for (const path of ENROLLED) expect(rendererSources(path), path).toBeTypeOf('string')
-  })
-
-  it.each(ENROLLED)('%s has no physical utilities, bare transforms or static text', (path) => {
-    const findings = checkTemplate(rendererSources(path) ?? '')
-    expect(findings.map((f) => `${f.rule}: ${f.detail}`)).toEqual([])
-  })
-})
-
-// The physical-utility and horizontal-transform rules, for every renderer file: the shadcn
-// primitives in components/ui included. Static text is Task 20's rule and stays out of this one.
 // A popup's entry animation keys off the physical side it opened on (`data-[side=left]:…`). That
 // side is physical already, so the animation must not flip with the direction: the renderer-wide
 // check lets these through, and nothing else.
@@ -448,10 +496,12 @@ describe('SIDE_KEYED', () => {
   })
 })
 
+// Every component in the renderer, found by glob, so a new file is checked the moment it exists.
+const rendererVue = Object.keys(SOURCES)
+  .filter((name) => name.startsWith('renderer/src/') && name.endsWith('.vue'))
+  .sort()
+
 describe('the whole renderer', () => {
-  const rendererVue = Object.keys(SOURCES)
-    .filter((name) => name.startsWith('renderer/src/') && name.endsWith('.vue'))
-    .sort()
   const uiScripts = Object.keys(SOURCES)
     .filter(
       (name) => /^renderer\/src\/components\/ui\/.*\.ts$/.test(name) && !name.endsWith('.test.ts')
@@ -459,17 +509,22 @@ describe('the whole renderer', () => {
     .sort()
 
   it('finds the components it is meant to scan', () => {
+    expect(rendererVue.length).toBeGreaterThan(80)
+    expect(rendererVue).toContain('renderer/src/App.vue')
     expect(rendererVue.some((n) => n.includes('/components/ui/switch/'))).toBe(true)
     expect(rendererVue.some((n) => n.includes('/components/shell/'))).toBe(true)
     expect(uiScripts.some((n) => n.endsWith('/button/index.ts'))).toBe(true)
   })
 
-  it.each(rendererVue)('%s has no physical utilities or bare horizontal transforms', (name) => {
-    const findings = checkTemplate(SOURCES[name]).filter(
-      (f) => f.rule !== 'static-text' && !(f.rule === 'transform' && SIDE_KEYED.test(f.detail))
-    )
-    expect(findings.map((f) => `${f.rule}: ${f.detail}`)).toEqual([])
-  })
+  it.each(rendererVue)(
+    '%s has no physical utilities, bare transforms or untranslated text',
+    (name) => {
+      const findings = checkTemplate(SOURCES[name]).filter(
+        (f) => !(f.rule === 'transform' && SIDE_KEYED.test(f.detail))
+      )
+      expect(findings.map((f) => `${f.rule}: ${f.detail}`)).toEqual([])
+    }
+  )
 
   // Variant classes (buttonVariants and the like) live in plain scripts, outside any template.
   it.each(uiScripts)('%s has no physical utilities in its class strings', (name) => {
@@ -517,5 +572,131 @@ describe('textStyleUtilities', () => {
 
   it('leaves everything else alone', () => {
     expect(textStyleUtilities('font-semibold tracking-tight underline')).toEqual([])
+  })
+})
+
+// ---- Rule d: no translation computed once, at module or setup level ----
+
+/**
+ * `t(...)` calls that run once, at the top level of a script, outside any function: a
+ * `const label = t('x')` is computed when the module or component is set up and keeps its old text
+ * when the language changes. A call inside a function, `computed` or a watcher runs again.
+ */
+function moduleLevelTranslations(script: string, fileName = 'file.ts'): string[] {
+  const file = ts.createSourceFile(fileName, script, ts.ScriptTarget.Latest, true)
+  const found: string[] = []
+  const isTranslate = (call: ts.CallExpression): boolean => {
+    const callee = call.expression
+    return (
+      (ts.isIdentifier(callee) && callee.text === 't') ||
+      (ts.isPropertyAccessExpression(callee) && callee.name.text === 't')
+    )
+  }
+  const visit = (node: ts.Node): void => {
+    // What is inside a function runs when the function does, not when the module is set up.
+    if (ts.isFunctionLike(node)) return
+    if (ts.isCallExpression(node) && isTranslate(node)) found.push(node.getText(file))
+    ts.forEachChild(node, visit)
+  }
+  for (const statement of file.statements) {
+    if (
+      ts.isImportDeclaration(statement) ||
+      ts.isFunctionDeclaration(statement) ||
+      ts.isClassDeclaration(statement) ||
+      ts.isInterfaceDeclaration(statement) ||
+      ts.isTypeAliasDeclaration(statement)
+    ) {
+      continue
+    }
+    visit(statement)
+  }
+  return found
+}
+
+/** The same, for the `<script>` and `<script setup>` blocks of a single-file component. */
+function moduleLevelTranslationsInSfc(source: string): string[] {
+  const { descriptor } = parse(source)
+  return [descriptor.script, descriptor.scriptSetup].flatMap((block) =>
+    block ? moduleLevelTranslations(block.content, 'component.ts') : []
+  )
+}
+
+describe('moduleLevelTranslations', () => {
+  const check = (source: string): string[] => moduleLevelTranslations(source)
+
+  it('flags a translation computed once at the top level', () => {
+    expect(check(`const label = t('a.b')`)).toEqual([`t('a.b')`])
+    expect(check(`export const TITLE = t('a.b', { n: 1 })`)).toHaveLength(1)
+    expect(check(`toast.success(t('a.b'))`)).toHaveLength(1)
+    expect(check(`const x = i18n.t('a.b')`)).toHaveLength(1)
+    expect(check(`const items = [{ label: t('a.b') }, { label: t('a.c') }]`)).toHaveLength(2)
+    expect(check(`const x = cond ? t('a') : t('b')`)).toHaveLength(2)
+  })
+
+  it('accepts a translation inside a function, a computed or a watcher', () => {
+    expect(check(`const label = computed(() => t('a.b'))`)).toEqual([])
+    expect(check(`function f() { return t('a.b') }`)).toEqual([])
+    expect(check(`const g = () => t('a.b')`)).toEqual([])
+    expect(check(`watch(src, () => { toast(t('a.b')) })`)).toEqual([])
+    expect(check(`const o = { get label() { return t('a.b') } }`)).toEqual([])
+    expect(
+      check(
+        `export const useX = defineStore('x', () => { const { t } = useI18n(); const a = () => t('k'); return { a } })`
+      )
+    ).toEqual([])
+  })
+
+  it('does not flag message keys, or calls that only look similar', () => {
+    expect(check(`const KEY = 'a.b'`)).toEqual([])
+    expect(check(`const KEYS: MessageKey[] = ['a.b', 'a.c']`)).toEqual([])
+    expect(check(`const x = split('a') + format('b') + test('c') + t`)).toEqual([])
+    expect(
+      check(`import { t } from './x'\ninterface A { label: string }\ntype B = string`)
+    ).toEqual([])
+  })
+
+  it('reads both script blocks of a component', () => {
+    const sfc = `<script setup lang="ts">
+const { t } = useI18n()
+const stale = t('a.b')
+const fresh = computed(() => t('a.c'))
+</script>
+<script lang="ts">
+export const OTHER = t('a.d')
+</script>
+<template><p>{{ fresh }}</p></template>`
+    expect(moduleLevelTranslationsInSfc(sfc)).toEqual([`t('a.d')`, `t('a.b')`])
+  })
+})
+
+describe('translations in the real renderer', () => {
+  const scripts = Object.keys(SOURCES).filter(
+    (name) =>
+      (name.startsWith('renderer/src/') || name.startsWith('main/')) &&
+      name.endsWith('.ts') &&
+      !name.endsWith('.test.ts') &&
+      !name.endsWith('.d.ts')
+  )
+
+  it('finds the scripts it is meant to scan', () => {
+    expect(scripts.length).toBeGreaterThan(40)
+    expect(scripts).toContain('renderer/src/lib/cron.ts')
+    expect(scripts).toContain('main/menu.ts')
+  })
+
+  it('has no translation computed once at module or setup level', () => {
+    const offenders = [
+      ...scripts.map((name): [string, string[]] => [
+        name,
+        moduleLevelTranslations(SOURCES[name], name)
+      ]),
+      ...rendererVue.map((name): [string, string[]] => [
+        name,
+        moduleLevelTranslationsInSfc(SOURCES[name])
+      ])
+    ]
+      .filter(([, calls]) => calls.length > 0)
+      .map(([name, calls]) => `src/${name}: ${calls.join('; ')}`)
+    expect(offenders).toEqual([])
   })
 })

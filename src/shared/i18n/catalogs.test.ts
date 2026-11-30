@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import { ERROR_CODES } from '../errors'
 import { catalogLoaders } from './catalogs'
 import { LOCALES } from './locales'
 import { isPluralForms, type PluralForms } from './translate'
@@ -344,5 +345,113 @@ describe.each(LOCALES.map((l) => l.code))('%s catalog', (code) => {
         expect(text, `${key} ${category}`).not.toBe(source)
       }
     }
+  })
+})
+
+// ---- English keys against the source ----
+
+// The app's own sources, as text. Vite leaves this file out of its own glob, and the tests are
+// left out here too: a test may name a key, or a made-up one, without the app using it.
+const SOURCE = import.meta.glob<string>('../../**/*.{ts,vue}', {
+  query: '?raw',
+  eager: true,
+  import: 'default'
+})
+const APP_SOURCES: readonly [path: string, text: string][] = Object.entries(SOURCE).filter(
+  ([path]) => !path.endsWith('.test.ts') && !path.endsWith('.d.ts')
+)
+const CORPUS = APP_SOURCES.map(([, text]) => text).join('\n')
+
+const QUOTED_KEY = String.raw`(['"\`])([A-Za-z][\w-]*(?:\.[\w-]+)+)\1`
+
+/** The first argument of every `t('group.name')` call: a message the app asks for by key. */
+function translatedKeys(source: string): string[] {
+  return [...source.matchAll(new RegExp(String.raw`(?<![\w$.])t\(\s*${QUOTED_KEY}`, 'g'))].map(
+    (m) => m[2]
+  )
+}
+
+/** The value of every `key: 'group.name'` property: a message kept as data (a `Message`). */
+function keyProperties(source: string): string[] {
+  return [...source.matchAll(new RegExp(String.raw`\bkey:\s*${QUOTED_KEY}`, 'g'))].map((m) => m[2])
+}
+
+/** Every quoted dotted name in a plain module, where a table of message keys would live. */
+function quotedNames(source: string): string[] {
+  return [...source.matchAll(new RegExp(QUOTED_KEY, 'g'))].map((m) => m[2])
+}
+
+describe('the key finders', () => {
+  it('read the first argument of t(), in any quote style', () => {
+    expect(translatedKeys(`t('a.b') + t("c.d.e", { n: 1 }) + t(\`f.g\`) + t( 'h.i' )`)).toEqual([
+      'a.b',
+      'c.d.e',
+      'f.g',
+      'h.i'
+    ])
+  })
+
+  it('ignore other calls, variables and template keys', () => {
+    expect(
+      translatedKeys(`split('a.b') + format('c.d') + x.t('e.f') + t(key) + t(\`a.\${x}\`)`)
+    ).toEqual([])
+  })
+
+  it('read key: properties', () => {
+    expect(keyProperties(`{ key: 'a.b', params: { key: 'c.d' } }`)).toEqual(['a.b', 'c.d'])
+    expect(keyProperties(`{ keys: 'a.b', monkey: 'c.d' }`)).toEqual([])
+  })
+
+  it('read quoted dotted names, and nothing else', () => {
+    expect(quotedNames(`'a.b' + "c.d.e" + 'word' + 'a b.c'`)).toEqual(['a.b', 'c.d.e'])
+  })
+})
+
+describe('the English catalog and the source agree', () => {
+  const en = leaves(read('en'))
+  const keys = [...en.keys()]
+  const groups = Object.keys(read('en') as Record<string, unknown>)
+  const prefixes = new Set(
+    keys.flatMap((k) => k.split('.').map((_, i, parts) => parts.slice(0, i + 1).join('.')))
+  )
+
+  it('finds the sources it is meant to scan', () => {
+    expect(APP_SOURCES.length).toBeGreaterThan(150)
+    expect(CORPUS).toContain("'settings.nav.feeds'")
+  })
+
+  // The only keys built at run time are the error messages: `errors.${error.code}` in
+  // shared/errors.ts, one per code in the closed list. Tying them to that list in both directions
+  // means a code without a message, or a message without a code, fails here.
+  it('has exactly one errors.* message for each error code', () => {
+    expect(SOURCE['../errors.ts']).toContain('`errors.${')
+    const messages = keys.filter((k) => k.startsWith('errors.')).sort()
+    expect(messages).toEqual(ERROR_CODES.map((code) => `errors.${code}`).sort())
+  })
+
+  it('uses every other key somewhere in the app', () => {
+    const quoted = new Set(quotedNames(CORPUS))
+    const unused = keys.filter((k) => !k.startsWith('errors.') && !quoted.has(k))
+    expect(unused).toEqual([])
+  })
+
+  // A typo in a key the compiler can't see would put the key itself on screen. Names that only
+  // look like keys are listed with the reason.
+  const NOT_KEYS: ReadonlySet<string> = new Set([
+    'settings.json' // the settings file's name, in main/i18n.ts
+  ])
+
+  it('has a message for every key the app asks for', () => {
+    const asked = APP_SOURCES.flatMap(([path, text]) => [
+      ...translatedKeys(text),
+      ...keyProperties(text),
+      // plain modules also keep keys in tables; a component's quoted dotted names are mostly
+      // template expressions (`v-if="errors.secret"`) and example hosts
+      ...(path.endsWith('.ts')
+        ? quotedNames(text).filter((n) => groups.includes(n.split('.')[0]))
+        : [])
+    ])
+    const missing = [...new Set(asked)].filter((n) => !prefixes.has(n) && !NOT_KEYS.has(n)).sort()
+    expect(missing).toEqual([])
   })
 })

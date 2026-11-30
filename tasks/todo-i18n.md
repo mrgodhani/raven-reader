@@ -169,10 +169,11 @@ Checkpoint E: criteria 11 and 12 in `ar` and `ar-XB` screenshots at 960×580 and
   - Result: stacks and tracking reset in `main.css`, recorded in `.impeccable/design.json`; the article body now carries `lang="en"` (it had none, so under a non-English interface its hyphenation would have changed). A new check fails on `uppercase`/`lowercase`/`capitalize`/`italic` classes anywhere in the renderer. Screenshots taken in `ja`, `zh-CN`, `zh-TW`, `ar` on a machine with CJK and Arabic fonts but **none of the named faces** (no Noto, Hiragino or PingFang), so they show the fallback faces: glyphs, spacing and tracking are checked, the named stacks are checked by computed style and by test only. DESIGN.md’s named rules are Task 21.
   - Files: `assets/main.css`, `.impeccable/design.json` font stacks (+ test)
 
-- [ ] Task 20: Arch tests enforced for the whole renderer
+- [x] Task 20: Arch tests enforced for the whole renderer
   - Agent: sonnet, arch-test rules and allow-lists; standard
   - Acceptance: the enrolled list becomes a glob over `src/renderer/src/**/*.vue`; static text, `label`, `title`, `placeholder`, `aria-label`, `description`, `hint` containing letters fail unless allow-listed (brand, technical tokens); module-level translated constants fail. A catalog test checks that no `en.json` key is unused and none is missing.
   - Verify: `npx vitest run src/renderer/src/i18n.arch.test.ts src/shared/i18n`
+  - Result: the enrolled list is gone: every `.vue` file in the renderer (ui primitives included) is checked for physical utilities, bare transforms, directional icons, case and italic classes and untranslated text, so a new file is covered the moment it exists. The text rule now also reads interpolations (`{{ 'Close' }}`, ternaries, template literals) and bound attributes (`:title="'Close'"`), skipping `t(...)` arguments and literals only compared with something. It found two real gaps, the "Close" in `DialogFooter` and `DialogScrollContent`, now translated. Module-level translations (`const x = t(...)` outside any function) fail, found with the TypeScript parser; none existed. The catalog test fails on an unused `en.json` key, a key-shaped name with no message, and on an error code without an `errors.*` message or the reverse (the only keys built at run time). Each new rule was checked by planting a violation and watching it fail.
   - Files: `i18n.arch.test.ts`, `catalogs.test.ts`
 
 - [ ] Task 21: Documents
