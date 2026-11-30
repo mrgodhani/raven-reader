@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FetchResult } from '@shared/types'
+import { initI18n, resetI18nForTests, useI18n } from '@/composables/useI18n'
 import { ATOM, RSS } from '@/lib/__fixtures__/feeds'
 import { createMemoryBackend } from '@/lib/persist'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
@@ -41,6 +42,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   document.body.innerHTML = ''
+  resetI18nForTests()
 })
 
 async function search(address: string, whileOpen?: () => Promise<void>) {
@@ -156,6 +158,33 @@ describe('AddFeedDialog already following', () => {
     const options = [...document.querySelectorAll('[data-feed-option]')]
     expect(options[0].textContent).toContain('Following')
     expect(options[1].textContent).not.toContain('Following')
+    w.unmount()
+  })
+})
+
+describe('AddFeedDialog folder order', () => {
+  it('lists folders in the interface language order and re-sorts when it changes', async () => {
+    const NAMES = ['张', '李', '王']
+    const library = useLibraryStore()
+    for (const name of NAMES) expect(library.addFolder(name)).toMatchObject({ ok: true })
+    await library.settled()
+    await initI18n(['en'])
+    const w = await search('vox.example')
+    const order = (): string[] =>
+      [...document.querySelectorAll('[role="option"]')].flatMap((el) =>
+        NAMES.filter((name) => (el.textContent ?? '').includes(name))
+      )
+    // jsdom has no pointer capture, which the Select's trigger calls when it opens.
+    HTMLElement.prototype.hasPointerCapture ??= () => false
+    const trigger = document.querySelector<HTMLElement>('[aria-label="Folder"]')!
+    trigger.dispatchEvent(new PointerEvent('pointerdown', { button: 0, pointerType: 'mouse' }))
+    await flushPromises()
+    expect(order()).toEqual(['张', '李', '王'])
+
+    useSettingsStore().state.language = 'zh-CN'
+    await vi.waitFor(() => expect(useI18n().uiLocale.value).toBe('zh-CN'))
+    await flushPromises()
+    expect(order()).toEqual(['李', '王', '张'])
     w.unmount()
   })
 })

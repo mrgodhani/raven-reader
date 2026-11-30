@@ -42,7 +42,7 @@ const UNFILED = '__unfiled'
 const PASTE_FEED = 'Paste the feed’s own address instead. It often ends in /feed or /rss.'
 const ui = useUiStore()
 const library = useLibraryStore()
-const { t } = useI18n()
+const { t, format } = useI18n()
 
 const address = ref('')
 const searching = ref(false)
@@ -53,7 +53,9 @@ const chosen = reactive(new Set<string>())
 const folder = ref(UNFILED)
 // New feeds always go to Local, so these are Local's folders.
 const localFolders = computed(() =>
-  library.lib.folders.filter((f) => !f.accountId).sort((a, b) => a.name.localeCompare(b.name))
+  library.lib.folders
+    .filter((f) => !f.accountId)
+    .sort((a, b) => format.value.collator.compare(a.name, b.name))
 )
 const creatingFolder = ref(false)
 const folderName = ref('')

@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { LibraryState } from '@shared/types'
+import { initI18n, resetI18nForTests, useI18n } from '@/composables/useI18n'
+import { createMemoryBackend } from '@/lib/persist'
+import { useSettingsStore } from '@/stores/settings'
 import { applyImport, parseOpml, planImport, serializeOpml } from './opml'
 
 // Shaped like a Feedly export: nested folders, mixed attribute spellings, an invalid entry.
@@ -108,6 +112,42 @@ describe('planImport', () => {
   })
 })
 
+describe('folder matching under a Turkish default locale', () => {
+  const INBOX_OPML = `<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0"><head/><body>
+  <outline text="INBOX" title="INBOX">
+    <outline type="rss" text="Feed" xmlUrl="https://inbox.example/feed"/>
+  </outline>
+</body></opml>`
+
+  it('matches an OPML folder to an existing one the same way as under the real locale', () => {
+    const parsed = parseOpml(INBOX_OPML)
+    if (!parsed.ok) throw new Error(parsed.error)
+    const lib = (name: string): LibraryState => ({
+      ...library(),
+      folders: [{ id: 'f-inbox', name }]
+    })
+    const matchOf = (name: string): string | null | undefined =>
+      planImport(lib(name), parsed).groups.find((g) => g.name === 'INBOX')?.existingFolderId
+
+    const realInbox = matchOf('Inbox')
+    const realLower = matchOf('inbox')
+    expect(realInbox).toBe('f-inbox')
+    expect(realLower).toBe('f-inbox')
+
+    const lower = String.prototype.toLocaleLowerCase
+    vi.spyOn(String.prototype, 'toLocaleLowerCase').mockImplementation(function (
+      this: string,
+      locales?: Intl.LocalesArgument
+    ) {
+      return lower.call(this, locales ?? 'tr')
+    })
+    expect('I'.toLocaleLowerCase()).toBe('ı')
+    expect(matchOf('Inbox')).toBe(realInbox)
+    expect(matchOf('inbox')).toBe(realLower)
+  })
+})
+
 describe('applyImport', () => {
   it('adds the chosen feeds, creating only the folders that receive one', () => {
     const parsed = parseOpml(FEEDLY)
@@ -135,6 +175,44 @@ describe('applyImport', () => {
 })
 
 describe('serializeOpml', () => {
+  afterEach(() => resetI18nForTests())
+
+  it('keeps the export order the same whatever the interface language is', async () => {
+    const NAMES = ['张', '李', '王']
+    const base = library()
+    const lib: LibraryState = {
+      ...base,
+      folders: NAMES.map((name, i) => ({ id: `f${i}`, name })),
+      feeds: NAMES.map((title, i) => ({
+        ...base.feeds[0],
+        id: `z${i}`,
+        title,
+        url: `https://name${i}.example/feed`,
+        folderId: `f${i}`
+      }))
+    }
+    // A Chinese process locale: the order the export would have if it followed the OS.
+    const compare = String.prototype.localeCompare
+    vi.spyOn(String.prototype, 'localeCompare').mockImplementation(function (
+      this: string,
+      other: string
+    ) {
+      return compare.call(this, other, 'zh-CN')
+    })
+    const now = new Date('2026-11-29T10:00:00Z')
+
+    setActivePinia(createPinia())
+    await useSettingsStore().init(createMemoryBackend({ settings: { language: 'en' } }))
+    await initI18n(['en'])
+    const english = serializeOpml(lib, { now })
+    expect(english.indexOf('text="张"')).toBeLessThan(english.indexOf('text="李"'))
+    expect(english.indexOf('text="李"')).toBeLessThan(english.indexOf('text="王"'))
+
+    useSettingsStore().state.language = 'zh-CN'
+    await vi.waitFor(() => expect(useI18n().uiLocale.value).toBe('zh-CN'))
+    expect(serializeOpml(lib, { now })).toBe(english)
+  })
+
   it('writes OPML 2.0 with folders, unfiled feeds and escaped text', () => {
     const xml = serializeOpml(library(), { now: new Date('2026-11-29T10:00:00Z') })
     expect(xml).toContain('<opml version="2.0">')

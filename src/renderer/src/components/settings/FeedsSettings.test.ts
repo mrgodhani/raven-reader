@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { initI18n, resetI18nForTests, useI18n } from '@/composables/useI18n'
 import { createMemoryBackend } from '@/lib/persist'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
 import { useLibraryStore } from '@/stores/library'
@@ -16,7 +17,35 @@ beforeEach(async () => {
 // Dialogs portal into <body>, so the page is attached to the real document.
 const mountPage = () => mount(FeedsSettings, { attachTo: document.body })
 
+afterEach(() => resetI18nForTests())
+
 describe('FeedsSettings', () => {
+  it('sorts feeds by title in the interface language and re-sorts when it changes', async () => {
+    const library = useLibraryStore()
+    const folderId = library.lib.folders[0].id
+    const titles = ['张', '李', '王']
+    const ids = titles.map((title, i) => {
+      const r = library.addFeed({ url: `https://name${i}.example/feed`, folderId, title })
+      if (!r.ok) throw new Error(`could not add ${title}`)
+      return r.id
+    })
+    await initI18n(['en'])
+    const w = mountPage()
+    const order = (): string[] =>
+      w
+        .findAll('[data-select-feed]')
+        .map((el) => el.attributes('data-select-feed')!)
+        .filter((id) => ids.includes(id))
+        .map((id) => library.lib.feeds.find((f) => f.id === id)!.title)
+    expect(order()).toEqual(['张', '李', '王'])
+
+    useSettingsStore().state.language = 'zh-CN'
+    await vi.waitFor(() => expect(useI18n().uiLocale.value).toBe('zh-CN'))
+    await flushPromises()
+    expect(order()).toEqual(['李', '王', '张'])
+    w.unmount()
+  })
+
   it('lists every subscribed feed', () => {
     const w = mountPage()
     for (const feed of useLibraryStore().lib.feeds) expect(w.text()).toContain(feed.title)

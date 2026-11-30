@@ -1,10 +1,11 @@
 import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LibraryBackend, SyncAccount } from '@shared/types'
 import { localDayRange } from '@/lib/time'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
 import { createMemoryBackend } from '@/lib/persist'
+import { initI18n, resetI18nForTests, useI18n } from '@/composables/useI18n'
 import { useLibraryStore } from './library'
 import { useSettingsStore } from './settings'
 
@@ -82,6 +83,49 @@ describe('the library store across accounts', () => {
     await library.settled()
     expect(library.lib.feeds.some((f) => f.id === 'synced')).toBe(false)
     expect(library.lib.feeds.length).toBeGreaterThan(0)
+  })
+})
+
+describe('sorting names by the interface language', () => {
+  const NAMES = ['张', '李', '王']
+
+  afterEach(() => resetI18nForTests())
+
+  it('sorts folders by the interface language and re-sorts when it changes', async () => {
+    const library = useLibraryStore()
+    for (const name of NAMES) expect(library.addFolder(name)).toMatchObject({ ok: true })
+    await library.settled()
+    const sorted = (): string[] =>
+      library.folders.map((f) => f.name).filter((name) => NAMES.includes(name))
+
+    await initI18n(['en'])
+    expect(sorted()).toEqual(['张', '李', '王'])
+
+    useSettingsStore().state.language = 'zh-CN'
+    await vi.waitFor(() => expect(useI18n().uiLocale.value).toBe('zh-CN'))
+    expect(sorted()).toEqual(['李', '王', '张'])
+  })
+
+  it('sorts the feeds in a folder by title the same way', async () => {
+    const library = useLibraryStore()
+    const folderId = library.folders[0].id
+    const ids = ['张', '李', '王'].map((title, i) => {
+      const r = library.addFeed({ url: `https://feed${i}.example/rss`, folderId, title })
+      if (!r.ok) throw new Error(`could not add ${title}`)
+      return r.id
+    })
+    await library.settled()
+    const titles = (): string[] =>
+      library
+        .feedsIn(folderId)
+        .filter((f) => ids.includes(f.id))
+        .map((f) => f.title)
+
+    await initI18n(['en'])
+    expect(titles()).toEqual(['张', '李', '王'])
+    useSettingsStore().state.language = 'zh-CN'
+    await vi.waitFor(() => expect(useI18n().uiLocale.value).toBe('zh-CN'))
+    expect(titles()).toEqual(['李', '王', '张'])
   })
 })
 

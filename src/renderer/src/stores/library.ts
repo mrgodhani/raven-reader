@@ -12,6 +12,7 @@ import type {
   LibraryMeta,
   SourceView
 } from '@shared/types'
+import { useI18n } from '@/composables/useI18n'
 import { defaultLibraryBackend } from '@/lib/backend'
 import * as ops from '@/lib/library'
 import { diffMeta, isEmptyChange } from '@/lib/metaDiff'
@@ -34,6 +35,7 @@ type Backend = LibraryBackend & { flush?: () => Promise<void> }
  */
 export const useLibraryStore = defineStore('library', () => {
   const settings = useSettingsStore()
+  const { format } = useI18n()
   const lib = ref<LibraryMeta>({ folders: [], feeds: [] })
   const counts = ref<Counts>(noCounts())
   const accountUnread = ref<Record<string, number>>({})
@@ -121,13 +123,13 @@ export const useLibraryStore = defineStore('library', () => {
 
   const feedsById = computed(() => ops.feedMap(lib.value))
   const folders = computed(() =>
-    [...view.value.folders].sort((a, b) => a.name.localeCompare(b.name))
+    [...view.value.folders].sort((a, b) => format.value.collator.compare(a.name, b.name))
   )
   const unfiledFeeds = computed(() => view.value.feeds.filter((f) => f.folderId === null))
   const feedsIn = (folderId: string | null): Feed[] =>
     view.value.feeds
       .filter((f) => f.folderId === folderId)
-      .sort((a, b) => a.title.localeCompare(b.title))
+      .sort((a, b) => format.value.collator.compare(a.title, b.title))
 
   const stateFor = (id: string): ArticleState => flags.get(id) ?? { read: false, favourite: false }
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { LibraryMeta } from '@shared/types'
 import {
   addFeed,
@@ -71,6 +71,24 @@ describe('folders', () => {
   it('refuses empty and duplicate names', () => {
     expect(addFolder(fixture(), '   ')).toEqual({ ok: false, error: 'empty' })
     expect(addFolder(fixture(), 'design')).toEqual({ ok: false, error: 'duplicate' })
+  })
+
+  it('counts folder names as duplicates under a Turkish default locale', () => {
+    const lib = { ...fixture(), folders: [{ id: 'f-inbox', name: 'inbox' }] }
+    const lower = String.prototype.toLocaleLowerCase
+    vi.spyOn(String.prototype, 'toLocaleLowerCase').mockImplementation(function (
+      this: string,
+      locales?: Intl.LocalesArgument
+    ) {
+      return lower.call(this, locales ?? 'tr')
+    })
+    expect('I'.toLocaleLowerCase()).toBe('ı')
+    expect(addFolder(lib, 'INBOX')).toEqual({ ok: false, error: 'duplicate' })
+    expect(addFolder(lib, 'Inbox')).toEqual({ ok: false, error: 'duplicate' })
+    expect(addFolder({ ...fixture(), folders: [{ id: 'f', name: 'Inbox' }] }, 'INBOX')).toEqual({
+      ok: false,
+      error: 'duplicate'
+    })
   })
 
   it('renames a folder, allowing a case change of its own name', () => {

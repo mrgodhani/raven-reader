@@ -1,6 +1,7 @@
 // Pure operations over the reader's folders and feeds. Stores wrap these; tests drive them directly.
 // Articles aren't here: they live in the library backend and are read a page at a time.
 import type { Feed, LibraryMeta, MediaKind } from '@shared/types'
+import { foldName } from '@shared/i18n/format'
 import { canonicalFeedKey, hostnameOf, isSafeExternalUrl, normalizeFeedUrl } from '@shared/url'
 
 export type LibraryResult<E extends string> =
@@ -33,11 +34,11 @@ const inAccount =
     (item.accountId ?? 'local') === accountId
 
 function nameTaken(lib: LibraryMeta, name: string, exceptId?: string): boolean {
-  const key = name.toLocaleLowerCase()
+  const key = foldName(name)
   const account = lib.folders.find((f) => f.id === exceptId)?.accountId ?? 'local'
   return lib.folders
     .filter(inAccount(account))
-    .some((f) => f.id !== exceptId && f.name.toLocaleLowerCase() === key)
+    .some((f) => f.id !== exceptId && foldName(f.name) === key)
 }
 
 export function addFolder(lib: LibraryMeta, rawName: string): LibraryResult<'empty' | 'duplicate'> {

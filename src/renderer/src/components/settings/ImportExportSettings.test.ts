@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FetchResult, SaveFileResult } from '@shared/types'
+import { initI18n, resetI18nForTests, useI18n } from '@/composables/useI18n'
 import { RSS } from '@/lib/__fixtures__/feeds'
 import { createMemoryBackend } from '@/lib/persist'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
@@ -48,6 +49,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   document.body.innerHTML = ''
+  resetI18nForTests()
 })
 
 async function preview() {
@@ -58,6 +60,33 @@ async function preview() {
 }
 
 describe('ImportExportSettings', () => {
+  it('lists folders to export in the interface language order', async () => {
+    const NAMES = ['张', '李', '王']
+    const library = useLibraryStore()
+    for (const name of NAMES) expect(library.addFolder(name)).toMatchObject({ ok: true })
+    await library.settled()
+    await initI18n(['en'])
+    const w = mount(ImportExportSettings, { attachTo: document.body })
+    const order = (): string[] =>
+      w
+        .findAll('li')
+        .map((li) => li.text())
+        .flatMap((text) => NAMES.filter((name) => text.includes(name)))
+    await w
+      .findAll('label')
+      .find((l) => l.text() === 'Choose folders')!
+      .get('button')
+      .trigger('click')
+    await flushPromises()
+    expect(order()).toEqual(['张', '李', '王'])
+
+    useSettingsStore().state.language = 'zh-CN'
+    await vi.waitFor(() => expect(useI18n().uiLocale.value).toBe('zh-CN'))
+    await flushPromises()
+    expect(order()).toEqual(['李', '王', '张'])
+    w.unmount()
+  })
+
   it('previews a chosen OPML file before importing anything', async () => {
     const w = await preview()
     const before = useLibraryStore().lib.feeds.length

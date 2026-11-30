@@ -1,5 +1,6 @@
 // OPML in and out: reading another reader's export, planning what to add, and writing ours.
 import type { CodedError } from '@shared/errors'
+import { foldName } from '@shared/i18n/format'
 import type { Feed, LibraryMeta } from '@shared/types'
 import { hostnameOf, isPrivateHost, normalizeFeedUrl } from '@shared/url'
 import * as ops from './library'
@@ -118,16 +119,14 @@ export function planImport(
   parsed: Extract<OpmlParseResult, { ok: true }>
 ): ImportPlan {
   const followed = new Set(lib.feeds.map((f) => f.url))
-  const byName = new Map(lib.folders.map((f) => [f.name.toLocaleLowerCase(), f.id]))
+  const byName = new Map(lib.folders.map((f) => [foldName(f.name), f.id]))
   const groups = new Map<string | null, PlanGroup>()
   for (const entry of parsed.entries) {
     let group = groups.get(entry.folder)
     if (!group) {
       group = {
         name: entry.folder,
-        existingFolderId: entry.folder
-          ? (byName.get(entry.folder.toLocaleLowerCase()) ?? null)
-          : null,
+        existingFolderId: entry.folder ? (byName.get(foldName(entry.folder)) ?? null) : null,
         entries: []
       }
       groups.set(entry.folder, group)
@@ -176,9 +175,7 @@ export function applyImport(
       const localFolders = state.folders.filter((f) => !f.accountId)
       const matched = localFolders.find((f) => f.id === group.existingFolderId)
       folderId =
-        matched?.id ??
-        localFolders.find((f) => f.name.toLocaleLowerCase() === name.toLocaleLowerCase())?.id ??
-        null
+        matched?.id ?? localFolders.find((f) => foldName(f.name) === foldName(name))?.id ?? null
       if (!folderId) {
         const made = ops.addFolder(state, name)
         if (made.ok) {
@@ -222,6 +219,9 @@ function feedOutline(feed: Feed, indent: string): string {
 }
 
 /** Writes an OPML 2.0 document for everything, some folders (null = unfiled) or some feeds. */
+// Fixed to English: the same library exports the same file whatever the interface language is.
+const exportOrder = new Intl.Collator('en')
+
 export function serializeOpml(
   lib: LibraryMeta,
   options: { folderIds?: (string | null)[]; feedIds?: string[]; now?: Date } = {}
@@ -231,7 +231,7 @@ export function serializeOpml(
     .filter((f) =>
       feedIds ? feedIds.includes(f.id) : folderIds ? folderIds.includes(f.folderId) : true
     )
-    .sort((a, b) => a.title.localeCompare(b.title))
+    .sort((a, b) => exportOrder.compare(a.title, b.title))
   const lines = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<opml version="2.0">',
@@ -241,7 +241,7 @@ export function serializeOpml(
     '  </head>',
     '  <body>'
   ]
-  const folders = [...lib.folders].sort((a, b) => a.name.localeCompare(b.name))
+  const folders = [...lib.folders].sort((a, b) => exportOrder.compare(a.name, b.name))
   for (const folder of folders) {
     const inside = feeds.filter((f) => f.folderId === folder.id)
     if (!inside.length) continue

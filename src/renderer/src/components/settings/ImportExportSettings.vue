@@ -26,7 +26,7 @@ const UNFILED = '__unfiled'
 const library = useLibraryStore()
 const importer = useOpmlImportStore()
 const ui = useUiStore()
-const { t } = useI18n()
+const { t, format } = useI18n()
 
 const dragging = ref(false)
 
@@ -109,7 +109,7 @@ const scope = ref<'all' | 'folders'>('all')
 const exportFolders = reactive(new Set<string>())
 const folderChoices = computed(() => [
   ...[...local.value.folders]
-    .sort((a, b) => a.name.localeCompare(b.name))
+    .sort((a, b) => format.value.collator.compare(a.name, b.name))
     .map((f) => ({
       id: f.id,
       name: f.name,

@@ -48,7 +48,7 @@ Checkpoint A: full suite, `test:db`, typecheck, lint green; the app looks identi
   - Verify: `npx vitest run src/main/fetch.test.ts src/renderer/src/lib` then `npm run test:db`
   - Files: `src/shared/errors.ts`, `src/shared/types.ts`, `src/main/fetch.ts`, `src/renderer/src/lib/importRunner.ts`, `src/shared/backendContract.ts` (+ tests; display sites finish in Tasks 8 to 11)
 
-- [ ] Task 6: Name matching independent of the interface language
+- [x] Task 6: Name matching independent of the interface language
   - Agent: haiku, mechanical replacement of case folding and sort calls, covered by tests
   - Acceptance: one `foldName()` (fixed, locale-independent case fold) replaces every `toLocaleLowerCase()` in `library.ts` and `opml.ts`. Sorting by name goes through the formatters' collator for the interface language. "Inbox" and "INBOX" are duplicates and OPML folder matching gives the same result under `tr` as under `en`.
   - Verify: `npx vitest run src/renderer/src/lib/library.test.ts src/renderer/src/lib/opml.test.ts src/renderer/src/stores/library.test.ts`

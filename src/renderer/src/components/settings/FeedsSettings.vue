@@ -56,7 +56,7 @@ const FAILING = '__failing'
 
 const library = useLibraryStore()
 const ui = useUiStore()
-const { t } = useI18n()
+const { t, format } = useI18n()
 
 const filter = ref('')
 const folderFilter = ref(ALL)
@@ -102,8 +102,8 @@ const rows = computed(() => {
     .filter((f) => !q || normalizeText(`${f.title} ${f.url}`).includes(q))
     .sort(
       (a, b) =>
-        folderName(a.folderId).localeCompare(folderName(b.folderId)) ||
-        a.title.localeCompare(b.title)
+        format.value.collator.compare(folderName(a.folderId), folderName(b.folderId)) ||
+        format.value.collator.compare(a.title, b.title)
     )
 })
 
