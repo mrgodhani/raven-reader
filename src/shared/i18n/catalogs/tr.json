@@ -215,5 +215,95 @@
       "audioError": "Bu bölüm oynatılamadı. Bağlantıyı denetleyip yeniden deneyin.",
       "videoError": "Bu video oynatılamadı. Sitede izlemek için makaleyi açın."
     }
+  },
+  "dialogs": {
+    "cancel": "İptal",
+    "close": "Kapat",
+    "name": "Ad",
+    "folder": {
+      "label": "Klasör",
+      "newTitle": "Yeni klasör",
+      "renameTitle": "Klasörü yeniden adlandır",
+      "newDescription": "Birlikte okuduğunuz beslemeleri gruplayın.",
+      "renameDescription": "Bu klasördeki beslemeler olduğu yerde kalır.",
+      "placeholder": "ör. Tasarım",
+      "create": "Klasör oluştur",
+      "rename": "Yeniden adlandır",
+      "created": "{name} oluşturuldu",
+      "renamed": "Yeni adı: {name}",
+      "emptyName": "Klasöre bir ad verin.",
+      "duplicateName": "Bu adda bir klasörünüz zaten var."
+    },
+    "editFeed": {
+      "title": "Beslemeyi düzenle",
+      "description": "Yeniden adlandırın, adresini değiştirin ya da başka bir klasöre taşıyın.",
+      "address": "Besleme adresi",
+      "save": "Değişiklikleri kaydet",
+      "updated": "Besleme güncellendi",
+      "emptyName": "Beslemeye bir ad verin.",
+      "duplicate": "Başka bir besleme bu adresi zaten kullanıyor.",
+      "invalidUrl": "Geçerli bir web adresi girin, örneğin example.com/feed."
+    },
+    "addFeed": {
+      "title": "Besleme ekle",
+      "chooseTitle": "Besleme seç",
+      "subscribeTitle": "Bu beslemeye abone olunsun mu?",
+      "description": "Bir sitenin ya da beslemenin adresini yapıştırın. Raven, sitenin sunduğu tüm beslemeleri bulur; podcast’ler ve YouTube kanalları dahil.",
+      "foundOne": "{host} üzerinde bulundu",
+      "foundMany": {
+        "one": "{host} üzerinde {count} besleme bulundu",
+        "other": "{host} üzerinde {count} besleme bulundu"
+      },
+      "addressLabel": "Sitenin ya da beslemenin adresi",
+      "find": "Besleme bul",
+      "finding": "Aranıyor…",
+      "findingLabel": "{host} üzerinde besleme aranıyor",
+      "checking": "{host} içinde besleme aranıyor…",
+      "errors": {
+        "invalidUrl": "Bir sitenin ya da beslemenin adresini girin, örneğin vox.com.",
+        "unreachable": "{host} adresine ulaşılamadı. Adresi ve bağlantınızı kontrol edin.",
+        "refused": "{host}, Raven’ı geri çevirdi ({detail}).",
+        "siteError": "{host} bir hatayla yanıt verdi ({detail}).",
+        "timeout": "{host} üzerinde besleme aramak çok uzun sürdü.",
+        "timeoutHint": "Site şu anda yavaş olabilir. Yeniden deneyin ya da beslemenin kendi adresini yapıştırın.",
+        "noFeeds": "{host} üzerinde besleme bulunamadı.",
+        "noFeedsHint": "Beslemenin kendi adresini biliyorsanız onu yapıştırın. Genellikle /feed ya da /rss ile biter.",
+        "pasteFeed": "Bunun yerine beslemenin kendi adresini yapıştırın. Genellikle /feed ya da /rss ile biter."
+      },
+      "kind": {
+        "podcast": "Podcast",
+        "youtube": "YouTube kanalı",
+        "video": "Video beslemesi"
+      },
+      "items": {
+        "one": "{count} öğe",
+        "other": "{count} öğe"
+      },
+      "updated": "Güncellendi: {ago}",
+      "feedFound": "Besleme bulundu",
+      "feedsFound": "Beslemeler bulundu",
+      "subscribeTo": "{title} beslemesine abone ol",
+      "followingBadge": "Abone",
+      "latest": "Son: {#title}{title}{/title}",
+      "addTo": "Şuraya ekle",
+      "newFolderName": "Yeni klasörün adı",
+      "createFolder": "Oluştur",
+      "differentAddress": "Başka adres",
+      "subscribe": "Abone ol",
+      "alreadyFollowing": "Zaten abonesiniz",
+      "subscribeCount": {
+        "one": "{count} beslemeye abone ol",
+        "other": "{count} beslemeye abone ol"
+      },
+      "feedCount": {
+        "one": "{count} besleme",
+        "other": "{count} besleme"
+      },
+      "following": "{name} beslemesine abone olundu",
+      "imported": {
+        "one": "{count} makale içe aktarıldı. Otomatik yenileme henüz bağlı değil.",
+        "other": "{count} makale içe aktarıldı. Otomatik yenileme henüz bağlı değil."
+      }
+    }
   }
 }

@@ -2,6 +2,7 @@
 // Articles aren't here: they live in the library backend and are read a page at a time.
 import type { Feed, LibraryMeta, MediaKind } from '@shared/types'
 import { foldName } from '@shared/i18n/format'
+import type { MessageKey } from '@shared/i18n/translate'
 import { canonicalFeedKey, hostnameOf, isSafeExternalUrl, normalizeFeedUrl } from '@shared/url'
 
 export type LibraryResult<E extends string> =
@@ -81,9 +82,9 @@ function urlTaken(lib: LibraryMeta, url: string, exceptId?: string): boolean {
     .some((f) => f.id !== exceptId && (f.url === url || canonicalFeedKey(f.url) === key))
 }
 
-/** The sentence shown when a folder name is refused. */
-export const folderNameProblem = (error: 'empty' | 'duplicate'): string =>
-  error === 'empty' ? 'Give the folder a name.' : 'You already have a folder with that name.'
+/** The catalog key of the sentence shown when a folder name is refused. */
+export const folderNameProblem = (error: 'empty' | 'duplicate'): MessageKey =>
+  error === 'empty' ? 'dialogs.folder.emptyName' : 'dialogs.folder.duplicateName'
 
 /** The tile colour a feed gets when it has no favicon; stable per host. */
 export function colorFor(seed: string): string {

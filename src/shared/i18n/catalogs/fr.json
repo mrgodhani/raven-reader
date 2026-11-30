@@ -223,5 +223,100 @@
       "audioError": "Impossible de lire cet épisode. Vérifiez la connexion et réessayez.",
       "videoError": "Impossible de lire cette vidéo. Ouvrez l’article pour la regarder sur le site."
     }
+  },
+  "dialogs": {
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "name": "Nom",
+    "folder": {
+      "label": "Dossier",
+      "newTitle": "Nouveau dossier",
+      "renameTitle": "Renommer le dossier",
+      "newDescription": "Regroupez les flux que vous lisez ensemble.",
+      "renameDescription": "Les flux de ce dossier restent où ils sont.",
+      "placeholder": "p. ex. Design",
+      "create": "Créer le dossier",
+      "rename": "Renommer",
+      "created": "{name} créé",
+      "renamed": "Renommé en {name}",
+      "emptyName": "Donnez un nom au dossier.",
+      "duplicateName": "Vous avez déjà un dossier portant ce nom."
+    },
+    "editFeed": {
+      "title": "Modifier le flux",
+      "description": "Renommez-le, changez son adresse ou rangez-le dans un autre dossier.",
+      "address": "Adresse du flux",
+      "save": "Enregistrer les modifications",
+      "updated": "Flux mis à jour",
+      "emptyName": "Donnez un nom au flux.",
+      "duplicate": "Un autre flux utilise déjà cette adresse.",
+      "invalidUrl": "Saisissez une adresse web valide, par exemple example.com/feed."
+    },
+    "addFeed": {
+      "title": "Ajouter un flux",
+      "chooseTitle": "Choisir des flux",
+      "subscribeTitle": "S’abonner à ce flux ?",
+      "description": "Collez l’adresse d’un site ou d’un flux. Raven trouve tous les flux proposés, y compris les podcasts et les chaînes YouTube.",
+      "foundOne": "Trouvé sur {host}",
+      "foundMany": {
+        "one": "{count} flux trouvé sur {host}",
+        "many": "{count} de flux trouvés sur {host}",
+        "other": "{count} flux trouvés sur {host}"
+      },
+      "addressLabel": "Adresse du site ou du flux",
+      "find": "Chercher des flux",
+      "finding": "Recherche…",
+      "findingLabel": "Recherche de flux sur {host}",
+      "checking": "Recherche de flux sur {host}…",
+      "errors": {
+        "invalidUrl": "Saisissez l’adresse d’un site ou d’un flux, par exemple vox.com.",
+        "unreachable": "Impossible de joindre {host}. Vérifiez l’adresse et votre connexion.",
+        "refused": "{host} a refusé Raven ({detail}).",
+        "siteError": "{host} a répondu par une erreur ({detail}).",
+        "timeout": "La recherche de flux sur {host} a pris trop de temps.",
+        "timeoutHint": "Le site est peut-être lent en ce moment. Réessayez, ou collez l’adresse du flux lui-même.",
+        "noFeeds": "Aucun flux trouvé sur {host}.",
+        "noFeedsHint": "Si vous connaissez l’adresse du flux lui-même, collez-la à la place. Elle se termine souvent par /feed ou /rss.",
+        "pasteFeed": "Collez plutôt l’adresse du flux lui-même. Elle se termine souvent par /feed ou /rss."
+      },
+      "kind": {
+        "podcast": "Podcast",
+        "youtube": "Chaîne YouTube",
+        "video": "Flux vidéo"
+      },
+      "items": {
+        "one": "{count} élément",
+        "many": "{count} d’éléments",
+        "other": "{count} éléments"
+      },
+      "updated": "Mis à jour {ago}",
+      "feedFound": "Flux trouvé",
+      "feedsFound": "Flux trouvés",
+      "subscribeTo": "S’abonner à {title}",
+      "followingBadge": "Abonné",
+      "latest": "Dernier : {#title}{title}{/title}",
+      "addTo": "Ajouter à",
+      "newFolderName": "Nom du nouveau dossier",
+      "createFolder": "Créer",
+      "differentAddress": "Autre adresse",
+      "subscribe": "S’abonner",
+      "alreadyFollowing": "Déjà abonné",
+      "subscribeCount": {
+        "one": "S’abonner à {count} flux",
+        "many": "S’abonner à {count} de flux",
+        "other": "S’abonner à {count} flux"
+      },
+      "feedCount": {
+        "one": "{count} flux",
+        "many": "{count} de flux",
+        "other": "{count} flux"
+      },
+      "following": "Abonné à {name}",
+      "imported": {
+        "one": "{count} article importé. L’actualisation automatique n’est pas encore connectée.",
+        "many": "{count} d’articles importés. L’actualisation automatique n’est pas encore connectée.",
+        "other": "{count} articles importés. L’actualisation automatique n’est pas encore connectée."
+      }
+    }
   }
 }

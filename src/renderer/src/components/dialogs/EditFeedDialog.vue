@@ -19,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
+import { useI18n } from '@/composables/useI18n'
 import { useLibraryStore } from '@/stores/library'
 
 const UNFILED = '__unfiled'
@@ -26,6 +27,7 @@ const open = defineModel<boolean>('open', { default: false })
 const props = defineProps<{ feedId: string | null }>()
 
 const library = useLibraryStore()
+const { t } = useI18n()
 const feed = computed(() => (props.feedId ? library.feedsById.get(props.feedId) : undefined))
 const title = ref('')
 const url = ref('')
@@ -50,13 +52,13 @@ function save(): void {
   if (!result.ok) {
     error.value =
       result.error === 'empty'
-        ? { field: 'title', message: 'Give the feed a name.' }
+        ? { field: 'title', message: t('dialogs.editFeed.emptyName') }
         : result.error === 'duplicate'
-          ? { field: 'url', message: 'Another feed already uses this address.' }
-          : { field: 'url', message: 'Enter a valid web address, like example.com/feed.' }
+          ? { field: 'url', message: t('dialogs.editFeed.duplicate') }
+          : { field: 'url', message: t('dialogs.editFeed.invalidUrl') }
     return
   }
-  toast.success('Feed updated')
+  toast.success(t('dialogs.editFeed.updated'))
   open.value = false
 }
 </script>
@@ -65,14 +67,14 @@ function save(): void {
   <Dialog v-model:open="open">
     <DialogContent class="sm:max-w-[460px]">
       <DialogHeader>
-        <DialogTitle class="text-[15px]">Edit feed</DialogTitle>
-        <DialogDescription class="text-[13px]"
-          >Rename it, change its address or file it in another folder.</DialogDescription
-        >
+        <DialogTitle class="text-[15px]">{{ t('dialogs.editFeed.title') }}</DialogTitle>
+        <DialogDescription class="text-[13px]">{{
+          t('dialogs.editFeed.description')
+        }}</DialogDescription>
       </DialogHeader>
       <form class="grid gap-4" @submit.prevent="save">
         <div class="grid gap-2">
-          <Label for="edit-title" class="text-[13px]">Name</Label>
+          <Label for="edit-title" class="text-[13px]">{{ t('dialogs.name') }}</Label>
           <Input
             id="edit-title"
             v-model="title"
@@ -84,11 +86,12 @@ function save(): void {
           </p>
         </div>
         <div class="grid gap-2">
-          <Label for="edit-url" class="text-[13px]">Feed address</Label>
+          <Label for="edit-url" class="text-[13px]">{{ t('dialogs.editFeed.address') }}</Label>
           <Input
             id="edit-url"
             v-model="url"
             spellcheck="false"
+            dir="ltr"
             :aria-invalid="error?.field === 'url'"
             @input="error = null"
           />
@@ -97,11 +100,13 @@ function save(): void {
           </p>
         </div>
         <div class="grid gap-2">
-          <Label class="text-[13px]">Folder</Label>
+          <Label class="text-[13px]">{{ t('dialogs.folder.label') }}</Label>
           <Select v-model="folder">
-            <SelectTrigger class="w-full" aria-label="Folder"><SelectValue /></SelectTrigger>
+            <SelectTrigger class="w-full" :aria-label="t('dialogs.folder.label')"
+              ><SelectValue
+            /></SelectTrigger>
             <SelectContent>
-              <SelectItem :value="UNFILED">Unfiled</SelectItem>
+              <SelectItem :value="UNFILED">{{ t('shell.sidebar.unfiled') }}</SelectItem>
               <SelectItem v-for="f in library.folders" :key="f.id" :value="f.id">{{
                 f.name
               }}</SelectItem>
@@ -109,8 +114,10 @@ function save(): void {
           </Select>
         </div>
         <DialogFooter>
-          <Button type="button" variant="outline" size="sm" @click="open = false">Cancel</Button>
-          <Button type="submit" size="sm">Save changes</Button>
+          <Button type="button" variant="outline" size="sm" @click="open = false">{{
+            t('dialogs.cancel')
+          }}</Button>
+          <Button type="submit" size="sm">{{ t('dialogs.editFeed.save') }}</Button>
         </DialogFooter>
       </form>
     </DialogContent>

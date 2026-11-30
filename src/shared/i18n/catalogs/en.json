@@ -215,5 +215,95 @@
       "audioError": "This episode couldn’t be played. Check the connection and try again.",
       "videoError": "This video couldn’t be played. Open the article to watch it on the site."
     }
+  },
+  "dialogs": {
+    "cancel": "Cancel",
+    "close": "Close",
+    "name": "Name",
+    "folder": {
+      "label": "Folder",
+      "newTitle": "New folder",
+      "renameTitle": "Rename folder",
+      "newDescription": "Group feeds you read together.",
+      "renameDescription": "Feeds in this folder stay where they are.",
+      "placeholder": "e.g. Design",
+      "create": "Create folder",
+      "rename": "Rename",
+      "created": "Created {name}",
+      "renamed": "Renamed to {name}",
+      "emptyName": "Give the folder a name.",
+      "duplicateName": "You already have a folder with that name."
+    },
+    "editFeed": {
+      "title": "Edit feed",
+      "description": "Rename it, change its address or file it in another folder.",
+      "address": "Feed address",
+      "save": "Save changes",
+      "updated": "Feed updated",
+      "emptyName": "Give the feed a name.",
+      "duplicate": "Another feed already uses this address.",
+      "invalidUrl": "Enter a valid web address, like example.com/feed."
+    },
+    "addFeed": {
+      "title": "Add a feed",
+      "chooseTitle": "Choose feeds",
+      "subscribeTitle": "Subscribe to this feed?",
+      "description": "Paste a site or feed address. Raven finds every feed it offers, including podcasts and YouTube channels.",
+      "foundOne": "Found on {host}",
+      "foundMany": {
+        "one": "{count} feed found on {host}",
+        "other": "{count} feeds found on {host}"
+      },
+      "addressLabel": "Site or feed address",
+      "find": "Find feeds",
+      "finding": "Finding…",
+      "findingLabel": "Finding feeds on {host}",
+      "checking": "Checking {host} for feeds…",
+      "errors": {
+        "invalidUrl": "Enter a site or feed address, like vox.com.",
+        "unreachable": "Couldn’t reach {host}. Check the address and your connection.",
+        "refused": "{host} turned Raven away ({detail}).",
+        "siteError": "{host} answered with an error ({detail}).",
+        "timeout": "Finding feeds on {host} took too long.",
+        "timeoutHint": "The site may be slow right now. Try again, or paste the feed’s own address.",
+        "noFeeds": "No feeds found on {host}.",
+        "noFeedsHint": "If you know the feed’s own address, paste that instead. It often ends in /feed or /rss.",
+        "pasteFeed": "Paste the feed’s own address instead. It often ends in /feed or /rss."
+      },
+      "kind": {
+        "podcast": "Podcast",
+        "youtube": "YouTube channel",
+        "video": "Video feed"
+      },
+      "items": {
+        "one": "{count} item",
+        "other": "{count} items"
+      },
+      "updated": "Updated {ago}",
+      "feedFound": "Feed found",
+      "feedsFound": "Feeds found",
+      "subscribeTo": "Subscribe to {title}",
+      "followingBadge": "Following",
+      "latest": "Latest: {#title}{title}{/title}",
+      "addTo": "Add to",
+      "newFolderName": "New folder name",
+      "createFolder": "Create",
+      "differentAddress": "Different address",
+      "subscribe": "Subscribe",
+      "alreadyFollowing": "Already following",
+      "subscribeCount": {
+        "one": "Subscribe to {count} feed",
+        "other": "Subscribe to {count} feeds"
+      },
+      "feedCount": {
+        "one": "{count} feed",
+        "other": "{count} feeds"
+      },
+      "following": "Following {name}",
+      "imported": {
+        "one": "Imported {count} article. Automatic refresh isn’t connected yet.",
+        "other": "Imported {count} articles. Automatic refresh isn’t connected yet."
+      }
+    }
   }
 }

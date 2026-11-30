@@ -223,5 +223,100 @@
       "audioError": "No se pudo reproducir este episodio. Comprueba la conexión e inténtalo de nuevo.",
       "videoError": "No se pudo reproducir este video. Abre el artículo para verlo en el sitio."
     }
+  },
+  "dialogs": {
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "name": "Nombre",
+    "folder": {
+      "label": "Carpeta",
+      "newTitle": "Nueva carpeta",
+      "renameTitle": "Cambiar nombre de la carpeta",
+      "newDescription": "Agrupa los feeds que lees juntos.",
+      "renameDescription": "Los feeds de esta carpeta se quedan donde están.",
+      "placeholder": "p. ej., Diseño",
+      "create": "Crear carpeta",
+      "rename": "Cambiar nombre",
+      "created": "Se creó {name}",
+      "renamed": "Ahora se llama {name}",
+      "emptyName": "Ponle un nombre a la carpeta.",
+      "duplicateName": "Ya tienes una carpeta con ese nombre."
+    },
+    "editFeed": {
+      "title": "Editar feed",
+      "description": "Cámbiale el nombre, modifica su dirección o guárdalo en otra carpeta.",
+      "address": "Dirección del feed",
+      "save": "Guardar cambios",
+      "updated": "Feed actualizado",
+      "emptyName": "Ponle un nombre al feed.",
+      "duplicate": "Otro feed ya usa esta dirección.",
+      "invalidUrl": "Escribe una dirección web válida, como example.com/feed."
+    },
+    "addFeed": {
+      "title": "Agregar un feed",
+      "chooseTitle": "Elegir feeds",
+      "subscribeTitle": "¿Suscribirte a este feed?",
+      "description": "Pega la dirección de un sitio o de un feed. Raven encuentra todos los feeds que ofrece, incluidos pódcasts y canales de YouTube.",
+      "foundOne": "Encontrado en {host}",
+      "foundMany": {
+        "one": "{count} feed encontrado en {host}",
+        "many": "{count} de feeds encontrados en {host}",
+        "other": "{count} feeds encontrados en {host}"
+      },
+      "addressLabel": "Dirección del sitio o del feed",
+      "find": "Buscar feeds",
+      "finding": "Buscando…",
+      "findingLabel": "Buscando feeds en {host}",
+      "checking": "Buscando feeds en {host}…",
+      "errors": {
+        "invalidUrl": "Escribe la dirección de un sitio o de un feed, como vox.com.",
+        "unreachable": "No se pudo acceder a {host}. Revisa la dirección y tu conexión.",
+        "refused": "{host} rechazó a Raven ({detail}).",
+        "siteError": "{host} respondió con un error ({detail}).",
+        "timeout": "La búsqueda de feeds en {host} tardó demasiado.",
+        "timeoutHint": "Puede que el sitio esté lento ahora. Inténtalo de nuevo o pega la dirección del propio feed.",
+        "noFeeds": "No se encontraron feeds en {host}.",
+        "noFeedsHint": "Si conoces la dirección del propio feed, pégala en su lugar. Suele terminar en /feed o /rss.",
+        "pasteFeed": "Pega mejor la dirección del propio feed. Suele terminar en /feed o /rss."
+      },
+      "kind": {
+        "podcast": "Pódcast",
+        "youtube": "Canal de YouTube",
+        "video": "Feed de video"
+      },
+      "items": {
+        "one": "{count} elemento",
+        "many": "{count} de elementos",
+        "other": "{count} elementos"
+      },
+      "updated": "Actualizado {ago}",
+      "feedFound": "Feed encontrado",
+      "feedsFound": "Feeds encontrados",
+      "subscribeTo": "Suscribirte a {title}",
+      "followingBadge": "Suscrito",
+      "latest": "Último: {#title}{title}{/title}",
+      "addTo": "Agregar a",
+      "newFolderName": "Nombre de la nueva carpeta",
+      "createFolder": "Crear",
+      "differentAddress": "Otra dirección",
+      "subscribe": "Suscribirse",
+      "alreadyFollowing": "Ya estás suscrito",
+      "subscribeCount": {
+        "one": "Suscribirse a {count} feed",
+        "many": "Suscribirse a {count} de feeds",
+        "other": "Suscribirse a {count} feeds"
+      },
+      "feedCount": {
+        "one": "{count} feed",
+        "many": "{count} de feeds",
+        "other": "{count} feeds"
+      },
+      "following": "Te suscribiste a {name}",
+      "imported": {
+        "one": "Se importó {count} artículo. La actualización automática aún no está conectada.",
+        "many": "Se importaron {count} de artículos. La actualización automática aún no está conectada.",
+        "other": "Se importaron {count} artículos. La actualización automática aún no está conectada."
+      }
+    }
   }
 }

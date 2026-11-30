@@ -215,5 +215,95 @@
       "audioError": "Diese Folge konnte nicht abgespielt werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
       "videoError": "Dieses Video konnte nicht abgespielt werden. Öffnen Sie den Artikel, um es auf der Website anzusehen."
     }
+  },
+  "dialogs": {
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "name": "Name",
+    "folder": {
+      "label": "Ordner",
+      "newTitle": "Neuer Ordner",
+      "renameTitle": "Ordner umbenennen",
+      "newDescription": "Fassen Sie Feeds zusammen, die Sie gemeinsam lesen.",
+      "renameDescription": "Die Feeds in diesem Ordner bleiben, wo sie sind.",
+      "placeholder": "z. B. Design",
+      "create": "Ordner anlegen",
+      "rename": "Umbenennen",
+      "created": "{name} angelegt",
+      "renamed": "Umbenannt in {name}",
+      "emptyName": "Geben Sie dem Ordner einen Namen.",
+      "duplicateName": "Sie haben bereits einen Ordner mit diesem Namen."
+    },
+    "editFeed": {
+      "title": "Feed bearbeiten",
+      "description": "Benennen Sie ihn um, ändern Sie seine Adresse oder legen Sie ihn in einem anderen Ordner ab.",
+      "address": "Feed-Adresse",
+      "save": "Änderungen speichern",
+      "updated": "Feed aktualisiert",
+      "emptyName": "Geben Sie dem Feed einen Namen.",
+      "duplicate": "Ein anderer Feed verwendet diese Adresse bereits.",
+      "invalidUrl": "Geben Sie eine gültige Webadresse ein, zum Beispiel example.com/feed."
+    },
+    "addFeed": {
+      "title": "Feed hinzufügen",
+      "chooseTitle": "Feeds auswählen",
+      "subscribeTitle": "Diesen Feed abonnieren?",
+      "description": "Fügen Sie die Adresse einer Website oder eines Feeds ein. Raven findet jeden Feed, den sie anbietet, auch Podcasts und YouTube-Kanäle.",
+      "foundOne": "Gefunden auf {host}",
+      "foundMany": {
+        "one": "{count} Feed gefunden auf {host}",
+        "other": "{count} Feeds gefunden auf {host}"
+      },
+      "addressLabel": "Adresse der Website oder des Feeds",
+      "find": "Feeds suchen",
+      "finding": "Suche läuft…",
+      "findingLabel": "Feeds auf {host} werden gesucht",
+      "checking": "{host} wird nach Feeds durchsucht…",
+      "errors": {
+        "invalidUrl": "Geben Sie die Adresse einer Website oder eines Feeds ein, zum Beispiel vox.com.",
+        "unreachable": "{host} ist nicht erreichbar. Prüfen Sie die Adresse und Ihre Verbindung.",
+        "refused": "{host} hat Raven abgewiesen ({detail}).",
+        "siteError": "{host} hat mit einem Fehler geantwortet ({detail}).",
+        "timeout": "Die Suche nach Feeds auf {host} hat zu lange gedauert.",
+        "timeoutHint": "Die Website ist vielleicht gerade langsam. Versuchen Sie es noch einmal oder fügen Sie die Adresse des Feeds selbst ein.",
+        "noFeeds": "Auf {host} wurden keine Feeds gefunden.",
+        "noFeedsHint": "Wenn Sie die Adresse des Feeds kennen, fügen Sie stattdessen diese ein. Sie endet oft auf /feed oder /rss.",
+        "pasteFeed": "Fügen Sie stattdessen die Adresse des Feeds selbst ein. Sie endet oft auf /feed oder /rss."
+      },
+      "kind": {
+        "podcast": "Podcast",
+        "youtube": "YouTube-Kanal",
+        "video": "Video-Feed"
+      },
+      "items": {
+        "one": "{count} Eintrag",
+        "other": "{count} Einträge"
+      },
+      "updated": "Aktualisiert {ago}",
+      "feedFound": "Feed gefunden",
+      "feedsFound": "Feeds gefunden",
+      "subscribeTo": "{title} abonnieren",
+      "followingBadge": "Abonniert",
+      "latest": "Neueste: {#title}{title}{/title}",
+      "addTo": "Hinzufügen zu",
+      "newFolderName": "Name des neuen Ordners",
+      "createFolder": "Anlegen",
+      "differentAddress": "Andere Adresse",
+      "subscribe": "Abonnieren",
+      "alreadyFollowing": "Bereits abonniert",
+      "subscribeCount": {
+        "one": "{count} Feed abonnieren",
+        "other": "{count} Feeds abonnieren"
+      },
+      "feedCount": {
+        "one": "{count} Feed",
+        "other": "{count} Feeds"
+      },
+      "following": "{name} abonniert",
+      "imported": {
+        "one": "{count} Artikel importiert. Das automatische Aktualisieren ist noch nicht angebunden.",
+        "other": "{count} Artikel importiert. Das automatische Aktualisieren ist noch nicht angebunden."
+      }
+    }
   }
 }

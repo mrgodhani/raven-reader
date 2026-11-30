@@ -223,5 +223,100 @@
       "audioError": "No s’ha pogut reproduir aquest episodi. Comprova la connexió i torna-ho a provar.",
       "videoError": "No s’ha pogut reproduir aquest vídeo. Obre l’article per veure’l al lloc."
     }
+  },
+  "dialogs": {
+    "cancel": "Cancel·lar",
+    "close": "Tancar",
+    "name": "Nom",
+    "folder": {
+      "label": "Carpeta",
+      "newTitle": "Carpeta nova",
+      "renameTitle": "Canviar el nom de la carpeta",
+      "newDescription": "Agrupa els canals que llegeixes junts.",
+      "renameDescription": "Els canals d’aquesta carpeta es queden on són.",
+      "placeholder": "p. ex. Disseny",
+      "create": "Crear carpeta",
+      "rename": "Canviar el nom",
+      "created": "S’ha creat {name}",
+      "renamed": "Ara es diu {name}",
+      "emptyName": "Cal donar un nom a la carpeta.",
+      "duplicateName": "Ja hi ha una carpeta amb aquest nom."
+    },
+    "editFeed": {
+      "title": "Editar el canal",
+      "description": "Canvieu-ne el nom, l’adreça o poseu-lo en una altra carpeta.",
+      "address": "Adreça del canal",
+      "save": "Desar els canvis",
+      "updated": "Canal actualitzat",
+      "emptyName": "Cal donar un nom al canal.",
+      "duplicate": "Un altre canal ja fa servir aquesta adreça.",
+      "invalidUrl": "Introduïu una adreça web vàlida, com example.com/feed."
+    },
+    "addFeed": {
+      "title": "Afegir un canal",
+      "chooseTitle": "Triar canals",
+      "subscribeTitle": "Subscriure’s a aquest canal?",
+      "description": "Enganxeu l’adreça d’un lloc web o d’un canal. Raven troba tots els canals que ofereix, inclosos pòdcasts i canals de YouTube.",
+      "foundOne": "Trobat a {host}",
+      "foundMany": {
+        "one": "{count} canal trobat a {host}",
+        "many": "{count} de canals trobats a {host}",
+        "other": "{count} canals trobats a {host}"
+      },
+      "addressLabel": "Adreça del lloc web o del canal",
+      "find": "Cercar canals",
+      "finding": "Cercant…",
+      "findingLabel": "Cercant canals a {host}",
+      "checking": "Cercant canals a {host}…",
+      "errors": {
+        "invalidUrl": "Introduïu l’adreça d’un lloc web o d’un canal, com vox.com.",
+        "unreachable": "No s’ha pogut accedir a {host}. Comproveu l’adreça i la connexió.",
+        "refused": "{host} ha rebutjat Raven ({detail}).",
+        "siteError": "{host} ha respost amb un error ({detail}).",
+        "timeout": "La cerca de canals a {host} ha trigat massa.",
+        "timeoutHint": "Potser el lloc va lent ara mateix. Torneu-ho a provar o enganxeu l’adreça del mateix canal.",
+        "noFeeds": "No s’ha trobat cap canal a {host}.",
+        "noFeedsHint": "Si coneixeu l’adreça del mateix canal, enganxeu-la en lloc d’aquesta. Sovint acaba en /feed o /rss.",
+        "pasteFeed": "Enganxeu l’adreça del mateix canal. Sovint acaba en /feed o /rss."
+      },
+      "kind": {
+        "podcast": "Pòdcast",
+        "youtube": "Canal de YouTube",
+        "video": "Canal de vídeo"
+      },
+      "items": {
+        "one": "{count} element",
+        "many": "{count} d’elements",
+        "other": "{count} elements"
+      },
+      "updated": "Actualitzat {ago}",
+      "feedFound": "Canal trobat",
+      "feedsFound": "Canals trobats",
+      "subscribeTo": "Subscriure’s a {title}",
+      "followingBadge": "Subscrit",
+      "latest": "Darrer: {#title}{title}{/title}",
+      "addTo": "Afegir a",
+      "newFolderName": "Nom de la carpeta nova",
+      "createFolder": "Crear",
+      "differentAddress": "Una altra adreça",
+      "subscribe": "Subscriure’s",
+      "alreadyFollowing": "Ja subscrit",
+      "subscribeCount": {
+        "one": "Subscriure’s a {count} canal",
+        "many": "Subscriure’s a {count} de canals",
+        "other": "Subscriure’s a {count} canals"
+      },
+      "feedCount": {
+        "one": "{count} canal",
+        "many": "{count} de canals",
+        "other": "{count} canals"
+      },
+      "following": "Subscrit a {name}",
+      "imported": {
+        "one": "S’ha importat {count} article. L’actualització automàtica encara no està connectada.",
+        "many": "S’han importat {count} d’articles. L’actualització automàtica encara no està connectada.",
+        "other": "S’han importat {count} articles. L’actualització automàtica encara no està connectada."
+      }
+    }
   }
 }

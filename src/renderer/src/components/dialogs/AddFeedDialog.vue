@@ -3,7 +3,9 @@ import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { ArrowLeft, FolderPlus, Headphones, Loader2, PlaySquare, Rss, Search } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import { errorMessage } from '@shared/errors'
+import type { MessageKey } from '@shared/i18n/translate'
 import { canonicalFeedKey, hostnameOf, normalizeFeedUrl } from '@shared/url'
+import Trans from '@/components/i18n/Trans.vue'
 import FeedIcon from '@/components/shell/FeedIcon.vue'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -32,17 +34,16 @@ import {
   type DiscoveredSite,
   type DiscoveryResult
 } from '@/lib/discovery'
-import { colorFor } from '@/lib/library'
+import { colorFor, folderNameProblem } from '@/lib/library'
 import { formatAgo } from '@/lib/time'
-import { folderNameProblem } from '@/lib/library'
 import { useLibraryStore } from '@/stores/library'
 import { useUiStore } from '@/stores/ui'
 
 const UNFILED = '__unfiled'
-const PASTE_FEED = 'Paste the feed’s own address instead. It often ends in /feed or /rss.'
+const EXAMPLE_ADDRESS = 'vox.com' // a site address, the same in every language
 const ui = useUiStore()
 const library = useLibraryStore()
-const { t, format } = useI18n()
+const { t, format, locale } = useI18n()
 
 const address = ref('')
 const searching = ref(false)
@@ -59,7 +60,7 @@ const localFolders = computed(() =>
 )
 const creatingFolder = ref(false)
 const folderName = ref('')
-const folderError = ref('')
+const folderError = ref<MessageKey | ''>('')
 let searchId = 0
 
 const step = computed(() => (site.value ? 'choose' : 'address'))
@@ -77,9 +78,12 @@ const picked = computed(() =>
   feeds.value.filter((f) => !following(f) && (single.value || chosen.has(f.url)))
 )
 const subscribeLabel = computed(() => {
-  if (single.value) return following(feeds.value[0]) ? 'Already following' : 'Subscribe'
-  const n = picked.value.length
-  return `Subscribe to ${n} ${n === 1 ? 'feed' : 'feeds'}`
+  if (single.value) {
+    return t(
+      following(feeds.value[0]) ? 'dialogs.addFeed.alreadyFollowing' : 'dialogs.addFeed.subscribe'
+    )
+  }
+  return t('dialogs.addFeed.subscribeCount', { count: picked.value.length })
 })
 
 function startFolder(): void {
@@ -153,30 +157,32 @@ function errorFor(result: Exclude<DiscoveryResult, { ok: true }>): {
 } {
   switch (result.error) {
     case 'invalid-url':
-      return { message: 'Enter a site or feed address, like vox.com.' }
+      return { message: t('dialogs.addFeed.errors.invalidUrl') }
     case 'unreachable':
       return {
-        message: `Couldn’t reach ${host.value}. Check the address and your connection.`,
+        message: t('dialogs.addFeed.errors.unreachable', { host: host.value }),
         // The message already says the site couldn't be reached; a reason is worth adding.
         detail: result.cause.code === 'network' ? undefined : t(errorMessage(result.cause))
       }
     case 'refused':
-      return { message: `${host.value} turned Raven away (${result.detail}).`, detail: PASTE_FEED }
+      return {
+        message: t('dialogs.addFeed.errors.refused', { host: host.value, detail: result.detail }),
+        detail: t('dialogs.addFeed.errors.pasteFeed')
+      }
     case 'site-error':
       return {
-        message: `${host.value} answered with an error (${result.detail}).`,
-        detail: PASTE_FEED
+        message: t('dialogs.addFeed.errors.siteError', { host: host.value, detail: result.detail }),
+        detail: t('dialogs.addFeed.errors.pasteFeed')
       }
     case 'timeout':
       return {
-        message: `Finding feeds on ${host.value} took too long.`,
-        detail: 'The site may be slow right now. Try again, or paste the feed’s own address.'
+        message: t('dialogs.addFeed.errors.timeout', { host: host.value }),
+        detail: t('dialogs.addFeed.errors.timeoutHint')
       }
     case 'no-feeds':
       return {
-        message: `No feeds found on ${host.value}.`,
-        detail:
-          'If you know the feed’s own address, paste that instead. It often ends in /feed or /rss.'
+        message: t('dialogs.addFeed.errors.noFeeds', { host: host.value }),
+        detail: t('dialogs.addFeed.errors.noFeedsHint')
       }
   }
 }
@@ -220,16 +226,27 @@ function toggle(feed: DiscoveredFeed): void {
 }
 
 function kindLabel(feed: DiscoveredFeed): string {
-  if (feed.kind === 'podcast') return 'Podcast'
+  if (feed.kind === 'podcast') return t('dialogs.addFeed.kind.podcast')
   if (feed.kind === 'video') {
-    return hostnameOf(feed.url).endsWith('youtube.com') ? 'YouTube channel' : 'Video feed'
+    return t(
+      hostnameOf(feed.url).endsWith('youtube.com')
+        ? 'dialogs.addFeed.kind.youtube'
+        : 'dialogs.addFeed.kind.video'
+    )
   }
+  // Format names are technical, the same in every language.
   return { rss: 'RSS', atom: 'Atom', json: 'JSON Feed' }[feed.format]
 }
 
 function meta(feed: DiscoveredFeed): string {
-  const parts = [kindLabel(feed), `${feed.itemCount} ${feed.itemCount === 1 ? 'item' : 'items'}`]
-  if (feed.lastUpdated) parts.push(`Updated ${formatAgo(new Date(feed.lastUpdated))}`)
+  const parts = [kindLabel(feed), t('dialogs.addFeed.items', { count: feed.itemCount })]
+  if (feed.lastUpdated) {
+    const ago = formatAgo(new Date(feed.lastUpdated), new Date(), locale.value, {
+      t,
+      format: format.value
+    })
+    parts.push(t('dialogs.addFeed.updated', { ago }))
+  }
   return parts.join(' · ')
 }
 
@@ -253,9 +270,11 @@ async function subscribe(): Promise<void> {
   else if (folderId) ui.selectSource({ kind: 'folder', id: folderId })
   else ui.selectSource({ kind: 'all' })
   const name =
-    feedIds.length === 1 ? library.feedsById.get(feedIds[0])?.title : `${feedIds.length} feeds`
-  toast.success(`Following ${name}`, {
-    description: `Imported ${articles} ${articles === 1 ? 'article' : 'articles'}. Automatic refresh isn’t connected yet.`
+    feedIds.length === 1
+      ? library.feedsById.get(feedIds[0])?.title
+      : t('dialogs.addFeed.feedCount', { count: feedIds.length })
+  toast.success(t('dialogs.addFeed.following', { name: name ?? '' }), {
+    description: t('dialogs.addFeed.imported', { count: articles })
   })
 }
 </script>
@@ -266,12 +285,15 @@ async function subscribe(): Promise<void> {
       <DialogHeader>
         <DialogTitle class="text-[15px]">
           {{
-            step === 'choose' ? (single ? 'Subscribe to this feed?' : 'Choose feeds') : 'Add a feed'
+            step === 'choose'
+              ? single
+                ? t('dialogs.addFeed.subscribeTitle')
+                : t('dialogs.addFeed.chooseTitle')
+              : t('dialogs.addFeed.title')
           }}
         </DialogTitle>
         <DialogDescription v-if="step === 'address'" class="text-[13px]">
-          Paste a site or feed address. Raven finds every feed it offers, including podcasts and
-          YouTube channels.
+          {{ t('dialogs.addFeed.description') }}
         </DialogDescription>
         <DialogDescription v-else-if="site" class="flex items-center gap-2 text-[13px]">
           <FeedIcon
@@ -284,7 +306,14 @@ async function subscribe(): Promise<void> {
             :size="16"
           />
           <span class="tabular-nums">
-            {{ single ? 'Found on' : `${feeds.length} feeds found on` }} {{ hostnameOf(site.url) }}
+            {{
+              single
+                ? t('dialogs.addFeed.foundOne', { host: hostnameOf(site.url) })
+                : t('dialogs.addFeed.foundMany', {
+                    count: feeds.length,
+                    host: hostnameOf(site.url)
+                  })
+            }}
           </span>
         </DialogDescription>
       </DialogHeader>
@@ -303,11 +332,11 @@ async function subscribe(): Promise<void> {
           class="grid gap-3"
           @submit.prevent="find"
         >
-          <Label for="feed-url" class="sr-only">Site or feed address</Label>
+          <Label for="feed-url" class="sr-only">{{ t('dialogs.addFeed.addressLabel') }}</Label>
           <div class="flex gap-2">
             <div class="relative flex-1">
               <Search
-                class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+                class="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
                 aria-hidden="true"
               />
               <Input
@@ -316,8 +345,9 @@ async function subscribe(): Promise<void> {
                 inputmode="url"
                 spellcheck="false"
                 autocomplete="off"
-                placeholder="vox.com"
-                class="h-8 pl-8"
+                dir="ltr"
+                :placeholder="EXAMPLE_ADDRESS"
+                class="h-8 ps-8"
                 :disabled="searching"
                 :aria-invalid="Boolean(error)"
                 aria-describedby="feed-url-error"
@@ -331,7 +361,7 @@ async function subscribe(): Promise<void> {
               class="min-w-28"
             >
               <Loader2 v-if="searching" class="animate-spin" />
-              {{ searching ? 'Finding…' : 'Find feeds' }}
+              {{ searching ? t('dialogs.addFeed.finding') : t('dialogs.addFeed.find') }}
             </Button>
           </div>
 
@@ -344,7 +374,7 @@ async function subscribe(): Promise<void> {
             v-if="searching"
             class="grid gap-3"
             role="status"
-            :aria-label="`Finding feeds on ${host}`"
+            :aria-label="t('dialogs.addFeed.findingLabel', { host })"
           >
             <ul class="overflow-hidden rounded-lg border border-border" aria-hidden="true">
               <li
@@ -364,9 +394,9 @@ async function subscribe(): Promise<void> {
               </li>
             </ul>
             <div class="flex items-center justify-between text-[12px] text-muted-foreground">
-              <span>Checking {{ host }} for feeds…</span>
+              <span>{{ t('dialogs.addFeed.checking', { host }) }}</span>
               <Button type="button" variant="ghost" size="sm" class="h-7" @click="cancel">
-                Cancel
+                {{ t('dialogs.cancel') }}
               </Button>
             </div>
           </div>
@@ -375,7 +405,7 @@ async function subscribe(): Promise<void> {
         <form v-else key="choose" data-step="choose" class="grid gap-4" @submit.prevent="subscribe">
           <ul
             class="max-h-[320px] overflow-y-auto rounded-lg border border-border"
-            :aria-label="single ? 'Feed found' : 'Feeds found'"
+            :aria-label="single ? t('dialogs.addFeed.feedFound') : t('dialogs.addFeed.feedsFound')"
           >
             <li
               v-for="feed in feeds"
@@ -389,7 +419,7 @@ async function subscribe(): Promise<void> {
                 class="mt-0.5"
                 :model-value="following(feed) || chosen.has(feed.url)"
                 :disabled="following(feed)"
-                :aria-label="`Subscribe to ${feed.title}`"
+                :aria-label="t('dialogs.addFeed.subscribeTo', { title: feed.title })"
                 @update:model-value="toggle(feed)"
               />
               <component
@@ -407,7 +437,7 @@ async function subscribe(): Promise<void> {
                     v-if="following(feed)"
                     class="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[12px] leading-none font-medium text-muted-foreground"
                   >
-                    Following
+                    {{ t('dialogs.addFeed.followingBadge') }}
                   </span>
                 </p>
                 <p class="truncate text-[12px] text-muted-foreground">{{ shortUrl(feed.url) }}</p>
@@ -418,7 +448,11 @@ async function subscribe(): Promise<void> {
                   v-if="latestTitle(feed)"
                   class="mt-0.5 truncate text-[12px] text-muted-foreground"
                 >
-                  Latest: <span class="text-foreground/80">{{ latestTitle(feed) }}</span>
+                  <Trans k="dialogs.addFeed.latest" :params="{ title: latestTitle(feed) }">
+                    <template #title="{ text }"
+                      ><span class="text-foreground/80">{{ text }}</span></template
+                    >
+                  </Trans>
                 </p>
               </div>
             </li>
@@ -426,13 +460,13 @@ async function subscribe(): Promise<void> {
 
           <div class="grid gap-2">
             <div class="flex items-center gap-3">
-              <Label class="shrink-0 text-[13px]">Add to</Label>
+              <Label class="shrink-0 text-[13px]">{{ t('dialogs.addFeed.addTo') }}</Label>
               <Select v-model="folder">
-                <SelectTrigger size="sm" class="w-52" aria-label="Folder"
+                <SelectTrigger size="sm" class="w-52" :aria-label="t('dialogs.folder.label')"
                   ><SelectValue
                 /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem :value="UNFILED">Unfiled</SelectItem>
+                  <SelectItem :value="UNFILED">{{ t('shell.sidebar.unfiled') }}</SelectItem>
                   <SelectItem v-for="f in localFolders" :key="f.id" :value="f.id">
                     {{ f.name }}
                   </SelectItem>
@@ -447,17 +481,17 @@ async function subscribe(): Promise<void> {
                 data-action="new-folder"
                 @click="startFolder"
               >
-                <FolderPlus /> New folder
+                <FolderPlus /> {{ t('shell.sidebar.newFolder') }}
               </Button>
             </div>
-            <div v-if="creatingFolder" class="grid gap-1.5 pl-[3.25rem]">
+            <div v-if="creatingFolder" class="grid gap-1.5 ps-[3.25rem]">
               <div class="flex items-center gap-2">
                 <Input
                   id="new-folder-name"
                   v-model="folderName"
                   class="h-8 w-52"
-                  placeholder="e.g. Design"
-                  aria-label="New folder name"
+                  :placeholder="t('dialogs.folder.placeholder')"
+                  :aria-label="t('dialogs.addFeed.newFolderName')"
                   :aria-invalid="Boolean(folderError)"
                   aria-describedby="new-folder-error"
                   @input="folderError = ''"
@@ -471,7 +505,7 @@ async function subscribe(): Promise<void> {
                   data-action="create-folder"
                   @click="createFolder"
                 >
-                  Create
+                  {{ t('dialogs.addFeed.createFolder') }}
                 </Button>
                 <Button
                   type="button"
@@ -481,11 +515,11 @@ async function subscribe(): Promise<void> {
                   data-action="cancel-folder"
                   @click="cancelFolder"
                 >
-                  Cancel
+                  {{ t('dialogs.cancel') }}
                 </Button>
               </div>
               <p id="new-folder-error" class="min-h-4 text-[12px] text-destructive" role="alert">
-                {{ folderError }}
+                {{ folderError ? t(folderError) : '' }}
               </p>
             </div>
           </div>
@@ -498,7 +532,7 @@ async function subscribe(): Promise<void> {
               class="text-muted-foreground"
               @click="back"
             >
-              <ArrowLeft /> Different address
+              <ArrowLeft class="rtl:-scale-x-100" /> {{ t('dialogs.addFeed.differentAddress') }}
             </Button>
             <Button
               type="submit"

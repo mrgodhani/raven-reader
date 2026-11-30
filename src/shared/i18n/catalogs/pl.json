@@ -231,5 +231,105 @@
       "audioError": "Nie udało się odtworzyć tego odcinka. Sprawdź połączenie i spróbuj ponownie.",
       "videoError": "Nie udało się odtworzyć tego wideo. Otwórz artykuł, aby obejrzeć je na stronie."
     }
+  },
+  "dialogs": {
+    "cancel": "Anuluj",
+    "close": "Zamknij",
+    "name": "Nazwa",
+    "folder": {
+      "label": "Folder",
+      "newTitle": "Nowy folder",
+      "renameTitle": "Zmień nazwę folderu",
+      "newDescription": "Grupuj kanały, które czytasz razem.",
+      "renameDescription": "Kanały w tym folderze zostają na swoim miejscu.",
+      "placeholder": "np. Design",
+      "create": "Utwórz folder",
+      "rename": "Zmień nazwę",
+      "created": "Utworzono {name}",
+      "renamed": "Zmieniono nazwę na {name}",
+      "emptyName": "Nadaj folderowi nazwę.",
+      "duplicateName": "Masz już folder o tej nazwie."
+    },
+    "editFeed": {
+      "title": "Edytuj kanał",
+      "description": "Zmień jego nazwę, adres albo przenieś go do innego folderu.",
+      "address": "Adres kanału",
+      "save": "Zapisz zmiany",
+      "updated": "Zaktualizowano kanał",
+      "emptyName": "Nadaj kanałowi nazwę.",
+      "duplicate": "Inny kanał używa już tego adresu.",
+      "invalidUrl": "Wpisz prawidłowy adres internetowy, na przykład example.com/feed."
+    },
+    "addFeed": {
+      "title": "Dodaj kanał",
+      "chooseTitle": "Wybierz kanały",
+      "subscribeTitle": "Zasubskrybować ten kanał?",
+      "description": "Wklej adres witryny lub kanału. Raven znajdzie wszystkie kanały, które oferuje, także podcasty i kanały YouTube.",
+      "foundOne": "Znaleziono w {host}",
+      "foundMany": {
+        "one": "Znaleziono {count} kanał w {host}",
+        "few": "Znaleziono {count} kanały w {host}",
+        "many": "Znaleziono {count} kanałów w {host}",
+        "other": "Znaleziono {count} kanału w {host}"
+      },
+      "addressLabel": "Adres witryny lub kanału",
+      "find": "Znajdź kanały",
+      "finding": "Szukanie…",
+      "findingLabel": "Szukanie kanałów w {host}",
+      "checking": "Szukanie kanałów w {host}…",
+      "errors": {
+        "invalidUrl": "Wpisz adres witryny lub kanału, na przykład vox.com.",
+        "unreachable": "Nie udało się połączyć z {host}. Sprawdź adres i połączenie.",
+        "refused": "{host} odrzucił Raven ({detail}).",
+        "siteError": "{host} odpowiedział błędem ({detail}).",
+        "timeout": "Szukanie kanałów w {host} trwało zbyt długo.",
+        "timeoutHint": "Witryna może teraz działać wolno. Spróbuj ponownie albo wklej adres samego kanału.",
+        "noFeeds": "Nie znaleziono kanałów w {host}.",
+        "noFeedsHint": "Jeśli znasz adres samego kanału, wklej go zamiast tego. Często kończy się na /feed lub /rss.",
+        "pasteFeed": "Wklej zamiast tego adres samego kanału. Często kończy się na /feed lub /rss."
+      },
+      "kind": {
+        "podcast": "Podcast",
+        "youtube": "Kanał YouTube",
+        "video": "Kanał wideo"
+      },
+      "items": {
+        "one": "{count} element",
+        "few": "{count} elementy",
+        "many": "{count} elementów",
+        "other": "{count} elementu"
+      },
+      "updated": "Zaktualizowano {ago}",
+      "feedFound": "Znaleziono kanał",
+      "feedsFound": "Znaleziono kanały",
+      "subscribeTo": "Subskrybuj {title}",
+      "followingBadge": "Subskrybowane",
+      "latest": "Najnowszy: {#title}{title}{/title}",
+      "addTo": "Dodaj do",
+      "newFolderName": "Nazwa nowego folderu",
+      "createFolder": "Utwórz",
+      "differentAddress": "Inny adres",
+      "subscribe": "Subskrybuj",
+      "alreadyFollowing": "Już subskrybowane",
+      "subscribeCount": {
+        "one": "Subskrybuj {count} kanał",
+        "few": "Subskrybuj {count} kanały",
+        "many": "Subskrybuj {count} kanałów",
+        "other": "Subskrybuj {count} kanału"
+      },
+      "feedCount": {
+        "one": "{count} kanał",
+        "few": "{count} kanały",
+        "many": "{count} kanałów",
+        "other": "{count} kanału"
+      },
+      "following": "Subskrybujesz: {name}",
+      "imported": {
+        "one": "Zaimportowano {count} artykuł. Automatyczne odświeżanie nie jest jeszcze połączone.",
+        "few": "Zaimportowano {count} artykuły. Automatyczne odświeżanie nie jest jeszcze połączone.",
+        "many": "Zaimportowano {count} artykułów. Automatyczne odświeżanie nie jest jeszcze połączone.",
+        "other": "Zaimportowano {count} artykułu. Automatyczne odświeżanie nie jest jeszcze połączone."
+      }
+    }
   }
 }

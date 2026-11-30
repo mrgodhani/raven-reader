@@ -207,5 +207,90 @@
       "audioError": "无法播放此单集。请检查网络连接后重试。",
       "videoError": "无法播放此视频。请打开文章，在网站上观看。"
     }
+  },
+  "dialogs": {
+    "cancel": "取消",
+    "close": "关闭",
+    "name": "名称",
+    "folder": {
+      "label": "文件夹",
+      "newTitle": "新建文件夹",
+      "renameTitle": "重命名文件夹",
+      "newDescription": "把你一起阅读的订阅源归到一起。",
+      "renameDescription": "此文件夹中的订阅源保持原样。",
+      "placeholder": "例如：设计",
+      "create": "创建文件夹",
+      "rename": "重命名",
+      "created": "已创建“{name}”",
+      "renamed": "已重命名为“{name}”",
+      "emptyName": "请给文件夹起个名称。",
+      "duplicateName": "你已经有同名的文件夹。"
+    },
+    "editFeed": {
+      "title": "编辑订阅源",
+      "description": "可以重命名、修改地址，或移到其他文件夹。",
+      "address": "订阅源地址",
+      "save": "保存更改",
+      "updated": "订阅源已更新",
+      "emptyName": "请给订阅源起个名称。",
+      "duplicate": "另一个订阅源已在使用此地址。",
+      "invalidUrl": "请输入有效的网址，例如 example.com/feed。"
+    },
+    "addFeed": {
+      "title": "添加订阅源",
+      "chooseTitle": "选择订阅源",
+      "subscribeTitle": "订阅此订阅源？",
+      "description": "粘贴网站或订阅源的地址。Raven 会找出它提供的所有订阅源，包括播客和 YouTube 频道。",
+      "foundOne": "在 {host} 上找到",
+      "foundMany": {
+        "other": "在 {host} 上找到 {count} 个订阅源"
+      },
+      "addressLabel": "网站或订阅源地址",
+      "find": "查找订阅源",
+      "finding": "正在查找…",
+      "findingLabel": "正在 {host} 上查找订阅源",
+      "checking": "正在检查 {host} 上的订阅源…",
+      "errors": {
+        "invalidUrl": "请输入网站或订阅源的地址，例如 vox.com。",
+        "unreachable": "无法连接到 {host}。请检查地址和网络连接。",
+        "refused": "{host} 拒绝了 Raven（{detail}）。",
+        "siteError": "{host} 返回了错误（{detail}）。",
+        "timeout": "在 {host} 上查找订阅源用时过长。",
+        "timeoutHint": "网站可能暂时较慢。请重试，或粘贴订阅源本身的地址。",
+        "noFeeds": "在 {host} 上没有找到订阅源。",
+        "noFeedsHint": "如果你知道订阅源本身的地址，请改为粘贴它。它通常以 /feed 或 /rss 结尾。",
+        "pasteFeed": "请改为粘贴订阅源本身的地址。它通常以 /feed 或 /rss 结尾。"
+      },
+      "kind": {
+        "podcast": "播客",
+        "youtube": "YouTube 频道",
+        "video": "视频订阅源"
+      },
+      "items": {
+        "other": "{count} 项"
+      },
+      "updated": "更新于{ago}",
+      "feedFound": "已找到订阅源",
+      "feedsFound": "已找到订阅源",
+      "subscribeTo": "订阅 {title}",
+      "followingBadge": "已订阅",
+      "latest": "最新：{#title}{title}{/title}",
+      "addTo": "添加到",
+      "newFolderName": "新文件夹名称",
+      "createFolder": "创建",
+      "differentAddress": "换一个地址",
+      "subscribe": "订阅",
+      "alreadyFollowing": "已订阅",
+      "subscribeCount": {
+        "other": "订阅 {count} 个订阅源"
+      },
+      "feedCount": {
+        "other": "{count} 个订阅源"
+      },
+      "following": "已订阅 {name}",
+      "imported": {
+        "other": "已导入 {count} 篇文章。自动刷新尚未连接。"
+      }
+    }
   }
 }

@@ -10,10 +10,12 @@ import {
   AlertDialogTitle
 } from '@/components/ui/alert-dialog'
 import { buttonVariants } from '@/components/ui/button'
+import { useI18n } from '@/composables/useI18n'
 
 const open = defineModel<boolean>('open', { default: false })
 defineProps<{ title: string; description: string; confirmLabel: string; destructive?: boolean }>()
 const emit = defineEmits<{ confirm: [] }>()
+const { t } = useI18n()
 </script>
 
 <template>
@@ -26,9 +28,9 @@ const emit = defineEmits<{ confirm: [] }>()
         }}</AlertDialogDescription>
       </AlertDialogHeader>
       <AlertDialogFooter>
-        <AlertDialogCancel :class="buttonVariants({ variant: 'outline', size: 'sm' })"
-          >Cancel</AlertDialogCancel
-        >
+        <AlertDialogCancel :class="buttonVariants({ variant: 'outline', size: 'sm' })">{{
+          t('dialogs.cancel')
+        }}</AlertDialogCancel>
         <AlertDialogAction
           data-action="confirm"
           :class="buttonVariants({ variant: destructive ? 'destructive' : 'default', size: 'sm' })"

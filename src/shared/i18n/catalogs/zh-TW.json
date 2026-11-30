@@ -207,5 +207,90 @@
       "audioError": "無法播放此單集。請檢查網路連線後再試一次。",
       "videoError": "無法播放此影片。請開啟文章，在網站上觀看。"
     }
+  },
+  "dialogs": {
+    "cancel": "取消",
+    "close": "關閉",
+    "name": "名稱",
+    "folder": {
+      "label": "資料夾",
+      "newTitle": "新增資料夾",
+      "renameTitle": "重新命名資料夾",
+      "newDescription": "將你一起閱讀的訂閱源歸在一起。",
+      "renameDescription": "此資料夾中的訂閱源維持原樣。",
+      "placeholder": "例如：設計",
+      "create": "建立資料夾",
+      "rename": "重新命名",
+      "created": "已建立「{name}」",
+      "renamed": "已重新命名為「{name}」",
+      "emptyName": "請為資料夾取個名稱。",
+      "duplicateName": "你已經有同名的資料夾。"
+    },
+    "editFeed": {
+      "title": "編輯訂閱源",
+      "description": "可以重新命名、修改位址，或移到其他資料夾。",
+      "address": "訂閱源位址",
+      "save": "儲存變更",
+      "updated": "訂閱源已更新",
+      "emptyName": "請為訂閱源取個名稱。",
+      "duplicate": "另一個訂閱源已在使用此位址。",
+      "invalidUrl": "請輸入有效的網址，例如 example.com/feed。"
+    },
+    "addFeed": {
+      "title": "新增訂閱源",
+      "chooseTitle": "選擇訂閱源",
+      "subscribeTitle": "要訂閱此訂閱源嗎？",
+      "description": "貼上網站或訂閱源的網址。Raven 會找出它提供的所有訂閱源，包括 Podcast 和 YouTube 頻道。",
+      "foundOne": "在 {host} 上找到",
+      "foundMany": {
+        "other": "在 {host} 上找到 {count} 個訂閱源"
+      },
+      "addressLabel": "網站或訂閱源網址",
+      "find": "尋找訂閱源",
+      "finding": "正在尋找…",
+      "findingLabel": "正在 {host} 上尋找訂閱源",
+      "checking": "正在檢查 {host} 上的訂閱源…",
+      "errors": {
+        "invalidUrl": "請輸入網站或訂閱源的網址，例如 vox.com。",
+        "unreachable": "無法連線到 {host}。請檢查網址與網路連線。",
+        "refused": "{host} 拒絕了 Raven（{detail}）。",
+        "siteError": "{host} 回傳了錯誤（{detail}）。",
+        "timeout": "在 {host} 上尋找訂閱源花了太久時間。",
+        "timeoutHint": "網站可能暫時較慢。請再試一次，或貼上訂閱源本身的網址。",
+        "noFeeds": "在 {host} 上找不到訂閱源。",
+        "noFeedsHint": "如果你知道訂閱源本身的網址，請改為貼上它。它通常以 /feed 或 /rss 結尾。",
+        "pasteFeed": "請改為貼上訂閱源本身的網址。它通常以 /feed 或 /rss 結尾。"
+      },
+      "kind": {
+        "podcast": "Podcast",
+        "youtube": "YouTube 頻道",
+        "video": "影片訂閱源"
+      },
+      "items": {
+        "other": "{count} 項"
+      },
+      "updated": "更新於{ago}",
+      "feedFound": "已找到訂閱源",
+      "feedsFound": "已找到訂閱源",
+      "subscribeTo": "訂閱 {title}",
+      "followingBadge": "已訂閱",
+      "latest": "最新：{#title}{title}{/title}",
+      "addTo": "加入到",
+      "newFolderName": "新資料夾名稱",
+      "createFolder": "建立",
+      "differentAddress": "換一個網址",
+      "subscribe": "訂閱",
+      "alreadyFollowing": "已訂閱",
+      "subscribeCount": {
+        "other": "訂閱 {count} 個訂閱源"
+      },
+      "feedCount": {
+        "other": "{count} 個訂閱源"
+      },
+      "following": "已訂閱 {name}",
+      "imported": {
+        "other": "已匯入 {count} 篇文章。自動重新整理尚未連線。"
+      }
+    }
   }
 }

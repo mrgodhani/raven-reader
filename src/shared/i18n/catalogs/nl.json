@@ -215,5 +215,95 @@
       "audioError": "Deze aflevering kon niet worden afgespeeld. Controleer de verbinding en probeer het opnieuw.",
       "videoError": "Deze video kon niet worden afgespeeld. Open het artikel om de video op de site te bekijken."
     }
+  },
+  "dialogs": {
+    "cancel": "Annuleren",
+    "close": "Sluiten",
+    "name": "Naam",
+    "folder": {
+      "label": "Map",
+      "newTitle": "Nieuwe map",
+      "renameTitle": "Map hernoemen",
+      "newDescription": "Groepeer feeds die je samen leest.",
+      "renameDescription": "De feeds in deze map blijven waar ze zijn.",
+      "placeholder": "bijv. Design",
+      "create": "Map maken",
+      "rename": "Hernoemen",
+      "created": "{name} gemaakt",
+      "renamed": "Hernoemd naar {name}",
+      "emptyName": "Geef de map een naam.",
+      "duplicateName": "Je hebt al een map met die naam."
+    },
+    "editFeed": {
+      "title": "Feed bewerken",
+      "description": "Hernoem de feed, wijzig het adres of zet hem in een andere map.",
+      "address": "Feedadres",
+      "save": "Wijzigingen opslaan",
+      "updated": "Feed bijgewerkt",
+      "emptyName": "Geef de feed een naam.",
+      "duplicate": "Een andere feed gebruikt dit adres al.",
+      "invalidUrl": "Voer een geldig webadres in, zoals example.com/feed."
+    },
+    "addFeed": {
+      "title": "Een feed toevoegen",
+      "chooseTitle": "Feeds kiezen",
+      "subscribeTitle": "Op deze feed abonneren?",
+      "description": "Plak het adres van een site of feed. Raven vindt elke feed die de site biedt, ook podcasts en YouTube-kanalen.",
+      "foundOne": "Gevonden op {host}",
+      "foundMany": {
+        "one": "{count} feed gevonden op {host}",
+        "other": "{count} feeds gevonden op {host}"
+      },
+      "addressLabel": "Adres van de site of feed",
+      "find": "Feeds zoeken",
+      "finding": "Zoeken…",
+      "findingLabel": "Feeds zoeken op {host}",
+      "checking": "{host} wordt doorzocht op feeds…",
+      "errors": {
+        "invalidUrl": "Voer het adres van een site of feed in, zoals vox.com.",
+        "unreachable": "Kan {host} niet bereiken. Controleer het adres en je verbinding.",
+        "refused": "{host} heeft Raven geweigerd ({detail}).",
+        "siteError": "{host} antwoordde met een fout ({detail}).",
+        "timeout": "Het zoeken naar feeds op {host} duurde te lang.",
+        "timeoutHint": "De site is misschien even traag. Probeer het opnieuw of plak het adres van de feed zelf.",
+        "noFeeds": "Geen feeds gevonden op {host}.",
+        "noFeedsHint": "Als je het adres van de feed zelf kent, plak dat dan. Het eindigt vaak op /feed of /rss.",
+        "pasteFeed": "Plak in plaats daarvan het adres van de feed zelf. Het eindigt vaak op /feed of /rss."
+      },
+      "kind": {
+        "podcast": "Podcast",
+        "youtube": "YouTube-kanaal",
+        "video": "Videofeed"
+      },
+      "items": {
+        "one": "{count} item",
+        "other": "{count} items"
+      },
+      "updated": "Bijgewerkt {ago}",
+      "feedFound": "Feed gevonden",
+      "feedsFound": "Feeds gevonden",
+      "subscribeTo": "Abonneren op {title}",
+      "followingBadge": "Geabonneerd",
+      "latest": "Nieuwste: {#title}{title}{/title}",
+      "addTo": "Toevoegen aan",
+      "newFolderName": "Naam van de nieuwe map",
+      "createFolder": "Maken",
+      "differentAddress": "Ander adres",
+      "subscribe": "Abonneren",
+      "alreadyFollowing": "Al geabonneerd",
+      "subscribeCount": {
+        "one": "Abonneren op {count} feed",
+        "other": "Abonneren op {count} feeds"
+      },
+      "feedCount": {
+        "one": "{count} feed",
+        "other": "{count} feeds"
+      },
+      "following": "Geabonneerd op {name}",
+      "imported": {
+        "one": "{count} artikel geïmporteerd. Automatisch vernieuwen is nog niet gekoppeld.",
+        "other": "{count} artikelen geïmporteerd. Automatisch vernieuwen is nog niet gekoppeld."
+      }
+    }
   }
 }

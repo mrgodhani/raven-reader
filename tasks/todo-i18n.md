@@ -94,7 +94,7 @@ Checkpoint B: criteria 9 and 10 pass; `npm test`, `npm run test:db`, typecheck, 
   - Verify: component tests for each width tier (stub the container width), `impeccable shot` at 960x580 in en, de, ru, ar, en-XA light and dark (look at them)
   - Files: `ReaderToolbar.vue`, `ReaderPane.vue` if the container lives there, `DESIGN.md` (+ tests)
 
-- [ ] Task 10: Extract the dialogs
+- [x] Task 10: Extract the dialogs
   - Agent: sonnet, extraction; standard
   - Acceptance: `AddFeedDialog` (both steps, discovery and subscription errors as codes), `EditFeedDialog`, `FolderDialog`, `ConfirmDialog` use `t()`; `lib/library.ts` name problems and `lib/discovery.ts` results return descriptors. Address fields are `dir="ltr"`. Enrolled.
   - Verify: `npx vitest run src/renderer/src/components/dialogs src/renderer/src/lib/library.test.ts src/renderer/src/lib/discovery.test.ts`

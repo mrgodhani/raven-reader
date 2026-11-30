@@ -207,5 +207,90 @@
       "audioError": "このエピソードを再生できませんでした。接続を確認して、もう一度お試しください。",
       "videoError": "この動画を再生できませんでした。記事を開いて、サイトで視聴してください。"
     }
+  },
+  "dialogs": {
+    "cancel": "キャンセル",
+    "close": "閉じる",
+    "name": "名前",
+    "folder": {
+      "label": "フォルダ",
+      "newTitle": "新規フォルダ",
+      "renameTitle": "フォルダ名を変更",
+      "newDescription": "一緒に読むフィードをまとめます。",
+      "renameDescription": "このフォルダ内のフィードは、そのまま残ります。",
+      "placeholder": "例: デザイン",
+      "create": "フォルダを作成",
+      "rename": "名前を変更",
+      "created": "「{name}」を作成しました",
+      "renamed": "「{name}」に名前を変更しました",
+      "emptyName": "フォルダに名前を付けてください。",
+      "duplicateName": "同じ名前のフォルダがすでにあります。"
+    },
+    "editFeed": {
+      "title": "フィードを編集",
+      "description": "名前やアドレスを変更したり、別のフォルダに移したりできます。",
+      "address": "フィードのアドレス",
+      "save": "変更を保存",
+      "updated": "フィードを更新しました",
+      "emptyName": "フィードに名前を付けてください。",
+      "duplicate": "別のフィードがすでにこのアドレスを使っています。",
+      "invalidUrl": "有効なWebアドレスを入力してください（例: example.com/feed）。"
+    },
+    "addFeed": {
+      "title": "フィードを追加",
+      "chooseTitle": "フィードを選択",
+      "subscribeTitle": "このフィードを購読しますか？",
+      "description": "サイトまたはフィードのアドレスを貼り付けてください。Ravenは、ポッドキャストやYouTubeチャンネルを含め、提供されているすべてのフィードを見つけます。",
+      "foundOne": "{host}で見つかりました",
+      "foundMany": {
+        "other": "{host}で{count}件のフィードが見つかりました"
+      },
+      "addressLabel": "サイトまたはフィードのアドレス",
+      "find": "フィードを探す",
+      "finding": "検索中…",
+      "findingLabel": "{host}のフィードを検索中",
+      "checking": "{host}のフィードを確認中…",
+      "errors": {
+        "invalidUrl": "サイトまたはフィードのアドレスを入力してください（例: vox.com）。",
+        "unreachable": "{host}に接続できませんでした。アドレスと接続を確認してください。",
+        "refused": "{host}がRavenを拒否しました（{detail}）。",
+        "siteError": "{host}がエラーを返しました（{detail}）。",
+        "timeout": "{host}でのフィード検索に時間がかかりすぎました。",
+        "timeoutHint": "サイトが混み合っている可能性があります。もう一度試すか、フィード自体のアドレスを貼り付けてください。",
+        "noFeeds": "{host}ではフィードが見つかりませんでした。",
+        "noFeedsHint": "フィード自体のアドレスがわかる場合は、代わりにそれを貼り付けてください。多くは /feed または /rss で終わります。",
+        "pasteFeed": "代わりにフィード自体のアドレスを貼り付けてください。多くは /feed または /rss で終わります。"
+      },
+      "kind": {
+        "podcast": "ポッドキャスト",
+        "youtube": "YouTubeチャンネル",
+        "video": "動画フィード"
+      },
+      "items": {
+        "other": "{count}件"
+      },
+      "updated": "{ago}に更新",
+      "feedFound": "フィードが見つかりました",
+      "feedsFound": "フィードが見つかりました",
+      "subscribeTo": "{title}を購読",
+      "followingBadge": "購読中",
+      "latest": "最新: {#title}{title}{/title}",
+      "addTo": "追加先",
+      "newFolderName": "新規フォルダの名前",
+      "createFolder": "作成",
+      "differentAddress": "別のアドレス",
+      "subscribe": "購読する",
+      "alreadyFollowing": "購読済み",
+      "subscribeCount": {
+        "other": "{count}件のフィードを購読"
+      },
+      "feedCount": {
+        "other": "{count}件のフィード"
+      },
+      "following": "{name}を購読しました",
+      "imported": {
+        "other": "{count}件の記事をインポートしました。自動更新はまだ接続されていません。"
+      }
+    }
   }
 }

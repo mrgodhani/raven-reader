@@ -66,6 +66,23 @@ const ALLOW_IDENTICAL: Readonly<Record<string, ReadonlySet<string>>> = {
   tr: new Set(['settings.nav.proxy'])
 }
 
+/**
+ * Dialog messages that really are the same in a language: "Podcast" as a label, "Name" in
+ * German, "Folder" in Polish, and the English plural forms "{count} feed(s)" and "{count} item(s)"
+ * in languages that borrow the word.
+ */
+const DIALOGS_IDENTICAL: Readonly<Record<string, readonly string[]>> = {
+  de: ['dialogs.name', 'dialogs.addFeed.kind.podcast'],
+  es: ['dialogs.addFeed.feedCount'],
+  fr: ['dialogs.addFeed.kind.podcast'],
+  it: ['dialogs.addFeed.kind.podcast', 'dialogs.addFeed.feedCount'],
+  nl: ['dialogs.addFeed.kind.podcast', 'dialogs.addFeed.items', 'dialogs.addFeed.feedCount'],
+  pl: ['dialogs.folder.label', 'dialogs.addFeed.kind.podcast'],
+  'pt-BR': ['dialogs.addFeed.kind.podcast', 'dialogs.addFeed.items', 'dialogs.addFeed.feedCount'],
+  tr: ['dialogs.addFeed.kind.podcast'],
+  'zh-TW': ['dialogs.addFeed.kind.podcast']
+}
+
 /** How many whole numbers from 0 to 1000 a language puts in a plural category. */
 function integersIn(code: string, category: string): number {
   const rules = new Intl.PluralRules(code)
@@ -235,7 +252,12 @@ describe.each(LOCALES.map((l) => l.code))('%s catalog', (code) => {
 
   it.skipIf(code === 'en')('is drafted, not copied from English', () => {
     for (const [key, leaf] of entries) {
-      if (STRUCTURAL.has(key) || ALLOW_IDENTICAL[code]?.has(key)) continue
+      if (
+        STRUCTURAL.has(key) ||
+        ALLOW_IDENTICAL[code]?.has(key) ||
+        DIALOGS_IDENTICAL[code]?.includes(key)
+      )
+        continue
       for (const [category, text] of strings(leaf)) {
         const source = englishFor(key, category)
         expect(text, `${key} ${category}`).not.toBe(source)

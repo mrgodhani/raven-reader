@@ -12,7 +12,9 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import type { MessageKey } from '@shared/i18n/translate'
 import { folderNameProblem } from '@/lib/library'
+import { useI18n } from '@/composables/useI18n'
 import { useLibraryStore } from '@/stores/library'
 
 const open = defineModel<boolean>('open', { default: false })
@@ -20,8 +22,9 @@ const props = defineProps<{ folderId?: string | null }>()
 const emit = defineEmits<{ saved: [id: string] }>()
 
 const library = useLibraryStore()
+const { t } = useI18n()
 const name = ref('')
-const error = ref('')
+const error = ref<MessageKey | ''>('')
 const editing = computed(() => library.lib.folders.find((f) => f.id === props.folderId) ?? null)
 
 watch(open, (isOpen) => {
@@ -38,7 +41,12 @@ function submit(): void {
     error.value = folderNameProblem(result.error)
     return
   }
-  toast.success(editing.value ? `Renamed to ${name.value.trim()}` : `Created ${name.value.trim()}`)
+  const label = name.value.trim()
+  toast.success(
+    editing.value
+      ? t('dialogs.folder.renamed', { name: label })
+      : t('dialogs.folder.created', { name: label })
+  )
   emit('saved', result.id)
   open.value = false
 }
@@ -49,31 +57,33 @@ function submit(): void {
     <DialogContent class="sm:max-w-[400px]">
       <DialogHeader>
         <DialogTitle class="text-[15px]">{{
-          editing ? 'Rename folder' : 'New folder'
+          editing ? t('dialogs.folder.renameTitle') : t('dialogs.folder.newTitle')
         }}</DialogTitle>
         <DialogDescription class="text-[13px]">
-          {{
-            editing ? 'Feeds in this folder stay where they are.' : 'Group feeds you read together.'
-          }}
+          {{ editing ? t('dialogs.folder.renameDescription') : t('dialogs.folder.newDescription') }}
         </DialogDescription>
       </DialogHeader>
       <form class="grid gap-2" @submit.prevent="submit">
-        <Label for="folder-name" class="text-[13px]">Name</Label>
+        <Label for="folder-name" class="text-[13px]">{{ t('dialogs.name') }}</Label>
         <Input
           id="folder-name"
           v-model="name"
           autofocus
-          placeholder="e.g. Design"
+          :placeholder="t('dialogs.folder.placeholder')"
           :aria-invalid="Boolean(error)"
           aria-describedby="folder-error"
           @input="error = ''"
         />
         <p id="folder-error" class="min-h-4 text-[12px] text-destructive" role="alert">
-          {{ error }}
+          {{ error ? t(error) : '' }}
         </p>
         <DialogFooter>
-          <Button type="button" variant="outline" size="sm" @click="open = false">Cancel</Button>
-          <Button type="submit" size="sm">{{ editing ? 'Rename' : 'Create folder' }}</Button>
+          <Button type="button" variant="outline" size="sm" @click="open = false">{{
+            t('dialogs.cancel')
+          }}</Button>
+          <Button type="submit" size="sm">{{
+            editing ? t('dialogs.folder.rename') : t('dialogs.folder.create')
+          }}</Button>
         </DialogFooter>
       </form>
     </DialogContent>
