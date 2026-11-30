@@ -2,10 +2,12 @@
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import ArticleList from '@/components/reader/ArticleList.vue'
 import ReaderPane from '@/components/reader/ReaderPane.vue'
+import { useI18n } from '@/composables/useI18n'
 import { useSettingsStore } from '@/stores/settings'
 import Sidebar from './Sidebar.vue'
 
 const settings = useSettingsStore()
+const { t } = useI18n()
 
 // Pane widths are a setting like any other: remembered across launches.
 function onLayout(sizes: number[]): void {
@@ -25,11 +27,11 @@ const handleClass =
     <ResizablePanel :default-size="settings.state.layout.sidebar" :min-size="12" :max-size="32">
       <Sidebar />
     </ResizablePanel>
-    <ResizableHandle :class="handleClass" aria-label="Resize sidebar" />
+    <ResizableHandle :class="handleClass" :aria-label="t('shell.resizeSidebar')" />
     <ResizablePanel :default-size="settings.state.layout.list" :min-size="20" :max-size="50">
       <ArticleList />
     </ResizablePanel>
-    <ResizableHandle :class="handleClass" aria-label="Resize article list" />
+    <ResizableHandle :class="handleClass" :aria-label="t('shell.resizeList')" />
     <ResizablePanel :min-size="30">
       <ReaderPane />
     </ResizablePanel>

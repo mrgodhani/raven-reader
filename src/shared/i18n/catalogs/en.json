@@ -9,7 +9,10 @@
     "justNow": "just now"
   },
   "list": {
-    "unreadCount": { "one": "{count} unread", "other": "{count} unread" },
+    "unreadCount": {
+      "one": "{count} unread",
+      "other": "{count} unread"
+    },
     "markAllRead": "Mark all as read"
   },
   "errors": {
@@ -24,5 +27,69 @@
     "check-failed": "The check failed.",
     "needs-desktop": "Fetching needs the desktop app.",
     "save-failed": "Raven couldn’t save what it found for this feed."
+  },
+  "shell": {
+    "sidebar": {
+      "sourcesLabel": "Sources",
+      "libraryLabel": "Library",
+      "allArticles": "All articles",
+      "today": "Today",
+      "favourites": "Favourites",
+      "folders": "Folders",
+      "unfiled": "Unfiled",
+      "addFeed": "Add feed",
+      "addFeedNeedsSync": "Adding feeds to {account} needs sync, which isn’t connected yet",
+      "newFolder": "New folder",
+      "expandFolder": "Expand {name}",
+      "collapseFolder": "Collapse {name}",
+      "folderOptions": "{name} options",
+      "markAllRead": "Mark all as read",
+      "rename": "Rename…",
+      "deleteFolder": "Delete folder…",
+      "markedRead": "Marked {name} as read",
+      "undo": "Undo",
+      "deleted": "Deleted {name}",
+      "deletedDescription": "Its feeds are now unfiled.",
+      "deleteTitle": "Delete {name}?",
+      "deleteDescription": "The folder is removed. Its feeds stay subscribed and move to Unfiled.",
+      "deleteConfirm": "Delete folder",
+      "importingInto": "Importing into Local",
+      "importingFeeds": "Importing feeds",
+      "importProgress": "{status} · {done} of {total}",
+      "syncNotConnected": "{account} · sync not connected",
+      "sampleLibrary": "Sample library",
+      "yourLibrary": "Your library",
+      "refreshNotConnected": "{library} · refresh not connected",
+      "paused": "Paused",
+      "refreshScheduleSaved": "Refresh schedule saved: {schedule}",
+      "settings": "Settings",
+      "refreshFeeds": "Refresh feeds",
+      "fetchingNotConnected": "Feed fetching isn’t connected in this build"
+    },
+    "accounts": {
+      "local": "Local",
+      "onThisComputer": "On this computer",
+      "switchLabel": "{name} account. Switch account",
+      "unread": {
+        "one": "{count} unread",
+        "other": "{count} unread"
+      },
+      "addAccount": "Add account…",
+      "manageAccounts": "Manage accounts…"
+    },
+    "resizeSidebar": "Resize sidebar",
+    "resizeList": "Resize article list"
+  },
+  "settings": {
+    "nav": {
+      "title": "Settings",
+      "backToReading": "Back to reading",
+      "feeds": "Feeds & folders",
+      "import": "Import & export",
+      "accounts": "Accounts",
+      "refresh": "Refresh schedule",
+      "appearance": "Appearance",
+      "proxy": "Proxy"
+    }
   }
 }

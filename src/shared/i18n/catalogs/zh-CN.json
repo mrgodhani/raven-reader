@@ -9,7 +9,9 @@
     "justNow": "刚刚"
   },
   "list": {
-    "unreadCount": { "other": "{count} 篇未读" },
+    "unreadCount": {
+      "other": "{count} 篇未读"
+    },
     "markAllRead": "全部标为已读"
   },
   "errors": {
@@ -24,5 +26,68 @@
     "check-failed": "检查失败。",
     "needs-desktop": "获取内容需要桌面应用。",
     "save-failed": "Raven 无法保存在此订阅源中找到的内容。"
+  },
+  "shell": {
+    "sidebar": {
+      "sourcesLabel": "来源",
+      "libraryLabel": "资料库",
+      "allArticles": "所有文章",
+      "today": "今天",
+      "favourites": "收藏",
+      "folders": "文件夹",
+      "unfiled": "未分类",
+      "addFeed": "添加订阅源",
+      "addFeedNeedsSync": "向 {account} 添加订阅源需要同步，但同步尚未连接",
+      "newFolder": "新建文件夹",
+      "expandFolder": "展开“{name}”",
+      "collapseFolder": "折叠“{name}”",
+      "folderOptions": "“{name}”的选项",
+      "markAllRead": "全部标为已读",
+      "rename": "重命名…",
+      "deleteFolder": "删除文件夹…",
+      "markedRead": "已将“{name}”标为已读",
+      "undo": "撤销",
+      "deleted": "已删除“{name}”",
+      "deletedDescription": "其中的订阅源现在未分类。",
+      "deleteTitle": "删除“{name}”？",
+      "deleteDescription": "文件夹将被移除。其中的订阅源保持订阅，并移至“未分类”。",
+      "deleteConfirm": "删除文件夹",
+      "importingInto": "正在导入到“本地”",
+      "importingFeeds": "正在导入订阅源",
+      "importProgress": "{status} · {done} / {total}",
+      "syncNotConnected": "{account} · 同步未连接",
+      "sampleLibrary": "示例资料库",
+      "yourLibrary": "你的资料库",
+      "refreshNotConnected": "{library} · 刷新未连接",
+      "paused": "已暂停",
+      "refreshScheduleSaved": "刷新计划已保存：{schedule}",
+      "settings": "设置",
+      "refreshFeeds": "刷新订阅源",
+      "fetchingNotConnected": "此版本未连接订阅源获取功能"
+    },
+    "accounts": {
+      "local": "本地",
+      "onThisComputer": "在这台电脑上",
+      "switchLabel": "{name} 账户。切换账户",
+      "unread": {
+        "other": "{count} 篇未读"
+      },
+      "addAccount": "添加账户…",
+      "manageAccounts": "管理账户…"
+    },
+    "resizeSidebar": "调整侧边栏大小",
+    "resizeList": "调整文章列表大小"
+  },
+  "settings": {
+    "nav": {
+      "title": "设置",
+      "backToReading": "返回阅读",
+      "feeds": "订阅源和文件夹",
+      "import": "导入和导出",
+      "accounts": "账户",
+      "refresh": "刷新计划",
+      "appearance": "外观",
+      "proxy": "代理"
+    }
   }
 }

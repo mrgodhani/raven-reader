@@ -14,7 +14,7 @@
       "many": "{count} sense llegir",
       "other": "{count} sense llegir"
     },
-    "markAllRead": "Marcar tot com a llegit"
+    "markAllRead": "Marcar-ho tot com a llegit"
   },
   "errors": {
     "timeout": "El lloc web ha trigat massa a respondre.",
@@ -28,5 +28,70 @@
     "check-failed": "La comprovació ha fallat.",
     "needs-desktop": "La descàrrega requereix l’aplicació d’escriptori.",
     "save-failed": "Raven no ha pogut desar el que ha trobat en aquest canal."
+  },
+  "shell": {
+    "sidebar": {
+      "sourcesLabel": "Fonts",
+      "libraryLabel": "Biblioteca",
+      "allArticles": "Tots els articles",
+      "today": "Avui",
+      "favourites": "Favorits",
+      "folders": "Carpetes",
+      "unfiled": "Sense carpeta",
+      "addFeed": "Afegir canal",
+      "addFeedNeedsSync": "Per afegir canals al compte {account} cal la sincronització, que encara no està connectada",
+      "newFolder": "Carpeta nova",
+      "expandFolder": "Desplegar la carpeta {name}",
+      "collapseFolder": "Replegar la carpeta {name}",
+      "folderOptions": "Opcions de la carpeta {name}",
+      "markAllRead": "Marcar-ho tot com a llegit",
+      "rename": "Canviar el nom…",
+      "deleteFolder": "Eliminar carpeta…",
+      "markedRead": "S’ha marcat {name} com a llegit",
+      "undo": "Desfer",
+      "deleted": "S’ha eliminat {name}",
+      "deletedDescription": "Els canals que contenia ara estan sense carpeta.",
+      "deleteTitle": "Voleu eliminar {name}?",
+      "deleteDescription": "S’eliminarà la carpeta. Els seus canals continuen subscrits i passen a Sense carpeta.",
+      "deleteConfirm": "Eliminar carpeta",
+      "importingInto": "Important a Local",
+      "importingFeeds": "Important canals",
+      "importProgress": "{status} · {done} de {total}",
+      "syncNotConnected": "{account} · sincronització no connectada",
+      "sampleLibrary": "Biblioteca d’exemple",
+      "yourLibrary": "La vostra biblioteca",
+      "refreshNotConnected": "{library} · actualització no connectada",
+      "paused": "En pausa",
+      "refreshScheduleSaved": "S’ha desat la programació d’actualització: {schedule}",
+      "settings": "Configuració",
+      "refreshFeeds": "Actualitzar canals",
+      "fetchingNotConnected": "L’obtenció de canals no està connectada en aquesta versió"
+    },
+    "accounts": {
+      "local": "Local",
+      "onThisComputer": "En aquest ordinador",
+      "switchLabel": "Compte {name}. Canviar de compte",
+      "unread": {
+        "one": "{count} sense llegir",
+        "many": "{count} sense llegir",
+        "other": "{count} sense llegir"
+      },
+      "addAccount": "Afegir compte…",
+      "manageAccounts": "Gestionar comptes…"
+    },
+    "resizeSidebar": "Canviar la mida de la barra lateral",
+    "resizeList": "Canviar la mida de la llista d’articles"
+  },
+  "settings": {
+    "nav": {
+      "title": "Configuració",
+      "backToReading": "Tornar a la lectura",
+      "feeds": "Canals i carpetes",
+      "import": "Importació i exportació",
+      "accounts": "Comptes",
+      "refresh": "Programació d’actualització",
+      "appearance": "Aparença",
+      "proxy": "Proxy"
+    }
   }
 }

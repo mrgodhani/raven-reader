@@ -29,5 +29,71 @@
     "check-failed": "Sprawdzanie nie powiodło się.",
     "needs-desktop": "Pobieranie wymaga aplikacji na komputer.",
     "save-failed": "Raven nie zdołał zapisać tego, co znalazł w tym kanale."
+  },
+  "shell": {
+    "sidebar": {
+      "sourcesLabel": "Źródła",
+      "libraryLabel": "Biblioteka",
+      "allArticles": "Wszystkie artykuły",
+      "today": "Dzisiaj",
+      "favourites": "Ulubione",
+      "folders": "Foldery",
+      "unfiled": "Bez folderu",
+      "addFeed": "Dodaj kanał",
+      "addFeedNeedsSync": "Dodawanie kanałów do konta „{account}” wymaga synchronizacji, która nie jest jeszcze połączona",
+      "newFolder": "Nowy folder",
+      "expandFolder": "Rozwiń folder „{name}”",
+      "collapseFolder": "Zwiń folder „{name}”",
+      "folderOptions": "Opcje folderu „{name}”",
+      "markAllRead": "Oznacz wszystkie jako przeczytane",
+      "rename": "Zmień nazwę…",
+      "deleteFolder": "Usuń folder…",
+      "markedRead": "Oznaczono jako przeczytane: „{name}”",
+      "undo": "Cofnij",
+      "deleted": "Usunięto folder „{name}”",
+      "deletedDescription": "Jego kanały nie mają już folderu.",
+      "deleteTitle": "Usunąć folder „{name}”?",
+      "deleteDescription": "Folder zostanie usunięty. Jego kanały pozostaną w subskrypcji i trafią do sekcji „Bez folderu”.",
+      "deleteConfirm": "Usuń folder",
+      "importingInto": "Importowanie do konta „Lokalne”",
+      "importingFeeds": "Importowanie kanałów",
+      "importProgress": "{status} · {done} z {total}",
+      "syncNotConnected": "{account} · synchronizacja nie jest połączona",
+      "sampleLibrary": "Biblioteka przykładowa",
+      "yourLibrary": "Twoja biblioteka",
+      "refreshNotConnected": "{library} · odświeżanie nie jest połączone",
+      "paused": "Wstrzymano",
+      "refreshScheduleSaved": "Zapisano harmonogram odświeżania: {schedule}",
+      "settings": "Ustawienia",
+      "refreshFeeds": "Odśwież kanały",
+      "fetchingNotConnected": "Pobieranie kanałów nie jest połączone w tej wersji"
+    },
+    "accounts": {
+      "local": "Lokalne",
+      "onThisComputer": "Na tym komputerze",
+      "switchLabel": "Konto „{name}”. Przełącz konto",
+      "unread": {
+        "one": "{count} nieprzeczytany",
+        "few": "{count} nieprzeczytane",
+        "many": "{count} nieprzeczytanych",
+        "other": "{count} nieprzeczytanego"
+      },
+      "addAccount": "Dodaj konto…",
+      "manageAccounts": "Zarządzaj kontami…"
+    },
+    "resizeSidebar": "Zmień rozmiar panelu bocznego",
+    "resizeList": "Zmień rozmiar listy artykułów"
+  },
+  "settings": {
+    "nav": {
+      "title": "Ustawienia",
+      "backToReading": "Wróć do czytania",
+      "feeds": "Kanały i foldery",
+      "import": "Import i eksport",
+      "accounts": "Konta",
+      "refresh": "Harmonogram odświeżania",
+      "appearance": "Wygląd",
+      "proxy": "Proxy"
+    }
   }
 }

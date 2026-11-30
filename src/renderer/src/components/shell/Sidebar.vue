@@ -34,8 +34,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useAccounts } from '@/composables/useAccounts'
 import { isMac } from '@/composables/useApp'
 import { useI18n } from '@/composables/useI18n'
+import { accountLabel, localize } from '@/lib/accounts'
 import { describeSchedule } from '@/lib/cron'
 import { describeStoredError } from '@/lib/errorText'
+import { truncTitle as vTruncTitle } from '@/lib/truncTitle'
 import { useLibraryStore } from '@/stores/library'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
@@ -45,12 +47,16 @@ const ui = useUiStore()
 const library = useLibraryStore()
 const settings = useSettingsStore()
 const mac = isMac()
+const { t, format, dir } = useI18n()
 const { current, hasSyncAccounts, canAddFeeds } = useAccounts()
+const currentName = computed(() => localize(t, accountLabel(current.value)))
 const addFeedTip = computed(() =>
   canAddFeeds.value
-    ? 'Add feed'
-    : `Adding feeds to ${current.value.name} needs sync, which isn’t connected yet`
+    ? t('shell.sidebar.addFeed')
+    : t('shell.sidebar.addFeedNeedsSync', { account: currentName.value })
 )
+// Tooltips open on the side the content continues, which flips in a right-to-left language.
+const endSide = computed(() => (dir.value === 'rtl' ? 'left' : 'right'))
 function addFeed(): void {
   if (canAddFeeds.value) ui.addFeedOpen = true
 }
@@ -69,19 +75,19 @@ const folderCount = (folderId: string | null): number =>
 const smartViews = computed(() => [
   {
     view: { kind: 'all' } as SourceView,
-    label: 'All articles',
+    labelKey: 'shell.sidebar.allArticles' as const,
     icon: Inbox,
     count: counts.value.all
   },
   {
     view: { kind: 'today' } as SourceView,
-    label: 'Today',
+    labelKey: 'shell.sidebar.today' as const,
     icon: CalendarDays,
     count: counts.value.today
   },
   {
     view: { kind: 'favourites' } as SourceView,
-    label: 'Favourites',
+    labelKey: 'shell.sidebar.favourites' as const,
     icon: Star,
     count: counts.value.favourites
   }
@@ -110,7 +116,9 @@ function openFolderDialog(id: string | null): void {
 
 function markFolderRead(id: string, name: string): void {
   const undo = library.markAllRead({ kind: 'folder', id })
-  toast(`Marked ${name} as read`, { action: { label: 'Undo', onClick: undo } })
+  toast(t('shell.sidebar.markedRead', { name }), {
+    action: { label: t('shell.sidebar.undo'), onClick: undo }
+  })
 }
 
 function deleteFolder(): void {
@@ -118,7 +126,9 @@ function deleteFolder(): void {
   const { id, name } = confirmDelete.value
   library.deleteFolder(id)
   if (ui.source.kind === 'folder' && ui.source.id === id) ui.selectSource({ kind: 'all' })
-  toast(`Deleted ${name}`, { description: 'Its feeds are now unfiled.' })
+  toast(t('shell.sidebar.deleted', { name }), {
+    description: t('shell.sidebar.deletedDescription')
+  })
   confirmDelete.value = null
 }
 
@@ -126,33 +136,42 @@ const importer = useOpmlImportStore()
 const statusLine = computed(() => {
   if (importer.phase === 'importing') {
     // Imports always go to Local; from a sync account, say where they're landing.
-    const into = current.value.kind === 'sync' ? 'Importing into Local' : 'Importing feeds'
-    return `${into} · ${importer.progress.done} of ${importer.progress.total}`
+    const status =
+      current.value.kind === 'sync'
+        ? t('shell.sidebar.importingInto')
+        : t('shell.sidebar.importingFeeds')
+    return t('shell.sidebar.importProgress', {
+      status,
+      done: format.value.number(importer.progress.done),
+      total: format.value.number(importer.progress.total)
+    })
   }
-  if (current.value.kind === 'sync') return `${current.value.name} · sync not connected`
+  if (current.value.kind === 'sync') {
+    return t('shell.sidebar.syncNotConnected', { account: currentName.value })
+  }
   // Nothing refreshes on a schedule yet, so the status never claims one.
   // Only the dev-only sample profile has feeds that the reader didn't add.
   const sample = library.view.feeds.length > 0 && !library.view.feeds.some((f) => f.addedAt)
-  return `${sample ? 'Sample library' : 'Your library'} · refresh not connected`
+  const libraryName = sample ? t('shell.sidebar.sampleLibrary') : t('shell.sidebar.yourLibrary')
+  return t('shell.sidebar.refreshNotConnected', { library: libraryName })
 })
 
-const { t } = useI18n()
 const feedTip = (feed: Feed): string =>
   feed.lastError !== undefined
     ? describeStoredError(feed.lastError, t)
     : feed.status === 'paused'
-      ? 'Paused'
+      ? t('shell.sidebar.paused')
       : ''
 </script>
 
 <template>
   <aside
     class="flex h-full min-h-0 flex-col bg-sidebar text-sidebar-foreground"
-    aria-label="Sources"
+    :aria-label="t('shell.sidebar.sourcesLabel')"
   >
     <div v-if="mac" class="app-drag h-[38px] shrink-0" />
     <div
-      class="app-drag flex h-11 shrink-0 items-center gap-2 pr-2 pl-3.5"
+      class="app-drag flex h-11 shrink-0 items-center gap-2 pe-2 ps-3.5"
       :class="mac ? '' : 'mt-2'"
     >
       <AccountSwitcher v-if="hasSyncAccounts" />
@@ -165,8 +184,8 @@ const feedTip = (feed: Feed): string =>
           <Button
             variant="ghost"
             size="icon-sm"
-            class="app-no-drag ml-auto size-7 shrink-0 text-muted-foreground hover:text-foreground aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-disabled:hover:text-muted-foreground"
-            aria-label="Add feed"
+            class="app-no-drag ms-auto size-7 shrink-0 text-muted-foreground hover:text-foreground aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-disabled:hover:text-muted-foreground"
+            :aria-label="t('shell.sidebar.addFeed')"
             :aria-disabled="canAddFeeds ? undefined : 'true'"
             data-action="add-feed"
             @click="addFeed"
@@ -178,12 +197,15 @@ const feedTip = (feed: Feed): string =>
       </Tooltip>
     </div>
 
-    <nav class="min-h-0 flex-1 overflow-y-auto px-2 pb-3" aria-label="Library">
-      <ul class="grid gap-px">
-        <li v-for="item in smartViews" :key="item.label">
+    <nav
+      class="min-h-0 flex-1 overflow-y-auto px-2 pb-3"
+      :aria-label="t('shell.sidebar.libraryLabel')"
+    >
+      <ul class="grid grid-cols-[minmax(0,1fr)] gap-px">
+        <li v-for="item in smartViews" :key="item.labelKey">
           <button
             type="button"
-            class="flex h-[30px] w-full items-center gap-2.5 rounded-md px-2 text-left text-[14px] transition-colors duration-150 hover:bg-hover"
+            class="flex h-[30px] w-full items-center gap-2.5 rounded-md px-2 text-start text-[14px] transition-colors duration-150 hover:bg-hover"
             :class="
               isActive(item.view)
                 ? 'bg-accent font-medium text-foreground'
@@ -197,11 +219,11 @@ const feedTip = (feed: Feed): string =>
               class="size-4 shrink-0 text-muted-foreground"
               aria-hidden="true"
             />
-            <span class="truncate">{{ item.label }}</span>
+            <span v-trunc-title class="truncate">{{ t(item.labelKey) }}</span>
             <span
               v-if="item.count"
-              class="ml-auto text-[12px] text-muted-foreground tabular-nums"
-              >{{ item.count }}</span
+              class="ms-auto text-[12px] text-muted-foreground tabular-nums"
+              >{{ format.number(item.count) }}</span
             >
           </button>
         </li>
@@ -209,26 +231,28 @@ const feedTip = (feed: Feed): string =>
 
       <div
         v-if="canAddFeeds || library.folders.length"
-        class="mt-5 mb-1 flex h-6 items-center pr-1 pl-2"
+        class="mt-5 mb-1 flex h-6 items-center pe-1 ps-2"
       >
-        <h2 class="text-[12px] font-medium text-muted-foreground">Folders</h2>
+        <h2 class="text-[12px] font-medium text-muted-foreground">
+          {{ t('shell.sidebar.folders') }}
+        </h2>
         <Tooltip v-if="canAddFeeds">
           <TooltipTrigger as-child>
             <Button
               variant="ghost"
               size="icon-xs"
-              class="ml-auto text-muted-foreground hover:text-foreground"
-              aria-label="New folder"
+              class="ms-auto text-muted-foreground hover:text-foreground"
+              :aria-label="t('shell.sidebar.newFolder')"
               @click="openFolderDialog(null)"
             >
               <FolderPlus class="size-3.5" />
             </Button>
           </TooltipTrigger>
-          <TooltipContent side="right">New folder</TooltipContent>
+          <TooltipContent :side="endSide">{{ t('shell.sidebar.newFolder') }}</TooltipContent>
         </Tooltip>
       </div>
 
-      <ul class="grid gap-px">
+      <ul class="grid grid-cols-[minmax(0,1fr)] gap-px">
         <li v-for="folder in library.folders" :key="folder.id">
           <div
             class="group/folder flex h-[30px] items-center rounded-md transition-colors duration-150 hover:bg-hover"
@@ -238,20 +262,22 @@ const feedTip = (feed: Feed): string =>
               type="button"
               class="grid size-[26px] shrink-0 place-items-center rounded text-muted-foreground hover:text-foreground"
               :aria-label="
-                collapsed.has(folder.id) ? `Expand ${folder.name}` : `Collapse ${folder.name}`
+                collapsed.has(folder.id)
+                  ? t('shell.sidebar.expandFolder', { name: folder.name })
+                  : t('shell.sidebar.collapseFolder', { name: folder.name })
               "
               :aria-expanded="!collapsed.has(folder.id)"
               @click="toggleFolder(folder.id)"
             >
               <ChevronRight
                 class="size-3.5 transition-transform duration-150"
-                :class="collapsed.has(folder.id) ? '' : 'rotate-90'"
+                :class="collapsed.has(folder.id) ? 'rtl:-scale-x-100' : 'rotate-90'"
               />
             </button>
             <button
               type="button"
               :data-folder-id="folder.id"
-              class="flex h-full min-w-0 flex-1 items-center text-left text-[14px] font-medium"
+              class="flex h-full min-w-0 flex-1 items-center text-start text-[14px] font-medium"
               :class="
                 isActive({ kind: 'folder', id: folder.id })
                   ? 'text-foreground'
@@ -260,48 +286,48 @@ const feedTip = (feed: Feed): string =>
               :aria-current="isActive({ kind: 'folder', id: folder.id }) ? 'page' : undefined"
               @click="select({ kind: 'folder', id: folder.id })"
             >
-              <span class="truncate">{{ folder.name }}</span>
+              <span v-trunc-title class="truncate">{{ folder.name }}</span>
             </button>
             <DropdownMenu>
               <DropdownMenuTrigger as-child>
                 <button
                   type="button"
                   class="grid size-6 place-items-center rounded text-muted-foreground opacity-0 group-hover/folder:opacity-100 hover:text-foreground focus-visible:opacity-100 data-[state=open]:opacity-100"
-                  :aria-label="`${folder.name} options`"
+                  :aria-label="t('shell.sidebar.folderOptions', { name: folder.name })"
                 >
                   <MoreHorizontal class="size-4" />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" class="w-48">
                 <DropdownMenuItem @select="markFolderRead(folder.id, folder.name)">
-                  <CheckCheck /> Mark all as read
+                  <CheckCheck /> {{ t('shell.sidebar.markAllRead') }}
                 </DropdownMenuItem>
                 <DropdownMenuItem @select="openFolderDialog(folder.id)"
-                  ><Pencil /> Rename…</DropdownMenuItem
+                  ><Pencil /> {{ t('shell.sidebar.rename') }}</DropdownMenuItem
                 >
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   variant="destructive"
                   @select="confirmDelete = { id: folder.id, name: folder.name }"
                 >
-                  <Trash2 /> Delete folder…
+                  <Trash2 /> {{ t('shell.sidebar.deleteFolder') }}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
             <span
               v-if="folderCount(folder.id)"
-              class="w-8 shrink-0 pr-2 text-right text-[12px] text-muted-foreground tabular-nums group-hover/folder:hidden"
+              class="w-8 shrink-0 pe-2 text-end text-[12px] text-muted-foreground tabular-nums group-hover/folder:hidden"
             >
-              {{ folderCount(folder.id) }}
+              {{ format.number(folderCount(folder.id)) }}
             </span>
           </div>
 
-          <ul v-if="!collapsed.has(folder.id)" class="grid gap-px">
+          <ul v-if="!collapsed.has(folder.id)" class="grid grid-cols-[minmax(0,1fr)] gap-px">
             <li v-for="feed in library.feedsIn(folder.id)" :key="feed.id">
               <button
                 type="button"
                 :data-feed-id="feed.id"
-                class="flex h-[30px] w-full items-center gap-2.5 rounded-md pr-2 pl-[30px] text-left text-[14px] transition-colors duration-150 hover:bg-hover"
+                class="flex h-[30px] w-full items-center gap-2.5 rounded-md pe-2 ps-[30px] text-start text-[14px] transition-colors duration-150 hover:bg-hover"
                 :class="
                   isActive({ kind: 'feed', id: feed.id })
                     ? 'bg-accent text-foreground'
@@ -312,6 +338,7 @@ const feedTip = (feed: Feed): string =>
               >
                 <FeedIcon :feed="feed" />
                 <span
+                  v-trunc-title
                   class="truncate"
                   :class="feed.status === 'error' ? 'text-muted-foreground' : ''"
                   >{{ feed.title }}</span
@@ -319,18 +346,20 @@ const feedTip = (feed: Feed): string =>
                 <Tooltip v-if="feed.status !== 'ok'">
                   <TooltipTrigger as-child>
                     <AlertCircle
-                      class="ml-auto size-3.5 shrink-0 text-warning"
+                      class="ms-auto size-3.5 shrink-0 text-warning"
                       :aria-label="feedTip(feed)"
                     />
                   </TooltipTrigger>
-                  <TooltipContent side="right" class="max-w-64">{{ feedTip(feed) }}</TooltipContent>
+                  <TooltipContent :side="endSide" class="max-w-64">{{
+                    feedTip(feed)
+                  }}</TooltipContent>
                 </Tooltip>
                 <span
                   v-if="counts.byFeed[feed.id]"
                   class="text-[12px] text-muted-foreground tabular-nums"
-                  :class="feed.status === 'ok' ? 'ml-auto' : 'ml-1.5'"
+                  :class="feed.status === 'ok' ? 'ms-auto' : 'ms-1.5'"
                 >
-                  {{ counts.byFeed[feed.id] }}
+                  {{ format.number(counts.byFeed[feed.id]) }}
                 </span>
               </button>
             </li>
@@ -342,14 +371,14 @@ const feedTip = (feed: Feed): string =>
         <h2
           class="mt-5 mb-1 flex h-6 items-center px-2 text-[12px] font-medium text-muted-foreground"
         >
-          Unfiled
+          {{ t('shell.sidebar.unfiled') }}
         </h2>
-        <ul class="grid gap-px">
+        <ul class="grid grid-cols-[minmax(0,1fr)] gap-px">
           <li v-for="feed in library.feedsIn(null)" :key="feed.id">
             <button
               type="button"
               :data-feed-id="feed.id"
-              class="flex h-[30px] w-full items-center gap-2.5 rounded-md px-2 text-left text-[14px] transition-colors duration-150 hover:bg-hover"
+              class="flex h-[30px] w-full items-center gap-2.5 rounded-md px-2 text-start text-[14px] transition-colors duration-150 hover:bg-hover"
               :class="
                 isActive({ kind: 'feed', id: feed.id })
                   ? 'bg-accent text-foreground'
@@ -358,12 +387,12 @@ const feedTip = (feed: Feed): string =>
               @click="select({ kind: 'feed', id: feed.id })"
             >
               <FeedIcon :feed="feed" />
-              <span class="truncate">{{ feed.title }}</span>
+              <span v-trunc-title class="truncate">{{ feed.title }}</span>
               <span
                 v-if="counts.byFeed[feed.id]"
-                class="ml-auto text-[12px] text-muted-foreground tabular-nums"
+                class="ms-auto text-[12px] text-muted-foreground tabular-nums"
               >
-                {{ counts.byFeed[feed.id] }}
+                {{ format.number(counts.byFeed[feed.id]) }}
               </span>
             </button>
           </li>
@@ -377,7 +406,7 @@ const feedTip = (feed: Feed): string =>
         type="button"
         data-sync-status
         data-action="show-import"
-        class="flex w-full items-start gap-2 rounded-md px-2 pt-1 pb-1.5 text-left text-[12px] text-muted-foreground transition-colors duration-150 hover:bg-hover hover:text-foreground"
+        class="flex w-full items-start gap-2 rounded-md px-2 pt-1 pb-1.5 text-start text-[12px] text-muted-foreground transition-colors duration-150 hover:bg-hover hover:text-foreground"
         @click="ui.openSettings('import')"
       >
         <span class="mt-[5px] size-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
@@ -387,7 +416,11 @@ const feedTip = (feed: Feed): string =>
         v-else
         data-sync-status
         class="flex items-start gap-2 px-2 pb-1.5 text-[12px] text-muted-foreground"
-        :title="`Refresh schedule saved: ${describeSchedule(settings.state.refresh)}`"
+        :title="
+          t('shell.sidebar.refreshScheduleSaved', {
+            schedule: describeSchedule(settings.state.refresh)
+          })
+        "
       >
         <span
           class="mt-[5px] size-1.5 shrink-0 rounded-full bg-muted-foreground/50"
@@ -405,23 +438,23 @@ const feedTip = (feed: Feed): string =>
           @click="ui.openSettings()"
         >
           <Settings class="size-4 text-muted-foreground" aria-hidden="true" />
-          Settings
+          {{ t('shell.sidebar.settings') }}
         </button>
         <Tooltip>
           <TooltipTrigger as-child>
-            <span class="ml-auto" tabindex="0">
+            <span class="ms-auto" tabindex="0">
               <Button
                 variant="ghost"
                 size="icon-sm"
                 class="size-7"
                 disabled
-                aria-label="Refresh feeds"
+                :aria-label="t('shell.sidebar.refreshFeeds')"
               >
                 <RefreshCw class="size-3.5" />
               </Button>
             </span>
           </TooltipTrigger>
-          <TooltipContent side="top">Feed fetching isn’t connected in this build</TooltipContent>
+          <TooltipContent side="top">{{ t('shell.sidebar.fetchingNotConnected') }}</TooltipContent>
         </Tooltip>
       </div>
     </footer>
@@ -429,9 +462,9 @@ const feedTip = (feed: Feed): string =>
     <FolderDialog v-model:open="folderDialog" :folder-id="folderDialogId" />
     <ConfirmDialog
       :open="Boolean(confirmDelete)"
-      :title="`Delete ${confirmDelete?.name}?`"
-      description="The folder is removed. Its feeds stay subscribed and move to Unfiled."
-      confirm-label="Delete folder"
+      :title="t('shell.sidebar.deleteTitle', { name: confirmDelete?.name ?? '' })"
+      :description="t('shell.sidebar.deleteDescription')"
+      :confirm-label="t('shell.sidebar.deleteConfirm')"
       destructive
       @update:open="(v) => !v && (confirmDelete = null)"
       @confirm="deleteFolder"

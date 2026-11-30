@@ -10,7 +10,9 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { useAccounts } from '@/composables/useAccounts'
-import { accountSubtitle } from '@/lib/accounts'
+import { useI18n } from '@/composables/useI18n'
+import { accountLabel, accountSubtitleMessage, localize } from '@/lib/accounts'
+import { truncTitle as vTruncTitle } from '@/lib/truncTitle'
 import { useLibraryStore } from '@/stores/library'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
@@ -22,6 +24,8 @@ const ui = useUiStore()
 const library = useLibraryStore()
 const settings = useSettingsStore()
 const { accounts, current } = useAccounts()
+const { t, format } = useI18n()
+const nameOf = (entry: (typeof accounts.value)[number]): string => localize(t, accountLabel(entry))
 
 function addAccount(): void {
   ui.addAccountRequested = true
@@ -35,12 +39,12 @@ function addAccount(): void {
       <button
         type="button"
         data-account-switcher
-        class="app-no-drag -ml-1.5 flex h-8 min-w-0 items-center gap-2 rounded-md px-1.5 transition-colors duration-150 hover:bg-hover data-[state=open]:bg-hover"
-        :aria-label="`${current.name} account. Switch account`"
+        class="app-no-drag -ms-1.5 flex h-8 min-w-0 items-center gap-2 rounded-md px-1.5 transition-colors duration-150 hover:bg-hover data-[state=open]:bg-hover"
+        :aria-label="t('shell.accounts.switchLabel', { name: nameOf(current) })"
       >
         <AccountMark :entry="current" :size="22" />
-        <span class="truncate text-[15px] font-semibold tracking-[-0.01em]">{{
-          current.name
+        <span v-trunc-title class="truncate text-[15px] font-semibold tracking-[-0.01em]">{{
+          nameOf(current)
         }}</span>
         <ChevronsUpDown class="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
       </button>
@@ -60,15 +64,18 @@ function addAccount(): void {
         >
           <AccountMark :entry="a" :size="18" />
           <span class="min-w-0 flex-1">
-            <span class="block truncate text-[13px]">{{ a.name }}</span>
-            <span class="block truncate text-[12px] text-muted-foreground">{{
-              accountSubtitle(a)
+            <span v-trunc-title class="block truncate text-[13px]">{{ nameOf(a) }}</span>
+            <span v-trunc-title class="block truncate text-[12px] text-muted-foreground">{{
+              localize(t, accountSubtitleMessage(a))
             }}</span>
           </span>
           <span
             v-if="library.accountSummary(a.id).unread"
             class="text-[12px] text-muted-foreground tabular-nums"
-            >{{ library.accountSummary(a.id).unread }}<span class="sr-only"> unread</span></span
+            ><span aria-hidden="true">{{ format.number(library.accountSummary(a.id).unread) }}</span
+            ><span class="sr-only">{{
+              t('shell.accounts.unread', { count: library.accountSummary(a.id).unread })
+            }}</span></span
           >
           <span class="grid size-3.5 shrink-0 place-items-center">
             <DropdownMenuItemIndicator>
@@ -78,9 +85,11 @@ function addAccount(): void {
         </DropdownMenuRadioItem>
       </DropdownMenuRadioGroup>
       <DropdownMenuSeparator />
-      <DropdownMenuItem @select="addAccount"><Plus /> Add account…</DropdownMenuItem>
+      <DropdownMenuItem @select="addAccount"
+        ><Plus /> {{ t('shell.accounts.addAccount') }}</DropdownMenuItem
+      >
       <DropdownMenuItem @select="ui.openSettings('sync')"
-        ><Settings2 /> Manage accounts…</DropdownMenuItem
+        ><Settings2 /> {{ t('shell.accounts.manageAccounts') }}</DropdownMenuItem
       >
     </DropdownMenuContent>
   </DropdownMenu>

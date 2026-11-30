@@ -392,6 +392,7 @@ Decided during the build (2026-11-29, after the Checkpoint A review):
 
 - Bidi isolates are added only where direction can differ (see §4), not around every value.
 - "N min ago" and "N h ago" stay as catalog plural messages; English wording doesn't change.
+- Spanish addresses the reader informally (tú), not the old app's usted; most copy is impersonal, so only a few sentences are affected (confirmed 2026-11-29).
 - Errors travel as codes and are shown through the catalog; two rare English error sentences were merged and raw low-level messages ("fetch failed") became "Couldn’t reach the site." (Task 5, PR #12).
 
 Proposed in this spec, confirmed at approval:

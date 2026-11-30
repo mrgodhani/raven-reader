@@ -29,5 +29,71 @@
     "check-failed": "Проверка не удалась.",
     "needs-desktop": "Для загрузки нужно настольное приложение.",
     "save-failed": "Raven не смог сохранить найденное в этой ленте."
+  },
+  "shell": {
+    "sidebar": {
+      "sourcesLabel": "Источники",
+      "libraryLabel": "Библиотека",
+      "allArticles": "Все статьи",
+      "today": "Сегодня",
+      "favourites": "Избранное",
+      "folders": "Папки",
+      "unfiled": "Без папки",
+      "addFeed": "Добавить ленту",
+      "addFeedNeedsSync": "Чтобы добавлять ленты в учётную запись «{account}», нужна синхронизация, которая пока не подключена",
+      "newFolder": "Новая папка",
+      "expandFolder": "Развернуть папку «{name}»",
+      "collapseFolder": "Свернуть папку «{name}»",
+      "folderOptions": "Параметры папки «{name}»",
+      "markAllRead": "Отметить все как прочитанные",
+      "rename": "Переименовать…",
+      "deleteFolder": "Удалить папку…",
+      "markedRead": "Отмечено как прочитанное: «{name}»",
+      "undo": "Отменить",
+      "deleted": "Папка «{name}» удалена",
+      "deletedDescription": "Её ленты теперь без папки.",
+      "deleteTitle": "Удалить папку «{name}»?",
+      "deleteDescription": "Папка будет удалена. Подписки на её ленты сохранятся, а сами ленты попадут в раздел «Без папки».",
+      "deleteConfirm": "Удалить папку",
+      "importingInto": "Импорт в «Локальная»",
+      "importingFeeds": "Импорт лент",
+      "importProgress": "{status} · {done} из {total}",
+      "syncNotConnected": "{account} · синхронизация не подключена",
+      "sampleLibrary": "Пример библиотеки",
+      "yourLibrary": "Ваша библиотека",
+      "refreshNotConnected": "{library} · обновление не подключено",
+      "paused": "Приостановлено",
+      "refreshScheduleSaved": "Расписание обновления сохранено: {schedule}",
+      "settings": "Настройки",
+      "refreshFeeds": "Обновить ленты",
+      "fetchingNotConnected": "В этой сборке загрузка лент не подключена"
+    },
+    "accounts": {
+      "local": "Локальная",
+      "onThisComputer": "На этом компьютере",
+      "switchLabel": "Учётная запись «{name}». Сменить учётную запись",
+      "unread": {
+        "one": "{count} непрочитанная",
+        "few": "{count} непрочитанные",
+        "many": "{count} непрочитанных",
+        "other": "{count} непрочитанной"
+      },
+      "addAccount": "Добавить учётную запись…",
+      "manageAccounts": "Управление учётными записями…"
+    },
+    "resizeSidebar": "Изменить ширину боковой панели",
+    "resizeList": "Изменить ширину списка статей"
+  },
+  "settings": {
+    "nav": {
+      "title": "Настройки",
+      "backToReading": "Назад к чтению",
+      "feeds": "Ленты и папки",
+      "import": "Импорт и экспорт",
+      "accounts": "Учётные записи",
+      "refresh": "Расписание обновления",
+      "appearance": "Оформление",
+      "proxy": "Прокси"
+    }
   }
 }

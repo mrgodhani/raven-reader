@@ -11,8 +11,8 @@
   "list": {
     "unreadCount": {
       "zero": "{count} مقالة غير مقروءة",
-      "one": "{count} مقالة غير مقروءة",
-      "two": "{count} مقالتان غير مقروءتين",
+      "one": "مقالة واحدة غير مقروءة",
+      "two": "مقالتان غير مقروءتين",
       "few": "{count} مقالات غير مقروءة",
       "many": "{count} مقالة غير مقروءة",
       "other": "{count} مقالة غير مقروءة"
@@ -31,5 +31,73 @@
     "check-failed": "فشل التحقق.",
     "needs-desktop": "يتطلب الجلب تطبيق سطح المكتب.",
     "save-failed": "تعذّر على Raven حفظ ما وجده لهذه الخلاصة."
+  },
+  "shell": {
+    "sidebar": {
+      "sourcesLabel": "المصادر",
+      "libraryLabel": "المكتبة",
+      "allArticles": "كل المقالات",
+      "today": "اليوم",
+      "favourites": "المفضلة",
+      "folders": "المجلدات",
+      "unfiled": "غير مصنّفة",
+      "addFeed": "إضافة خلاصة",
+      "addFeedNeedsSync": "إضافة الخلاصات إلى {account} تتطلب المزامنة، وهي غير متصلة بعد",
+      "newFolder": "مجلد جديد",
+      "expandFolder": "توسيع المجلد {name}",
+      "collapseFolder": "طيّ المجلد {name}",
+      "folderOptions": "خيارات المجلد {name}",
+      "markAllRead": "تعليم الكل كمقروء",
+      "rename": "إعادة التسمية…",
+      "deleteFolder": "حذف المجلد…",
+      "markedRead": "تم تعليم {name} كمقروء",
+      "undo": "تراجع",
+      "deleted": "تم حذف {name}",
+      "deletedDescription": "أصبحت خلاصاته غير مصنّفة.",
+      "deleteTitle": "حذف {name}؟",
+      "deleteDescription": "تتم إزالة المجلد. تبقى خلاصاته مشترَكًا بها وتنتقل إلى غير مصنّفة.",
+      "deleteConfirm": "حذف المجلد",
+      "importingInto": "الاستيراد إلى المحلي",
+      "importingFeeds": "استيراد الخلاصات",
+      "importProgress": "{status} · {done} من {total}",
+      "syncNotConnected": "{account} · المزامنة غير متصلة",
+      "sampleLibrary": "مكتبة تجريبية",
+      "yourLibrary": "مكتبتك",
+      "refreshNotConnected": "{library} · التحديث غير متصل",
+      "paused": "متوقف مؤقتًا",
+      "refreshScheduleSaved": "تم حفظ جدول التحديث: {schedule}",
+      "settings": "الإعدادات",
+      "refreshFeeds": "تحديث الخلاصات",
+      "fetchingNotConnected": "جلب الخلاصات غير متصل في هذا الإصدار"
+    },
+    "accounts": {
+      "local": "محلي",
+      "onThisComputer": "على هذا الحاسوب",
+      "switchLabel": "حساب {name}. تبديل الحساب",
+      "unread": {
+        "zero": "لا شيء غير مقروء",
+        "one": "واحدة غير مقروءة",
+        "two": "اثنتان غير مقروءتين",
+        "few": "{count} غير مقروءة",
+        "many": "{count} غير مقروءة",
+        "other": "{count} غير مقروءة"
+      },
+      "addAccount": "إضافة حساب…",
+      "manageAccounts": "إدارة الحسابات…"
+    },
+    "resizeSidebar": "تغيير حجم الشريط الجانبي",
+    "resizeList": "تغيير حجم قائمة المقالات"
+  },
+  "settings": {
+    "nav": {
+      "title": "الإعدادات",
+      "backToReading": "العودة إلى القراءة",
+      "feeds": "الخلاصات والمجلدات",
+      "import": "الاستيراد والتصدير",
+      "accounts": "الحسابات",
+      "refresh": "جدول التحديث",
+      "appearance": "المظهر",
+      "proxy": "الوكيل"
+    }
   }
 }

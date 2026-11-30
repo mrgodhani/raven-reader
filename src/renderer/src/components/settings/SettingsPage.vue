@@ -3,7 +3,10 @@ import { computed } from 'vue'
 import { useEventListener } from '@vueuse/core'
 import { ArrowDownUp, ArrowLeft, CircleUserRound, Clock, Network, Palette, Rss } from '@lucide/vue'
 import { isMac } from '@/composables/useApp'
+import { useI18n } from '@/composables/useI18n'
+import { truncTitle as vTruncTitle } from '@/lib/truncTitle'
 import { useSettingsStore } from '@/stores/settings'
+import type { MessageKey } from '@shared/i18n/translate'
 import { useUiStore, type SettingsSection } from '@/stores/ui'
 import AccountsSettings from './AccountsSettings.vue'
 import AppearanceSettings from './AppearanceSettings.vue'
@@ -15,14 +18,15 @@ import RefreshSettings from './RefreshSettings.vue'
 const ui = useUiStore()
 const settings = useSettingsStore()
 const mac = isMac()
+const { t } = useI18n()
 
-const sections: { id: SettingsSection; label: string; icon: typeof Rss }[] = [
-  { id: 'feeds', label: 'Feeds & folders', icon: Rss },
-  { id: 'import', label: 'Import & export', icon: ArrowDownUp },
-  { id: 'sync', label: 'Accounts', icon: CircleUserRound },
-  { id: 'refresh', label: 'Refresh schedule', icon: Clock },
-  { id: 'appearance', label: 'Appearance', icon: Palette },
-  { id: 'proxy', label: 'Proxy', icon: Network }
+const sections: { id: SettingsSection; label: MessageKey; icon: typeof Rss }[] = [
+  { id: 'feeds', label: 'settings.nav.feeds', icon: Rss },
+  { id: 'import', label: 'settings.nav.import', icon: ArrowDownUp },
+  { id: 'sync', label: 'settings.nav.accounts', icon: CircleUserRound },
+  { id: 'refresh', label: 'settings.nav.refresh', icon: Clock },
+  { id: 'appearance', label: 'settings.nav.appearance', icon: Palette },
+  { id: 'proxy', label: 'settings.nav.proxy', icon: Network }
 ]
 
 const views = {
@@ -50,27 +54,30 @@ useEventListener(window, 'keydown', (e: KeyboardEvent) => {
 <template>
   <div class="flex h-full min-h-0">
     <nav
-      class="flex shrink-0 flex-col border-r border-border bg-sidebar px-2"
+      class="flex shrink-0 flex-col border-e border-border bg-sidebar px-2"
       :style="{ width: `${settings.state.layout.sidebar}%` }"
-      aria-label="Settings"
+      :aria-label="t('settings.nav.title')"
     >
       <div v-if="mac" class="app-drag h-[38px] shrink-0" />
-      <div class="app-drag flex h-11 shrink-0 items-center" :class="mac ? '' : 'mt-2'">
+      <div class="app-drag flex min-h-11 shrink-0 items-center" :class="mac ? '' : 'mt-2'">
         <button
           type="button"
-          class="app-no-drag flex h-[30px] items-center gap-2 rounded-md px-2 text-[14px] text-muted-foreground transition-colors hover:bg-hover hover:text-foreground"
+          class="app-no-drag flex min-h-[30px] items-center gap-2 rounded-md px-2 py-1 text-[14px] text-muted-foreground transition-colors hover:bg-hover hover:text-foreground"
           data-action="close-settings"
           @click="ui.view = 'reader'"
         >
-          <ArrowLeft class="size-4" /> Back to reading
+          <ArrowLeft class="size-4 rtl:-scale-x-100" aria-hidden="true" />
+          {{ t('settings.nav.backToReading') }}
         </button>
       </div>
-      <h1 class="px-2 pt-3 pb-2 text-[12px] font-medium text-muted-foreground">Settings</h1>
-      <ul class="grid gap-px">
+      <h1 class="px-2 pt-3 pb-2 text-[12px] font-medium text-muted-foreground">
+        {{ t('settings.nav.title') }}
+      </h1>
+      <ul class="grid grid-cols-[minmax(0,1fr)] gap-px">
         <li v-for="s in sections" :key="s.id">
           <button
             type="button"
-            class="flex h-[30px] w-full items-center gap-2.5 rounded-md px-2 text-left text-[14px] transition-colors duration-150 hover:bg-hover"
+            class="flex h-[30px] w-full items-center gap-2.5 rounded-md px-2 text-start text-[14px] transition-colors duration-150 hover:bg-hover"
             :class="
               ui.settingsSection === s.id
                 ? 'bg-accent font-medium text-foreground'
@@ -79,8 +86,12 @@ useEventListener(window, 'keydown', (e: KeyboardEvent) => {
             :aria-current="ui.settingsSection === s.id ? 'page' : undefined"
             @click="ui.settingsSection = s.id"
           >
-            <component :is="s.icon" class="size-4 text-muted-foreground" aria-hidden="true" />
-            {{ s.label }}
+            <component
+              :is="s.icon"
+              class="size-4 shrink-0 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <span v-trunc-title class="truncate">{{ t(s.label) }}</span>
           </button>
         </li>
       </ul>

@@ -9,7 +9,10 @@
     "justNow": "zojuist"
   },
   "list": {
-    "unreadCount": { "one": "{count} ongelezen", "other": "{count} ongelezen" },
+    "unreadCount": {
+      "one": "{count} ongelezen",
+      "other": "{count} ongelezen"
+    },
     "markAllRead": "Alles als gelezen markeren"
   },
   "errors": {
@@ -24,5 +27,69 @@
     "check-failed": "De controle is mislukt.",
     "needs-desktop": "Voor ophalen is de desktopapp nodig.",
     "save-failed": "Raven kon niet bewaren wat het voor deze feed vond."
+  },
+  "shell": {
+    "sidebar": {
+      "sourcesLabel": "Bronnen",
+      "libraryLabel": "Bibliotheek",
+      "allArticles": "Alle artikelen",
+      "today": "Vandaag",
+      "favourites": "Favorieten",
+      "folders": "Mappen",
+      "unfiled": "Zonder map",
+      "addFeed": "Feed toevoegen",
+      "addFeedNeedsSync": "Om feeds aan {account} toe te voegen is synchronisatie nodig, die nog niet is verbonden",
+      "newFolder": "Nieuwe map",
+      "expandFolder": "Map {name} uitklappen",
+      "collapseFolder": "Map {name} inklappen",
+      "folderOptions": "Opties voor map {name}",
+      "markAllRead": "Alles als gelezen markeren",
+      "rename": "Naam wijzigen…",
+      "deleteFolder": "Map verwijderen…",
+      "markedRead": "{name} als gelezen gemarkeerd",
+      "undo": "Ongedaan maken",
+      "deleted": "{name} verwijderd",
+      "deletedDescription": "De feeds staan nu zonder map.",
+      "deleteTitle": "{name} verwijderen?",
+      "deleteDescription": "De map wordt verwijderd. De feeds blijven geabonneerd en gaan naar Zonder map.",
+      "deleteConfirm": "Map verwijderen",
+      "importingInto": "Importeren in het lokale account",
+      "importingFeeds": "Feeds importeren",
+      "importProgress": "{status} · {done} van {total}",
+      "syncNotConnected": "{account} · synchronisatie niet verbonden",
+      "sampleLibrary": "Voorbeeldbibliotheek",
+      "yourLibrary": "Je bibliotheek",
+      "refreshNotConnected": "{library} · vernieuwen niet verbonden",
+      "paused": "Gepauzeerd",
+      "refreshScheduleSaved": "Vernieuwschema opgeslagen: {schedule}",
+      "settings": "Instellingen",
+      "refreshFeeds": "Feeds vernieuwen",
+      "fetchingNotConnected": "Feeds ophalen is niet verbonden in deze versie"
+    },
+    "accounts": {
+      "local": "Lokaal",
+      "onThisComputer": "Op deze computer",
+      "switchLabel": "Account {name}. Van account wisselen",
+      "unread": {
+        "one": "{count} ongelezen",
+        "other": "{count} ongelezen"
+      },
+      "addAccount": "Account toevoegen…",
+      "manageAccounts": "Accounts beheren…"
+    },
+    "resizeSidebar": "Grootte van zijbalk aanpassen",
+    "resizeList": "Grootte van artikellijst aanpassen"
+  },
+  "settings": {
+    "nav": {
+      "title": "Instellingen",
+      "backToReading": "Terug naar lezen",
+      "feeds": "Feeds en mappen",
+      "import": "Import en export",
+      "accounts": "Accounts",
+      "refresh": "Vernieuwschema",
+      "appearance": "Weergave",
+      "proxy": "Proxy"
+    }
   }
 }

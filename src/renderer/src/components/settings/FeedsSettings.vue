@@ -44,7 +44,7 @@ import SettingsGroup from './SettingsGroup.vue'
 import SettingsHeader from './SettingsHeader.vue'
 import { useUiStore } from '@/stores/ui'
 import { useAccounts } from '@/composables/useAccounts'
-import { accountSubtitle } from '@/lib/accounts'
+import { accountSubtitleMessage, localize } from '@/lib/accounts'
 import { isMac } from '@/composables/useApp'
 import { useSettingsStore } from '@/stores/settings'
 import { saveOpmlFile, showSavedFile } from '@/lib/backend'
@@ -224,7 +224,7 @@ function openFolderDialog(id: string | null): void {
             <span class="flex min-w-0 flex-col">
               <span class="truncate">{{ a.name }}</span>
               <span class="truncate text-[12px] text-muted-foreground">{{
-                accountSubtitle(a)
+                localize(t, accountSubtitleMessage(a))
               }}</span>
             </span>
           </SelectItem>

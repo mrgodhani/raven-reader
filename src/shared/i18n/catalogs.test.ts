@@ -9,10 +9,31 @@ const FILES = import.meta.glob<unknown>('./catalogs/*.json', { eager: true, impo
 const read = (code: string): unknown => FILES[`./catalogs/${code}.json`]
 
 /**
- * Keys or English values a translation may leave exactly as in English, each with the reason.
- * Keep it short: technical tokens and names (OPML, RSS, Podcast, …) only.
+ * Keys a language may leave exactly as in English, per language, each with the reason. Keep it
+ * short: technical tokens and names that really are the same word in that language.
  */
-const ALLOW_IDENTICAL: ReadonlySet<string> = new Set<string>([])
+const ALLOW_IDENTICAL: Readonly<Record<string, ReadonlySet<string>>> = {
+  // "Proxy" is the same word in these languages.
+  ca: new Set(['settings.nav.proxy', 'shell.accounts.local']),
+  de: new Set(['settings.nav.proxy']),
+  es: new Set(['settings.nav.proxy', 'shell.accounts.local']),
+  // "Source" is the French word too.
+  fr: new Set(['settings.nav.proxy', 'shell.accounts.local', 'shell.sidebar.sourcesLabel']),
+  it: new Set(['settings.nav.proxy']),
+  // "Accounts" is the Dutch word too.
+  nl: new Set(['settings.nav.proxy', 'settings.nav.accounts']),
+  pl: new Set(['settings.nav.proxy']),
+  'pt-BR': new Set(['settings.nav.proxy', 'shell.accounts.local']),
+  tr: new Set(['settings.nav.proxy'])
+}
+
+/** How many whole numbers from 0 to 1000 a language puts in a plural category. */
+function integersIn(code: string, category: string): number {
+  const rules = new Intl.PluralRules(code)
+  let count = 0
+  for (let n = 0; n <= 1000; n++) if (rules.select(n) === category) count++
+  return count
+}
 
 type Leaf = string | PluralForms
 
@@ -127,7 +148,14 @@ describe.each(LOCALES.map((l) => l.code))('%s catalog', (code) => {
     for (const [key, leaf] of entries) {
       const expected = placeholders(englishFor(key, 'other'))
       for (const [category, text] of strings(leaf)) {
-        expect(placeholders(text), `${key} ${category}`).toEqual(expected)
+        // A plural form that matches exactly one number may say it in words instead of {count}
+        // (Arabic "two articles" is one word), but must keep every other placeholder.
+        const wordsForOne = typeof leaf !== 'string' && integersIn(code, category) === 1
+        const wanted = wordsForOne ? expected.filter((name) => name !== 'count') : expected
+        const found = wordsForOne
+          ? placeholders(text).filter((name) => name !== 'count')
+          : placeholders(text)
+        expect(found, `${key} ${category}`).toEqual(wanted)
       }
     }
   })
@@ -149,6 +177,15 @@ describe.each(LOCALES.map((l) => l.code))('%s catalog', (code) => {
     }
   })
 
+  it.skipIf(code !== 'en')('puts {count} in every English plural form', () => {
+    for (const [key, leaf] of entries) {
+      if (typeof leaf === 'string') continue
+      for (const [category, text] of strings(leaf)) {
+        expect(placeholders(text), `${key} ${category}`).toContain('count')
+      }
+    }
+  })
+
   it('has no HTML', () => {
     for (const [key, leaf] of entries) {
       for (const [category, text] of strings(leaf)) {
@@ -159,10 +196,9 @@ describe.each(LOCALES.map((l) => l.code))('%s catalog', (code) => {
 
   it.skipIf(code === 'en')('is drafted, not copied from English', () => {
     for (const [key, leaf] of entries) {
-      if (ALLOW_IDENTICAL.has(key)) continue
+      if (ALLOW_IDENTICAL[code]?.has(key)) continue
       for (const [category, text] of strings(leaf)) {
         const source = englishFor(key, category)
-        if (ALLOW_IDENTICAL.has(source)) continue
         expect(text, `${key} ${category}`).not.toBe(source)
       }
     }

@@ -9,13 +9,15 @@
     "justNow": "剛剛"
   },
   "list": {
-    "unreadCount": { "other": "{count} 篇未讀" },
-    "markAllRead": "全部標記為已讀"
+    "unreadCount": {
+      "other": "{count} 篇未讀"
+    },
+    "markAllRead": "全部標示為已讀"
   },
   "errors": {
     "timeout": "網站回應時間過長。",
     "too-many-redirects": "網站重新導向次數過多。",
-    "private-network": "只有在你親自輸入時，Raven 才會擷取你本機網路上的位址。",
+    "private-network": "只有在你親自輸入時，Raven 才會擷取你區域網路上的位址。",
     "not-web-address": "這個位址不是網址。",
     "no-feed-address": "沒有訂閱源位址。",
     "http": "網站回傳了 HTTP 狀態碼 {status}。",
@@ -24,5 +26,68 @@
     "check-failed": "檢查失敗。",
     "needs-desktop": "需要桌面應用程式才能擷取內容。",
     "save-failed": "Raven 無法儲存在此訂閱源找到的內容。"
+  },
+  "shell": {
+    "sidebar": {
+      "sourcesLabel": "來源",
+      "libraryLabel": "資料庫",
+      "allArticles": "所有文章",
+      "today": "今天",
+      "favourites": "收藏",
+      "folders": "資料夾",
+      "unfiled": "未分類",
+      "addFeed": "新增訂閱源",
+      "addFeedNeedsSync": "新增訂閱源到 {account} 需要同步，但同步尚未連線",
+      "newFolder": "新增資料夾",
+      "expandFolder": "展開「{name}」",
+      "collapseFolder": "收合「{name}」",
+      "folderOptions": "「{name}」的選項",
+      "markAllRead": "全部標示為已讀",
+      "rename": "重新命名…",
+      "deleteFolder": "刪除資料夾…",
+      "markedRead": "已將「{name}」標示為已讀",
+      "undo": "復原",
+      "deleted": "已刪除「{name}」",
+      "deletedDescription": "其中的訂閱源現在未分類。",
+      "deleteTitle": "刪除「{name}」？",
+      "deleteDescription": "資料夾將被移除。其中的訂閱源仍保持訂閱，並移至「未分類」。",
+      "deleteConfirm": "刪除資料夾",
+      "importingInto": "正在匯入到「本機」",
+      "importingFeeds": "正在匯入訂閱源",
+      "importProgress": "{status} · {done} / {total}",
+      "syncNotConnected": "{account} · 同步未連線",
+      "sampleLibrary": "範例資料庫",
+      "yourLibrary": "你的資料庫",
+      "refreshNotConnected": "{library} · 重新整理未連線",
+      "paused": "已暫停",
+      "refreshScheduleSaved": "重新整理排程已儲存：{schedule}",
+      "settings": "設定",
+      "refreshFeeds": "重新整理訂閱源",
+      "fetchingNotConnected": "此版本未連線訂閱源擷取功能"
+    },
+    "accounts": {
+      "local": "本機",
+      "onThisComputer": "在這台電腦上",
+      "switchLabel": "{name} 帳號。切換帳號",
+      "unread": {
+        "other": "{count} 篇未讀"
+      },
+      "addAccount": "新增帳號…",
+      "manageAccounts": "管理帳號…"
+    },
+    "resizeSidebar": "調整側邊欄大小",
+    "resizeList": "調整文章列表大小"
+  },
+  "settings": {
+    "nav": {
+      "title": "設定",
+      "backToReading": "返回閱讀",
+      "feeds": "訂閱源與資料夾",
+      "import": "匯入與匯出",
+      "accounts": "帳號",
+      "refresh": "重新整理排程",
+      "appearance": "外觀",
+      "proxy": "代理伺服器"
+    }
   }
 }

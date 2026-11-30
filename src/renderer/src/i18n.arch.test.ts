@@ -11,7 +11,13 @@ import type { RootNode, TemplateChildNode } from '@vue/compiler-core'
 // converts; Task 20 replaces this list with a glob over the renderer.
 const ENROLLED: readonly string[] = [
   'components/settings/LanguagePicker.vue',
-  'components/i18n/Trans.vue'
+  'components/i18n/Trans.vue',
+  'components/shell/Sidebar.vue',
+  'components/shell/AccountSwitcher.vue',
+  'components/shell/AppShell.vue',
+  'components/shell/AccountMark.vue',
+  'components/shell/FeedIcon.vue',
+  'components/settings/SettingsPage.vue'
 ]
 
 // Static words allowed in an enrolled template. Punctuation and numbers always are.

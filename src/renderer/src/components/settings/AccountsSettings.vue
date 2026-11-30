@@ -11,11 +11,13 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { useAccounts } from '@/composables/useAccounts'
+import { useI18n } from '@/composables/useI18n'
 import {
   LOCAL_ACCOUNT,
   SERVICE_NAMES,
   accountHost,
-  accountSubtitle,
+  accountSubtitleMessage,
+  localize,
   defaultAccountName,
   type AccountEntry
 } from '@/lib/accounts'
@@ -26,6 +28,7 @@ import { useUiStore } from '@/stores/ui'
 import SettingsGroup from './SettingsGroup.vue'
 import SettingsHeader from './SettingsHeader.vue'
 
+const { t } = useI18n()
 const settings = useSettingsStore()
 const library = useLibraryStore()
 const ui = useUiStore()
@@ -239,7 +242,7 @@ async function remove(): Promise<void> {
           <span class="min-w-0 flex-1">
             <span class="block truncate text-[14px] font-medium">{{ a.name }}</span>
             <span class="block truncate text-[12px] text-muted-foreground">{{
-              accountSubtitle(a)
+              localize(t, accountSubtitleMessage(a))
             }}</span>
           </span>
           <span

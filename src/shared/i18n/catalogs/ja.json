@@ -9,7 +9,9 @@
     "justNow": "たった今"
   },
   "list": {
-    "unreadCount": { "other": "未読{count}件" },
+    "unreadCount": {
+      "other": "未読{count}件"
+    },
     "markAllRead": "すべてを既読にする"
   },
   "errors": {
@@ -24,5 +26,68 @@
     "check-failed": "確認に失敗しました。",
     "needs-desktop": "取得にはデスクトップアプリが必要です。",
     "save-failed": "Raven はこのフィードで見つかった内容を保存できませんでした。"
+  },
+  "shell": {
+    "sidebar": {
+      "sourcesLabel": "ソース",
+      "libraryLabel": "ライブラリ",
+      "allArticles": "すべての記事",
+      "today": "今日",
+      "favourites": "お気に入り",
+      "folders": "フォルダ",
+      "unfiled": "未分類",
+      "addFeed": "フィードを追加",
+      "addFeedNeedsSync": "{account} にフィードを追加するには同期が必要ですが、まだ接続されていません",
+      "newFolder": "新規フォルダ",
+      "expandFolder": "「{name}」を展開",
+      "collapseFolder": "「{name}」を折りたたむ",
+      "folderOptions": "「{name}」のオプション",
+      "markAllRead": "すべてを既読にする",
+      "rename": "名前を変更…",
+      "deleteFolder": "フォルダを削除…",
+      "markedRead": "「{name}」を既読にしました",
+      "undo": "元に戻す",
+      "deleted": "「{name}」を削除しました",
+      "deletedDescription": "フォルダ内のフィードは未分類になりました。",
+      "deleteTitle": "「{name}」を削除しますか？",
+      "deleteDescription": "フォルダが削除されます。フォルダ内のフィードは購読したまま、未分類に移動します。",
+      "deleteConfirm": "フォルダを削除",
+      "importingInto": "ローカルにインポート中",
+      "importingFeeds": "フィードをインポート中",
+      "importProgress": "{status} · {total}件中{done}件",
+      "syncNotConnected": "{account} · 同期は未接続",
+      "sampleLibrary": "サンプルライブラリ",
+      "yourLibrary": "自分のライブラリ",
+      "refreshNotConnected": "{library} · 更新は未接続",
+      "paused": "一時停止中",
+      "refreshScheduleSaved": "更新スケジュールを保存しました：{schedule}",
+      "settings": "設定",
+      "refreshFeeds": "フィードを更新",
+      "fetchingNotConnected": "このビルドではフィードの取得は接続されていません"
+    },
+    "accounts": {
+      "local": "ローカル",
+      "onThisComputer": "このコンピュータ上",
+      "switchLabel": "{name} アカウント。アカウントを切り替える",
+      "unread": {
+        "other": "未読{count}件"
+      },
+      "addAccount": "アカウントを追加…",
+      "manageAccounts": "アカウントを管理…"
+    },
+    "resizeSidebar": "サイドバーのサイズを変更",
+    "resizeList": "記事リストのサイズを変更"
+  },
+  "settings": {
+    "nav": {
+      "title": "設定",
+      "backToReading": "閲覧に戻る",
+      "feeds": "フィードとフォルダ",
+      "import": "インポートとエクスポート",
+      "accounts": "アカウント",
+      "refresh": "更新スケジュール",
+      "appearance": "外観",
+      "proxy": "プロキシ"
+    }
   }
 }

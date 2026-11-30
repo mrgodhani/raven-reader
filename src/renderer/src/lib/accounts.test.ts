@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
+import en from '@shared/i18n/catalogs/en.json'
+import { createTranslator } from '@shared/i18n/translate'
 import type { LibraryState, SyncAccount } from '@shared/types'
 import {
   LOCAL_ACCOUNT,
   accountHost,
   accountName,
-  accountSubtitle,
+  accountSubtitleMessage,
+  localize,
   defaultAccountName,
   accountOf,
   listAccounts,
@@ -107,8 +110,11 @@ describe('accounts', () => {
 
   it('describes every account the same way everywhere, including who it signs in as', () => {
     const [local, mini] = listAccounts([miniflux])
-    expect(accountSubtitle(local)).toBe('On this computer')
-    expect(accountSubtitle(mini)).toBe('reader.example.com')
+    // The subtitle is a catalog message for Local and plain data for a sync account; shown in
+    // English it reads exactly as before.
+    const t = createTranslator({ locale: 'en', catalog: en, fallback: en })
+    expect(localize(t, accountSubtitleMessage(local))).toBe('On this computer')
+    expect(localize(t, accountSubtitleMessage(mini))).toBe('reader.example.com')
     const [, fb] = listAccounts([
       {
         ...miniflux,
@@ -117,7 +123,7 @@ describe('accounts', () => {
         username: 'me@example.com'
       }
     ])
-    expect(accountSubtitle(fb)).toBe('me@example.com · feedbin.com')
+    expect(localize(t, accountSubtitleMessage(fb))).toBe('me@example.com · feedbin.com')
   })
 
   it('numbers a second account of a service so the two never look alike', () => {

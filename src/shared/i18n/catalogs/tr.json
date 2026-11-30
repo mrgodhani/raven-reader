@@ -9,7 +9,10 @@
     "justNow": "az önce"
   },
   "list": {
-    "unreadCount": { "one": "{count} okunmamış", "other": "{count} okunmamış" },
+    "unreadCount": {
+      "one": "{count} okunmamış",
+      "other": "{count} okunmamış"
+    },
     "markAllRead": "Tümünü okundu olarak işaretle"
   },
   "errors": {
@@ -17,12 +20,76 @@
     "too-many-redirects": "Site çok fazla kez yönlendirdi.",
     "private-network": "Raven, yerel ağınızdaki adresleri yalnızca siz kendiniz yazdığınızda getirir.",
     "not-web-address": "Adres bir web adresi değil.",
-    "no-feed-address": "Akış adresi yok.",
+    "no-feed-address": "Besleme adresi yok.",
     "http": "Site HTTP {status} koduyla yanıt verdi.",
-    "not-a-feed": "Bu adres bir akış değil.",
+    "not-a-feed": "Bu adres bir besleme değil.",
     "network": "Siteye ulaşılamadı.",
     "check-failed": "Denetim başarısız oldu.",
     "needs-desktop": "İçerik almak için masaüstü uygulaması gerekir.",
-    "save-failed": "Raven bu akış için bulduklarını kaydedemedi."
+    "save-failed": "Raven bu besleme için bulduklarını kaydedemedi."
+  },
+  "shell": {
+    "sidebar": {
+      "sourcesLabel": "Kaynaklar",
+      "libraryLabel": "Kitaplık",
+      "allArticles": "Tüm makaleler",
+      "today": "Bugün",
+      "favourites": "Favoriler",
+      "folders": "Klasörler",
+      "unfiled": "Klasörsüz",
+      "addFeed": "Besleme ekle",
+      "addFeedNeedsSync": "{account} hesabına besleme eklemek için eşzamanlama gerekir, ancak henüz bağlı değil",
+      "newFolder": "Yeni klasör",
+      "expandFolder": "{name} klasörünü genişlet",
+      "collapseFolder": "{name} klasörünü daralt",
+      "folderOptions": "{name} klasörü seçenekleri",
+      "markAllRead": "Tümünü okundu olarak işaretle",
+      "rename": "Yeniden adlandır…",
+      "deleteFolder": "Klasörü sil…",
+      "markedRead": "{name} okundu olarak işaretlendi",
+      "undo": "Geri al",
+      "deleted": "{name} silindi",
+      "deletedDescription": "Beslemeleri artık klasörsüz.",
+      "deleteTitle": "{name} klasörü silinsin mi?",
+      "deleteDescription": "Klasör kaldırılır. Beslemelerine abonelik sürer ve Klasörsüz bölümüne taşınır.",
+      "deleteConfirm": "Klasörü sil",
+      "importingInto": "Yerel hesaba içe aktarılıyor",
+      "importingFeeds": "Beslemeler içe aktarılıyor",
+      "importProgress": "{status} · {done} / {total}",
+      "syncNotConnected": "{account} · eşzamanlama bağlı değil",
+      "sampleLibrary": "Örnek kitaplık",
+      "yourLibrary": "Kitaplığınız",
+      "refreshNotConnected": "{library} · yenileme bağlı değil",
+      "paused": "Duraklatıldı",
+      "refreshScheduleSaved": "Yenileme zamanlaması kaydedildi: {schedule}",
+      "settings": "Ayarlar",
+      "refreshFeeds": "Beslemeleri yenile",
+      "fetchingNotConnected": "Besleme alma bu sürümde bağlı değil"
+    },
+    "accounts": {
+      "local": "Yerel",
+      "onThisComputer": "Bu bilgisayarda",
+      "switchLabel": "{name} hesabı. Hesap değiştir",
+      "unread": {
+        "one": "{count} okunmamış",
+        "other": "{count} okunmamış"
+      },
+      "addAccount": "Hesap ekle…",
+      "manageAccounts": "Hesapları yönet…"
+    },
+    "resizeSidebar": "Kenar çubuğunu yeniden boyutlandır",
+    "resizeList": "Makale listesini yeniden boyutlandır"
+  },
+  "settings": {
+    "nav": {
+      "title": "Ayarlar",
+      "backToReading": "Okumaya dön",
+      "feeds": "Beslemeler ve klasörler",
+      "import": "İçe ve dışa aktarma",
+      "accounts": "Hesaplar",
+      "refresh": "Yenileme zamanlaması",
+      "appearance": "Görünüm",
+      "proxy": "Proxy"
+    }
   }
 }

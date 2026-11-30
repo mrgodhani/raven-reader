@@ -28,5 +28,70 @@
     "check-failed": "La vérification a échoué.",
     "needs-desktop": "La récupération nécessite l’application de bureau.",
     "save-failed": "Raven n’a pas pu enregistrer ce qu’il a trouvé pour ce flux."
+  },
+  "shell": {
+    "sidebar": {
+      "sourcesLabel": "Sources",
+      "libraryLabel": "Bibliothèque",
+      "allArticles": "Tous les articles",
+      "today": "Aujourd’hui",
+      "favourites": "Favoris",
+      "folders": "Dossiers",
+      "unfiled": "Sans dossier",
+      "addFeed": "Ajouter un flux",
+      "addFeedNeedsSync": "Ajouter des flux au compte {account} nécessite la synchronisation, qui n’est pas encore connectée",
+      "newFolder": "Nouveau dossier",
+      "expandFolder": "Développer le dossier {name}",
+      "collapseFolder": "Réduire le dossier {name}",
+      "folderOptions": "Options du dossier {name}",
+      "markAllRead": "Tout marquer comme lu",
+      "rename": "Renommer…",
+      "deleteFolder": "Supprimer le dossier…",
+      "markedRead": "Marqué comme lu\u00a0: {name}",
+      "undo": "Annuler",
+      "deleted": "Supprimé\u00a0: {name}",
+      "deletedDescription": "Ses flux sont désormais sans dossier.",
+      "deleteTitle": "Supprimer le dossier {name}\u202f?",
+      "deleteDescription": "Le dossier est supprimé. Ses flux restent abonnés et passent dans Sans dossier.",
+      "deleteConfirm": "Supprimer le dossier",
+      "importingInto": "Importation dans Local",
+      "importingFeeds": "Importation des flux",
+      "importProgress": "{status} · {done} sur {total}",
+      "syncNotConnected": "{account} · synchronisation non connectée",
+      "sampleLibrary": "Bibliothèque d’exemple",
+      "yourLibrary": "Votre bibliothèque",
+      "refreshNotConnected": "{library} · actualisation non connectée",
+      "paused": "En pause",
+      "refreshScheduleSaved": "Calendrier d’actualisation enregistré\u00a0: {schedule}",
+      "settings": "Paramètres",
+      "refreshFeeds": "Actualiser les flux",
+      "fetchingNotConnected": "La récupération des flux n’est pas connectée dans cette version"
+    },
+    "accounts": {
+      "local": "Local",
+      "onThisComputer": "Sur cet ordinateur",
+      "switchLabel": "Compte {name}. Changer de compte",
+      "unread": {
+        "one": "{count} non lu",
+        "many": "{count} non lus",
+        "other": "{count} non lus"
+      },
+      "addAccount": "Ajouter un compte…",
+      "manageAccounts": "Gérer les comptes…"
+    },
+    "resizeSidebar": "Redimensionner la barre latérale",
+    "resizeList": "Redimensionner la liste d’articles"
+  },
+  "settings": {
+    "nav": {
+      "title": "Paramètres",
+      "backToReading": "Retour à la lecture",
+      "feeds": "Flux et dossiers",
+      "import": "Importation et exportation",
+      "accounts": "Comptes",
+      "refresh": "Calendrier d’actualisation",
+      "appearance": "Apparence",
+      "proxy": "Proxy"
+    }
   }
 }

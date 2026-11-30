@@ -1,5 +1,6 @@
 // Accounts, Reeder-style: the library on this computer is the Local account, and each sync
 // account (Miniflux, FreshRSS, Feedbin) keeps its own feeds and folders beside it.
+import { msg, type Message, type Translate } from '@shared/i18n/translate'
 import type { LibraryMeta, LibraryState, SyncAccount, SyncService } from '@shared/types'
 
 export const LOCAL_ACCOUNT = 'local'
@@ -34,9 +35,25 @@ export function listAccounts(accounts: SyncAccount[]): AccountEntry[] {
   ]
 }
 
+/** Text that is either already final (data: a service or account name, a host) or a message to translate. */
+export type AccountText = string | Message
+
+/** Renders an `AccountText` with the translator; data passes through untouched. */
+export function localize(t: Translate, text: AccountText): string {
+  return typeof text === 'string' ? text : t(text)
+}
+
+/**
+ * What an account is called on screen. The Local account's name is interface copy and is
+ * translated; a sync account's name is the reader's own or the service's product name.
+ */
+export function accountLabel(entry: AccountEntry): AccountText {
+  return entry.kind === 'local' ? msg('shell.accounts.local') : entry.name
+}
+
 /** The second line under an account's name, the same in the switcher, lists and Settings. */
-export function accountSubtitle(entry: AccountEntry): string {
-  if (entry.kind === 'local') return 'On this computer'
+export function accountSubtitleMessage(entry: AccountEntry): AccountText {
+  if (entry.kind === 'local') return msg('shell.accounts.onThisComputer')
   const host = accountHost(entry.account)
   return entry.account.username ? `${entry.account.username} · ${host}` : host
 }

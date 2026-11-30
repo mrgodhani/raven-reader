@@ -28,5 +28,70 @@
     "check-failed": "La comprobación falló.",
     "needs-desktop": "Para obtener contenido hace falta la aplicación de escritorio.",
     "save-failed": "Raven no pudo guardar lo que encontró en este feed."
+  },
+  "shell": {
+    "sidebar": {
+      "sourcesLabel": "Fuentes",
+      "libraryLabel": "Biblioteca",
+      "allArticles": "Todos los artículos",
+      "today": "Hoy",
+      "favourites": "Favoritos",
+      "folders": "Carpetas",
+      "unfiled": "Sin carpeta",
+      "addFeed": "Agregar feed",
+      "addFeedNeedsSync": "Para agregar feeds a la cuenta {account} hace falta la sincronización, que aún no está conectada",
+      "newFolder": "Carpeta nueva",
+      "expandFolder": "Expandir la carpeta {name}",
+      "collapseFolder": "Contraer la carpeta {name}",
+      "folderOptions": "Opciones de la carpeta {name}",
+      "markAllRead": "Marcar todo como leído",
+      "rename": "Cambiar nombre…",
+      "deleteFolder": "Eliminar carpeta…",
+      "markedRead": "Marcado como leído: {name}",
+      "undo": "Deshacer",
+      "deleted": "Eliminado: {name}",
+      "deletedDescription": "Sus feeds ahora están sin carpeta.",
+      "deleteTitle": "¿Eliminar {name}?",
+      "deleteDescription": "Se eliminará la carpeta. Sus feeds siguen suscritos y pasan a Sin carpeta.",
+      "deleteConfirm": "Eliminar carpeta",
+      "importingInto": "Importando a Local",
+      "importingFeeds": "Importando feeds",
+      "importProgress": "{status} · {done} de {total}",
+      "syncNotConnected": "{account} · sincronización no conectada",
+      "sampleLibrary": "Biblioteca de muestra",
+      "yourLibrary": "Tu biblioteca",
+      "refreshNotConnected": "{library} · actualización no conectada",
+      "paused": "En pausa",
+      "refreshScheduleSaved": "Programación de actualización guardada: {schedule}",
+      "settings": "Ajustes",
+      "refreshFeeds": "Actualizar feeds",
+      "fetchingNotConnected": "La obtención de feeds no está conectada en esta versión"
+    },
+    "accounts": {
+      "local": "Local",
+      "onThisComputer": "En este equipo",
+      "switchLabel": "Cuenta {name}. Cambiar de cuenta",
+      "unread": {
+        "one": "{count} sin leer",
+        "many": "{count} sin leer",
+        "other": "{count} sin leer"
+      },
+      "addAccount": "Agregar cuenta…",
+      "manageAccounts": "Administrar cuentas…"
+    },
+    "resizeSidebar": "Cambiar el tamaño de la barra lateral",
+    "resizeList": "Cambiar el tamaño de la lista de artículos"
+  },
+  "settings": {
+    "nav": {
+      "title": "Ajustes",
+      "backToReading": "Volver a la lectura",
+      "feeds": "Feeds y carpetas",
+      "import": "Importar y exportar",
+      "accounts": "Cuentas",
+      "refresh": "Programación de actualización",
+      "appearance": "Apariencia",
+      "proxy": "Proxy"
+    }
   }
 }

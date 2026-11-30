@@ -9,7 +9,10 @@
     "justNow": "gerade eben"
   },
   "list": {
-    "unreadCount": { "one": "{count} ungelesen", "other": "{count} ungelesen" },
+    "unreadCount": {
+      "one": "{count} ungelesen",
+      "other": "{count} ungelesen"
+    },
     "markAllRead": "Alle als gelesen markieren"
   },
   "errors": {
@@ -24,5 +27,69 @@
     "check-failed": "Die Prüfung ist fehlgeschlagen.",
     "needs-desktop": "Zum Abrufen wird die Desktop-App benötigt.",
     "save-failed": "Raven konnte nicht speichern, was für diesen Feed gefunden wurde."
+  },
+  "shell": {
+    "sidebar": {
+      "sourcesLabel": "Quellen",
+      "libraryLabel": "Bibliothek",
+      "allArticles": "Alle Artikel",
+      "today": "Heute",
+      "favourites": "Favoriten",
+      "folders": "Ordner",
+      "unfiled": "Ohne Ordner",
+      "addFeed": "Feed hinzufügen",
+      "addFeedNeedsSync": "Um Feeds zu {account} hinzuzufügen, ist die Synchronisierung nötig, die noch nicht verbunden ist",
+      "newFolder": "Neuer Ordner",
+      "expandFolder": "Ordner {name} aufklappen",
+      "collapseFolder": "Ordner {name} zuklappen",
+      "folderOptions": "Optionen für Ordner {name}",
+      "markAllRead": "Alle als gelesen markieren",
+      "rename": "Umbenennen…",
+      "deleteFolder": "Ordner löschen…",
+      "markedRead": "{name} als gelesen markiert",
+      "undo": "Rückgängig",
+      "deleted": "{name} gelöscht",
+      "deletedDescription": "Die Feeds sind jetzt ohne Ordner.",
+      "deleteTitle": "{name} löschen?",
+      "deleteDescription": "Der Ordner wird entfernt. Seine Feeds bleiben abonniert und wandern zu „Ohne Ordner“.",
+      "deleteConfirm": "Ordner löschen",
+      "importingInto": "Import in das lokale Konto",
+      "importingFeeds": "Feeds werden importiert",
+      "importProgress": "{status} · {done} von {total}",
+      "syncNotConnected": "{account} · Synchronisierung nicht verbunden",
+      "sampleLibrary": "Beispielbibliothek",
+      "yourLibrary": "Ihre Bibliothek",
+      "refreshNotConnected": "{library} · Aktualisierung nicht verbunden",
+      "paused": "Pausiert",
+      "refreshScheduleSaved": "Aktualisierungsplan gespeichert: {schedule}",
+      "settings": "Einstellungen",
+      "refreshFeeds": "Feeds aktualisieren",
+      "fetchingNotConnected": "Das Abrufen von Feeds ist in dieser Version nicht verbunden"
+    },
+    "accounts": {
+      "local": "Lokal",
+      "onThisComputer": "Auf diesem Computer",
+      "switchLabel": "Konto {name}. Konto wechseln",
+      "unread": {
+        "one": "{count} ungelesen",
+        "other": "{count} ungelesen"
+      },
+      "addAccount": "Konto hinzufügen…",
+      "manageAccounts": "Konten verwalten…"
+    },
+    "resizeSidebar": "Größe der Seitenleiste ändern",
+    "resizeList": "Größe der Artikelliste ändern"
+  },
+  "settings": {
+    "nav": {
+      "title": "Einstellungen",
+      "backToReading": "Zurück zum Lesen",
+      "feeds": "Feeds und Ordner",
+      "import": "Import und Export",
+      "accounts": "Konten",
+      "refresh": "Aktualisierungsplan",
+      "appearance": "Darstellung",
+      "proxy": "Proxy"
+    }
   }
 }
