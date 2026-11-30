@@ -16,8 +16,8 @@ function sanitize(s: Settings): Settings {
     FONT_SIZE.min,
     FONT_SIZE.max
   )
-  s.layout.sidebar = clamp(s.layout.sidebar, 12, 32)
-  s.layout.list = clamp(s.layout.list, 20, 50)
+  s.layout.sidebar = clamp(s.layout.sidebar, 17, 32)
+  s.layout.list = clamp(s.layout.list, 28, 45)
   if (!['system', 'light', 'dark'].includes(s.theme)) s.theme = 'system'
   // Pseudo-locales are a development tool: a packaged build never keeps one.
   const known =

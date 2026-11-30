@@ -14,7 +14,7 @@ function createWindow(): void {
   const window = new BrowserWindow({
     width: 1360,
     height: 860,
-    minWidth: 960,
+    minWidth: 1024,
     minHeight: 580,
     show: false,
     title: 'Raven Reader',

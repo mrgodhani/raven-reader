@@ -55,6 +55,12 @@ describe('settings store', () => {
     expect(store.state.reader.fontSize).toBe(24)
   })
 
+  it('keeps saved pane widths above the minimums that fit a 1024px window', async () => {
+    const store = useSettingsStore()
+    await store.init(createMemoryBackend({ settings: { layout: { sidebar: 12, list: 20 } } }))
+    expect(store.state.layout).toEqual({ sidebar: 17, list: 28 })
+  })
+
   it('reopens the account the reader had open, or Local if that account is gone', async () => {
     const account = {
       id: 'miniflux-1',

@@ -198,7 +198,7 @@ const feedTip = (feed: Feed): string =>
     </div>
 
     <nav
-      class="min-h-0 flex-1 overflow-y-auto px-2 pb-3"
+      class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2 pb-3"
       :aria-label="t('shell.sidebar.libraryLabel')"
     >
       <ul class="grid grid-cols-[minmax(0,1fr)] gap-px">

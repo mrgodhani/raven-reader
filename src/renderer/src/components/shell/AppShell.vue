@@ -24,11 +24,11 @@ const handleClass =
 
 <template>
   <ResizablePanelGroup direction="horizontal" class="h-full" @layout="onLayout">
-    <ResizablePanel :default-size="settings.state.layout.sidebar" :min-size="12" :max-size="32">
+    <ResizablePanel :default-size="settings.state.layout.sidebar" :min-size="17" :max-size="32">
       <Sidebar />
     </ResizablePanel>
     <ResizableHandle :class="handleClass" :aria-label="t('shell.resizeSidebar')" />
-    <ResizablePanel :default-size="settings.state.layout.list" :min-size="20" :max-size="50">
+    <ResizablePanel :default-size="settings.state.layout.list" :min-size="28" :max-size="45">
       <ArticleList />
     </ResizablePanel>
     <ResizableHandle :class="handleClass" :aria-label="t('shell.resizeList')" />
