@@ -6,7 +6,17 @@
   },
   "time": {
     "yesterday": "Ahir",
-    "justNow": "ara mateix"
+    "justNow": "ara mateix",
+    "minutesAgo": {
+      "one": "fa {count} min",
+      "many": "fa {count} min",
+      "other": "fa {count} min"
+    },
+    "hoursAgo": {
+      "one": "fa {count} h",
+      "many": "fa {count} h",
+      "other": "fa {count} h"
+    }
   },
   "list": {
     "unreadCount": {
@@ -14,7 +24,66 @@
       "many": "{count} sense llegir",
       "other": "{count} sense llegir"
     },
-    "markAllRead": "Marcar-ho tot com a llegit"
+    "markAllRead": "Marcar-ho tot com a llegit",
+    "label": "Llista d’articles",
+    "fallbackFolder": "Carpeta",
+    "fallbackFeed": "Canal",
+    "showLabel": "Mostrar",
+    "unreadFilter": "Sense llegir",
+    "allFilter": "Tots",
+    "searchPlaceholder": "Cercar articles",
+    "searchLabel": "Cercar articles",
+    "clearSearch": "Esborrar la cerca",
+    "markedRead": {
+      "one": "S’ha marcat {count} article com a llegit",
+      "many": "S’han marcat {count} d’articles com a llegits",
+      "other": "S’han marcat {count} articles com a llegits"
+    },
+    "undo": "Desfer",
+    "linkCopied": "Enllaç copiat",
+    "copyFailed": "No s’ha pogut copiar l’enllaç",
+    "copyFailedDescription": "S’ha denegat l’accés al porta-retalls.",
+    "loadingMore": "Carregant-ne més…",
+    "readingMinutes": {
+      "one": "{count} min",
+      "many": "{count} min",
+      "other": "{count} min"
+    },
+    "menu": {
+      "markUnread": "Marcar com a no llegit",
+      "markRead": "Marcar com a llegit",
+      "addFavourite": "Afegir a favorits",
+      "removeFavourite": "Treure de favorits",
+      "openInBrowser": "Obrir al navegador",
+      "copyLink": "Copiar l’enllaç"
+    },
+    "row": {
+      "unread": "Sense llegir.",
+      "favourite": "Favorit.",
+      "label": "{status}{title}. {feed}, {time}"
+    },
+    "display": {
+      "label": "Opcions de visualització",
+      "heading": "Mostrar a la llista",
+      "summary": "Resum",
+      "thumbnail": "Miniatura",
+      "feed": "Nom i icona del canal",
+      "readingTime": "Temps de lectura",
+      "more": "Més a Configuració › Aparença"
+    },
+    "empty": {
+      "notConnectedTitle": "El compte {name} encara no està connectat",
+      "notConnectedBody": "Raven ha desat aquest compte. Quan la sincronització estigui connectada, els canals que segueixes a {host} apareixeran aquí.",
+      "openLocal": "Obrir Local",
+      "searchTitle": "Cap article coincideix amb «{query}»",
+      "searchBody": "La cerca mira els títols, els resums i els noms dels canals.",
+      "caughtUpTitle": "Ja ho tens tot llegit",
+      "caughtUpBody": "No hi ha res sense llegir a {title}.",
+      "showAll": "Mostrar tots els articles",
+      "nothingTitle": "Encara no hi ha res",
+      "nothingFavourites": "Marca un article amb una estrella mentre llegeixes per conservar-lo aquí.",
+      "nothingSource": "Els articles d’aquesta font apareixeran aquí quan arribin."
+    }
   },
   "errors": {
     "timeout": "El lloc web ha trigat massa a respondre.",

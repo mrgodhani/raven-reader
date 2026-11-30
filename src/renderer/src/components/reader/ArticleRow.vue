@@ -3,8 +3,10 @@ import { computed } from 'vue'
 import { Headphones, Play, Star } from '@lucide/vue'
 import type { ArticleSummary, Feed, ListDisplay } from '@shared/types'
 import FeedIcon from '@/components/shell/FeedIcon.vue'
+import { useI18n } from '@/composables/useI18n'
 import { resolveAsset } from '@/lib/assets'
 import { formatDuration, formatListTime } from '@/lib/time'
+import { truncTitle as vTruncTitle } from '@/lib/truncTitle'
 
 const props = defineProps<{
   article: ArticleSummary
@@ -18,18 +20,26 @@ const props = defineProps<{
 
 const emit = defineEmits<{ select: [] }>()
 
+const { t, locale, format } = useI18n()
+
 const thumb = computed(() => resolveAsset(props.article.thumbnail))
-const time = computed(() => formatListTime(props.article.publishedAt, props.now))
+const time = computed(() =>
+  formatListTime(props.article.publishedAt, props.now, locale.value, { t })
+)
 const length = computed(() =>
   props.article.media
     ? props.article.media.durationSec > 0
-      ? formatDuration(props.article.media.durationSec)
+      ? formatDuration(props.article.media.durationSec, { format: format.value })
       : ''
-    : `${props.article.readingMinutes} min`
+    : t('list.readingMinutes', { count: props.article.readingMinutes })
 )
-const label = computed(
-  () =>
-    `${props.read ? '' : 'Unread. '}${props.favourite ? 'Favourite. ' : ''}${props.article.title}. ${props.feed.title}, ${time.value}`
+const label = computed(() =>
+  t('list.row.label', {
+    status: `${props.read ? '' : `${t('list.row.unread')} `}${props.favourite ? `${t('list.row.favourite')} ` : ''}`,
+    title: props.article.title,
+    feed: props.feed.title,
+    time: time.value
+  })
 )
 </script>
 
@@ -40,7 +50,7 @@ const label = computed(
     :aria-current="selected ? 'true' : undefined"
     :data-selected="selected"
     :data-article-id="article.id"
-    class="group relative flex w-full gap-2.5 border-b border-border/70 px-3.5 py-3 text-left outline-none transition-colors duration-150 hover:bg-hover focus-visible:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 data-[selected=true]:bg-selected"
+    class="group relative flex w-full gap-2.5 border-b border-border/70 px-3.5 py-3 text-start outline-none transition-colors duration-150 hover:bg-hover focus-visible:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 data-[selected=true]:bg-selected"
     @click="emit('select')"
   >
     <span class="mt-[7px] grid size-2 shrink-0 place-items-center" aria-hidden="true">
@@ -78,7 +88,7 @@ const label = computed(
       >
         <template v-if="display.showFeed">
           <FeedIcon :feed="feed" :size="14" />
-          <span class="truncate">{{ feed.title }}</span>
+          <span v-trunc-title class="truncate">{{ feed.title }}</span>
           <span aria-hidden="true">·</span>
         </template>
         <time class="shrink-0 tabular-nums" :datetime="article.publishedAt">{{ time }}</time>
@@ -86,7 +96,7 @@ const label = computed(
           <span aria-hidden="true">·</span>
           <span class="shrink-0 tabular-nums">{{ length }}</span>
         </template>
-        <Star v-if="favourite" class="ml-1 size-3 shrink-0 fill-current" aria-hidden="true" />
+        <Star v-if="favourite" class="ms-1 size-3 shrink-0 fill-current" aria-hidden="true" />
       </span>
     </span>
 
@@ -104,10 +114,13 @@ const label = computed(
       />
       <span
         v-if="article.media"
-        class="absolute right-1 bottom-1 grid size-[18px] place-items-center rounded-full bg-black/65 text-white"
+        class="absolute end-1 bottom-1 grid size-[18px] place-items-center rounded-full bg-black/65 text-white"
         aria-hidden="true"
       >
-        <Play v-if="article.media.kind === 'video'" class="size-2.5 translate-x-px fill-current" />
+        <Play
+          v-if="article.media.kind === 'video'"
+          class="size-2.5 translate-x-px fill-current rtl:-translate-x-px"
+        />
         <Headphones v-else class="size-2.5" />
       </span>
     </span>

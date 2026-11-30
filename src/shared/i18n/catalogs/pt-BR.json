@@ -6,7 +6,17 @@
   },
   "time": {
     "yesterday": "Ontem",
-    "justNow": "agora mesmo"
+    "justNow": "agora mesmo",
+    "minutesAgo": {
+      "one": "há {count} min",
+      "many": "há {count} min",
+      "other": "há {count} min"
+    },
+    "hoursAgo": {
+      "one": "há {count} h",
+      "many": "há {count} h",
+      "other": "há {count} h"
+    }
   },
   "list": {
     "unreadCount": {
@@ -14,7 +24,66 @@
       "many": "{count} não lidos",
       "other": "{count} não lidos"
     },
-    "markAllRead": "Marcar todos como lidos"
+    "markAllRead": "Marcar todos como lidos",
+    "label": "Artigos",
+    "fallbackFolder": "Pasta",
+    "fallbackFeed": "Feed",
+    "showLabel": "Mostrar",
+    "unreadFilter": "Não lidos",
+    "allFilter": "Todos",
+    "searchPlaceholder": "Buscar artigos",
+    "searchLabel": "Buscar artigos",
+    "clearSearch": "Limpar a busca",
+    "markedRead": {
+      "one": "{count} artigo marcado como lido",
+      "many": "{count} de artigos marcados como lidos",
+      "other": "{count} artigos marcados como lidos"
+    },
+    "undo": "Desfazer",
+    "linkCopied": "Link copiado",
+    "copyFailed": "Não foi possível copiar o link",
+    "copyFailedDescription": "O acesso à área de transferência foi recusado.",
+    "loadingMore": "Carregando mais…",
+    "readingMinutes": {
+      "one": "{count} min",
+      "many": "{count} min",
+      "other": "{count} min"
+    },
+    "menu": {
+      "markUnread": "Marcar como não lido",
+      "markRead": "Marcar como lido",
+      "addFavourite": "Adicionar aos favoritos",
+      "removeFavourite": "Remover dos favoritos",
+      "openInBrowser": "Abrir no navegador",
+      "copyLink": "Copiar link"
+    },
+    "row": {
+      "unread": "Não lido.",
+      "favourite": "Favorito.",
+      "label": "{status}{title}. {feed}, {time}"
+    },
+    "display": {
+      "label": "Opções de exibição",
+      "heading": "Mostrar na lista",
+      "summary": "Resumo",
+      "thumbnail": "Miniatura",
+      "feed": "Nome e ícone do feed",
+      "readingTime": "Tempo de leitura",
+      "more": "Mais em Configurações › Aparência"
+    },
+    "empty": {
+      "notConnectedTitle": "A conta {name} ainda não está conectada",
+      "notConnectedBody": "O Raven salvou esta conta. Quando a sincronização estiver conectada, os feeds que você segue em {host} aparecerão aqui.",
+      "openLocal": "Abrir Local",
+      "searchTitle": "Nenhum artigo corresponde a “{query}”",
+      "searchBody": "A busca olha títulos, resumos e nomes de feeds.",
+      "caughtUpTitle": "Você está em dia",
+      "caughtUpBody": "Nada não lido em {title}.",
+      "showAll": "Mostrar todos os artigos",
+      "nothingTitle": "Nada aqui ainda",
+      "nothingFavourites": "Marque um artigo com uma estrela durante a leitura para mantê-lo aqui.",
+      "nothingSource": "Os artigos desta fonte aparecerão aqui quando chegarem."
+    }
   },
   "errors": {
     "timeout": "O site demorou demais para responder.",

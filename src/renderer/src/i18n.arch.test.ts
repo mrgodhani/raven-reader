@@ -17,7 +17,10 @@ const ENROLLED: readonly string[] = [
   'components/shell/AppShell.vue',
   'components/shell/AccountMark.vue',
   'components/shell/FeedIcon.vue',
-  'components/settings/SettingsPage.vue'
+  'components/settings/SettingsPage.vue',
+  'components/reader/ArticleList.vue',
+  'components/reader/ArticleRow.vue',
+  'components/reader/ListDisplayMenu.vue'
 ]
 
 // Static words allowed in an enrolled template. Punctuation and numbers always are.

@@ -6,14 +6,79 @@
   },
   "time": {
     "yesterday": "Dün",
-    "justNow": "az önce"
+    "justNow": "az önce",
+    "minutesAgo": {
+      "one": "{count} dk önce",
+      "other": "{count} dk önce"
+    },
+    "hoursAgo": {
+      "one": "{count} sa önce",
+      "other": "{count} sa önce"
+    }
   },
   "list": {
     "unreadCount": {
       "one": "{count} okunmamış",
       "other": "{count} okunmamış"
     },
-    "markAllRead": "Tümünü okundu olarak işaretle"
+    "markAllRead": "Tümünü okundu olarak işaretle",
+    "label": "Makaleler",
+    "fallbackFolder": "Klasör",
+    "fallbackFeed": "Besleme",
+    "showLabel": "Göster",
+    "unreadFilter": "Okunmamış",
+    "allFilter": "Tümü",
+    "searchPlaceholder": "Makale ara",
+    "searchLabel": "Makale ara",
+    "clearSearch": "Aramayı temizle",
+    "markedRead": {
+      "one": "{count} makale okundu olarak işaretlendi",
+      "other": "{count} makale okundu olarak işaretlendi"
+    },
+    "undo": "Geri al",
+    "linkCopied": "Bağlantı kopyalandı",
+    "copyFailed": "Bağlantı kopyalanamadı",
+    "copyFailedDescription": "Panoya erişim reddedildi.",
+    "loadingMore": "Daha fazlası yükleniyor…",
+    "readingMinutes": {
+      "one": "{count} dk",
+      "other": "{count} dk"
+    },
+    "menu": {
+      "markUnread": "Okunmamış olarak işaretle",
+      "markRead": "Okundu olarak işaretle",
+      "addFavourite": "Favorilere ekle",
+      "removeFavourite": "Favorilerden çıkar",
+      "openInBrowser": "Tarayıcıda aç",
+      "copyLink": "Bağlantıyı kopyala"
+    },
+    "row": {
+      "unread": "Okunmamış.",
+      "favourite": "Favori.",
+      "label": "{status}{title}. {feed}, {time}"
+    },
+    "display": {
+      "label": "Görüntüleme seçenekleri",
+      "heading": "Listede göster",
+      "summary": "Özet",
+      "thumbnail": "Küçük resim",
+      "feed": "Besleme adı ve simgesi",
+      "readingTime": "Okuma süresi",
+      "more": "Ayarlar › Görünüm bölümünde daha fazlası"
+    },
+    "empty": {
+      "notConnectedTitle": "{name} henüz bağlı değil",
+      "notConnectedBody": "Raven bu hesabı kaydetti. Eşzamanlama bağlandığında {host} üzerinde takip ettiğiniz beslemeler burada görünür.",
+      "openLocal": "Yerel hesabı aç",
+      "searchTitle": "“{query}” ile eşleşen makale yok",
+      "searchBody": "Arama başlıklara, özetlere ve besleme adlarına bakar.",
+      "caughtUpTitle": "Hepsini okudunuz",
+      "caughtUpBody": "Okunmamış öğe yok: {title}.",
+      "showAll": "Tüm makaleleri göster",
+      "nothingTitle": "Burada henüz bir şey yok",
+      "nothingFavourites": "Okurken bir makaleyi yıldızlayın, burada saklansın.",
+      "nothingSource": "Bu kaynaktan gelen makaleler ulaştığında burada görünür."
+    }
   },
   "errors": {
     "timeout": "Site yanıt vermekte çok gecikti.",

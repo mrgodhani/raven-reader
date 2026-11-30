@@ -349,7 +349,7 @@ Test-first, per `CLAUDE.md`. Main-process and shared tests start with `// @vites
 5. Every string Raven writes, in both processes, comes from a catalog. The arch test passes, and en-XA screenshots of the listed surfaces show no unbracketed text except feed content, names and the brand.
 6. All 14 catalogs pass `catalogs.test.ts`: key parity, plural categories, placeholders, typography and the untranslated allow-list.
 7. In English, every existing test passes with its assertions unchanged.
-8. Dates, relative times, counts, durations and sizes follow the formatting locale. A list date shows as "12. Nov." in de (the platform's own form), "11月12日" in ja, "Nov 12" in en-US and "12 Nov" in en-GB. ar-EG uses Arabic-Indic digits ("١٬٢٣٤"); ar-AE and plain ar use Western digits. Numerals stay tabular.
+8. Dates, relative times, counts, durations and sizes follow the formatting locale. A list date shows as "12. Nov" in de (the article list drops a trailing period, as it always has; `format.date` itself keeps the platform's "12. Nov."), "11月12日" in ja, "Nov 12" in en-US and "12 Nov" in en-GB. ar-EG uses Arabic-Indic digits ("١٬٢٣٤"); ar-AE and plain ar use Western digits. Numerals stay tabular.
 9. A feed's last error shows in the current language and re-translates on a switch. A legacy English `lastError` shows verbatim. Both backends pass the contract case.
 10. With a Turkish interface, "Inbox" and "INBOX" are still duplicate folder names, and OPML folder matching gives the same result as in English.
 11. In Arabic:

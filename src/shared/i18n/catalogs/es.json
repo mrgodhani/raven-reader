@@ -6,7 +6,17 @@
   },
   "time": {
     "yesterday": "Ayer",
-    "justNow": "hace un momento"
+    "justNow": "hace un momento",
+    "minutesAgo": {
+      "one": "hace {count} min",
+      "many": "hace {count} min",
+      "other": "hace {count} min"
+    },
+    "hoursAgo": {
+      "one": "hace {count} h",
+      "many": "hace {count} h",
+      "other": "hace {count} h"
+    }
   },
   "list": {
     "unreadCount": {
@@ -14,7 +24,66 @@
       "many": "{count} sin leer",
       "other": "{count} sin leer"
     },
-    "markAllRead": "Marcar todo como leído"
+    "markAllRead": "Marcar todo como leído",
+    "label": "Artículos",
+    "fallbackFolder": "Carpeta",
+    "fallbackFeed": "Feed",
+    "showLabel": "Mostrar",
+    "unreadFilter": "Sin leer",
+    "allFilter": "Todos",
+    "searchPlaceholder": "Buscar artículos",
+    "searchLabel": "Buscar artículos",
+    "clearSearch": "Borrar la búsqueda",
+    "markedRead": {
+      "one": "Se marcó {count} artículo como leído",
+      "many": "Se marcaron {count} de artículos como leídos",
+      "other": "Se marcaron {count} artículos como leídos"
+    },
+    "undo": "Deshacer",
+    "linkCopied": "Enlace copiado",
+    "copyFailed": "No se pudo copiar el enlace",
+    "copyFailedDescription": "Se denegó el acceso al portapapeles.",
+    "loadingMore": "Cargando más…",
+    "readingMinutes": {
+      "one": "{count} min",
+      "many": "{count} min",
+      "other": "{count} min"
+    },
+    "menu": {
+      "markUnread": "Marcar como no leído",
+      "markRead": "Marcar como leído",
+      "addFavourite": "Agregar a favoritos",
+      "removeFavourite": "Quitar de favoritos",
+      "openInBrowser": "Abrir en el navegador",
+      "copyLink": "Copiar enlace"
+    },
+    "row": {
+      "unread": "Sin leer.",
+      "favourite": "Favorito.",
+      "label": "{status}{title}. {feed}, {time}"
+    },
+    "display": {
+      "label": "Opciones de visualización",
+      "heading": "Mostrar en la lista",
+      "summary": "Resumen",
+      "thumbnail": "Miniatura",
+      "feed": "Nombre e ícono del feed",
+      "readingTime": "Tiempo de lectura",
+      "more": "Más en Ajustes › Apariencia"
+    },
+    "empty": {
+      "notConnectedTitle": "La cuenta {name} aún no está conectada",
+      "notConnectedBody": "Raven guardó esta cuenta. Cuando la sincronización esté conectada, los feeds que sigues en {host} aparecerán aquí.",
+      "openLocal": "Abrir Local",
+      "searchTitle": "Ningún artículo coincide con “{query}”",
+      "searchBody": "La búsqueda mira títulos, resúmenes y nombres de feeds.",
+      "caughtUpTitle": "Estás al día",
+      "caughtUpBody": "No hay nada sin leer en {title}.",
+      "showAll": "Mostrar todos los artículos",
+      "nothingTitle": "Todavía no hay nada",
+      "nothingFavourites": "Marca un artículo con una estrella mientras lees para guardarlo aquí.",
+      "nothingSource": "Los artículos de esta fuente aparecerán aquí cuando lleguen."
+    }
   },
   "errors": {
     "timeout": "El sitio tardó demasiado en responder.",

@@ -6,14 +6,79 @@
   },
   "time": {
     "yesterday": "Yesterday",
-    "justNow": "just now"
+    "justNow": "just now",
+    "minutesAgo": {
+      "one": "{count} min ago",
+      "other": "{count} min ago"
+    },
+    "hoursAgo": {
+      "one": "{count} h ago",
+      "other": "{count} h ago"
+    }
   },
   "list": {
     "unreadCount": {
       "one": "{count} unread",
       "other": "{count} unread"
     },
-    "markAllRead": "Mark all as read"
+    "markAllRead": "Mark all as read",
+    "label": "Articles",
+    "fallbackFolder": "Folder",
+    "fallbackFeed": "Feed",
+    "showLabel": "Show",
+    "unreadFilter": "Unread",
+    "allFilter": "All",
+    "searchPlaceholder": "Search articles",
+    "searchLabel": "Search articles",
+    "clearSearch": "Clear search",
+    "markedRead": {
+      "one": "Marked {count} article as read",
+      "other": "Marked {count} articles as read"
+    },
+    "undo": "Undo",
+    "linkCopied": "Link copied",
+    "copyFailed": "Couldn’t copy the link",
+    "copyFailedDescription": "Clipboard access was refused.",
+    "loadingMore": "Loading more…",
+    "readingMinutes": {
+      "one": "{count} min",
+      "other": "{count} min"
+    },
+    "menu": {
+      "markUnread": "Mark as unread",
+      "markRead": "Mark as read",
+      "addFavourite": "Add to favourites",
+      "removeFavourite": "Remove from favourites",
+      "openInBrowser": "Open in browser",
+      "copyLink": "Copy link"
+    },
+    "row": {
+      "unread": "Unread.",
+      "favourite": "Favourite.",
+      "label": "{status}{title}. {feed}, {time}"
+    },
+    "display": {
+      "label": "Display options",
+      "heading": "Show in list",
+      "summary": "Summary",
+      "thumbnail": "Thumbnail",
+      "feed": "Feed name & icon",
+      "readingTime": "Reading time",
+      "more": "More in Settings › Appearance"
+    },
+    "empty": {
+      "notConnectedTitle": "{name} isn’t connected yet",
+      "notConnectedBody": "Raven saved this account. Once sync is connected, the feeds you follow on {host} appear here.",
+      "openLocal": "Open Local",
+      "searchTitle": "No articles match “{query}”",
+      "searchBody": "Search looks at titles, summaries and feed names.",
+      "caughtUpTitle": "You’re all caught up",
+      "caughtUpBody": "Nothing unread in {title}.",
+      "showAll": "Show all articles",
+      "nothingTitle": "Nothing here yet",
+      "nothingFavourites": "Star an article while reading to keep it here.",
+      "nothingSource": "Articles from this source will appear here once they arrive."
+    }
   },
   "errors": {
     "timeout": "The site took too long to respond.",

@@ -6,7 +6,23 @@
   },
   "time": {
     "yesterday": "أمس",
-    "justNow": "قبل لحظات"
+    "justNow": "قبل لحظات",
+    "minutesAgo": {
+      "zero": "قبل {count} دقيقة",
+      "one": "قبل دقيقة واحدة",
+      "two": "قبل دقيقتين",
+      "few": "قبل {count} دقائق",
+      "many": "قبل {count} دقيقة",
+      "other": "قبل {count} دقيقة"
+    },
+    "hoursAgo": {
+      "zero": "قبل {count} ساعة",
+      "one": "قبل ساعة واحدة",
+      "two": "قبل ساعتين",
+      "few": "قبل {count} ساعات",
+      "many": "قبل {count} ساعة",
+      "other": "قبل {count} ساعة"
+    }
   },
   "list": {
     "unreadCount": {
@@ -17,7 +33,72 @@
       "many": "{count} مقالة غير مقروءة",
       "other": "{count} مقالة غير مقروءة"
     },
-    "markAllRead": "تعليم الكل كمقروء"
+    "markAllRead": "تعليم الكل كمقروء",
+    "label": "المقالات",
+    "fallbackFolder": "مجلد",
+    "fallbackFeed": "خلاصة",
+    "showLabel": "عرض",
+    "unreadFilter": "غير المقروءة",
+    "allFilter": "الكل",
+    "searchPlaceholder": "البحث في المقالات",
+    "searchLabel": "البحث في المقالات",
+    "clearSearch": "مسح البحث",
+    "markedRead": {
+      "zero": "تم تعليم {count} مقالة كمقروءة",
+      "one": "تم تعليم مقالة واحدة كمقروءة",
+      "two": "تم تعليم مقالتين كمقروءتين",
+      "few": "تم تعليم {count} مقالات كمقروءة",
+      "many": "تم تعليم {count} مقالة كمقروءة",
+      "other": "تم تعليم {count} مقالة كمقروءة"
+    },
+    "undo": "تراجع",
+    "linkCopied": "تم نسخ الرابط",
+    "copyFailed": "تعذّر نسخ الرابط",
+    "copyFailedDescription": "تم رفض الوصول إلى الحافظة.",
+    "loadingMore": "جارٍ تحميل المزيد…",
+    "readingMinutes": {
+      "zero": "{count} دقيقة",
+      "one": "دقيقة واحدة",
+      "two": "دقيقتان",
+      "few": "{count} دقائق",
+      "many": "{count} دقيقة",
+      "other": "{count} دقيقة"
+    },
+    "menu": {
+      "markUnread": "تعليم كغير مقروءة",
+      "markRead": "تعليم كمقروءة",
+      "addFavourite": "إضافة إلى المفضلة",
+      "removeFavourite": "إزالة من المفضلة",
+      "openInBrowser": "فتح في المتصفح",
+      "copyLink": "نسخ الرابط"
+    },
+    "row": {
+      "unread": "غير مقروءة.",
+      "favourite": "في المفضلة.",
+      "label": "{status}{title}. {feed}، {time}"
+    },
+    "display": {
+      "label": "خيارات العرض",
+      "heading": "العرض في القائمة",
+      "summary": "الملخص",
+      "thumbnail": "الصورة المصغرة",
+      "feed": "اسم الخلاصة وأيقونتها",
+      "readingTime": "وقت القراءة",
+      "more": "المزيد في الإعدادات › المظهر"
+    },
+    "empty": {
+      "notConnectedTitle": "{name} غير متصل بعد",
+      "notConnectedBody": "حفظ Raven هذا الحساب. بعد ربط المزامنة، ستظهر هنا الخلاصات التي تتابعها على {host}.",
+      "openLocal": "فتح «محلي»",
+      "searchTitle": "لا توجد مقالات تطابق «{query}»",
+      "searchBody": "يشمل البحث العناوين والملخصات وأسماء الخلاصات.",
+      "caughtUpTitle": "لا شيء جديد لقراءته",
+      "caughtUpBody": "لا مقالات غير مقروءة في {title}.",
+      "showAll": "عرض كل المقالات",
+      "nothingTitle": "لا شيء هنا بعد",
+      "nothingFavourites": "ضع نجمة على مقالة أثناء قراءتها لتبقى هنا.",
+      "nothingSource": "ستظهر هنا مقالات هذا المصدر عند وصولها."
+    }
   },
   "errors": {
     "timeout": "استغرق الموقع وقتًا طويلًا للرد.",

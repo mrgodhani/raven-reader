@@ -27,7 +27,9 @@ import { openExternal } from '@/lib/backend'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useAccounts } from '@/composables/useAccounts'
 import { useSourceTitle } from '@/composables/useApp'
+import { useI18n } from '@/composables/useI18n'
 import { LOCAL_ACCOUNT, accountHost } from '@/lib/accounts'
+import { truncTitle as vTruncTitle } from '@/lib/truncTitle'
 import { useArticleListStore } from '@/stores/articleList'
 import { useLibraryStore } from '@/stores/library'
 import { useSettingsStore } from '@/stores/settings'
@@ -36,6 +38,7 @@ import ArticleRow from './ArticleRow.vue'
 import ListDisplayMenu from './ListDisplayMenu.vue'
 
 const ui = useUiStore()
+const { t } = useI18n()
 const library = useLibraryStore()
 const list = useArticleListStore()
 const settings = useSettingsStore()
@@ -66,9 +69,9 @@ function open(id: string): void {
 async function copyLink(url: string): Promise<void> {
   try {
     await navigator.clipboard.writeText(url)
-    toast.success('Link copied')
+    toast.success(t('list.linkCopied'))
   } catch {
-    toast.error('Couldn’t copy the link', { description: 'Clipboard access was refused.' })
+    toast.error(t('list.copyFailed'), { description: t('list.copyFailedDescription') })
   }
 }
 
@@ -89,8 +92,8 @@ async function markAllRead(): Promise<void> {
   const count = unread.value
   if (!count) return
   const undo = await library.markAllRead(ui.source)
-  toast(`Marked ${count} ${count === 1 ? 'article' : 'articles'} as read`, {
-    action: { label: 'Undo', onClick: undo }
+  toast(t('list.markedRead', { count }), {
+    action: { label: t('list.undo'), onClick: undo }
   })
 }
 
@@ -112,23 +115,32 @@ const empty = computed(() => {
 </script>
 
 <template>
-  <section class="flex h-full min-h-0 flex-col bg-list" aria-label="Articles">
+  <section class="flex h-full min-h-0 flex-col bg-list" :aria-label="t('list.label')">
     <header class="app-drag shrink-0 px-3.5 pt-2.5 pb-2.5">
       <div class="flex h-8 items-center gap-2">
-        <h1 class="truncate text-[15px] font-semibold tracking-[-0.01em]">{{ title }}</h1>
-        <span v-if="unread" class="shrink-0 text-[12.5px] text-muted-foreground tabular-nums"
-          >{{ unread }} unread</span
+        <h1 v-trunc-title class="truncate text-[15px] font-semibold tracking-[-0.01em]">
+          {{ title }}
+        </h1>
+        <span
+          v-if="unread"
+          v-trunc-title
+          class="min-w-0 shrink-[100] truncate text-[12.5px] text-muted-foreground tabular-nums"
+          >{{ t('list.unreadCount', { count: unread }) }}</span
         >
-        <div class="app-no-drag ml-auto flex items-center gap-1">
-          <div class="flex rounded-md bg-muted p-0.5" role="group" aria-label="Show">
+        <div class="app-no-drag ms-auto flex shrink-0 items-center gap-1">
+          <div
+            class="flex rounded-md bg-muted p-0.5"
+            role="group"
+            :aria-label="t('list.showLabel')"
+          >
             <button
               v-for="opt in [
-                { v: true, l: 'Unread' },
-                { v: false, l: 'All' }
+                { v: true, l: t('list.unreadFilter') },
+                { v: false, l: t('list.allFilter') }
               ]"
               :key="opt.l"
               type="button"
-              class="h-6 rounded-[5px] px-2.5 text-[12px] font-medium transition-colors duration-150"
+              class="h-6 rounded-[5px] px-2.5 text-[12px] whitespace-nowrap font-medium transition-colors duration-150"
               :class="
                 settings.state.unreadOnly === opt.v
                   ? 'bg-background text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.12)] dark:bg-accent'
@@ -147,35 +159,35 @@ const empty = computed(() => {
                 variant="ghost"
                 size="icon-sm"
                 class="size-7 text-muted-foreground hover:text-foreground"
-                aria-label="Mark all as read"
+                :aria-label="t('list.markAllRead')"
                 :disabled="!unread"
                 @click="markAllRead"
               >
                 <CheckCheck class="size-[15px]" />
               </Button>
             </TooltipTrigger>
-            <TooltipContent side="bottom">Mark all as read</TooltipContent>
+            <TooltipContent side="bottom">{{ t('list.markAllRead') }}</TooltipContent>
           </Tooltip>
         </div>
       </div>
       <div class="app-no-drag relative mt-2">
         <Search
-          class="pointer-events-none absolute top-1/2 left-2.5 size-[15px] -translate-y-1/2 text-muted-foreground"
+          class="pointer-events-none absolute top-1/2 start-2.5 size-[15px] -translate-y-1/2 text-muted-foreground"
         />
         <input
           ref="searchInput"
           v-model="ui.query"
           type="search"
-          placeholder="Search articles"
-          aria-label="Search articles"
-          class="h-8 w-full rounded-md border border-transparent bg-muted pr-8 pl-8 text-[13px] outline-none transition-colors placeholder:text-muted-foreground focus:border-ring/60 focus:bg-background [&::-webkit-search-cancel-button]:hidden"
+          :placeholder="t('list.searchPlaceholder')"
+          :aria-label="t('list.searchLabel')"
+          class="h-8 w-full rounded-md border border-transparent bg-muted px-8 text-[13px] outline-none transition-colors placeholder:text-muted-foreground focus:border-ring/60 focus:bg-background [&::-webkit-search-cancel-button]:hidden"
           @keydown.esc="clearSearch"
         />
         <button
           v-if="ui.query"
           type="button"
-          class="absolute top-1/2 right-1.5 grid size-5 -translate-y-1/2 place-items-center rounded text-muted-foreground hover:text-foreground"
-          aria-label="Clear search"
+          class="absolute top-1/2 end-1.5 grid size-5 -translate-y-1/2 place-items-center rounded text-muted-foreground hover:text-foreground"
+          :aria-label="t('list.clearSearch')"
           @click="clearSearch"
         >
           <X class="size-3.5" />
@@ -207,19 +219,25 @@ const empty = computed(() => {
           <ContextMenuContent class="w-56">
             <ContextMenuItem @select="library.setRead(a.id, !library.stateFor(a.id).read)">
               <component :is="library.stateFor(a.id).read ? CircleDot : Circle" />
-              {{ library.stateFor(a.id).read ? 'Mark as unread' : 'Mark as read' }}
+              {{
+                library.stateFor(a.id).read ? t('list.menu.markUnread') : t('list.menu.markRead')
+              }}
             </ContextMenuItem>
             <ContextMenuItem @select="library.toggleFavourite(a.id)">
               <Star />
               {{
-                library.stateFor(a.id).favourite ? 'Remove from favourites' : 'Add to favourites'
+                library.stateFor(a.id).favourite
+                  ? t('list.menu.removeFavourite')
+                  : t('list.menu.addFavourite')
               }}
             </ContextMenuItem>
             <ContextMenuSeparator />
             <ContextMenuItem @select="openExternal(a.url)"
-              ><ExternalLink /> Open in browser</ContextMenuItem
+              ><ExternalLink /> {{ t('list.menu.openInBrowser') }}</ContextMenuItem
             >
-            <ContextMenuItem @select="copyLink(a.url)"><Link2 /> Copy link</ContextMenuItem>
+            <ContextMenuItem @select="copyLink(a.url)"
+              ><Link2 /> {{ t('list.menu.copyLink') }}</ContextMenuItem
+            >
           </ContextMenuContent>
         </ContextMenu>
       </div>
@@ -229,7 +247,7 @@ const empty = computed(() => {
         class="py-3 text-center text-[12px] text-muted-foreground"
         role="status"
       >
-        Loading more…
+        {{ t('list.loadingMore') }}
       </p>
 
       <div
@@ -238,10 +256,11 @@ const empty = computed(() => {
       >
         <template v-if="empty === 'not-connected' && current.kind === 'sync'">
           <CloudOff class="mb-3 size-6 text-muted-foreground" aria-hidden="true" />
-          <p class="text-[14px] font-medium text-balance">{{ current.name }} isn’t connected yet</p>
+          <p class="text-[14px] font-medium text-balance">
+            {{ t('list.empty.notConnectedTitle', { name: current.name }) }}
+          </p>
           <p class="mt-1 max-w-72 text-[13px] text-pretty text-muted-foreground">
-            Raven saved this account. Once sync is connected, the feeds you follow on
-            {{ accountHost(current.account) }} appear here.
+            {{ t('list.empty.notConnectedBody', { host: accountHost(current.account) }) }}
           </p>
           <Button
             variant="outline"
@@ -249,39 +268,43 @@ const empty = computed(() => {
             class="mt-4"
             data-action="open-local"
             @click="ui.switchAccount(LOCAL_ACCOUNT)"
-            >Open Local</Button
+            >{{ t('list.empty.openLocal') }}</Button
           >
         </template>
         <template v-else-if="empty === 'search'">
           <SearchX class="mb-3 size-6 text-muted-foreground" aria-hidden="true" />
-          <p class="text-[14px] font-medium">No articles match “{{ ui.query.trim() }}”</p>
-          <p class="mt-1 text-[13px] text-muted-foreground">
-            Search looks at titles, summaries and feed names.
+          <p class="text-[14px] font-medium">
+            {{ t('list.empty.searchTitle', { query: ui.query.trim() }) }}
           </p>
-          <Button variant="outline" size="sm" class="mt-4" @click="clearSearch"
-            >Clear search</Button
-          >
+          <p class="mt-1 text-[13px] text-muted-foreground">
+            {{ t('list.empty.searchBody') }}
+          </p>
+          <Button variant="outline" size="sm" class="mt-4" @click="clearSearch">{{
+            t('list.clearSearch')
+          }}</Button>
         </template>
         <template v-else-if="empty === 'caught-up'">
           <Sparkles class="mb-3 size-6 text-muted-foreground" aria-hidden="true" />
-          <p class="text-[14px] font-medium">You’re all caught up</p>
-          <p class="mt-1 text-[13px] text-muted-foreground">Nothing unread in {{ title }}.</p>
+          <p class="text-[14px] font-medium">{{ t('list.empty.caughtUpTitle') }}</p>
+          <p class="mt-1 text-[13px] text-muted-foreground">
+            {{ t('list.empty.caughtUpBody', { title }) }}
+          </p>
           <Button
             variant="outline"
             size="sm"
             class="mt-4"
             @click="settings.state.unreadOnly = false"
-            >Show all articles</Button
+            >{{ t('list.empty.showAll') }}</Button
           >
         </template>
         <template v-else>
           <Inbox class="mb-3 size-6 text-muted-foreground" aria-hidden="true" />
-          <p class="text-[14px] font-medium">Nothing here yet</p>
+          <p class="text-[14px] font-medium">{{ t('list.empty.nothingTitle') }}</p>
           <p class="mt-1 max-w-64 text-[13px] text-muted-foreground">
             {{
               ui.source.kind === 'favourites'
-                ? 'Star an article while reading to keep it here.'
-                : 'Articles from this source will appear here once they arrive.'
+                ? t('list.empty.nothingFavourites')
+                : t('list.empty.nothingSource')
             }}
           </p>
         </template>

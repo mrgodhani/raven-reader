@@ -6,13 +6,74 @@
   },
   "time": {
     "yesterday": "昨天",
-    "justNow": "刚刚"
+    "justNow": "刚刚",
+    "minutesAgo": {
+      "other": "{count} 分钟前"
+    },
+    "hoursAgo": {
+      "other": "{count} 小时前"
+    }
   },
   "list": {
     "unreadCount": {
       "other": "{count} 篇未读"
     },
-    "markAllRead": "全部标为已读"
+    "markAllRead": "全部标为已读",
+    "label": "文章",
+    "fallbackFolder": "文件夹",
+    "fallbackFeed": "订阅源",
+    "showLabel": "显示",
+    "unreadFilter": "未读",
+    "allFilter": "全部",
+    "searchPlaceholder": "搜索文章",
+    "searchLabel": "搜索文章",
+    "clearSearch": "清除搜索",
+    "markedRead": {
+      "other": "已将 {count} 篇文章标为已读"
+    },
+    "undo": "撤销",
+    "linkCopied": "链接已复制",
+    "copyFailed": "无法复制链接",
+    "copyFailedDescription": "剪贴板访问被拒绝。",
+    "loadingMore": "正在加载更多…",
+    "readingMinutes": {
+      "other": "{count} 分钟"
+    },
+    "menu": {
+      "markUnread": "标为未读",
+      "markRead": "标为已读",
+      "addFavourite": "添加到收藏",
+      "removeFavourite": "取消收藏",
+      "openInBrowser": "在浏览器中打开",
+      "copyLink": "复制链接"
+    },
+    "row": {
+      "unread": "未读。",
+      "favourite": "已收藏。",
+      "label": "{status}{title}。{feed}，{time}"
+    },
+    "display": {
+      "label": "显示选项",
+      "heading": "在列表中显示",
+      "summary": "摘要",
+      "thumbnail": "缩略图",
+      "feed": "订阅源名称和图标",
+      "readingTime": "阅读时间",
+      "more": "更多选项在 设置 › 外观"
+    },
+    "empty": {
+      "notConnectedTitle": "{name} 尚未连接",
+      "notConnectedBody": "Raven 已保存此账户。同步连接后，你在 {host} 上关注的订阅源会显示在这里。",
+      "openLocal": "打开本地",
+      "searchTitle": "没有与“{query}”匹配的文章",
+      "searchBody": "搜索范围包括标题、摘要和订阅源名称。",
+      "caughtUpTitle": "你已全部读完",
+      "caughtUpBody": "{title} 中没有未读内容。",
+      "showAll": "显示所有文章",
+      "nothingTitle": "这里还没有内容",
+      "nothingFavourites": "阅读时为文章加星标，即可保存在这里。",
+      "nothingSource": "此来源的文章送达后会显示在这里。"
+    }
   },
   "errors": {
     "timeout": "网站响应时间过长。",

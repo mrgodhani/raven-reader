@@ -6,7 +6,19 @@
   },
   "time": {
     "yesterday": "Вчера",
-    "justNow": "только что"
+    "justNow": "только что",
+    "minutesAgo": {
+      "one": "{count} мин назад",
+      "few": "{count} мин назад",
+      "many": "{count} мин назад",
+      "other": "{count} мин назад"
+    },
+    "hoursAgo": {
+      "one": "{count} ч назад",
+      "few": "{count} ч назад",
+      "many": "{count} ч назад",
+      "other": "{count} ч назад"
+    }
   },
   "list": {
     "unreadCount": {
@@ -15,7 +27,68 @@
       "many": "{count} непрочитанных",
       "other": "{count} непрочитанной"
     },
-    "markAllRead": "Отметить все как прочитанные"
+    "markAllRead": "Отметить все как прочитанные",
+    "label": "Статьи",
+    "fallbackFolder": "Папка",
+    "fallbackFeed": "Лента",
+    "showLabel": "Показать",
+    "unreadFilter": "Непрочитанные",
+    "allFilter": "Все",
+    "searchPlaceholder": "Поиск статей",
+    "searchLabel": "Поиск статей",
+    "clearSearch": "Очистить поиск",
+    "markedRead": {
+      "one": "Отмечено как прочитанное: {count} статья",
+      "few": "Отмечено как прочитанное: {count} статьи",
+      "many": "Отмечено как прочитанное: {count} статей",
+      "other": "Отмечено как прочитанное: {count} статьи"
+    },
+    "undo": "Отменить",
+    "linkCopied": "Ссылка скопирована",
+    "copyFailed": "Не удалось скопировать ссылку",
+    "copyFailedDescription": "Доступ к буферу обмена отклонён.",
+    "loadingMore": "Загрузка…",
+    "readingMinutes": {
+      "one": "{count} мин",
+      "few": "{count} мин",
+      "many": "{count} мин",
+      "other": "{count} мин"
+    },
+    "menu": {
+      "markUnread": "Отметить как непрочитанное",
+      "markRead": "Отметить как прочитанное",
+      "addFavourite": "Добавить в избранное",
+      "removeFavourite": "Убрать из избранного",
+      "openInBrowser": "Открыть в браузере",
+      "copyLink": "Копировать ссылку"
+    },
+    "row": {
+      "unread": "Не прочитано.",
+      "favourite": "В избранном.",
+      "label": "{status}{title}. {feed}, {time}"
+    },
+    "display": {
+      "label": "Параметры отображения",
+      "heading": "Показывать в списке",
+      "summary": "Аннотация",
+      "thumbnail": "Миниатюра",
+      "feed": "Название и значок ленты",
+      "readingTime": "Время чтения",
+      "more": "Ещё в разделе Настройки › Оформление"
+    },
+    "empty": {
+      "notConnectedTitle": "Учётная запись «{name}» ещё не подключена",
+      "notConnectedBody": "Raven сохранил эту учётную запись. Когда синхронизация будет подключена, ленты, на которые вы подписаны в сервисе {host}, появятся здесь.",
+      "openLocal": "Открыть «Локальная»",
+      "searchTitle": "Нет статей по запросу «{query}»",
+      "searchBody": "Поиск учитывает заголовки, описания и названия лент.",
+      "caughtUpTitle": "Всё прочитано",
+      "caughtUpBody": "Нет непрочитанных: {title}.",
+      "showAll": "Показать все статьи",
+      "nothingTitle": "Здесь пока ничего нет",
+      "nothingFavourites": "Отметьте статью звёздочкой при чтении, чтобы сохранить её здесь.",
+      "nothingSource": "Статьи из этого источника появятся здесь, когда поступят."
+    }
   },
   "errors": {
     "timeout": "Сайт слишком долго не отвечал.",

@@ -6,13 +6,74 @@
   },
   "time": {
     "yesterday": "昨日",
-    "justNow": "たった今"
+    "justNow": "たった今",
+    "minutesAgo": {
+      "other": "{count}分前"
+    },
+    "hoursAgo": {
+      "other": "{count}時間前"
+    }
   },
   "list": {
     "unreadCount": {
       "other": "未読{count}件"
     },
-    "markAllRead": "すべてを既読にする"
+    "markAllRead": "すべてを既読にする",
+    "label": "記事",
+    "fallbackFolder": "フォルダ",
+    "fallbackFeed": "フィード",
+    "showLabel": "表示",
+    "unreadFilter": "未読",
+    "allFilter": "すべて",
+    "searchPlaceholder": "記事を検索",
+    "searchLabel": "記事を検索",
+    "clearSearch": "検索をクリア",
+    "markedRead": {
+      "other": "{count}件の記事を既読にしました"
+    },
+    "undo": "元に戻す",
+    "linkCopied": "リンクをコピーしました",
+    "copyFailed": "リンクをコピーできませんでした",
+    "copyFailedDescription": "クリップボードへのアクセスが拒否されました。",
+    "loadingMore": "さらに読み込み中…",
+    "readingMinutes": {
+      "other": "{count}分"
+    },
+    "menu": {
+      "markUnread": "未読にする",
+      "markRead": "既読にする",
+      "addFavourite": "お気に入りに追加",
+      "removeFavourite": "お気に入りから削除",
+      "openInBrowser": "ブラウザで開く",
+      "copyLink": "リンクをコピー"
+    },
+    "row": {
+      "unread": "未読。",
+      "favourite": "お気に入り。",
+      "label": "{status}{title}。{feed}、{time}"
+    },
+    "display": {
+      "label": "表示オプション",
+      "heading": "リストに表示",
+      "summary": "概要",
+      "thumbnail": "サムネイル",
+      "feed": "フィード名とアイコン",
+      "readingTime": "読む時間",
+      "more": "詳しくは 設定 › 外観"
+    },
+    "empty": {
+      "notConnectedTitle": "{name} はまだ接続されていません",
+      "notConnectedBody": "Raven はこのアカウントを保存しました。同期が接続されると、{host} でフォローしているフィードがここに表示されます。",
+      "openLocal": "ローカルを開く",
+      "searchTitle": "「{query}」に一致する記事はありません",
+      "searchBody": "検索の対象は、タイトル、概要、フィード名です。",
+      "caughtUpTitle": "すべて読み終えました",
+      "caughtUpBody": "{title} に未読はありません。",
+      "showAll": "すべての記事を表示",
+      "nothingTitle": "まだ何もありません",
+      "nothingFavourites": "読んでいる記事にスターを付けると、ここに保存されます。",
+      "nothingSource": "このソースの記事は、届き次第ここに表示されます。"
+    }
   },
   "errors": {
     "timeout": "サイトの応答に時間がかかりすぎました。",

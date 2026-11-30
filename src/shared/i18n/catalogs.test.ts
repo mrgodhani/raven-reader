@@ -12,18 +12,45 @@ const read = (code: string): unknown => FILES[`./catalogs/${code}.json`]
  * Keys a language may leave exactly as in English, per language, each with the reason. Keep it
  * short: technical tokens and names that really are the same word in that language.
  */
+/**
+ * Messages that are a pattern of placeholders and punctuation, not words, so a language may
+ * legitimately write them exactly as English does ("{status}{title}. {feed}, {time}").
+ */
+const STRUCTURAL: ReadonlySet<string> = new Set(['list.row.label'])
+
 const ALLOW_IDENTICAL: Readonly<Record<string, ReadonlySet<string>>> = {
   // "Proxy" is the same word in these languages.
-  ca: new Set(['settings.nav.proxy', 'shell.accounts.local']),
-  de: new Set(['settings.nav.proxy']),
-  es: new Set(['settings.nav.proxy', 'shell.accounts.local']),
+  ca: new Set(['settings.nav.proxy', 'shell.accounts.local', 'list.readingMinutes']),
+  de: new Set(['settings.nav.proxy', 'list.fallbackFeed']),
+  es: new Set([
+    'settings.nav.proxy',
+    'shell.accounts.local',
+    'list.readingMinutes',
+    'list.fallbackFeed'
+  ]),
   // "Source" is the French word too.
-  fr: new Set(['settings.nav.proxy', 'shell.accounts.local', 'shell.sidebar.sourcesLabel']),
-  it: new Set(['settings.nav.proxy']),
+  fr: new Set([
+    'settings.nav.proxy',
+    'shell.accounts.local',
+    'shell.sidebar.sourcesLabel',
+    'list.readingMinutes'
+  ]),
+  it: new Set(['settings.nav.proxy', 'list.readingMinutes', 'list.fallbackFeed']),
   // "Accounts" is the Dutch word too.
-  nl: new Set(['settings.nav.proxy', 'settings.nav.accounts']),
-  pl: new Set(['settings.nav.proxy']),
-  'pt-BR': new Set(['settings.nav.proxy', 'shell.accounts.local']),
+  // "min" is the usual compact form for minutes in Dutch and Polish too, without a period.
+  nl: new Set([
+    'settings.nav.proxy',
+    'settings.nav.accounts',
+    'list.readingMinutes',
+    'list.fallbackFeed'
+  ]),
+  pl: new Set(['settings.nav.proxy', 'list.readingMinutes', 'list.fallbackFolder']),
+  'pt-BR': new Set([
+    'settings.nav.proxy',
+    'shell.accounts.local',
+    'list.readingMinutes',
+    'list.fallbackFeed'
+  ]),
   tr: new Set(['settings.nav.proxy'])
 }
 
@@ -196,7 +223,7 @@ describe.each(LOCALES.map((l) => l.code))('%s catalog', (code) => {
 
   it.skipIf(code === 'en')('is drafted, not copied from English', () => {
     for (const [key, leaf] of entries) {
-      if (ALLOW_IDENTICAL[code]?.has(key)) continue
+      if (STRUCTURAL.has(key) || ALLOW_IDENTICAL[code]?.has(key)) continue
       for (const [category, text] of strings(leaf)) {
         const source = englishFor(key, category)
         expect(text, `${key} ${category}`).not.toBe(source)

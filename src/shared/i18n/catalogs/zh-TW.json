@@ -6,13 +6,74 @@
   },
   "time": {
     "yesterday": "昨天",
-    "justNow": "剛剛"
+    "justNow": "剛剛",
+    "minutesAgo": {
+      "other": "{count} 分鐘前"
+    },
+    "hoursAgo": {
+      "other": "{count} 小時前"
+    }
   },
   "list": {
     "unreadCount": {
       "other": "{count} 篇未讀"
     },
-    "markAllRead": "全部標示為已讀"
+    "markAllRead": "全部標示為已讀",
+    "label": "文章",
+    "fallbackFolder": "資料夾",
+    "fallbackFeed": "訂閱源",
+    "showLabel": "顯示",
+    "unreadFilter": "未讀",
+    "allFilter": "全部",
+    "searchPlaceholder": "搜尋文章",
+    "searchLabel": "搜尋文章",
+    "clearSearch": "清除搜尋",
+    "markedRead": {
+      "other": "已將 {count} 篇文章標示為已讀"
+    },
+    "undo": "復原",
+    "linkCopied": "已拷貝連結",
+    "copyFailed": "無法拷貝連結",
+    "copyFailedDescription": "剪貼簿存取遭到拒絕。",
+    "loadingMore": "正在載入更多…",
+    "readingMinutes": {
+      "other": "{count} 分鐘"
+    },
+    "menu": {
+      "markUnread": "標示為未讀",
+      "markRead": "標示為已讀",
+      "addFavourite": "加入收藏",
+      "removeFavourite": "取消收藏",
+      "openInBrowser": "在瀏覽器中開啟",
+      "copyLink": "拷貝連結"
+    },
+    "row": {
+      "unread": "未讀。",
+      "favourite": "已收藏。",
+      "label": "{status}{title}。{feed}，{time}"
+    },
+    "display": {
+      "label": "顯示選項",
+      "heading": "在列表中顯示",
+      "summary": "摘要",
+      "thumbnail": "縮圖",
+      "feed": "訂閱源名稱和圖示",
+      "readingTime": "閱讀時間",
+      "more": "更多選項請見 設定 › 外觀"
+    },
+    "empty": {
+      "notConnectedTitle": "{name} 尚未連線",
+      "notConnectedBody": "Raven 已儲存此帳號。同步連線後，你在 {host} 上追蹤的訂閱源會顯示在這裡。",
+      "openLocal": "開啟本機",
+      "searchTitle": "沒有符合「{query}」的文章",
+      "searchBody": "搜尋範圍包括標題、摘要和訂閱源名稱。",
+      "caughtUpTitle": "你已全部讀完",
+      "caughtUpBody": "{title} 中沒有未讀內容。",
+      "showAll": "顯示所有文章",
+      "nothingTitle": "這裡還沒有內容",
+      "nothingFavourites": "閱讀時為文章加上星號，即可保存在這裡。",
+      "nothingSource": "此來源的文章送達後會顯示在這裡。"
+    }
   },
   "errors": {
     "timeout": "網站回應時間過長。",

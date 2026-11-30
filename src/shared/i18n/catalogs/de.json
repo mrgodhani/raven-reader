@@ -6,14 +6,79 @@
   },
   "time": {
     "yesterday": "Gestern",
-    "justNow": "gerade eben"
+    "justNow": "gerade eben",
+    "minutesAgo": {
+      "one": "vor {count} Min.",
+      "other": "vor {count} Min."
+    },
+    "hoursAgo": {
+      "one": "vor {count} Std.",
+      "other": "vor {count} Std."
+    }
   },
   "list": {
     "unreadCount": {
       "one": "{count} ungelesen",
       "other": "{count} ungelesen"
     },
-    "markAllRead": "Alle als gelesen markieren"
+    "markAllRead": "Alle als gelesen markieren",
+    "label": "Artikel",
+    "fallbackFolder": "Ordner",
+    "fallbackFeed": "Feed",
+    "showLabel": "Anzeigen",
+    "unreadFilter": "Ungelesen",
+    "allFilter": "Alle",
+    "searchPlaceholder": "Artikel durchsuchen",
+    "searchLabel": "Artikel durchsuchen",
+    "clearSearch": "Suche löschen",
+    "markedRead": {
+      "one": "{count} Artikel als gelesen markiert",
+      "other": "{count} Artikel als gelesen markiert"
+    },
+    "undo": "Rückgängig",
+    "linkCopied": "Link kopiert",
+    "copyFailed": "Link konnte nicht kopiert werden",
+    "copyFailedDescription": "Der Zugriff auf die Zwischenablage wurde verweigert.",
+    "loadingMore": "Weitere werden geladen…",
+    "readingMinutes": {
+      "one": "{count} Min.",
+      "other": "{count} Min."
+    },
+    "menu": {
+      "markUnread": "Als ungelesen markieren",
+      "markRead": "Als gelesen markieren",
+      "addFavourite": "Zu Favoriten hinzufügen",
+      "removeFavourite": "Aus Favoriten entfernen",
+      "openInBrowser": "Im Browser öffnen",
+      "copyLink": "Link kopieren"
+    },
+    "row": {
+      "unread": "Ungelesen.",
+      "favourite": "Favorit.",
+      "label": "{status}{title}. {feed}, {time}"
+    },
+    "display": {
+      "label": "Anzeigeoptionen",
+      "heading": "In der Liste anzeigen",
+      "summary": "Zusammenfassung",
+      "thumbnail": "Vorschaubild",
+      "feed": "Feedname und Symbol",
+      "readingTime": "Lesezeit",
+      "more": "Mehr unter Einstellungen › Darstellung"
+    },
+    "empty": {
+      "notConnectedTitle": "{name} ist noch nicht verbunden",
+      "notConnectedBody": "Raven hat dieses Konto gespeichert. Sobald die Synchronisierung verbunden ist, erscheinen hier die Feeds, denen Sie auf {host} folgen.",
+      "openLocal": "Lokales Konto öffnen",
+      "searchTitle": "Keine Artikel für „{query}“",
+      "searchBody": "Die Suche berücksichtigt Titel, Zusammenfassungen und Feednamen.",
+      "caughtUpTitle": "Sie sind auf dem neuesten Stand",
+      "caughtUpBody": "Nichts Ungelesenes in {title}.",
+      "showAll": "Alle Artikel anzeigen",
+      "nothingTitle": "Noch nichts hier",
+      "nothingFavourites": "Markieren Sie beim Lesen einen Artikel mit einem Stern, um ihn hier zu behalten.",
+      "nothingSource": "Artikel aus dieser Quelle erscheinen hier, sobald sie eintreffen."
+    }
   },
   "errors": {
     "timeout": "Die Website hat zu lange nicht geantwortet.",

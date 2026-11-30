@@ -6,7 +6,17 @@
   },
   "time": {
     "yesterday": "Hier",
-    "justNow": "à l’instant"
+    "justNow": "à l’instant",
+    "minutesAgo": {
+      "one": "il y a {count} min",
+      "many": "il y a {count} min",
+      "other": "il y a {count} min"
+    },
+    "hoursAgo": {
+      "one": "il y a {count} h",
+      "many": "il y a {count} h",
+      "other": "il y a {count} h"
+    }
   },
   "list": {
     "unreadCount": {
@@ -14,7 +24,66 @@
       "many": "{count} non lus",
       "other": "{count} non lus"
     },
-    "markAllRead": "Tout marquer comme lu"
+    "markAllRead": "Tout marquer comme lu",
+    "label": "Liste des articles",
+    "fallbackFolder": "Dossier",
+    "fallbackFeed": "Flux",
+    "showLabel": "Afficher",
+    "unreadFilter": "Non lus",
+    "allFilter": "Tous",
+    "searchPlaceholder": "Rechercher des articles",
+    "searchLabel": "Rechercher des articles",
+    "clearSearch": "Effacer la recherche",
+    "markedRead": {
+      "one": "{count} article marqué comme lu",
+      "many": "{count} d’articles marqués comme lus",
+      "other": "{count} articles marqués comme lus"
+    },
+    "undo": "Annuler",
+    "linkCopied": "Lien copié",
+    "copyFailed": "Impossible de copier le lien",
+    "copyFailedDescription": "L’accès au presse-papiers a été refusé.",
+    "loadingMore": "Chargement de la suite…",
+    "readingMinutes": {
+      "one": "{count} min",
+      "many": "{count} min",
+      "other": "{count} min"
+    },
+    "menu": {
+      "markUnread": "Marquer comme non lu",
+      "markRead": "Marquer comme lu",
+      "addFavourite": "Ajouter aux favoris",
+      "removeFavourite": "Retirer des favoris",
+      "openInBrowser": "Ouvrir dans le navigateur",
+      "copyLink": "Copier le lien"
+    },
+    "row": {
+      "unread": "Non lu.",
+      "favourite": "Favori.",
+      "label": "{status}{title}. {feed}, {time}"
+    },
+    "display": {
+      "label": "Options d’affichage",
+      "heading": "Afficher dans la liste",
+      "summary": "Résumé",
+      "thumbnail": "Miniature",
+      "feed": "Nom et icône du flux",
+      "readingTime": "Temps de lecture",
+      "more": "Plus dans Paramètres › Apparence"
+    },
+    "empty": {
+      "notConnectedTitle": "Le compte {name} n’est pas encore connecté",
+      "notConnectedBody": "Raven a enregistré ce compte. Une fois la synchronisation connectée, les flux que vous suivez sur {host} apparaîtront ici.",
+      "openLocal": "Ouvrir Local",
+      "searchTitle": "Aucun article ne correspond à « {query} »",
+      "searchBody": "La recherche porte sur les titres, les résumés et les noms de flux.",
+      "caughtUpTitle": "Vous êtes à jour",
+      "caughtUpBody": "Rien de non lu dans {title}.",
+      "showAll": "Afficher tous les articles",
+      "nothingTitle": "Rien ici pour l’instant",
+      "nothingFavourites": "Marquez un article d’une étoile pendant la lecture pour le garder ici.",
+      "nothingSource": "Les articles de cette source apparaîtront ici dès leur arrivée."
+    }
   },
   "errors": {
     "timeout": "Le site a mis trop de temps à répondre.",
@@ -47,11 +116,11 @@
       "markAllRead": "Tout marquer comme lu",
       "rename": "Renommer…",
       "deleteFolder": "Supprimer le dossier…",
-      "markedRead": "Marqué comme lu\u00a0: {name}",
+      "markedRead": "Marqué comme lu : {name}",
       "undo": "Annuler",
-      "deleted": "Supprimé\u00a0: {name}",
+      "deleted": "Supprimé : {name}",
       "deletedDescription": "Ses flux sont désormais sans dossier.",
-      "deleteTitle": "Supprimer le dossier {name}\u202f?",
+      "deleteTitle": "Supprimer le dossier {name} ?",
       "deleteDescription": "Le dossier est supprimé. Ses flux restent abonnés et passent dans Sans dossier.",
       "deleteConfirm": "Supprimer le dossier",
       "importingInto": "Importation dans Local",
@@ -62,7 +131,7 @@
       "yourLibrary": "Votre bibliothèque",
       "refreshNotConnected": "{library} · actualisation non connectée",
       "paused": "En pause",
-      "refreshScheduleSaved": "Calendrier d’actualisation enregistré\u00a0: {schedule}",
+      "refreshScheduleSaved": "Calendrier d’actualisation enregistré : {schedule}",
       "settings": "Paramètres",
       "refreshFeeds": "Actualiser les flux",
       "fetchingNotConnected": "La récupération des flux n’est pas connectée dans cette version"

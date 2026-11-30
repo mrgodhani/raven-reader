@@ -6,7 +6,19 @@
   },
   "time": {
     "yesterday": "Wczoraj",
-    "justNow": "przed chwilą"
+    "justNow": "przed chwilą",
+    "minutesAgo": {
+      "one": "{count} min temu",
+      "few": "{count} min temu",
+      "many": "{count} min temu",
+      "other": "{count} min temu"
+    },
+    "hoursAgo": {
+      "one": "{count} godz. temu",
+      "few": "{count} godz. temu",
+      "many": "{count} godz. temu",
+      "other": "{count} godz. temu"
+    }
   },
   "list": {
     "unreadCount": {
@@ -15,7 +27,68 @@
       "many": "{count} nieprzeczytanych",
       "other": "{count} nieprzeczytanego"
     },
-    "markAllRead": "Oznacz wszystkie jako przeczytane"
+    "markAllRead": "Oznacz wszystkie jako przeczytane",
+    "label": "Artykuły",
+    "fallbackFolder": "Folder",
+    "fallbackFeed": "Kanał",
+    "showLabel": "Pokaż",
+    "unreadFilter": "Nieprzeczytane",
+    "allFilter": "Wszystkie",
+    "searchPlaceholder": "Szukaj artykułów",
+    "searchLabel": "Szukaj artykułów",
+    "clearSearch": "Wyczyść wyszukiwanie",
+    "markedRead": {
+      "one": "Oznaczono {count} artykuł jako przeczytany",
+      "few": "Oznaczono {count} artykuły jako przeczytane",
+      "many": "Oznaczono {count} artykułów jako przeczytane",
+      "other": "Oznaczono {count} artykułu jako przeczytane"
+    },
+    "undo": "Cofnij",
+    "linkCopied": "Skopiowano link",
+    "copyFailed": "Nie udało się skopiować linku",
+    "copyFailedDescription": "Odmówiono dostępu do schowka.",
+    "loadingMore": "Wczytywanie kolejnych…",
+    "readingMinutes": {
+      "one": "{count} min",
+      "few": "{count} min",
+      "many": "{count} min",
+      "other": "{count} min"
+    },
+    "menu": {
+      "markUnread": "Oznacz jako nieprzeczytane",
+      "markRead": "Oznacz jako przeczytane",
+      "addFavourite": "Dodaj do ulubionych",
+      "removeFavourite": "Usuń z ulubionych",
+      "openInBrowser": "Otwórz w przeglądarce",
+      "copyLink": "Kopiuj link"
+    },
+    "row": {
+      "unread": "Nieprzeczytany.",
+      "favourite": "Ulubiony.",
+      "label": "{status}{title}. {feed}, {time}"
+    },
+    "display": {
+      "label": "Opcje wyświetlania",
+      "heading": "Pokaż na liście",
+      "summary": "Streszczenie",
+      "thumbnail": "Miniatura",
+      "feed": "Nazwa i ikona kanału",
+      "readingTime": "Czas czytania",
+      "more": "Więcej w: Ustawienia › Wygląd"
+    },
+    "empty": {
+      "notConnectedTitle": "Konto „{name}” nie jest jeszcze połączone",
+      "notConnectedBody": "Raven zapisał to konto. Gdy synchronizacja zostanie połączona, kanały obserwowane w usłudze {host} pojawią się tutaj.",
+      "openLocal": "Otwórz konto „Lokalne”",
+      "searchTitle": "Brak artykułów pasujących do „{query}”",
+      "searchBody": "Wyszukiwanie obejmuje tytuły, streszczenia i nazwy kanałów.",
+      "caughtUpTitle": "Wszystko przeczytane",
+      "caughtUpBody": "Brak nieprzeczytanych w: {title}.",
+      "showAll": "Pokaż wszystkie artykuły",
+      "nothingTitle": "Nic tu jeszcze nie ma",
+      "nothingFavourites": "Oznacz artykuł gwiazdką podczas czytania, aby zachować go tutaj.",
+      "nothingSource": "Artykuły z tego źródła pojawią się tutaj, gdy nadejdą."
+    }
   },
   "errors": {
     "timeout": "Witryna zbyt długo nie odpowiadała.",

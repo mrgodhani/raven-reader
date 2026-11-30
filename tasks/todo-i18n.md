@@ -76,11 +76,17 @@ Checkpoint B: criteria 9 and 10 pass; `npm test`, `npm run test:db`, typecheck, 
   - Verify: `npx vitest run src/renderer/src/components/shell src/renderer/src/lib/accounts.test.ts`
   - Files: `components/shell/*.vue`, `SettingsPage.vue`, `lib/accounts.ts`, `catalogs/*.json`, `src/shared/i18n/TRANSLATING.md` (+ tests)
 
-- [ ] Task 9: Extract the reading surface and time formats
+- [x] Task 9a: Extract the article list and the time formats
   - Agent: sonnet, extraction plus time formats; standard
-  - Acceptance: `ArticleList`, `ArticleRow`, `ArticleView`, `ReaderToolbar`, `ReaderPane`, `ListDisplayMenu`, `AudioPlayer`, `VideoEmbed`, `FileVideoPlayer` use `t()`. `lib/time.ts` takes the formatting locale: "Yesterday" and "just now" from the catalog, "N min ago" and "N h ago" as catalog plural messages (decided: English wording stays; `Intl.RelativeTimeFormat` can't produce it); list dates read "12. Nov." in `de`, "11月12日" in `ja`, "Nov 12" in `en-US`, "12 Nov" in `en-GB`. Unread and reading-time counts use plural objects. `lastError` displays through the catalog. Enrolled.
-  - Verify: `npx vitest run src/renderer/src/components/reader src/renderer/src/lib/time.test.ts`
-  - Files: `components/reader/*.vue` (split into two commits if over 5 files), `lib/time.ts`, catalogs (+ tests)
+  - Acceptance: `ArticleList`, `ArticleRow` and `ListDisplayMenu` use `t()`. `lib/time.ts` takes the formatting locale and a translator, with defaults that keep today's English (existing `time.test.ts` assertions unchanged): "Yesterday" and "just now" from the catalog, "N min ago" and "N h ago" as catalog plural messages (decided: English wording stays; `Intl.RelativeTimeFormat` can't produce it); list dates read "12. Nov" in `de` (the list drops a trailing period, as today), "11月12日" in `ja`, "Nov 12" in `en-US`, "12 Nov" in `en-GB`; the row's reading time ("2 min") is a plural message; counts through `format.number`. `lastError` shown in the list display goes through `describeStoredError`. Single-line labels that truncate get `vTruncTitle`. Files enrolled in the architecture test, logical utilities, English layout unchanged.
+  - Verify: `npx vitest run src/renderer/src/components/reader/ArticleList.test.ts src/renderer/src/components/reader/ArticleRow.test.ts src/renderer/src/lib/time.test.ts src/renderer/src/i18n.arch.test.ts`
+  - Files: `ArticleList.vue`, `ArticleRow.vue`, `ListDisplayMenu.vue`, `lib/time.ts`, catalogs (+ tests)
+
+- [ ] Task 9b: Extract the reading pane and players
+  - Agent: sonnet, extraction; standard
+  - Acceptance: `ArticleView`, `ReaderToolbar`, `ReaderPane`, `AudioPlayer`, `VideoEmbed` and `FileVideoPlayer` use `t()`; `ReaderToolbar`'s `<b>Bi</b>onic` goes through `Trans`; the reader's date and duration use the formatters; every place a feed's `lastError` is shown uses `describeStoredError` (already wired in Task 5) with the rest of the sentence translated. Media controls and scrubbers keep `dir="ltr"` (spec §8, wired for real in Task 18). Files enrolled, logical utilities, English layout unchanged.
+  - Verify: `npx vitest run src/renderer/src/components/reader src/renderer/src/i18n.arch.test.ts`
+  - Files: the six components above, catalogs (+ tests)
 
 - [ ] Task 10: Extract the dialogs
   - Agent: sonnet, extraction; standard

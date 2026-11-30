@@ -6,14 +6,79 @@
   },
   "time": {
     "yesterday": "Gisteren",
-    "justNow": "zojuist"
+    "justNow": "zojuist",
+    "minutesAgo": {
+      "one": "{count} min geleden",
+      "other": "{count} min geleden"
+    },
+    "hoursAgo": {
+      "one": "{count} uur geleden",
+      "other": "{count} uur geleden"
+    }
   },
   "list": {
     "unreadCount": {
       "one": "{count} ongelezen",
       "other": "{count} ongelezen"
     },
-    "markAllRead": "Alles als gelezen markeren"
+    "markAllRead": "Alles als gelezen markeren",
+    "label": "Artikelen",
+    "fallbackFolder": "Map",
+    "fallbackFeed": "Feed",
+    "showLabel": "Tonen",
+    "unreadFilter": "Ongelezen",
+    "allFilter": "Alles",
+    "searchPlaceholder": "Artikelen zoeken",
+    "searchLabel": "Artikelen zoeken",
+    "clearSearch": "Zoekopdracht wissen",
+    "markedRead": {
+      "one": "{count} artikel als gelezen gemarkeerd",
+      "other": "{count} artikelen als gelezen gemarkeerd"
+    },
+    "undo": "Ongedaan maken",
+    "linkCopied": "Link gekopieerd",
+    "copyFailed": "Kon de link niet kopiëren",
+    "copyFailedDescription": "Toegang tot het klembord is geweigerd.",
+    "loadingMore": "Meer laden…",
+    "readingMinutes": {
+      "one": "{count} min",
+      "other": "{count} min"
+    },
+    "menu": {
+      "markUnread": "Als ongelezen markeren",
+      "markRead": "Als gelezen markeren",
+      "addFavourite": "Aan favorieten toevoegen",
+      "removeFavourite": "Uit favorieten verwijderen",
+      "openInBrowser": "Openen in browser",
+      "copyLink": "Link kopiëren"
+    },
+    "row": {
+      "unread": "Ongelezen.",
+      "favourite": "Favoriet.",
+      "label": "{status}{title}. {feed}, {time}"
+    },
+    "display": {
+      "label": "Weergaveopties",
+      "heading": "Tonen in lijst",
+      "summary": "Samenvatting",
+      "thumbnail": "Miniatuur",
+      "feed": "Feednaam en pictogram",
+      "readingTime": "Leestijd",
+      "more": "Meer in Instellingen › Weergave"
+    },
+    "empty": {
+      "notConnectedTitle": "{name} is nog niet verbonden",
+      "notConnectedBody": "Raven heeft dit account bewaard. Zodra synchronisatie is verbonden, verschijnen hier de feeds die je volgt op {host}.",
+      "openLocal": "Lokaal openen",
+      "searchTitle": "Geen artikelen gevonden voor “{query}”",
+      "searchBody": "Zoeken kijkt naar titels, samenvattingen en feednamen.",
+      "caughtUpTitle": "Je bent helemaal bij",
+      "caughtUpBody": "Niets ongelezen in {title}.",
+      "showAll": "Alle artikelen tonen",
+      "nothingTitle": "Hier is nog niets",
+      "nothingFavourites": "Geef een artikel een ster tijdens het lezen om het hier te bewaren.",
+      "nothingSource": "Artikelen uit deze bron verschijnen hier zodra ze binnenkomen."
+    }
   },
   "errors": {
     "timeout": "De website deed er te lang over om te antwoorden.",
