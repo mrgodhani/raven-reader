@@ -9,6 +9,11 @@ import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
 import ReaderToolbar from './ReaderToolbar.vue'
 
+const { toast } = vi.hoisted(() => ({
+  toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() })
+}))
+vi.mock('vue-sonner', () => ({ toast }))
+
 let article: Article
 let mediaArticle: Article
 const openExternal = vi.fn().mockResolvedValue(true)
@@ -71,5 +76,39 @@ describe('ReaderToolbar', () => {
     const w = mount(ReaderToolbar, { props: { article: mediaArticle } })
     expect(w.find('[data-action="full-article"]').exists()).toBe(false)
     expect(w.text()).toContain('Open in browser')
+  })
+})
+
+describe('ReaderToolbar on a failing feed', () => {
+  const failFeed = (lastError: string): void => {
+    const library = useLibraryStore()
+    library.lib = {
+      ...library.lib,
+      feeds: library.lib.feeds.map((f) =>
+        f.id === article.feedId ? { ...f, status: 'error' as const, lastError } : f
+      )
+    }
+  }
+
+  beforeEach(() => {
+    toast.error.mockClear()
+  })
+
+  it('says in words why the full article can’t be fetched', async () => {
+    failFeed('timeout')
+    const w = mountBar()
+    await w.get('[data-action="full-article"]').trigger('click')
+    expect(toast.error).toHaveBeenCalledWith('Couldn’t fetch the full article', {
+      description: 'The site took too long to respond.'
+    })
+  })
+
+  it('shows an error stored as a sentence, from before codes, as it is', async () => {
+    failFeed('The site answered with HTTP 500.')
+    const w = mountBar()
+    await w.get('[data-action="full-article"]').trigger('click')
+    expect(toast.error).toHaveBeenCalledWith('Couldn’t fetch the full article', {
+      description: 'The site answered with HTTP 500.'
+    })
   })
 })

@@ -13,6 +13,16 @@
     "markAllRead": "すべてを既読にする"
   },
   "errors": {
-    "http": "サイトから HTTP {status} が返されました。"
+    "timeout": "サイトの応答に時間がかかりすぎました。",
+    "too-many-redirects": "サイトのリダイレクトが多すぎます。",
+    "private-network": "Raven がローカルネットワーク上のアドレスを取得するのは、自分で入力した場合のみです。",
+    "not-web-address": "このアドレスは Web アドレスではありません。",
+    "no-feed-address": "フィードのアドレスがありません。",
+    "http": "サイトから HTTP {status} が返されました。",
+    "not-a-feed": "このアドレスはフィードではありません。",
+    "network": "サイトに接続できませんでした。",
+    "check-failed": "確認に失敗しました。",
+    "needs-desktop": "取得にはデスクトップアプリが必要です。",
+    "save-failed": "Raven はこのフィードで見つかった内容を保存できませんでした。"
   }
 }

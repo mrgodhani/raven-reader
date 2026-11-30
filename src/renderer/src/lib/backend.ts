@@ -86,7 +86,7 @@ export async function fetchText(url: string, options: FetchOptions = {}): Promis
     url,
     contentType: '',
     body: '',
-    error: 'Fetching needs the desktop app.'
+    error: { code: 'needs-desktop' }
   }
 }
 

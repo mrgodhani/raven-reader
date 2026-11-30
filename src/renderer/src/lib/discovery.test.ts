@@ -101,12 +101,12 @@ describe('discoverFeeds', () => {
       url,
       contentType: '',
       body: '',
-      error: 'getaddrinfo ENOTFOUND'
+      error: { code: 'timeout' }
     }))
     expect(await discoverFeeds('nowhere.example', down)).toEqual({
       ok: false,
       error: 'unreachable',
-      detail: 'getaddrinfo ENOTFOUND'
+      cause: { code: 'timeout' }
     })
     expect(await discoverFeeds('gone.example', fetcher({}))).toEqual({
       ok: false,
@@ -187,7 +187,7 @@ const refused = (url: string): FetchResult => ({
   url,
   contentType: '',
   body: '',
-  error: 'connect ECONNREFUSED'
+  error: { code: 'network' }
 })
 
 const allowances = (f: ReturnType<typeof fetcher>): (boolean | undefined)[] =>
@@ -231,8 +231,31 @@ describe('discoverFeeds: scheme', () => {
     expect(await discoverFeeds('dead.example', fetchText)).toEqual({
       ok: false,
       error: 'unreachable',
-      detail: 'connect ECONNREFUSED'
+      cause: { code: 'network' }
     })
+  })
+
+  it('says why, as a code, when the fetch gave no reason or broke', async () => {
+    const silent = vi.fn(async (url: string): Promise<FetchResult> => ({
+      ...refused(url),
+      error: undefined
+    }))
+    expect(await discoverFeeds('quiet.example', silent)).toEqual({
+      ok: false,
+      error: 'unreachable',
+      cause: { code: 'network' }
+    })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const broken = vi.fn(async (): Promise<FetchResult> => {
+      throw new Error('An object could not be cloned.')
+    })
+    expect(await discoverFeeds('broken.example', broken)).toEqual({
+      ok: false,
+      error: 'unreachable',
+      cause: { code: 'check-failed' }
+    })
+    expect(warn).toHaveBeenCalled()
+    warn.mockRestore()
   })
 
   it('accepts feed:// and feed:https:// addresses', async () => {

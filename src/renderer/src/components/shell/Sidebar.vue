@@ -33,7 +33,9 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useAccounts } from '@/composables/useAccounts'
 import { isMac } from '@/composables/useApp'
+import { useI18n } from '@/composables/useI18n'
 import { describeSchedule } from '@/lib/cron'
+import { describeStoredError } from '@/lib/errorText'
 import { useLibraryStore } from '@/stores/library'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
@@ -134,7 +136,13 @@ const statusLine = computed(() => {
   return `${sample ? 'Sample library' : 'Your library'} · refresh not connected`
 })
 
-const feedTip = (feed: Feed): string => feed.lastError ?? (feed.status === 'paused' ? 'Paused' : '')
+const { t } = useI18n()
+const feedTip = (feed: Feed): string =>
+  feed.lastError !== undefined
+    ? describeStoredError(feed.lastError, t)
+    : feed.status === 'paused'
+      ? 'Paused'
+      : ''
 </script>
 
 <template>

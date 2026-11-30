@@ -1,6 +1,7 @@
 import { lookup as dnsLookup, type LookupAddress } from 'node:dns'
 import type { LookupFunction } from 'node:net'
 import { Agent, fetch as undiciFetch } from 'undici'
+import type { CodedError } from '../shared/errors'
 import type { FetchResult } from '../shared/types'
 import { isPrivateHost, isSafeExternalUrl } from '../shared/url'
 
@@ -17,8 +18,7 @@ export interface FetchOptions {
 }
 
 const MAX_REDIRECTS = 5
-const PRIVATE_REFUSED =
-  'Raven only fetches addresses on your local network when you type them yourself.'
+const PRIVATE_REFUSED = 'RAVEN_PRIVATE'
 
 type LookupCallback = (
   err: NodeJS.ErrnoException | null,
@@ -44,8 +44,8 @@ export function guardedLookup(
     resolve(hostname, { all: true }, (err, addresses) => {
       if (err) return callback(err)
       if (hostname !== allowedHost && addresses.some((a) => isPrivateHost(a.address))) {
-        const refused: NodeJS.ErrnoException = new Error(PRIVATE_REFUSED)
-        refused.code = 'RAVEN_PRIVATE'
+        const refused: NodeJS.ErrnoException = new Error('Refused a local-network address')
+        refused.code = PRIVATE_REFUSED
         return callback(refused)
       }
       if (options.all) return callback(null, addresses)
@@ -102,6 +102,30 @@ async function readCapped(
   return { bytes, truncated }
 }
 
+const originOf = (address: string): string => {
+  try {
+    return new URL(address).origin
+  } catch {
+    return ''
+  }
+}
+
+/** Any address inside a raw message, cut to its origin: no credentials, path or query. */
+const scrub = (text: string): string =>
+  text.replace(/\b[a-z][a-z\d+.-]*:\/\/[^\s'"<>]+/gi, (found) => originOf(found) || '[address]')
+
+/** The raw text of a low-level failure, for the log only. The reader sees `network`. */
+function logFailure(address: string, error: unknown): void {
+  const describe = (e: unknown): string =>
+    e instanceof Error ? `${(e as NodeJS.ErrnoException).code ?? e.name}: ${e.message}` : String(e)
+  const cause = error instanceof Error && error.cause !== undefined ? error.cause : undefined
+  const detail = cause === undefined ? describe(error) : `${describe(error)} (${describe(cause)})`
+  console.warn(`Couldn’t fetch from ${originOf(address) || 'an address'}:`, scrub(detail))
+}
+
+const causeCode = (error: unknown): unknown =>
+  error instanceof Error ? (error.cause as NodeJS.ErrnoException | undefined)?.code : undefined
+
 /**
  * One GET for feed discovery and fetching: http(s) only, redirects followed hop by hop (so a
  * public page can't bounce Raven into the local network), a hard timeout, a size cap and no
@@ -114,7 +138,7 @@ export async function fetchText(url: string, options: FetchOptions = {}): Promis
     maxBytes = 5 * 1024 * 1024,
     allowPrivate = false
   } = options
-  const fail = (error: string, status = 0, at = url): FetchResult => ({
+  const fail = (error: CodedError, status = 0, at = url): FetchResult => ({
     ok: false,
     status,
     url: at,
@@ -129,9 +153,11 @@ export async function fetchText(url: string, options: FetchOptions = {}): Promis
   let current = url
   try {
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-      if (!isSafeExternalUrl(current)) return fail('Only web addresses can be fetched.', 0, current)
+      if (!isSafeExternalUrl(current)) return fail({ code: 'not-web-address' }, 0, current)
       const host = new URL(current).hostname
-      if (host !== allowedHost && isPrivateHost(host)) return fail(PRIVATE_REFUSED, 0, current)
+      if (host !== allowedHost && isPrivateHost(host)) {
+        return fail({ code: 'private-network' }, 0, current)
+      }
       const init = {
         redirect: 'manual' as const,
         signal,
@@ -168,14 +194,13 @@ export async function fetchText(url: string, options: FetchOptions = {}): Promis
       if (truncated) result.truncated = true
       return result
     }
-    return fail('The site redirected too many times.', 0, current)
+    return fail({ code: 'too-many-redirects' }, 0, current)
   } catch (error) {
-    const err = error as Error & { cause?: NodeJS.ErrnoException }
-    if (err.cause?.code === 'RAVEN_PRIVATE') return fail(PRIVATE_REFUSED)
-    return fail(
-      err.name === 'TimeoutError' || err.name === 'AbortError'
-        ? 'The site took too long to respond.'
-        : err.message || 'The request failed.'
-    )
+    if (causeCode(error) === PRIVATE_REFUSED) return fail({ code: 'private-network' })
+    if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
+      return fail({ code: 'timeout' })
+    }
+    logFailure(current, error)
+    return fail({ code: 'network' })
   }
 }

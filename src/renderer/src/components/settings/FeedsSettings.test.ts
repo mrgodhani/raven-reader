@@ -82,6 +82,37 @@ describe('the Can’t reach filter', () => {
   })
 })
 
+describe('a failing feed’s status', () => {
+  it('has the reason in words as its tooltip, or the stored sentence as it is', async () => {
+    const library = useLibraryStore()
+    const [coded, legacy, paused] = library.lib.feeds.filter((f) => f.status === 'ok')
+    const sentence = 'The site answered with HTTP 500.'
+    library.lib = {
+      ...library.lib,
+      feeds: library.lib.feeds.map((f) =>
+        f.id === coded.id
+          ? { ...f, status: 'error' as const, lastError: 'not-a-feed' }
+          : f.id === legacy.id
+            ? { ...f, status: 'error' as const, lastError: sentence }
+            : f.id === paused.id
+              ? { ...f, status: 'paused' as const }
+              : f
+      )
+    }
+    const w = mountPage()
+    await flushPromises()
+    const status = (feedId: string) =>
+      w
+        .findAll('tbody tr')
+        .find((tr) => tr.find(`[data-select-feed="${feedId}"]`).exists())!
+        .find('td:nth-last-child(2) span')
+    expect(status(coded.id).attributes('title')).toBe('This address isn’t a feed.')
+    expect(status(legacy.id).attributes('title')).toBe(sentence)
+    expect(status(paused.id).attributes()).not.toHaveProperty('title')
+    w.unmount()
+  })
+})
+
 describe('Feeds & folders across accounts', () => {
   it('manages the open account, and says so when a sync account has nothing yet', async () => {
     const settings = useSettingsStore()

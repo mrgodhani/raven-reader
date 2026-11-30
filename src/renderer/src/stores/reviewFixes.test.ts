@@ -93,17 +93,17 @@ describe('feed checks while the reader edits', () => {
       feedId: feed.id,
       ok: false,
       url: feed.url,
-      error: 'HTTP 500'
+      error: { code: 'http', status: 500 }
     })
     library.moveSelected([feed.id], folder.id)
     await pending
     const now = library.lib.feeds.find((f) => f.id === feed.id)!
     expect(now.folderId).toBe(folder.id)
-    expect(now).toMatchObject({ status: 'error', lastError: 'HTTP 500' })
+    expect(now).toMatchObject({ status: 'error', lastError: 'http:500' })
     // And the saved copy has both, not the edit over the check's findings.
     await library.settled()
     const saved = (await backend.loadMeta()).feeds.find((f) => f.id === feed.id)!
-    expect(saved).toMatchObject({ folderId: folder.id, status: 'error', lastError: 'HTTP 500' })
+    expect(saved).toMatchObject({ folderId: folder.id, status: 'error', lastError: 'http:500' })
   })
 })
 

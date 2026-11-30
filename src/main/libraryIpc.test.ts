@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import { ERROR_CODES } from '../shared/errors'
 import type { LibraryBackend } from '../shared/types'
 import { createLibraryHandlers } from './libraryIpc'
 
@@ -201,12 +202,87 @@ describe('library bridge handlers', () => {
       feed: { siteUrl: feed.siteUrl, kind: 'podcast', items: [item] }
     }
     await h.applyFeedCheck(ok)
-    await h.applyFeedCheck({ feedId: 'f1', ok: false, url: feed.url, error: 'HTTP 500' })
+    await h.applyFeedCheck({
+      feedId: 'f1',
+      ok: false,
+      url: feed.url,
+      error: { code: 'http', status: 500 }
+    })
     await expect(h.applyFeedCheck({ ...ok, feed: { ...ok.feed, kind: 'blog' } })).rejects.toThrow()
     await expect(h.applyFeedCheck({ feedId: 'f1', ok: false, url: feed.url })).rejects.toThrow()
     await expect(h.applyFeedCheck({ ...ok, ok: 'yes' })).rejects.toThrow()
     await expect(h.applyFeedCheck(null)).rejects.toThrow()
     expect(calls.applyFeedCheck).toHaveLength(2)
+  })
+
+  it('accepts a failed check with a known error code, and passes on only the code and status', async () => {
+    const { lib, calls } = stub()
+    const h = createLibraryHandlers(lib)
+    const failed = (error: unknown): Record<string, unknown> => ({
+      feedId: 'f1',
+      ok: false,
+      url: feed.url,
+      error
+    })
+    const good = [
+      ...ERROR_CODES.filter((c) => c !== 'http').map((code) => ({ code })),
+      { code: 'http', status: 100 },
+      { code: 'http', status: 404 },
+      { code: 'http', status: 599 }
+    ]
+    for (const error of good) await h.applyFeedCheck(failed(error))
+    expect(calls.applyFeedCheck.map(([check]) => (check as { error: unknown }).error)).toEqual(good)
+
+    await h.applyFeedCheck({
+      ...failed({ code: 'http', status: 503, message: 'Service Unavailable', stack: 'x' }),
+      extra: true
+    })
+    await h.applyFeedCheck(failed({ code: 'network', detail: 'getaddrinfo ENOTFOUND' }))
+    expect(calls.applyFeedCheck.slice(-2).map(([check]) => check)).toEqual([
+      { feedId: 'f1', ok: false, url: feed.url, error: { code: 'http', status: 503 } },
+      { feedId: 'f1', ok: false, url: feed.url, error: { code: 'network' } }
+    ])
+  })
+
+  it('refuses a failed check whose error isn’t a known code with the right status', async () => {
+    const { lib, calls } = stub()
+    const h = createLibraryHandlers(lib)
+    const bad: unknown[] = [
+      'The site answered with HTTP 500.',
+      'timeout',
+      'http:404',
+      null,
+      [],
+      {},
+      ['timeout'],
+      { code: 'nope' },
+      { code: 'TIMEOUT' },
+      { code: 'timeout ' },
+      { code: '__proto__' },
+      { code: 'constructor' },
+      { code: 'toString' },
+      { code: 5 },
+      { status: 404 },
+      { code: 'timeout', status: 500 },
+      { code: 'network', status: null },
+      { code: 'http' },
+      { code: 'http', status: 0 },
+      { code: 'http', status: 99 },
+      { code: 'http', status: 600 },
+      { code: 'http', status: 404.5 },
+      { code: 'http', status: -404 },
+      { code: 'http', status: '404' },
+      { code: 'http', status: Number.NaN },
+      { code: 'http', status: Number.POSITIVE_INFINITY },
+      { code: 'http', status: null }
+    ]
+    for (const error of bad) {
+      await expect(
+        h.applyFeedCheck({ feedId: 'f1', ok: false, url: feed.url, error }),
+        JSON.stringify(error)
+      ).rejects.toThrow()
+    }
+    expect(calls.applyFeedCheck).toBeUndefined()
   })
 
   it('blanks unsafe links and dates in feed items instead of failing the whole import', async () => {

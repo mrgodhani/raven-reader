@@ -13,6 +13,16 @@
     "markAllRead": "Mark all as read"
   },
   "errors": {
-    "http": "The site answered with HTTP {status}."
+    "timeout": "The site took too long to respond.",
+    "too-many-redirects": "The site redirected too many times.",
+    "private-network": "Raven only fetches addresses on your local network when you type them yourself.",
+    "not-web-address": "The address isn’t a web address.",
+    "no-feed-address": "There’s no feed address.",
+    "http": "The site answered with HTTP {status}.",
+    "not-a-feed": "This address isn’t a feed.",
+    "network": "Couldn’t reach the site.",
+    "check-failed": "The check failed.",
+    "needs-desktop": "Fetching needs the desktop app.",
+    "save-failed": "Raven couldn’t save what it found for this feed."
   }
 }

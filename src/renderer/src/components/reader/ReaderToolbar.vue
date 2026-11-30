@@ -27,7 +27,9 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Slider } from '@/components/ui/slider'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { isMac } from '@/composables/useApp'
+import { useI18n } from '@/composables/useI18n'
 import { openExternal, ravenApi } from '@/lib/backend'
+import { describeStoredError } from '@/lib/errorText'
 import { useLibraryStore } from '@/stores/library'
 import { FONT_SIZE } from '@/stores/defaults'
 import { useSettingsStore } from '@/stores/settings'
@@ -38,6 +40,7 @@ const props = defineProps<{ article: Article }>()
 const ui = useUiStore()
 const library = useLibraryStore()
 const settings = useSettingsStore()
+const { t } = useI18n()
 const mac = isMac()
 
 const favourite = computed(() => library.stateFor(props.article.id).favourite)
@@ -67,7 +70,9 @@ function toggleFullArticle(): void {
   if (full.value === 'loading') return
   if (feed.value?.status === 'error') {
     ui.fullContent[id] = 'error'
-    toast.error('Couldn’t fetch the full article', { description: feed.value.lastError })
+    toast.error('Couldn’t fetch the full article', {
+      description: describeStoredError(feed.value.lastError, t)
+    })
     return
   }
   if (!props.article.fullContentHtml) {

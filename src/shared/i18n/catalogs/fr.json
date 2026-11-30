@@ -17,6 +17,16 @@
     "markAllRead": "Tout marquer comme lu"
   },
   "errors": {
-    "http": "Le site a répondu avec le code HTTP {status}."
+    "timeout": "Le site a mis trop de temps à répondre.",
+    "too-many-redirects": "Le site a effectué trop de redirections.",
+    "private-network": "Raven n’accède aux adresses de votre réseau local que si vous les saisissez vous-même.",
+    "not-web-address": "L’adresse n’est pas une adresse web.",
+    "no-feed-address": "Il n’y a pas d’adresse de flux.",
+    "http": "Le site a répondu avec le code HTTP {status}.",
+    "not-a-feed": "Cette adresse n’est pas un flux.",
+    "network": "Impossible de joindre le site.",
+    "check-failed": "La vérification a échoué.",
+    "needs-desktop": "La récupération nécessite l’application de bureau.",
+    "save-failed": "Raven n’a pas pu enregistrer ce qu’il a trouvé pour ce flux."
   }
 }

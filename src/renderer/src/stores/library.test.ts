@@ -223,12 +223,12 @@ describe('adding articles', () => {
       feedId: feed.id,
       ok: false,
       url: feed.url,
-      error: 'HTTP 500'
+      error: { code: 'http', status: 500 }
     })
     expect(added).toBe(0)
     expect(library.lib.feeds.find((f) => f.id === feed.id)).toMatchObject({
       status: 'error',
-      lastError: 'HTTP 500'
+      lastError: 'http:500'
     })
   })
 

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { FetchResult } from '@shared/types'
 import { RSS } from './__fixtures__/feeds'
 import { checkFeeds } from './importRunner'
@@ -9,6 +9,19 @@ const ok = (url: string, body = RSS): FetchResult => ({
   url,
   contentType: 'application/rss+xml',
   body
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+const down = (url: string, error?: FetchResult['error']): FetchResult => ({
+  ok: false,
+  status: 0,
+  url,
+  contentType: '',
+  body: '',
+  ...(error ? { error } : {})
 })
 
 describe('checkFeeds', () => {
@@ -32,14 +45,44 @@ describe('checkFeeds', () => {
       ['c', true]
     ])
     expect(results[0].ok && results[0].feed.items).toHaveLength(2)
-    expect(results[1]).toMatchObject({ ok: false, error: 'The site answered with HTTP 404.' })
+    expect(results[1]).toMatchObject({ ok: false, error: { code: 'http', status: 404 } })
     expect(progress).toHaveBeenLastCalledWith({ done: 3, total: 3, failed: 1 })
   })
 
   it('treats a page that is not a feed as a failure with a reason', async () => {
     const fetchText = vi.fn(async (url: string) => ok(url, '<html><body>Hi</body></html>'))
     const [result] = await checkFeeds([{ feedId: 'a', url: 'https://a.example/' }], fetchText)
-    expect(result).toMatchObject({ ok: false, error: 'This address isn’t a feed.' })
+    expect(result).toMatchObject({ ok: false, error: { code: 'not-a-feed' } })
+  })
+
+  it('passes on why the fetch failed, or says the site couldn’t be reached', async () => {
+    const fetchText = vi.fn(async (url: string) =>
+      url.includes('slow') ? down(url, { code: 'timeout' }) : down(url)
+    )
+    const results = await checkFeeds(
+      [
+        { feedId: 'a', url: 'https://slow.example/feed' },
+        { feedId: 'b', url: 'https://silent.example/feed' }
+      ],
+      fetchText
+    )
+    expect(results.map((r) => !r.ok && r.error)).toEqual([{ code: 'timeout' }, { code: 'network' }])
+  })
+
+  it('reports a check that broke as check-failed, and logs what broke', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const fetchText = vi.fn(async () => {
+      throw new Error('An object could not be cloned.')
+    })
+    const [result] = await checkFeeds([{ feedId: 'a', url: 'https://a.example/' }], fetchText)
+    expect(result).toEqual({
+      feedId: 'a',
+      ok: false,
+      url: 'https://a.example/',
+      error: { code: 'check-failed' }
+    })
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(warn.mock.calls[0].map(String).join(' ')).toContain('could not be cloned')
   })
 
   it('stops starting new checks once cancelled', async () => {

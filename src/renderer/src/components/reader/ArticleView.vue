@@ -4,9 +4,11 @@ import { AlertCircle, ExternalLink } from '@lucide/vue'
 import type { Article, Feed } from '@shared/types'
 import { hostnameOf } from '@shared/url'
 import FeedIcon from '@/components/shell/FeedIcon.vue'
+import { useI18n } from '@/composables/useI18n'
 import { resolveAsset } from '@/lib/assets'
 import { openExternal } from '@/lib/backend'
 import { toBionicHtml } from '@/lib/bionic'
+import { describeStoredError } from '@/lib/errorText'
 import { sanitizeArticleHtml } from '@/lib/sanitize'
 import { formatDuration, formatLongDate, readingMinutes } from '@/lib/time'
 import { useSettingsStore } from '@/stores/settings'
@@ -19,6 +21,7 @@ const props = defineProps<{ article: Article; feed: Feed }>()
 
 const ui = useUiStore()
 const settings = useSettingsStore()
+const { t } = useI18n()
 
 const full = computed(() => ui.fullContent[props.article.id])
 const showFull = computed(() => full.value === 'shown' && Boolean(props.article.fullContentHtml))
@@ -90,7 +93,7 @@ function onBodyClick(event: MouseEvent): void {
     >
       <AlertCircle class="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
       <span>
-        Last refresh failed. {{ feed.lastError }}
+        Last refresh failed. {{ describeStoredError(feed.lastError, t) }}
         <button
           type="button"
           class="ml-0.5 font-medium text-foreground underline underline-offset-2"
@@ -176,7 +179,7 @@ function onBodyClick(event: MouseEvent): void {
     >
       <AlertCircle class="mt-0.5 size-4 shrink-0 text-warning" />
       <span>
-        Couldn’t fetch the full article. {{ feed.lastError }}
+        Couldn’t fetch the full article. {{ describeStoredError(feed.lastError, t) }}
         <button
           type="button"
           class="ml-1 font-medium text-foreground underline underline-offset-2"

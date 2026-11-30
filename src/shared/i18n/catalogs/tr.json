@@ -13,6 +13,16 @@
     "markAllRead": "Tümünü okundu olarak işaretle"
   },
   "errors": {
-    "http": "Site HTTP {status} koduyla yanıt verdi."
+    "timeout": "Site yanıt vermekte çok gecikti.",
+    "too-many-redirects": "Site çok fazla kez yönlendirdi.",
+    "private-network": "Raven, yerel ağınızdaki adresleri yalnızca siz kendiniz yazdığınızda getirir.",
+    "not-web-address": "Adres bir web adresi değil.",
+    "no-feed-address": "Akış adresi yok.",
+    "http": "Site HTTP {status} koduyla yanıt verdi.",
+    "not-a-feed": "Bu adres bir akış değil.",
+    "network": "Siteye ulaşılamadı.",
+    "check-failed": "Denetim başarısız oldu.",
+    "needs-desktop": "İçerik almak için masaüstü uygulaması gerekir.",
+    "save-failed": "Raven bu akış için bulduklarını kaydedemedi."
   }
 }

@@ -1,6 +1,13 @@
 // @vitest-environment node
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fetchText, guardedLookup } from './fetch'
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+const quietWarnings = (): ReturnType<typeof vi.spyOn> =>
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
 
 function stubResponse(
   body: string,
@@ -19,7 +26,7 @@ describe('fetchText', () => {
       expect(await fetchText(url, { fetchImpl })).toMatchObject({
         ok: false,
         status: 0,
-        error: 'Only web addresses can be fetched.'
+        error: { code: 'not-web-address' }
       })
     }
     expect(fetchImpl).not.toHaveBeenCalled()
@@ -57,29 +64,106 @@ describe('fetchText', () => {
     expect(result.truncated).toBe(true)
   })
 
-  it('turns network failures and timeouts into a readable error', async () => {
+  it('turns network failures and timeouts into codes', async () => {
+    quietWarnings()
     const fetchImpl = vi.fn().mockRejectedValue(new TypeError('fetch failed'))
     expect(await fetchText('https://site.example/', { fetchImpl })).toMatchObject({
       ok: false,
       status: 0,
-      error: 'fetch failed'
+      error: { code: 'network' }
     })
+    for (const name of ['TimeoutError', 'AbortError']) {
+      const slow = vi
+        .fn()
+        .mockRejectedValue(Object.assign(new Error('The operation was aborted'), { name }))
+      expect(await fetchText('https://site.example/', { fetchImpl: slow })).toMatchObject({
+        ok: false,
+        error: { code: 'timeout' }
+      })
+    }
+  })
+
+  it('maps any low-level failure to network, even one with no message', async () => {
+    quietWarnings()
+    const dns = Object.assign(new TypeError('fetch failed'), {
+      cause: Object.assign(new Error('getaddrinfo ENOTFOUND site.example'), { code: 'ENOTFOUND' })
+    })
+    for (const thrown of [dns, new Error(''), 'a string', undefined]) {
+      const fetchImpl = vi.fn().mockRejectedValue(thrown)
+      const result = await fetchText('https://site.example/', { fetchImpl })
+      expect(result.error, String(thrown)).toEqual({ code: 'network' })
+    }
+  })
+
+  it('logs the raw failure once, without the address’s credentials, path or query', async () => {
+    const warn = quietWarnings()
+    const address = 'https://me:hunter2@site.example/private/feed?token=s3cret'
+    const failures: [unknown, string][] = [
+      [
+        Object.assign(new TypeError('fetch failed'), {
+          cause: Object.assign(new Error('connect ECONNREFUSED 203.0.113.9:443'), {
+            code: 'ECONNREFUSED'
+          })
+        }),
+        'ECONNREFUSED'
+      ],
+      // fetch refuses credentials in a URL with a message that quotes the whole URL.
+      [
+        new TypeError(
+          `Request cannot be constructed from a URL that includes credentials: ${address}`
+        ),
+        'credentials'
+      ]
+    ]
+    for (const [thrown, raw] of failures) {
+      warn.mockClear()
+      await fetchText(address, { fetchImpl: vi.fn().mockRejectedValue(thrown) })
+      expect(warn).toHaveBeenCalledTimes(1)
+      const logged = warn.mock.calls[0].map(String).join(' ')
+      expect(logged).toContain(raw)
+      expect(logged).toContain('site.example')
+      for (const secret of ['hunter2', 'me:', 's3cret', 'token', '/private']) {
+        expect(logged, raw).not.toContain(secret)
+      }
+    }
+  })
+
+  it('keeps known failures out of the log', async () => {
+    const warn = quietWarnings()
     const slow = vi
       .fn()
-      .mockRejectedValue(
-        Object.assign(new Error('The operation was aborted'), { name: 'TimeoutError' })
-      )
-    expect(await fetchText('https://site.example/', { fetchImpl: slow })).toMatchObject({
+      .mockRejectedValue(Object.assign(new Error('aborted'), { name: 'TimeoutError' }))
+    await fetchText('https://site.example/', { fetchImpl: slow })
+    await fetchText('ftp://site.example/', { fetchImpl: slow })
+    await fetchText('http://10.0.0.1/', { fetchImpl: slow })
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('reports a connection refused by the private-network guard as private-network', async () => {
+    const warn = quietWarnings()
+    const refused = Object.assign(new Error('refused'), { code: 'RAVEN_PRIVATE' })
+    const fetchImpl = vi
+      .fn()
+      .mockRejectedValue(Object.assign(new TypeError('fetch failed'), { cause: refused }))
+    expect(await fetchText('https://evil.example/', { fetchImpl })).toMatchObject({
       ok: false,
-      error: 'The site took too long to respond.'
+      error: { code: 'private-network' }
     })
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('leaves the error out of an HTTP error status, which carries its own status', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(stubResponse('down', { status: 503 }))
+    const result = await fetchText('https://site.example/', { fetchImpl })
+    expect(result).toMatchObject({ ok: false, status: 503 })
+    expect(result).not.toHaveProperty('error')
   })
 
   it('refuses local-network addresses unless the reader typed one', async () => {
     const fetchImpl = vi.fn().mockResolvedValue(stubResponse('<rss/>'))
     expect(await fetchText('http://192.168.1.20/feed', { fetchImpl })).toMatchObject({
       ok: false,
-      error: 'Raven only fetches addresses on your local network when you type them yourself.'
+      error: { code: 'private-network' }
     })
     expect(fetchImpl).not.toHaveBeenCalled()
     expect(
@@ -101,7 +185,7 @@ describe('fetchText', () => {
     const sneaky = vi.fn().mockResolvedValueOnce(redirect('http://127.0.0.1:8080/admin'))
     expect(await fetchText('https://site.example/feed', { fetchImpl: sneaky })).toMatchObject({
       ok: false,
-      error: 'Raven only fetches addresses on your local network when you type them yourself.'
+      error: { code: 'private-network' }
     })
     expect(sneaky).toHaveBeenCalledTimes(1)
   })
@@ -113,7 +197,7 @@ describe('fetchText', () => {
     )
     expect(await fetchText('https://site.example/a', { fetchImpl: loop })).toMatchObject({
       ok: false,
-      error: 'The site redirected too many times.'
+      error: { code: 'too-many-redirects' }
     })
   })
 })
@@ -178,7 +262,7 @@ describe('private access stays with the address the reader gave', () => {
       await fetchText('http://192.168.1.20/feed', { fetchImpl, allowPrivate: true })
     ).toMatchObject({
       ok: false,
-      error: 'Raven only fetches addresses on your local network when you type them yourself.'
+      error: { code: 'private-network' }
     })
     expect(fetchImpl).toHaveBeenCalledTimes(1)
   })

@@ -1,4 +1,5 @@
 // OPML in and out: reading another reader's export, planning what to add, and writing ours.
+import type { CodedError } from '@shared/errors'
 import type { Feed, LibraryMeta } from '@shared/types'
 import { hostnameOf, isPrivateHost, normalizeFeedUrl } from '@shared/url'
 import * as ops from './library'
@@ -13,7 +14,7 @@ export interface OpmlEntry {
 
 export interface OpmlInvalid {
   title: string
-  reason: string
+  reason: CodedError
 }
 
 export type OpmlParseResult =
@@ -63,7 +64,7 @@ export function parseOpml(text: string): OpmlParseResult {
       if (xmlUrl) {
         const url = normalizeFeedUrl(xmlUrl)
         if (!url) {
-          invalid.push({ title: title || xmlUrl, reason: 'The address isn’t a web address.' })
+          invalid.push({ title: title || xmlUrl, reason: { code: 'not-web-address' } })
         } else if (seen.has(url)) {
           duplicates++
         } else {
@@ -77,7 +78,7 @@ export function parseOpml(text: string): OpmlParseResult {
           })
         }
       } else if (FEED_TYPES.has(attr(outline, 'type').toLowerCase())) {
-        invalid.push({ title: title || 'Untitled', reason: 'There’s no feed address.' })
+        invalid.push({ title: title || 'Untitled', reason: { code: 'no-feed-address' } })
       } else if (outlines(outline).length) {
         walk(outline, [...path, title || 'Untitled'])
       }

@@ -114,6 +114,40 @@ describe('AddFeedDialog discovery', () => {
   })
 })
 
+describe('AddFeedDialog unreachable', () => {
+  const unreachable = (error: FetchResult['error']) =>
+    fetchText.mockImplementation(async (url: string) => ({
+      ok: false,
+      status: 0,
+      url,
+      contentType: '',
+      body: '',
+      error
+    }))
+
+  afterEach(() => {
+    fetchText.mockReset()
+  })
+
+  it('says why the site couldn’t be reached, in words, not as a code', async () => {
+    unreachable({ code: 'timeout' })
+    const w = await search('slow.example')
+    const alert = document.querySelector('[role="alert"]')?.textContent ?? ''
+    expect(alert).toContain('Couldn’t reach slow.example. Check the address and your connection.')
+    expect(alert).toContain('The site took too long to respond.')
+    expect(alert).not.toContain('timeout')
+    w.unmount()
+  })
+
+  it('doesn’t repeat itself when the site simply couldn’t be reached', async () => {
+    unreachable({ code: 'network' })
+    const w = await search('gone.example')
+    const lines = [...document.querySelectorAll('#feed-url-error p')].map((p) => p.textContent)
+    expect(lines).toEqual(['Couldn’t reach gone.example. Check the address and your connection.'])
+    w.unmount()
+  })
+})
+
 describe('AddFeedDialog already following', () => {
   it('recognises a followed feed even when it was added over another scheme', async () => {
     const library = useLibraryStore()

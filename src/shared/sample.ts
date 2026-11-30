@@ -100,7 +100,7 @@ const feeds: Feed[] = [
     color: '#2E7D7A',
     kind: 'article',
     status: 'error',
-    lastError: 'Couldn’t reach packetandpixel.example: the server timed out after 30 seconds.'
+    lastError: 'timeout'
   }
 ]
 

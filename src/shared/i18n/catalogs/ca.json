@@ -17,6 +17,16 @@
     "markAllRead": "Marcar tot com a llegit"
   },
   "errors": {
-    "http": "El lloc web ha respost amb el codi HTTP {status}."
+    "timeout": "El lloc web ha trigat massa a respondre.",
+    "too-many-redirects": "El lloc web ha redirigit massa vegades.",
+    "private-network": "Raven només accedeix a adreces de la xarxa local quan s’escriuen a mà.",
+    "not-web-address": "L’adreça no és una adreça web.",
+    "no-feed-address": "No hi ha cap adreça de canal.",
+    "http": "El lloc web ha respost amb el codi HTTP {status}.",
+    "not-a-feed": "Aquesta adreça no és un canal.",
+    "network": "No s’ha pogut accedir al lloc web.",
+    "check-failed": "La comprovació ha fallat.",
+    "needs-desktop": "La descàrrega requereix l’aplicació d’escriptori.",
+    "save-failed": "Raven no ha pogut desar el que ha trobat en aquest canal."
   }
 }

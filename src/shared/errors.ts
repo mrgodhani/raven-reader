@@ -1,0 +1,71 @@
+// Errors cross the bridge and the library as codes from this one closed list, never as
+// sentences, so they can be shown in whatever language the interface is in when they're read.
+import { msg, type Message } from './i18n/translate'
+
+export const ERROR_CODES = [
+  /** The site took too long to answer. */
+  'timeout',
+  /** The site kept redirecting. */
+  'too-many-redirects',
+  /** The address is on the reader's own network, and the reader didn't type it. */
+  'private-network',
+  /** The address isn't an http(s) address. */
+  'not-web-address',
+  /** An OPML entry says it's a feed but gives no address. */
+  'no-feed-address',
+  /** The site answered with an HTTP error status (carries `status`). */
+  'http',
+  /** The site answered, but not with a feed. */
+  'not-a-feed',
+  /** The site couldn't be reached at all (DNS, connection, TLS, …). */
+  'network',
+  /** Raven's own check broke before it got an answer. */
+  'check-failed',
+  /** Fetching was asked for outside the desktop app. */
+  'needs-desktop',
+  /** The check worked but Raven couldn't record what it found. */
+  'save-failed'
+] as const
+
+export type ErrorCode = (typeof ERROR_CODES)[number]
+
+/** An error as data: a code, plus the status for `http` and only for `http`. */
+export type CodedError =
+  | { readonly code: 'http'; readonly status: number }
+  | { readonly code: Exclude<ErrorCode, 'http'>; readonly status?: never }
+
+export function isErrorCode(value: unknown): value is ErrorCode {
+  return typeof value === 'string' && (ERROR_CODES as readonly string[]).includes(value)
+}
+
+export function isHttpStatus(value: unknown): value is number {
+  return Number.isInteger(value) && (value as number) >= 100 && (value as number) <= 599
+}
+
+/** The form stored in `Feed.lastError`: `timeout`, or `http:404`. */
+export function encodeError(error: CodedError): string {
+  return error.code === 'http' ? `http:${error.status}` : error.code
+}
+
+const STORED_HTTP = /^http:(\d{3})$/
+
+/**
+ * Reads a stored `lastError` back. Anything that isn't exactly what `encodeError` writes, such
+ * as a sentence stored before errors were codes, is null, so the caller can show it as it is.
+ */
+export function decodeError(stored: string): CodedError | null {
+  if (typeof stored !== 'string') return null
+  const http = STORED_HTTP.exec(stored)
+  if (http) {
+    const status = Number(http[1])
+    return isHttpStatus(status) ? { code: 'http', status } : null
+  }
+  return isErrorCode(stored) && stored !== 'http' ? { code: stored } : null
+}
+
+/** The catalog message for an error. The status goes in as text: numbers stay untranslated. */
+export function errorMessage(error: CodedError): Message {
+  return error.code === 'http'
+    ? msg('errors.http', { status: String(error.status) })
+    : msg(`errors.${error.code}`)
+}

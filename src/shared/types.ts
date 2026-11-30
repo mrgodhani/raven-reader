@@ -1,5 +1,6 @@
 // Types shared by the main process, the preload bridge and the renderer.
 
+import type { CodedError } from './errors'
 import type { LocaleCode } from './i18n/locales'
 
 export type ThemeMode = 'system' | 'light' | 'dark'
@@ -160,7 +161,7 @@ export type FeedCheckResult =
       url: string
       feed: { siteUrl: string; kind: MediaKind; items: ParsedItem[] }
     }
-  | { feedId: string; ok: false; url: string; error: string }
+  | { feedId: string; ok: false; url: string; error: CodedError }
 
 /** What the article list needs for one row: no bodies, with the flags and reading time. */
 export interface ArticleSummary extends Omit<Article, 'contentHtml' | 'fullContentHtml'> {
@@ -288,7 +289,8 @@ export interface FetchResult {
   contentType: string
   body: string
   truncated?: boolean
-  error?: string
+  /** Why nothing usable came back. An HTTP error status leaves it out: `status` says it. */
+  error?: CodedError
 }
 
 export type OpenFileResult =

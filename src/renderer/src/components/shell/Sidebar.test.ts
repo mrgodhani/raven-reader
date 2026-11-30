@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { SyncAccount } from '@shared/types'
+import type { Feed, SyncAccount } from '@shared/types'
 import { createMemoryLibrary } from '@/lib/libraryBackend'
 import { createMemoryBackend } from '@/lib/persist'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
@@ -117,6 +117,43 @@ const work: SyncAccount = {
   hasSecret: true,
   addedAt: '2026-11-29T10:00:00Z'
 }
+
+describe('Sidebar failing feeds', () => {
+  /** What the reader sees: the bidi isolates around filled-in values are invisible. */
+  const visible = (text: string | undefined): string => (text ?? '').replace(/[\u2068\u2069]/g, '')
+  const setFeed = (over: Partial<Feed>): string => {
+    const library = useLibraryStore()
+    const target = library.lib.feeds.find((f) => f.status === 'ok')!
+    library.lib = {
+      ...library.lib,
+      feeds: library.lib.feeds.map((f) => (f.id === target.id ? { ...f, ...over } : f))
+    }
+    return target.id
+  }
+  const warning = (w: ReturnType<typeof mountSidebar>, feedId: string): string | undefined =>
+    w.get(`[data-feed-id="${feedId}"] [aria-label]`).attributes('aria-label')
+
+  it('says in words why a feed is failing', () => {
+    const id = setFeed({ status: 'error', lastError: 'http:404' })
+    expect(visible(warning(mountSidebar(), id))).toBe('The site answered with HTTP 404.')
+  })
+
+  it('shows an error stored as a sentence, from before codes, as it is', () => {
+    const legacy = 'Couldn’t reach example.com: the server timed out after 30 seconds.'
+    const id = setFeed({ status: 'error', lastError: legacy })
+    expect(warning(mountSidebar(), id)).toBe(legacy)
+  })
+
+  it('still says Paused for a paused feed', () => {
+    const id = setFeed({ status: 'paused' })
+    expect(warning(mountSidebar(), id)).toBe('Paused')
+  })
+
+  it('gives the sample library’s failing feed a reason in words', () => {
+    const failing = useLibraryStore().lib.feeds.find((f) => f.status === 'error')!
+    expect(warning(mountSidebar(), failing.id)).toBe('The site took too long to respond.')
+  })
+})
 
 describe('Sidebar accounts', () => {
   it('keeps the plain Raven name while Local is the only account', () => {

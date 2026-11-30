@@ -13,6 +13,16 @@
     "markAllRead": "Alle als gelesen markieren"
   },
   "errors": {
-    "http": "Die Website hat mit HTTP {status} geantwortet."
+    "timeout": "Die Website hat zu lange nicht geantwortet.",
+    "too-many-redirects": "Die Website hat zu oft weitergeleitet.",
+    "private-network": "Raven ruft Adressen in Ihrem lokalen Netzwerk nur ab, wenn Sie sie selbst eingeben.",
+    "not-web-address": "Die Adresse ist keine Webadresse.",
+    "no-feed-address": "Es gibt keine Feed-Adresse.",
+    "http": "Die Website hat mit HTTP {status} geantwortet.",
+    "not-a-feed": "Diese Adresse ist kein Feed.",
+    "network": "Die Website war nicht erreichbar.",
+    "check-failed": "Die Prüfung ist fehlgeschlagen.",
+    "needs-desktop": "Zum Abrufen wird die Desktop-App benötigt.",
+    "save-failed": "Raven konnte nicht speichern, was für diesen Feed gefunden wurde."
   }
 }

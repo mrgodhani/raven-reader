@@ -13,6 +13,16 @@
     "markAllRead": "全部标为已读"
   },
   "errors": {
-    "http": "网站返回了 HTTP 状态码 {status}。"
+    "timeout": "网站响应时间过长。",
+    "too-many-redirects": "网站重定向次数过多。",
+    "private-network": "只有当你亲自输入时，Raven 才会获取你本地网络上的地址。",
+    "not-web-address": "该地址不是网址。",
+    "no-feed-address": "没有订阅源地址。",
+    "http": "网站返回了 HTTP 状态码 {status}。",
+    "not-a-feed": "该地址不是订阅源。",
+    "network": "无法连接到网站。",
+    "check-failed": "检查失败。",
+    "needs-desktop": "获取内容需要桌面应用。",
+    "save-failed": "Raven 无法保存在此订阅源中找到的内容。"
   }
 }

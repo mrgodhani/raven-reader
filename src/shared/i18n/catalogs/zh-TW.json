@@ -13,6 +13,16 @@
     "markAllRead": "全部標記為已讀"
   },
   "errors": {
-    "http": "網站回傳了 HTTP 狀態碼 {status}。"
+    "timeout": "網站回應時間過長。",
+    "too-many-redirects": "網站重新導向次數過多。",
+    "private-network": "只有在你親自輸入時，Raven 才會擷取你本機網路上的位址。",
+    "not-web-address": "這個位址不是網址。",
+    "no-feed-address": "沒有訂閱源位址。",
+    "http": "網站回傳了 HTTP 狀態碼 {status}。",
+    "not-a-feed": "這個位址不是訂閱源。",
+    "network": "無法連線到網站。",
+    "check-failed": "檢查失敗。",
+    "needs-desktop": "需要桌面應用程式才能擷取內容。",
+    "save-failed": "Raven 無法儲存在此訂閱源找到的內容。"
   }
 }

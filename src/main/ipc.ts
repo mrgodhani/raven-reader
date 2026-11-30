@@ -2,7 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, safeStorage, shell, ShareMenu } fr
 import { join } from 'node:path'
 import { isSafeExternalUrl } from '../shared/url'
 import type { LocaleCode } from '../shared/i18n/locales'
-import type { LibraryBackend, LibraryProblem } from '../shared/types'
+import type { FetchResult, LibraryBackend, LibraryProblem } from '../shared/types'
 import { fetchText } from './fetch'
 import { readTextFile, writeTextFile } from './files'
 import { createLanguageHandlers } from './languageIpc'
@@ -70,7 +70,15 @@ export function registerIpc(
 
   ipcMain.handle('net:fetch-text', (_e, url: unknown, options: unknown) => {
     if (typeof url !== 'string') {
-      return { ok: false, status: 0, url: '', contentType: '', body: '', error: 'Invalid address.' }
+      const refused: FetchResult = {
+        ok: false,
+        status: 0,
+        url: '',
+        contentType: '',
+        body: '',
+        error: { code: 'not-web-address' }
+      }
+      return refused
     }
     const opts = (options ?? {}) as { timeoutMs?: unknown; allowPrivate?: unknown }
     const timeoutMs =

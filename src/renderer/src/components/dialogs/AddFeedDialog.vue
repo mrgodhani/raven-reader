@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { ArrowLeft, FolderPlus, Headphones, Loader2, PlaySquare, Rss, Search } from '@lucide/vue'
 import { toast } from 'vue-sonner'
+import { errorMessage } from '@shared/errors'
 import { canonicalFeedKey, hostnameOf, normalizeFeedUrl } from '@shared/url'
 import FeedIcon from '@/components/shell/FeedIcon.vue'
 import { Button } from '@/components/ui/button'
@@ -23,6 +24,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
+import { useI18n } from '@/composables/useI18n'
 import { fetchText } from '@/lib/backend'
 import {
   discoverFeeds,
@@ -40,6 +42,7 @@ const UNFILED = '__unfiled'
 const PASTE_FEED = 'Paste the feed’s own address instead. It often ends in /feed or /rss.'
 const ui = useUiStore()
 const library = useLibraryStore()
+const { t } = useI18n()
 
 const address = ref('')
 const searching = ref(false)
@@ -152,7 +155,8 @@ function errorFor(result: Exclude<DiscoveryResult, { ok: true }>): {
     case 'unreachable':
       return {
         message: `Couldn’t reach ${host.value}. Check the address and your connection.`,
-        detail: result.detail
+        // The message already says the site couldn't be reached; a reason is worth adding.
+        detail: result.cause.code === 'network' ? undefined : t(errorMessage(result.cause))
       }
     case 'refused':
       return { message: `${host.value} turned Raven away (${result.detail}).`, detail: PASTE_FEED }

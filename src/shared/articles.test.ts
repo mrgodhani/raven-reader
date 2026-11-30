@@ -113,13 +113,33 @@ describe('newArticles', () => {
 })
 
 describe('feedAfterCheck', () => {
-  it('records a failure with its reason and leaves the rest alone', () => {
-    const out = feedAfterCheck(feed(), { feedId: 'f1', ok: false, url: 'u', error: 'HTTP 500' })
+  it('records a failure with its reason as a code, and leaves the rest alone', () => {
+    const out = feedAfterCheck(feed(), {
+      feedId: 'f1',
+      ok: false,
+      url: 'u',
+      error: { code: 'http', status: 500 }
+    })
     expect(out).toMatchObject({
       status: 'error',
-      lastError: 'HTTP 500',
+      lastError: 'http:500',
       siteUrl: 'https://x.example'
     })
+    const slow = feedAfterCheck(feed(), {
+      feedId: 'f1',
+      ok: false,
+      url: 'u',
+      error: { code: 'timeout' }
+    })
+    expect(slow.lastError).toBe('timeout')
+  })
+
+  it('replaces an error stored as a sentence with the new code', () => {
+    const out = feedAfterCheck(
+      feed({ status: 'error', lastError: 'The site took too long to respond.' }),
+      { feedId: 'f1', ok: false, url: 'u', error: { code: 'not-a-feed' } }
+    )
+    expect(out.lastError).toBe('not-a-feed')
   })
 
   it('applies a success: kind, site, favicon, and clears the old error', () => {

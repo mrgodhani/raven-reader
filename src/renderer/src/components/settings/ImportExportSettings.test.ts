@@ -24,7 +24,7 @@ const OPML = `<?xml version="1.0"?>
 
 const fetchText = vi.fn(async (url: string): Promise<FetchResult> =>
   url.includes('dead')
-    ? { ok: false, status: 0, url, contentType: '', body: '', error: 'getaddrinfo ENOTFOUND' }
+    ? { ok: false, status: 0, url, contentType: '', body: '', error: { code: 'network' } }
     : { ok: true, status: 200, url, contentType: 'application/rss+xml', body: RSS }
 )
 const openOpml = vi.fn(async () => ({ ok: true as const, name: 'feedly.opml', text: OPML }))
@@ -85,10 +85,30 @@ describe('ImportExportSettings', () => {
     expect(library.lib.folders.some((f) => f.name === 'Cooking')).toBe(true)
     expect(library.lib.feeds.find((f) => f.url === 'https://dead.example/feed')).toMatchObject({
       status: 'error',
-      lastError: 'getaddrinfo ENOTFOUND'
+      lastError: 'network'
     })
     expect(w.get('[data-import-summary]').text()).toMatch(/Added 4 feeds/)
     expect(w.get('[data-import-summary]').text()).toMatch(/1 feed couldn’t be reached/)
+    expect(w.get('[data-import-summary] li').text()).toBe('Dead Site: Couldn’t reach the site.')
+    w.unmount()
+  })
+
+  it('says in words why an entry in the file can’t be imported', async () => {
+    openOpml.mockResolvedValueOnce({
+      ok: true,
+      name: 'odd.opml',
+      text: `<opml version="2.0"><body>
+        <outline type="rss" text="Web" xmlUrl="https://web.example/feed"/>
+        <outline type="rss" text="Mail" xmlUrl="mailto:someone@example.com"/>
+        <outline type="rss" text="Nothing"/>
+      </body></opml>`
+    })
+    const w = await preview()
+    const reasons = w.findAll('details li').map((li) => li.text())
+    expect(reasons).toEqual([
+      'Mail: The address isn’t a web address.',
+      'Nothing: There’s no feed address.'
+    ])
     w.unmount()
   })
 

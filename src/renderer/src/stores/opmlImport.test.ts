@@ -35,7 +35,7 @@ const dead = (url: string): FetchResult => ({
   url,
   contentType: '',
   body: '',
-  error: 'getaddrinfo ENOTFOUND'
+  error: { code: 'network' }
 })
 
 let fetchText: ReturnType<typeof vi.fn>
@@ -97,6 +97,27 @@ describe('the OPML import store', () => {
     await store.start()
     expect(store.phase).toBe('done')
     expect(store.summary?.added).toBe(2)
+  })
+
+  it('lists each failure with its code, or save-failed when its result couldn’t be kept', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const library = useLibraryStore()
+    const record = library.recordCheck
+    vi.spyOn(library, 'recordCheck').mockImplementation(async (check) => {
+      if (check.ok) throw new Error('store write failed')
+      return record(check)
+    })
+    const store = useOpmlImportStore()
+    store.load('feeds.opml', OPML)
+    await store.start()
+    const failures = [...(store.summary?.failures ?? [])].sort((a, b) =>
+      a.title.localeCompare(b.title)
+    )
+    expect(failures.map(({ title, error }) => ({ title, error }))).toEqual([
+      { title: 'Dead Site', error: { code: 'network' } },
+      { title: 'Slow Kitchen', error: { code: 'save-failed' } }
+    ])
+    vi.restoreAllMocks()
   })
 
   it('says how it went when the import finishes out of sight', async () => {

@@ -69,13 +69,13 @@ describe('parseOpml', () => {
     ])
   })
 
-  it('lists entries it cannot import, with a reason', () => {
+  it('lists entries it cannot import, with a reason as a code', () => {
     const result = parseOpml(FEEDLY)
     if (!result.ok) throw new Error(result.error)
     expect(result.duplicates).toBe(1)
     expect(result.invalid).toEqual([
-      { title: 'Broken', reason: 'The address isn’t a web address.' },
-      { title: 'No address', reason: 'There’s no feed address.' }
+      { title: 'Broken', reason: { code: 'not-web-address' } },
+      { title: 'No address', reason: { code: 'no-feed-address' } }
     ])
   })
 

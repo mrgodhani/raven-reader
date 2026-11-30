@@ -1,5 +1,6 @@
 // Pure article rules shared by the main process (SQLite) and the renderer's in-memory backend,
 // so both import, id and check feeds in exactly the same way.
+import { encodeError } from './errors'
 import type { Article, Feed, FeedCheckResult, ParsedItem } from './types'
 import { isSafeExternalUrl } from './url'
 
@@ -71,7 +72,7 @@ export function newArticles(input: {
 
 /** The feed as it should be stored after a check: its kind, site and favicon, or why it failed. */
 export function feedAfterCheck(current: Feed, check: FeedCheckResult): Feed {
-  if (!check.ok) return { ...current, status: 'error', lastError: check.error }
+  if (!check.ok) return { ...current, status: 'error', lastError: encodeError(check.error) }
   const site = isSafeExternalUrl(check.feed.siteUrl) ? check.feed.siteUrl : current.siteUrl
   const updated: Feed = { ...current, status: 'ok', kind: check.feed.kind, siteUrl: site }
   const icon = current.iconUrl ?? faviconFor(site)

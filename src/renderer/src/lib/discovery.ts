@@ -1,5 +1,6 @@
 // Feed discovery: from whatever the reader pastes ("vox.com", a page, a feed) to the feeds
 // they can subscribe to, each one fetched and parsed so only working feeds are offered.
+import type { CodedError } from '@shared/errors'
 import type { FetchOptions, FetchResult, MediaKind } from '@shared/types'
 import { canonicalFeedKey, isPrivateHost, schemeVariants } from '@shared/url'
 import { parseFeed, type ParsedFeed } from './feedparse'
@@ -27,7 +28,8 @@ export interface DiscoveredSite {
 export type DiscoveryResult =
   | { ok: true; site: DiscoveredSite; feeds: DiscoveredFeed[] }
   | { ok: false; error: 'invalid-url' | 'no-feeds' | 'timeout' }
-  | { ok: false; error: 'unreachable' | 'refused' | 'site-error'; detail: string }
+  | { ok: false; error: 'unreachable'; cause: CodedError }
+  | { ok: false; error: 'refused' | 'site-error'; detail: string }
 
 const FEED_TYPE =
   /^application\/(rss|atom|rdf|feed)\+(xml|json)$|^application\/(x-)?rss(\+xml)?$|^application\/json$|^(text|application)\/xml$/i
@@ -68,7 +70,9 @@ async function safeFetch(
   try {
     return await fetchText(url, options)
   } catch (error) {
-    return { ok: false, status: 0, url, contentType: '', body: '', error: (error as Error).message }
+    // Fetching reports failures as data, so a throw means the check itself broke.
+    console.warn('Couldn’t check an address for feeds', error)
+    return { ok: false, status: 0, url, contentType: '', body: '', error: { code: 'check-failed' } }
   }
 }
 
@@ -271,7 +275,7 @@ async function discover(input: string, fetchText: Fetcher): Promise<DiscoveryRes
     allowPrivate
   })
   if (!page.ok && page.status === 0) {
-    return { ok: false, error: 'unreachable', detail: page.error ?? 'No response' }
+    return { ok: false, error: 'unreachable', cause: page.error ?? { code: 'network' } }
   }
 
   const direct = page.ok ? parseFeed(page.body, page.url) : null

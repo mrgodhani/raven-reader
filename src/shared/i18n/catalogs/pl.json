@@ -18,6 +18,16 @@
     "markAllRead": "Oznacz wszystkie jako przeczytane"
   },
   "errors": {
-    "http": "Witryna odpowiedziała kodem HTTP {status}."
+    "timeout": "Witryna zbyt długo nie odpowiadała.",
+    "too-many-redirects": "Witryna wykonała zbyt wiele przekierowań.",
+    "private-network": "Raven pobiera adresy z Twojej sieci lokalnej tylko wtedy, gdy wpiszesz je samodzielnie.",
+    "not-web-address": "Adres nie jest adresem internetowym.",
+    "no-feed-address": "Brak adresu kanału.",
+    "http": "Witryna odpowiedziała kodem HTTP {status}.",
+    "not-a-feed": "Ten adres nie jest kanałem.",
+    "network": "Nie udało się połączyć z witryną.",
+    "check-failed": "Sprawdzanie nie powiodło się.",
+    "needs-desktop": "Pobieranie wymaga aplikacji na komputer.",
+    "save-failed": "Raven nie zdołał zapisać tego, co znalazł w tym kanale."
   }
 }

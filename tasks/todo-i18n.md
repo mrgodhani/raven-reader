@@ -42,7 +42,7 @@ Checkpoint A: full suite, `test:db`, typecheck, lint green; the app looks identi
 
 ## Phase B: data hygiene
 
-- [ ] Task 5: Errors as codes, end to end
+- [x] Task 5: Errors as codes, end to end
   - Agent: opus, crosses fetch, check, import, storage and display; closed code list and legacy-text compatibility need judgment
   - Acceptance: `src/shared/errors.ts` lists the closed set of codes (enumerated from the current sentences in `fetch.ts`, `importRunner.ts`, `opml.ts`, `opmlImport.ts`, `backend.ts`, `sample.ts`). `FetchResult.error`, `FeedCheck.error` and OPML invalid-entry reasons carry `{ code, status? }`; undici and unknown messages map to `network` and go to the log. `Feed.lastError` is stored as a code (`timeout`, `http:404`) in the existing column, rendered through the catalog where shown, and a stored non-code shows verbatim. Contract suite pins both in both backends. The sample library's `lastError` becomes a code.
   - Verify: `npx vitest run src/main/fetch.test.ts src/renderer/src/lib` then `npm run test:db`

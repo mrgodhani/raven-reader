@@ -17,6 +17,16 @@
     "markAllRead": "Marcar todo como leído"
   },
   "errors": {
-    "http": "El sitio respondió con el código HTTP {status}."
+    "timeout": "El sitio tardó demasiado en responder.",
+    "too-many-redirects": "El sitio redirigió demasiadas veces.",
+    "private-network": "Raven solo accede a direcciones de tu red local cuando las escribes tú.",
+    "not-web-address": "La dirección no es una dirección web.",
+    "no-feed-address": "No hay dirección de feed.",
+    "http": "El sitio respondió con el código HTTP {status}.",
+    "not-a-feed": "Esta dirección no es un feed.",
+    "network": "No se pudo conectar con el sitio.",
+    "check-failed": "La comprobación falló.",
+    "needs-desktop": "Para obtener contenido hace falta la aplicación de escritorio.",
+    "save-failed": "Raven no pudo guardar lo que encontró en este feed."
   }
 }

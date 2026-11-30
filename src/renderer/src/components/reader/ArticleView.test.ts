@@ -1,9 +1,11 @@
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Article, Feed } from '@shared/types'
+import { initI18n, resetI18nForTests } from '@/composables/useI18n'
 import { createMemoryBackend } from '@/lib/persist'
 import { useSettingsStore } from '@/stores/settings'
+import { useUiStore } from '@/stores/ui'
 import ArticleView from './ArticleView.vue'
 
 const feed: Feed = {
@@ -95,5 +97,47 @@ describe('ArticleView media', () => {
     }
     const w = mount(ArticleView, { props: { article, feed } })
     expect(w.find('audio').exists()).toBe(true)
+  })
+})
+
+describe('ArticleView last error', () => {
+  /** What the reader sees: the bidi isolates around filled-in values are invisible. */
+  const visible = (text: string): string => text.replace(/[\u2068\u2069]/g, '')
+  const failing = (lastError: string): Feed => ({ ...feed, status: 'error', lastError })
+
+  afterEach(() => {
+    resetI18nForTests()
+  })
+
+  it('says in words why the last refresh failed', () => {
+    const w = mount(ArticleView, { props: { article: base, feed: failing('timeout') } })
+    expect(w.text()).toContain('Last refresh failed. The site took too long to respond.')
+    const http = mount(ArticleView, { props: { article: base, feed: failing('http:404') } })
+    expect(visible(http.text())).toContain('Last refresh failed. The site answered with HTTP 404.')
+  })
+
+  it('shows an error stored as a sentence, from before codes, as it is', () => {
+    const legacy = 'Couldn’t reach vox.com: the server timed out after 30 seconds.'
+    const w = mount(ArticleView, { props: { article: base, feed: failing(legacy) } })
+    expect(w.text()).toContain(`Last refresh failed. ${legacy}`)
+  })
+
+  it('says in words why the full article couldn’t be fetched', () => {
+    useUiStore().fullContent[base.id] = 'error'
+    const w = mount(ArticleView, { props: { article: base, feed: failing('not-a-feed') } })
+    expect(w.get('[role="alert"]').text()).toContain(
+      'Couldn’t fetch the full article. This address isn’t a feed.'
+    )
+  })
+
+  it('translates the reason again when the language changes', async () => {
+    await initI18n(['en'])
+    const w = mount(ArticleView, { props: { article: base, feed: failing('timeout') } })
+    expect(w.text()).toContain('The site took too long to respond.')
+    useSettingsStore().state.language = 'de'
+    await vi.waitFor(() =>
+      expect(w.text()).toContain('Die Website hat zu lange nicht geantwortet.')
+    )
+    expect(w.text()).not.toContain('The site took too long to respond.')
   })
 })

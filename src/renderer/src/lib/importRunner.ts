@@ -1,11 +1,12 @@
 // Checks imported feeds: fetch and parse each one, a few at a time, reporting progress.
+import { isHttpStatus, type CodedError } from '@shared/errors'
 import { isPrivateHost } from '@shared/url'
 import type { Fetcher } from './discovery'
 import { parseFeed, type ParsedFeed } from './feedparse'
 
 export type FeedCheck =
   | { feedId: string; ok: true; url: string; feed: ParsedFeed }
-  | { feedId: string; ok: false; url: string; error: string }
+  | { feedId: string; ok: false; url: string; error: CodedError }
 
 export interface CheckProgress {
   done: number
@@ -38,17 +39,19 @@ export async function checkFeeds(
         allowPrivate: isPrivateHost(new URL(url).hostname)
       })
       if (!res.ok) {
-        const error = res.status
-          ? `The site answered with HTTP ${res.status}.`
-          : (res.error ?? 'Couldn’t reach the site.')
+        const error: CodedError = isHttpStatus(res.status)
+          ? { code: 'http', status: res.status }
+          : (res.error ?? { code: 'network' })
         return { feedId, ok: false, url, error }
       }
       const feed = parseFeed(res.body, res.url)
       return feed
         ? { feedId, ok: true, url: res.url || url, feed }
-        : { feedId, ok: false, url, error: 'This address isn’t a feed.' }
+        : { feedId, ok: false, url, error: { code: 'not-a-feed' } }
     } catch (error) {
-      return { feedId, ok: false, url, error: (error as Error).message || 'The check failed.' }
+      // Fetching reports failures as data, so a throw means the check itself broke.
+      console.warn(`Couldn’t check feed ${feedId}`, error)
+      return { feedId, ok: false, url, error: { code: 'check-failed' } }
     }
   }
 

@@ -2,12 +2,14 @@
 import { computed, reactive, ref } from 'vue'
 import { AlertCircle, ChevronRight, Download, FileText, FileUp } from '@lucide/vue'
 import { toast } from 'vue-sonner'
+import { errorMessage } from '@shared/errors'
 import type { Feed, OpenFileResult } from '@shared/types'
 import { hostnameOf } from '@shared/url'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { isMac } from '@/composables/useApp'
+import { useI18n } from '@/composables/useI18n'
 import { openOpmlFile, readPickedFile, saveOpmlFile, showSavedFile } from '@/lib/backend'
 import { LOCAL_ACCOUNT, scopeLibrary } from '@/lib/accounts'
 import { colorFor } from '@/lib/library'
@@ -24,6 +26,7 @@ const UNFILED = '__unfiled'
 const library = useLibraryStore()
 const importer = useOpmlImportStore()
 const ui = useUiStore()
+const { t } = useI18n()
 
 const dragging = ref(false)
 
@@ -283,7 +286,8 @@ async function exportOpml(): Promise<void> {
           </summary>
           <ul class="mt-2 grid gap-1 pl-5 text-muted-foreground">
             <li v-for="(bad, i) in plan.invalid" :key="i">
-              <span class="text-foreground">{{ bad.title }}</span>: {{ bad.reason }}
+              <span class="text-foreground">{{ bad.title }}</span>:
+              {{ t(errorMessage(bad.reason)) }}
             </li>
           </ul>
         </details>
@@ -365,7 +369,7 @@ async function exportOpml(): Promise<void> {
           </p>
           <ul class="mt-1.5 grid gap-0.5 pl-6 text-[12px] text-muted-foreground">
             <li v-for="f in importer.summary.failures.slice(0, 5)" :key="f.feedId" class="truncate">
-              <span class="text-foreground">{{ f.title }}</span>: {{ f.error }}
+              <span class="text-foreground">{{ f.title }}</span>: {{ t(errorMessage(f.error)) }}
             </li>
             <li v-if="importer.summary.failures.length > 5">
               and {{ importer.summary.failures.length - 5 }} more

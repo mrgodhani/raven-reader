@@ -13,6 +13,16 @@
     "markAllRead": "Alles als gelezen markeren"
   },
   "errors": {
-    "http": "De website antwoordde met HTTP-code {status}."
+    "timeout": "De website deed er te lang over om te antwoorden.",
+    "too-many-redirects": "De website stuurde te vaak door.",
+    "private-network": "Raven haalt adressen op je lokale netwerk alleen op als je ze zelf typt.",
+    "not-web-address": "Het adres is geen webadres.",
+    "no-feed-address": "Er is geen feedadres.",
+    "http": "De website antwoordde met HTTP-code {status}.",
+    "not-a-feed": "Dit adres is geen feed.",
+    "network": "De website kon niet worden bereikt.",
+    "check-failed": "De controle is mislukt.",
+    "needs-desktop": "Voor ophalen is de desktopapp nodig.",
+    "save-failed": "Raven kon niet bewaren wat het voor deze feed vond."
   }
 }

@@ -1,6 +1,7 @@
 // The library as the renderer may call it. Every argument arrives from a sandboxed page, so each
 // one is checked here and rebuilt from known fields before it reaches the database. Kept free of
 // Electron imports so it can be tested in plain Node; ipc.ts registers these on ipcMain.
+import { ERROR_CODES, isHttpStatus, type CodedError } from '../shared/errors'
 import { isSafeExternalUrl } from '../shared/url'
 import type {
   ArticleFilter,
@@ -270,6 +271,14 @@ function items(v: unknown): ParsedItem[] {
   return kept
 }
 
+/** A code from the closed list; a status with `http` and only with `http`. */
+function codedError(v: unknown): CodedError {
+  const o = object(v, 'error')
+  const code = oneOf(o.code, ERROR_CODES, 'error')
+  if (code === 'http') return isHttpStatus(o.status) ? { code, status: o.status } : fail('error')
+  return o.status === undefined ? { code } : fail('error')
+}
+
 function feedCheck(v: unknown): FeedCheckResult {
   const o = object(v, 'check')
   const feedId = id(o.feedId, 'check')
@@ -287,7 +296,7 @@ function feedCheck(v: unknown): FeedCheckResult {
       }
     }
   }
-  if (o.ok === false) return { feedId, ok: false, url, error: text(o.error, 'check', 2_000) }
+  if (o.ok === false) return { feedId, ok: false, url, error: codedError(o.error) }
   return fail('check')
 }
 

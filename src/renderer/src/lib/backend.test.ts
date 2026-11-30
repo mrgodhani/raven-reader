@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { reactive } from 'vue'
 import type { ArticleQuery, LibraryBackend } from '@shared/types'
-import { plainLibrary, preferredLanguages, setLanguage } from './backend'
+import { fetchText, plainLibrary, preferredLanguages, setLanguage } from './backend'
 
 describe('plainLibrary', () => {
   it('sends reactive arguments as plain data that can be structured-cloned', async () => {
@@ -101,5 +101,24 @@ describe('languages', () => {
       }
     })
     await expect(setLanguage('de')).rejects.toThrow('ipc down')
+  })
+})
+
+describe('fetchText outside the desktop app', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('says fetching needs the desktop app, as a code', async () => {
+    ;(window as unknown as { api?: unknown }).api = undefined
+    vi.stubEnv('DEV', false)
+    expect(await fetchText('https://site.example/feed')).toEqual({
+      ok: false,
+      status: 0,
+      url: 'https://site.example/feed',
+      contentType: '',
+      body: '',
+      error: { code: 'needs-desktop' }
+    })
   })
 })

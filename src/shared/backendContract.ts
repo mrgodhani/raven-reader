@@ -522,22 +522,101 @@ export function runBackendContract(name: string, make: MakeBackend): void {
           feedId: 'f3',
           ok: false,
           url: 'https://f3.example/feed.xml',
-          error: 'The site answered with HTTP 500.'
+          error: { code: 'http', status: 500 }
         })
         expect(result.added).toBe(0)
-        expect(result.feed).toMatchObject({
-          status: 'error',
-          lastError: 'The site answered with HTTP 500.'
-        })
+        expect(result.feed).toMatchObject({ status: 'error', lastError: 'http:500' })
         expect(
           ids((await b.page(query({ source: { kind: 'feed', id: 'f3' } }))).items)
         ).toHaveLength(3)
       })
 
+      it('stores a failed check’s error as its code, and loads it back unchanged', async () => {
+        const b = await make(contractFixture())
+        await b.applyFeedCheck({
+          feedId: 'f3',
+          ok: false,
+          url: 'https://f3.example/feed.xml',
+          error: { code: 'http', status: 404 }
+        })
+        await b.applyFeedCheck({
+          feedId: 'f1',
+          ok: false,
+          url: 'https://f1.example/feed.xml',
+          error: { code: 'timeout' }
+        })
+        const feeds = (await b.loadMeta()).feeds
+        expect(feeds.find((f) => f.id === 'f3')).toMatchObject({
+          status: 'error',
+          lastError: 'http:404'
+        })
+        expect(feeds.find((f) => f.id === 'f1')).toMatchObject({
+          status: 'error',
+          lastError: 'timeout'
+        })
+      })
+
+      it('keeps an error stored as a sentence, from before codes, exactly as it was', async () => {
+        const legacy = 'Couldn’t reach f2.example: the server timed out after 30 seconds.'
+        const fixture = contractFixture()
+        fixture.feeds = fixture.feeds.map((f) =>
+          f.id === 'f2' ? { ...f, status: 'error', lastError: legacy } : f
+        )
+        const b = await make(fixture)
+        expect((await b.loadMeta()).feeds.find((f) => f.id === 'f2')?.lastError).toBe(legacy)
+        await b.applyMetaChange({
+          upsertFolders: [],
+          deleteFolderIds: [],
+          upsertFeeds: [
+            feed('f3', { status: 'error', lastError: 'The site answered with HTTP 500.' })
+          ],
+          deleteFeedIds: []
+        })
+        const feeds = (await b.loadMeta()).feeds
+        expect(feeds.find((f) => f.id === 'f2')).toMatchObject({
+          status: 'error',
+          lastError: legacy
+        })
+        expect(feeds.find((f) => f.id === 'f3')?.lastError).toBe('The site answered with HTTP 500.')
+      })
+
+      it('clears a stored error, coded or not, when a later check succeeds', async () => {
+        const fixture = contractFixture()
+        fixture.feeds = fixture.feeds.map((f) =>
+          f.id === 'f2' ? { ...f, status: 'error', lastError: 'An old sentence.' } : f
+        )
+        const b = await make(fixture)
+        await b.applyFeedCheck({
+          feedId: 'f3',
+          ok: false,
+          url: 'https://f3.example/feed.xml',
+          error: { code: 'network' }
+        })
+        for (const feedId of ['f2', 'f3']) {
+          await b.applyFeedCheck({
+            feedId,
+            ok: true,
+            url: `https://${feedId}.example/feed.xml`,
+            feed: { siteUrl: `https://${feedId}.example/`, kind: 'article', items: [] }
+          })
+        }
+        const feeds = (await b.loadMeta()).feeds
+        for (const feedId of ['f2', 'f3']) {
+          const stored = feeds.find((f) => f.id === feedId)
+          expect(stored?.status, feedId).toBe('ok')
+          expect(stored, feedId).not.toHaveProperty('lastError')
+        }
+      })
+
       it('says so when the feed is gone', async () => {
         const b = await make(contractFixture())
         expect(
-          await b.applyFeedCheck({ feedId: 'ghost', ok: false, url: 'u', error: 'x' })
+          await b.applyFeedCheck({
+            feedId: 'ghost',
+            ok: false,
+            url: 'u',
+            error: { code: 'network' }
+          })
         ).toEqual({ feed: null, added: 0 })
       })
     })

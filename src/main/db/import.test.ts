@@ -66,19 +66,24 @@ describe('importing articles', () => {
     expect(await repo.importItems('f1', items, NOW)).toBe(0)
   })
 
-  it('records a failed check without touching articles', async () => {
+  it('records a failed check, its error stored as a code, without touching articles', async () => {
     const { db, repo } = repoFor(contractFixture())
     const before = db.$client.prepare('select count(*) as n from articles').get()
     const out = await repo.applyFeedCheck(
-      { feedId: 'f1', ok: false, url: 'https://f1.example/feed.xml', error: 'HTTP 500' },
+      {
+        feedId: 'f1',
+        ok: false,
+        url: 'https://f1.example/feed.xml',
+        error: { code: 'http', status: 500 }
+      },
       NOW
     )
     expect(out.added).toBe(0)
-    expect(out.feed).toMatchObject({ status: 'error', lastError: 'HTTP 500' })
+    expect(out.feed).toMatchObject({ status: 'error', lastError: 'http:500' })
     expect(db.$client.prepare('select count(*) as n from articles').get()).toEqual(before)
     expect(
       db.$client.prepare("select status, last_error from feeds where id = 'f1'").get()
-    ).toEqual({ status: 'error', last_error: 'HTTP 500' })
+    ).toEqual({ status: 'error', last_error: 'http:500' })
   })
 
   it('adds nothing and changes no feed if one insert fails mid-check', async () => {

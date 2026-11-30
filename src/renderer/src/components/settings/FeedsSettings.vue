@@ -36,6 +36,8 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { hostnameOf } from '@shared/url'
+import { useI18n } from '@/composables/useI18n'
+import { describeStoredError } from '@/lib/errorText'
 import { normalizeText } from '@/lib/search'
 import { useLibraryStore } from '@/stores/library'
 import SettingsGroup from './SettingsGroup.vue'
@@ -54,6 +56,7 @@ const FAILING = '__failing'
 
 const library = useLibraryStore()
 const ui = useUiStore()
+const { t } = useI18n()
 
 const filter = ref('')
 const folderFilter = ref(ALL)
@@ -377,7 +380,7 @@ function openFolderDialog(id: string | null): void {
               <span
                 v-else
                 class="inline-flex items-center gap-1.5 text-warning"
-                :title="feed.lastError"
+                :title="describeStoredError(feed.lastError, t) || undefined"
               >
                 <AlertCircle class="size-3.5" /> Can’t reach
               </span>

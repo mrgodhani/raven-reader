@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, reactive, ref, shallowRef } from 'vue'
 import { toast } from 'vue-sonner'
+import type { CodedError } from '@shared/errors'
 import { fetchText } from '@/lib/backend'
 import { checkFeeds, type CheckProgress, type FeedCheck } from '@/lib/importRunner'
 import { LOCAL_ACCOUNT, scopeLibrary } from '@/lib/accounts'
@@ -14,7 +15,7 @@ export interface ImportSummary {
   added: number
   articles: number
   cancelled: boolean
-  failures: { feedId: string; title: string; error: string }[]
+  failures: { feedId: string; title: string; error: CodedError }[]
 }
 
 /**
@@ -124,7 +125,7 @@ export const useOpmlImportStore = defineStore('opmlImport', () => {
         failures.push({
           feedId: result.feedId,
           title: titleOf(result.feedId, result.url),
-          error: 'Raven couldn’t save what it found for this feed.'
+          error: { code: 'save-failed' }
         })
       }
     }
