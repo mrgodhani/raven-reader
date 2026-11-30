@@ -1,0 +1,44 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "src/renderer/src/lib/__fixtures__/pages/blog.html"
+        ],
+        "createdAt": "2026-11-30T22:16:41.073Z",
+        "reason": "orchestrator: test fixture page for article extraction (F3), not product UI; type scale is irrelevant"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "src/renderer/src/lib/__fixtures__/pages/news.html"
+        ],
+        "createdAt": "2026-11-30T22:16:41.085Z",
+        "reason": "orchestrator: test fixture page for article extraction (F3), not product UI; type scale is irrelevant"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "src/renderer/src/lib/__fixtures__/pages/docs.html"
+        ],
+        "createdAt": "2026-11-30T22:16:41.106Z",
+        "reason": "orchestrator: test fixture page for article extraction (F3), not product UI; type scale is irrelevant"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "src/renderer/src/lib/__fixtures__/pages/relative-links.html"
+        ],
+        "createdAt": "2026-11-30T22:16:41.121Z",
+        "reason": "orchestrator: test fixture page for article extraction (F3), not product UI; type scale is irrelevant"
+      }
+    ]
+  }
+}
