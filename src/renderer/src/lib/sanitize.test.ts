@@ -32,4 +32,29 @@ describe('sanitizeArticleHtml', () => {
       'src="https://x.dev/a.jpg"'
     )
   })
+
+  describe('data-lang', () => {
+    it('keeps a well-shaped data-lang on pre', () => {
+      expect(sanitizeArticleHtml('<pre data-lang="typescript"><code>x</code></pre>')).toContain(
+        'data-lang="typescript"'
+      )
+      expect(sanitizeArticleHtml('<pre data-lang="c++">x</pre>')).toContain('data-lang="c++"')
+    })
+
+    it.each(['Type Script', '"><img src=x>', '', 'a'.repeat(33), 'UPPER', 'a/b'])(
+      'drops a malformed value %j',
+      (v) => {
+        const out = sanitizeArticleHtml(`<pre data-lang='${v}'>x</pre>`)
+        expect(out).not.toContain('data-lang')
+        expect(out).toContain('<pre')
+      }
+    )
+
+    it('drops data-lang anywhere but pre', () => {
+      const out = sanitizeArticleHtml(
+        '<p data-lang="js">a</p><code data-lang="js">b</code><div data-lang="js">c</div>'
+      )
+      expect(out).not.toContain('data-lang')
+    })
+  })
 })

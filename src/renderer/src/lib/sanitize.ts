@@ -29,9 +29,25 @@ function markDirection(node: Element): void {
   }
 }
 
+// `data-lang` is Raven's own language hint, written by `readCodeHints` and read by the highlighter.
+// Anything a feed supplies is kept only on a `pre` and only in the hint's shape.
+const LANG_SHAPE = /^[a-z0-9+#._-]{1,32}$/
+
+function guardLanguageHint(node: Element): void {
+  if (!node.hasAttribute('data-lang')) return
+  const ok =
+    node.nodeName.toLowerCase() === 'pre' && LANG_SHAPE.test(node.getAttribute('data-lang') ?? '')
+  if (!ok) node.removeAttribute('data-lang')
+}
+
+function afterAttributes(node: Element): void {
+  markDirection(node)
+  guardLanguageHint(node)
+}
+
 // Feed HTML is untrusted input from the open web. Everything rendered with v-html passes here first.
 export function sanitizeArticleHtml(html: string): string {
-  DOMPurify.addHook('afterSanitizeAttributes', markDirection)
+  DOMPurify.addHook('afterSanitizeAttributes', afterAttributes)
   try {
     return DOMPurify.sanitize(html, {
       USE_PROFILES: { html: true },
