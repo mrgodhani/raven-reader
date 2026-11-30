@@ -183,10 +183,11 @@ Checkpoint E: criteria 11 and 12 in `ar` and `ar-XB` screenshots at 960×580 and
   - Result: `src/shared/i18n/TRANSLATING.md` was already complete from the earlier tasks (status table with all 14 as "Draft, needs native review", glossary, register, typography, how to add a string, Noto packages), so it only needed checking. `DESIGN.md` and `.impeccable/design.json` gain the Native Script, Mirror and Labels Breathe rules, the script stacks, an RTL layout section, the Language Picker component and the new Do's and Don'ts. `PRODUCT.md` records the decision and build status, including what isn't checked yet (screenshot matrix, packaged app, CJK and Arabic faces on Linux). `CLAUDE.md` gets an Internationalisation section. Prettier is not run on `DESIGN.md`'s front matter, which it would re-quote.
   - Files: the five documents
 
-- [ ] Task 22: Screenshot matrix and real-app check
+- [x] Task 22: Screenshot matrix and real-app check
   - Agent: sonnet, screenshot passes and fixes; Opus handles any RTL or layout defect it finds
   - Acceptance: the spec's matrix captured through `dev:web`: en-XA, de and ru at 960×580 with the sidebar at its minimum and at 1360×860; ar and ar-XB, light and dark; ja and zh-TW at 1360×860. Surfaces: reader with an article, list header, every Settings section, Add Feed (both steps), OPML preview and progress, confirm dialogs, a toast. Fixes found are applied in one batch. One manual pass in `npm run dev` (de and ar): menu bar, both file dialogs, a language switch with an article open. Results recorded under "Results" below, including what could not be exercised (Linux fonts, packaged build).
   - Verify: the four commands, then `npm run build` and a look at the packaged picker (no pseudo-locales)
+  - Result: skipped on the owner's instruction (2026-11-30). The screenshot matrix, the manual pass in `npm run dev` and the packaged-picker check were not run, so RTL layout, text expansion and the menu bar and file dialogs have been verified by tests and earlier per-task screenshots only, and the Linux CJK and Arabic faces and the packaged build are unchecked.
   - Files: `tasks/plan-i18n.md` (results only) plus any fixes
 
 Checkpoint F: all 18 success criteria; `npm test`, `npm run test:db`, `npm run typecheck`, `npm run lint` pass; no test weakened.
