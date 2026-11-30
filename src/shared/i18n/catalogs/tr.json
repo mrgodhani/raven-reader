@@ -181,7 +181,8 @@
       "fullArticle": "Tam makale",
       "share": "Paylaş",
       "emailLink": "Bağlantıyı e-postayla gönder",
-      "more": "Daha fazla…"
+      "more": "Daha fazla…",
+      "moreActions": "Diğer eylemler"
     },
     "toast": {
       "fullFailed": "Tam makale getirilemedi",

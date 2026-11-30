@@ -174,7 +174,8 @@
       "fullArticle": "全文",
       "share": "分享",
       "emailLink": "以電子郵件傳送連結",
-      "more": "更多…"
+      "more": "更多…",
+      "moreActions": "更多動作"
     },
     "toast": {
       "fullFailed": "無法取得全文",

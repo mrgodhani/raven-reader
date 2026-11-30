@@ -181,7 +181,8 @@
       "fullArticle": "Volledig artikel",
       "share": "Delen",
       "emailLink": "Link mailen",
-      "more": "Meer…"
+      "more": "Meer…",
+      "moreActions": "Meer acties"
     },
     "toast": {
       "fullFailed": "Kon het volledige artikel niet ophalen",

@@ -195,7 +195,8 @@
       "fullArticle": "Pełny artykuł",
       "share": "Udostępnij",
       "emailLink": "Wyślij link e-mailem",
-      "more": "Więcej…"
+      "more": "Więcej…",
+      "moreActions": "Więcej akcji"
     },
     "toast": {
       "fullFailed": "Nie udało się pobrać pełnego artykułu",

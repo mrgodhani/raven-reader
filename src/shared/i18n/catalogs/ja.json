@@ -174,7 +174,8 @@
       "fullArticle": "全文",
       "share": "共有",
       "emailLink": "リンクをメールで送信",
-      "more": "その他…"
+      "more": "その他…",
+      "moreActions": "その他の操作"
     },
     "toast": {
       "fullFailed": "全文を取得できませんでした",

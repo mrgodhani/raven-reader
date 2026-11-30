@@ -188,7 +188,8 @@
       "fullArticle": "Articolo completo",
       "share": "Condividi",
       "emailLink": "Link via e-mail",
-      "more": "Altro…"
+      "more": "Altro…",
+      "moreActions": "Altre azioni"
     },
     "toast": {
       "fullFailed": "Impossibile recuperare l’articolo completo",

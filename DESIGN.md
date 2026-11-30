@@ -369,6 +369,8 @@ A 15px title with an "N unread" count, a segmented Unread/All switch (24px segme
 ### Reader Toolbar
 A 52px bar with a hairline beneath. Left: Aa (opens a text-size popover with a slider, step buttons and reset) and Bionic. Right: Favourite as an icon, a 16px hairline separator, then Full article, Share (menu: copy link, email link, and on macOS More…) and Open in browser, each an icon plus word in a 13px ghost button. Icon-only buttons carry tooltips.
 
+The bar fits its own width by measuring, never by breakpoints, so any language's label length is handled. It tries three tiers in order and keeps the first whose content fits: (1) the layout above; (2) Full article, Share and Open in browser drop their words and become 32px icon-only ghost buttons like Favourite, each keeping its accessible name and gaining a bottom tooltip; (3) Full article and Open in browser move into a 32px ellipsis "More actions" button where Open in browser was (Full article keeps its loading and done icons, and is absent for podcasts and video), while Share stays as an icon. Aa, Bionic, Favourite and the separator never move. Buttons never truncate or wrap; the bar re-measures when its pane resizes, the language changes or the article changes.
+
 ### Failing-Feed Notice
 Under the reader byline, a quiet 13px line in Muted Ink with no box: a 16px amber alert icon, "Last refresh failed." and the feed's error, then a medium Ink underlined "Check feed settings" that opens the Feeds settings. It reports; it does not alarm. The full-article fetch error uses the same voice inside a hairline box with 8px corners.
 

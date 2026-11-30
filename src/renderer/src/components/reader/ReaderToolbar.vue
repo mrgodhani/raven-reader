@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { useResizeObserver } from '@vueuse/core'
 import {
   Check,
+  Ellipsis,
   ExternalLink,
   FileText,
   Link2,
@@ -41,7 +43,7 @@ const props = defineProps<{ article: Article }>()
 const ui = useUiStore()
 const library = useLibraryStore()
 const settings = useSettingsStore()
-const { t } = useI18n()
+const { t, uiLocale } = useI18n()
 const mac = isMac()
 
 const favourite = computed(() => library.stateFor(props.article.id).favourite)
@@ -52,6 +54,48 @@ const fontSize = computed({
   get: () => [settings.state.reader.fontSize],
   set: ([v]) => (settings.state.reader.fontSize = v)
 })
+
+// The bar fits itself by measuring: try the full labels, then icon-only buttons, then move the
+// two lowest-priority actions into a menu, and stop at the first tier whose content fits.
+const TIERS = ['full', 'icons', 'overflow'] as const
+const tier = ref<(typeof TIERS)[number]>('full')
+const bar = ref<HTMLElement | null>(null)
+const labels = computed(() => tier.value === 'full')
+const actionClass =
+  'h-8 shrink-0 whitespace-nowrap text-[13px] text-muted-foreground hover:text-foreground'
+const overflowing = computed(() => tier.value === 'overflow')
+
+let fitting = false
+let refit = false
+async function fit(): Promise<void> {
+  if (fitting) {
+    refit = true
+    return
+  }
+  fitting = true
+  try {
+    do {
+      refit = false
+      tier.value = 'full'
+      await nextTick()
+      const el = bar.value
+      let step = 0
+      while (el && el.scrollWidth > el.clientWidth && step < TIERS.length - 1) {
+        tier.value = TIERS[++step]
+        await nextTick()
+      }
+    } while (refit)
+  } finally {
+    fitting = false
+  }
+}
+onMounted(() => void fit())
+useResizeObserver(bar, () => void fit())
+watch(
+  [() => uiLocale.value, () => props.article.id, () => !!props.article.media, () => full.value],
+  () => void fit(),
+  { flush: 'post' }
+)
 
 function stepFont(delta: number): void {
   const next = settings.state.reader.fontSize + delta
@@ -126,11 +170,12 @@ async function nativeShare(): Promise<void> {
 
 <template>
   <div
-    class="app-drag flex h-[52px] shrink-0 items-center gap-1 border-b border-border px-3"
+    ref="bar"
+    class="app-drag flex h-[52px] min-w-0 shrink-0 items-center gap-1 overflow-hidden border-b border-border px-3"
     role="toolbar"
     :aria-label="t('reader.toolbar.label')"
   >
-    <div class="app-no-drag flex items-center gap-1">
+    <div class="app-no-drag flex shrink-0 items-center gap-1">
       <Popover>
         <Tooltip>
           <TooltipTrigger as-child>
@@ -212,14 +257,14 @@ async function nativeShare(): Promise<void> {
       </Tooltip>
     </div>
 
-    <div class="app-no-drag ms-auto flex items-center gap-1">
+    <div class="app-no-drag ms-auto flex shrink-0 items-center gap-1">
       <Tooltip>
         <TooltipTrigger as-child>
           <Button
             variant="ghost"
             size="icon-sm"
             data-action="favourite"
-            class="size-8 text-muted-foreground hover:text-foreground aria-pressed:text-foreground"
+            class="size-8 shrink-0 text-muted-foreground hover:text-foreground aria-pressed:text-foreground"
             :aria-pressed="favourite"
             :aria-label="favourite ? t('list.menu.removeFavourite') : t('list.menu.addFavourite')"
             @click="toggleFavourite"
@@ -235,36 +280,56 @@ async function nativeShare(): Promise<void> {
         }}</TooltipContent>
       </Tooltip>
 
-      <span class="mx-1 h-4 w-px bg-border" aria-hidden="true" />
+      <span class="mx-1 h-4 w-px shrink-0 bg-border" aria-hidden="true" />
 
-      <Button
-        v-if="!article.media"
-        variant="ghost"
-        size="sm"
-        data-action="full-article"
-        class="h-8 gap-1.5 px-2.5 text-[13px] text-muted-foreground hover:text-foreground aria-pressed:bg-selected aria-pressed:text-foreground"
-        :aria-pressed="full === 'shown'"
-        :aria-busy="full === 'loading'"
-        @click="toggleFullArticle"
-      >
-        <Loader2 v-if="full === 'loading'" class="size-4 animate-spin" />
-        <Check v-else-if="full === 'shown'" class="size-4" />
-        <FileText v-else class="size-4" />
-        {{ t('reader.toolbar.fullArticle') }}
-      </Button>
+      <template v-if="!article.media && !overflowing">
+        <Tooltip :disabled="labels">
+          <TooltipTrigger as-child>
+            <Button
+              variant="ghost"
+              size="sm"
+              data-action="full-article"
+              :class="[
+                actionClass,
+                labels ? 'gap-1.5 px-2.5' : 'size-8 px-0',
+                'aria-pressed:bg-selected aria-pressed:text-foreground'
+              ]"
+              :aria-label="t('reader.toolbar.fullArticle')"
+              :aria-pressed="full === 'shown'"
+              :aria-busy="full === 'loading'"
+              @click="toggleFullArticle"
+            >
+              <Loader2 v-if="full === 'loading'" class="size-4 animate-spin" />
+              <Check v-else-if="full === 'shown'" class="size-4" />
+              <FileText v-else class="size-4" />
+              <template v-if="labels">{{ t('reader.toolbar.fullArticle') }}</template>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom">{{ t('reader.toolbar.fullArticle') }}</TooltipContent>
+        </Tooltip>
+      </template>
 
       <DropdownMenu>
-        <DropdownMenuTrigger as-child>
-          <Button
-            variant="ghost"
-            size="sm"
-            class="h-8 gap-1.5 px-2.5 text-[13px] text-muted-foreground hover:text-foreground data-[state=open]:bg-accent"
-            :aria-label="t('reader.toolbar.share')"
-          >
-            <Share class="size-4" />
-            {{ t('reader.toolbar.share') }}
-          </Button>
-        </DropdownMenuTrigger>
+        <Tooltip :disabled="labels">
+          <TooltipTrigger as-child>
+            <DropdownMenuTrigger as-child>
+              <Button
+                variant="ghost"
+                size="sm"
+                :class="[
+                  actionClass,
+                  labels ? 'gap-1.5 px-2.5' : 'size-8 px-0',
+                  'data-[state=open]:bg-accent'
+                ]"
+                :aria-label="t('reader.toolbar.share')"
+              >
+                <Share class="size-4" />
+                <template v-if="labels">{{ t('reader.toolbar.share') }}</template>
+              </Button>
+            </DropdownMenuTrigger>
+          </TooltipTrigger>
+          <TooltipContent side="bottom">{{ t('reader.toolbar.share') }}</TooltipContent>
+        </Tooltip>
         <DropdownMenuContent align="end" class="w-48">
           <DropdownMenuItem @select="copyLink"
             ><Link2 /> {{ t('list.menu.copyLink') }}</DropdownMenuItem
@@ -281,16 +346,56 @@ async function nativeShare(): Promise<void> {
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <Button
-        variant="ghost"
-        size="sm"
-        data-action="open-original"
-        class="h-8 gap-1.5 px-2.5 text-[13px] text-muted-foreground hover:text-foreground"
-        @click="openOriginal"
-      >
-        <ExternalLink class="size-4" />
-        {{ t('list.menu.openInBrowser') }}
-      </Button>
+      <Tooltip v-if="!overflowing" :disabled="labels">
+        <TooltipTrigger as-child>
+          <Button
+            variant="ghost"
+            size="sm"
+            data-action="open-original"
+            :class="[actionClass, labels ? 'gap-1.5 px-2.5' : 'size-8 px-0']"
+            :aria-label="t('list.menu.openInBrowser')"
+            @click="openOriginal"
+          >
+            <ExternalLink class="size-4" />
+            <template v-if="labels">{{ t('list.menu.openInBrowser') }}</template>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom">{{ t('list.menu.openInBrowser') }}</TooltipContent>
+      </Tooltip>
+
+      <DropdownMenu v-else>
+        <Tooltip>
+          <TooltipTrigger as-child>
+            <DropdownMenuTrigger as-child>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                data-action="more-actions"
+                class="size-8 shrink-0 text-muted-foreground hover:text-foreground data-[state=open]:bg-accent"
+                :aria-label="t('reader.toolbar.moreActions')"
+              >
+                <Ellipsis class="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+          </TooltipTrigger>
+          <TooltipContent side="bottom">{{ t('reader.toolbar.moreActions') }}</TooltipContent>
+        </Tooltip>
+        <DropdownMenuContent align="end" class="w-48">
+          <DropdownMenuItem
+            v-if="!article.media"
+            data-action="full-article"
+            @select="toggleFullArticle"
+          >
+            <Loader2 v-if="full === 'loading'" class="animate-spin" />
+            <Check v-else-if="full === 'shown'" />
+            <FileText v-else />
+            {{ t('reader.toolbar.fullArticle') }}
+          </DropdownMenuItem>
+          <DropdownMenuItem data-action="open-original" @select="openOriginal"
+            ><ExternalLink /> {{ t('list.menu.openInBrowser') }}</DropdownMenuItem
+          >
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   </div>
 </template>

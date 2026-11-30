@@ -181,7 +181,8 @@
       "fullArticle": "Full article",
       "share": "Share",
       "emailLink": "Email link",
-      "more": "More…"
+      "more": "More…",
+      "moreActions": "More actions"
     },
     "toast": {
       "fullFailed": "Couldn’t fetch the full article",
