@@ -279,6 +279,11 @@ export interface FetchOptions {
   timeoutMs?: number
   /** Allow local-network hosts. Only set when the reader typed such an address. */
   allowPrivate?: boolean
+  /**
+   * What the response is expected to be. `feed` (default) asks for feed XML or JSON;
+   * `page` asks for an HTML article page, so the fetcher sends an HTML-first Accept header.
+   */
+  expect?: 'feed' | 'page'
 }
 
 /** What the main process hands back for one GET request. */
