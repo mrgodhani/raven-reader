@@ -45,6 +45,7 @@ Adding a capability means touching all three, plus `src/renderer/src/lib/backend
 - A connect-time DNS guard (`guardedLookup`) refuses private and loopback addresses, except for the exact host the user typed (`allowPrivate` is scoped to that one host).
 - Size caps and timeouts.
 - URL safety helpers live in `src/shared/url.ts`.
+- With `expect: 'page'` (full article) the `Accept` header asks for HTML first, and the body is decoded by the HTTP charset, else a `<meta charset>` or `http-equiv` label in the first bytes, else UTF-8. Feeds keep the header-or-UTF-8 rule.
 
 **Persistence.**
 
@@ -82,6 +83,14 @@ Adding a capability means touching all three, plus `src/renderer/src/lib/backend
 - `lib/discovery.ts` finds a site's feeds (https then http fallback, `feed:` addresses, YouTube channel and Apple Podcasts rules, results de-duplicated by `canonicalFeedKey` from `src/shared/url.ts`); `lib/feedparse.ts` parses RSS 0.9x/1.0/2.0, RDF, Atom 0.3/1.0 and JSON Feed, repairs sloppy XML, and takes audio or video from enclosures, `media:content`, Atom enclosure links and JSON attachments (`ArticleMedia`: audio, YouTube video, or a direct video file).
 - The library ops `importArticles` and `applyFeedCheck` record the results.
 - OPML: `lib/opml.ts` (parse, then plan, then apply, plus serialize), `lib/importRunner.ts` (concurrent feed checks, reporting each result as it arrives) and `stores/opmlImport.ts`. The import runs in the store, not the component, so it keeps going when the user leaves Settings.
+
+**Full article and code blocks.**
+
+- `lib/fullArticle.ts`: `fetchFullArticle` fetches the article's page through `fetchText` with `expect: 'page'` and never `allowPrivate`, parses it with `DOMParser` (an inert document: no script runs and nothing loads), runs `@mozilla/readability`, makes links, images and `srcset` absolute against the final address, and sanitises the result. It returns `{ ok, html }` or a coded error: `not-a-page`, `no-article` (under 200 characters, or shorter than the feed's own text), `too-large` (over 2 MB, or a truncated fetch with no article), with fetch errors passed through unchanged.
+- `stores/fullArticle.ts`: per-article fetch state keyed by article id, so a fetch survives the reader moving on and each result reaches only its own article. A success is saved through `library.setFullContent` and never overwrites `contentHtml`; a second request while loading is ignored. Which articles show feed text instead of full text is session-only.
+- `lib/codeHints.ts`: `readCodeHints` writes one normalised `data-lang` on each `pre`, from `language-x`, `lang-x`, `highlight-source-x`, `brush: x`, `data-lang` or `data-language` on the `pre`, its `code` child or its wrapper, resolved through highlight.js aliases. It runs before Readability and the sanitiser, which drop classes. The sanitiser keeps `data-lang` only on a `pre`, and only in the allowed shape.
+- `lib/highlight.ts`: `decorateCodeBlocks` (string stage) wraps each `pre` in Raven's block markup, built from the block's text only, so the only classes in the output are Raven's and `hljs-*`. `colourCodeBlocks` (DOM stage) runs on the rendered body: it loads each grammar on first need, guesses unlabelled blocks among `GUESS_LANGUAGES` and accepts a guess only above the relevance threshold, leaves blocks over 2,000 lines or 100,000 characters plain, works in slices, caches by hint and code text, and stops when its signal aborts. Change the threshold only together with `__fixtures__/code`.
+- Body pipeline, in `renderArticleBody` (`lib/articleBody.ts`): read hints, sanitise, decorate, then bionic reading. Bionic leaves code blocks byte for byte. Colouring is not part of that string pipeline: `ArticleView.vue` runs `colourCodeBlocks` after each render and aborts the run when the body changes. Copy is handled in `ArticleView.vue` too.
 
 **UI state.**
 
