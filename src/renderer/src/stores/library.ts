@@ -233,6 +233,14 @@ export const useLibraryStore = defineStore('library', () => {
     return (await backend?.get(id)) ?? null
   }
 
+  /**
+   * Saves an article's full text. Resolves true once saved; false when it couldn't be, in which
+   * case the save notice has already been shown.
+   */
+  async function setFullContent(id: string, html: string): Promise<boolean> {
+    return (await enqueue((b) => b.setFullContent(id, html).then(() => true))) ?? false
+  }
+
   /** The newest article id in a source, for opening straight to it. */
   async function newestIn(source: SourceView): Promise<string | null> {
     const page = await backend?.page({
@@ -390,6 +398,7 @@ export const useLibraryStore = defineStore('library', () => {
     markAllRead,
     page,
     getArticle,
+    setFullContent,
     newestIn,
     addFolder,
     renameFolder,
