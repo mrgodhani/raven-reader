@@ -5,7 +5,7 @@ import { defineComponent, h, nextTick, ref, type VNode } from 'vue'
 import { mount } from '@vue/test-utils'
 import { catalogLoaders } from '@shared/i18n/catalogs'
 import type { Catalog } from '@shared/i18n/catalogs'
-import type { LocaleCode } from '@shared/i18n/locales'
+import type { UiLocale } from '@shared/i18n/pseudo'
 import ar from '@shared/i18n/catalogs/ar.json'
 import de from '@shared/i18n/catalogs/de.json'
 import type { MessageKey } from '@shared/i18n/translate'
@@ -13,7 +13,7 @@ import { createMemoryBackend } from '@/lib/persist'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
 import * as backend from '@/lib/backend'
-import { initI18n, resetI18nForTests, useI18n } from './useI18n'
+import { initI18n, resetI18nForTests, setSessionLanguage, useI18n } from './useI18n'
 
 vi.mock('@shared/i18n/catalogs', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@shared/i18n/catalogs')>()
@@ -24,7 +24,7 @@ const realLoaders = { ...catalogLoaders }
 const html = document.documentElement
 
 async function start(
-  language: 'system' | LocaleCode,
+  language: 'system' | UiLocale,
   preferred: readonly string[] = ['en']
 ): Promise<ReturnType<typeof useSettingsStore>> {
   const settings = useSettingsStore()
@@ -245,6 +245,88 @@ describe('telling the main process', () => {
     await vi.waitFor(() => expect(html.lang).toBe('de'))
     await vi.waitFor(() => expect(error).toHaveBeenCalledTimes(2))
     expect(useI18n().uiLocale.value).toBe('de')
+  })
+})
+
+describe('pseudo-locales', () => {
+  it('shows bracketed accented English for en-XA, with English rules', async () => {
+    await start('en-XA', ['ar'])
+    const { t, uiLocale, dir, locale } = useI18n()
+    expect(uiLocale.value).toBe('en-XA')
+    expect(t('list.markAllRead')).toMatch(/^\[.*\]$/)
+    expect(t('list.markAllRead')).not.toBe('Mark all as read')
+    expect(dir.value).toBe('ltr')
+    expect(locale.value).toBe('en')
+    expect(html.lang).toBe('en')
+    expect(html.dir).toBe('ltr')
+  })
+
+  it('shows English right to left for ar-XB', async () => {
+    await start('ar-XB', ['ar'])
+    const { t, dir, locale } = useI18n()
+    expect(t('list.markAllRead')).toBe('Mark all as read')
+    expect(dir.value).toBe('rtl')
+    expect(locale.value).toBe('en')
+    expect(html.lang).toBe('en')
+    expect(html.dir).toBe('rtl')
+  })
+
+  it('tells the main process English, never the pseudo code', async () => {
+    const send = vi.spyOn(backend, 'setLanguage').mockResolvedValue()
+    const settings = await start('en-XA')
+    settings.state.language = 'ar-XB'
+    await vi.waitFor(() => expect(html.dir).toBe('rtl'))
+    expect(send.mock.calls.map(([code]) => code)).toEqual(['en', 'en'])
+  })
+
+  it('does not load a catalog for a pseudo code', async () => {
+    const loader = vi.fn(realLoaders.en)
+    catalogLoaders.en = loader
+    await start('en-XA')
+    expect(loader).not.toHaveBeenCalled()
+  })
+})
+
+describe('a session-only language', () => {
+  it('switches without touching the saved setting', async () => {
+    const settings = await start('en')
+    await setSessionLanguage('ar-XB')
+    expect(html.dir).toBe('rtl')
+    expect(useI18n().uiLocale.value).toBe('ar-XB')
+    expect(settings.state.language).toBe('en')
+  })
+
+  it('resolves only after the swap', async () => {
+    await start('en')
+    let release: (c: Catalog) => void = () => {}
+    catalogLoaders.de = () => new Promise<Catalog>((resolve) => (release = resolve))
+    const done = setSessionLanguage('de')
+    await nextTick()
+    expect(html.lang).toBe('en')
+    release(await realLoaders.de())
+    await done
+    expect(html.lang).toBe('de')
+    expect(useI18n().t('list.markAllRead')).toBe('Alle als gelesen markieren')
+  })
+
+  it('beats a slower earlier load', async () => {
+    const settings = await start('en')
+    let releaseSlow: (c: Catalog) => void = () => {}
+    catalogLoaders.de = () => new Promise<Catalog>((resolve) => (releaseSlow = resolve))
+    settings.state.language = 'de'
+    await nextTick()
+    await setSessionLanguage('ar-XB')
+    releaseSlow(await realLoaders.de())
+    await new Promise((r) => setTimeout(r, 0))
+    expect(useI18n().uiLocale.value).toBe('ar-XB')
+  })
+
+  it('yields to a later change of the setting', async () => {
+    const settings = await start('en')
+    await setSessionLanguage('ar-XB')
+    settings.state.language = 'fr'
+    await vi.waitFor(() => expect(html.lang).toBe('fr'))
+    expect(html.dir).toBe('ltr')
   })
 })
 

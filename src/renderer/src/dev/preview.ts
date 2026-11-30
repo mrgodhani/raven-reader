@@ -2,10 +2,15 @@
 // /?theme=dark&select=margins-quiet-return&bionic=1 or /?view=settings&section=appearance.
 // Add &fetchdelay=<ms> (read in lib/backend.ts) to slow fetches and catch an import mid-run,
 // &accounts=demo to add two sample sync accounts, &account=<id> to open one, and
-// &menu=accounts to open the account switcher.
+// &menu=accounts to open the account switcher, and &lang=<code> to open in one of the 15
+// languages or a pseudo-locale for this session only (nothing is saved), e.g.
+// /?lang=ar-XB&theme=dark (en-XA is the long accented English).
 // Loaded only when import.meta.env.DEV, so it never ships in a production build.
 import type { Pinia } from 'pinia'
 import type { SyncAccount } from '@shared/types'
+import { isLocaleCode } from '@shared/i18n/locales'
+import { isPseudoCode, type UiLocale } from '@shared/i18n/pseudo'
+import { setSessionLanguage } from '@/composables/useI18n'
 import { fetchText } from '@/lib/backend'
 import { discoverFeeds } from '@/lib/discovery'
 import type { SettingsSection } from '@/stores/ui'
@@ -64,12 +69,21 @@ const DEMO_OPML = `<?xml version="1.0" encoding="UTF-8"?>
   </outline>
 </body></opml>`
 
+/** The `?lang=` value when it is one of the 15 languages or a pseudo-locale, else null. */
+export function parseLangParam(search: string): UiLocale | null {
+  const code = new URLSearchParams(search).get('lang')
+  return isLocaleCode(code) || isPseudoCode(code) ? code : null
+}
+
 export async function applyPreviewParams(pinia: Pinia, search: string): Promise<void> {
   const params = new URLSearchParams(search)
   if (![...params.keys()].length) return
   const settings = useSettingsStore(pinia)
   const ui = useUiStore(pinia)
   const library = useLibraryStore(pinia)
+
+  const lang = parseLangParam(search)
+  if (lang) await setSessionLanguage(lang)
 
   const theme = params.get('theme')
   if (theme === 'dark' || theme === 'light' || theme === 'system') settings.state.theme = theme

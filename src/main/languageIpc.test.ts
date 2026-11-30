@@ -55,7 +55,7 @@ describe('setLanguage', () => {
     expect(LOCALES).toHaveLength(15)
   })
 
-  it.each([undefined, 42, 'pt-br', 'xx', '', 'system', { code: 'en' }])(
+  it.each([undefined, 42, 'pt-br', 'xx', '', 'system', 'en-XA', 'ar-XB', { code: 'en' }])(
     'rejects %j without calling onLanguage',
     (value) => {
       const onLanguage = vi.fn()

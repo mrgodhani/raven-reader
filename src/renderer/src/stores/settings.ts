@@ -4,6 +4,7 @@ import type { Settings } from '@shared/types'
 import { defaultBackend } from '@/lib/backend'
 import { createPersistence, type Persistence, type StorageBackend } from '@/lib/persist'
 import { reportSaveError } from './saveNotice'
+import { isPseudoCode } from '@shared/i18n/pseudo'
 import { isLocaleCode } from '@shared/i18n/locales'
 import { FONT_SIZE, defaultSettings } from './defaults'
 
@@ -18,7 +19,12 @@ function sanitize(s: Settings): Settings {
   s.layout.sidebar = clamp(s.layout.sidebar, 12, 32)
   s.layout.list = clamp(s.layout.list, 20, 50)
   if (!['system', 'light', 'dark'].includes(s.theme)) s.theme = 'system'
-  if (s.language !== 'system' && !isLocaleCode(s.language)) s.language = 'system'
+  // Pseudo-locales are a development tool: a packaged build never keeps one.
+  const known =
+    s.language === 'system' ||
+    isLocaleCode(s.language) ||
+    (import.meta.env.DEV && isPseudoCode(s.language))
+  if (!known) s.language = 'system'
   // The account last open, unless it has since been removed.
   if (s.account !== 'local' && !s.accounts.some((a) => a.id === s.account)) s.account = 'local'
   return s

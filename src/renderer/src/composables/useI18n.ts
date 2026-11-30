@@ -3,6 +3,7 @@ import { catalogLoaders } from '@shared/i18n/catalogs'
 import en from '@shared/i18n/catalogs/en.json'
 import { createFormatters, type Formatters } from '@shared/i18n/format'
 import { localeInfo, type LocaleCode } from '@shared/i18n/locales'
+import { PSEUDO_LOCALES, isPseudoCode, pseudoCatalog, type UiLocale } from '@shared/i18n/pseudo'
 import { formattingLocale, resolveSystemLocale } from '@shared/i18n/resolve'
 import {
   createTranslator,
@@ -21,7 +22,7 @@ type Direction = 'ltr' | 'rtl'
 interface ActiveLanguage {
   readonly translator: Translate
   readonly formatters: Formatters
-  readonly uiLocale: LocaleCode
+  readonly uiLocale: UiLocale
   readonly locale: string
   readonly dir: Direction
 }
@@ -49,13 +50,11 @@ function onMissing(key: string, locale: string): void {
   }
 }
 
-function build(
-  uiLocale: LocaleCode,
-  catalog: Catalog,
-  preferred: readonly string[]
-): ActiveLanguage {
-  const locale = formattingLocale(uiLocale, preferred)
-  const { dir } = localeInfo(uiLocale)
+function build(uiLocale: UiLocale, catalog: Catalog, preferred: readonly string[]): ActiveLanguage {
+  // A pseudo-locale formats and pluralises as English whatever the OS prefers.
+  const pseudo = PSEUDO_LOCALES.find((p) => p.code === uiLocale)
+  const locale = pseudo ? 'en' : formattingLocale(uiLocale as LocaleCode, preferred)
+  const { dir } = pseudo ?? localeInfo(uiLocale as LocaleCode)
   return {
     translator: createTranslator({ locale, dir, catalog, fallback, onMissing }),
     formatters: createFormatters(locale, dir),
@@ -75,16 +74,20 @@ let latestRequest = 0
 let stopWatching: WatchHandle | null = null
 
 function applyToDocument({ uiLocale, dir }: ActiveLanguage): void {
-  document.documentElement.lang = uiLocale
+  document.documentElement.lang = isPseudoCode(uiLocale) ? 'en' : uiLocale
   document.documentElement.dir = dir
 }
 
 async function activate(language: Settings['language']): Promise<void> {
   const request = ++latestRequest
-  const uiLocale = language === 'system' ? resolveSystemLocale(preferred) : language
+  const uiLocale: UiLocale = language === 'system' ? resolveSystemLocale(preferred) : language
   let next: ActiveLanguage
   try {
-    const catalog = uiLocale === 'en' ? fallback : await catalogLoaders[uiLocale]()
+    const catalog = isPseudoCode(uiLocale)
+      ? pseudoCatalog(fallback, uiLocale)
+      : uiLocale === 'en'
+        ? fallback
+        : await catalogLoaders[uiLocale]()
     next = build(uiLocale, catalog, preferred)
   } catch (error) {
     if (request === latestRequest) console.error(`Could not load the "${uiLocale}" language`, error)
@@ -95,7 +98,7 @@ async function activate(language: Settings['language']): Promise<void> {
   applyToDocument(next)
   // Fire and forget: the main process only needs to know, and a failure must not undo the switch.
   backend
-    .setLanguage(uiLocale)
+    .setLanguage(isPseudoCode(uiLocale) ? 'en' : uiLocale)
     .catch((error) => console.error('Could not tell the main process the language', error))
 }
 
@@ -116,6 +119,14 @@ export async function initI18n(languages?: readonly string[]): Promise<void> {
   )
 }
 
+/**
+ * Switches to `code` for this session only: the saved setting is left alone, so nothing is
+ * persisted. It counts as the latest choice, and resolves once the language is in place.
+ */
+export function setSessionLanguage(code: UiLocale): Promise<void> {
+  return activate(code)
+}
+
 /** Puts the module back to its first state, so tests don't see each other's language. */
 export function resetI18nForTests(): void {
   stopWatching?.()
@@ -130,7 +141,7 @@ export interface I18n {
   /** Reactive: reading it in a template or computed re-runs when the language changes. */
   readonly t: Translate
   readonly locale: ComputedRef<string>
-  readonly uiLocale: ComputedRef<LocaleCode>
+  readonly uiLocale: ComputedRef<UiLocale>
   readonly dir: ComputedRef<Direction>
   readonly format: ComputedRef<Formatters>
   readonly language: ComputedRef<Settings['language']>

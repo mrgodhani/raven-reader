@@ -2,6 +2,7 @@
 
 import type { CodedError } from './errors'
 import type { LocaleCode } from './i18n/locales'
+import type { UiLocale } from './i18n/pseudo'
 
 export type ThemeMode = 'system' | 'light' | 'dark'
 
@@ -61,7 +62,7 @@ export interface Settings {
   version: 1
   theme: ThemeMode
   /** The interface language: 'system' follows the OS's preferred languages. */
-  language: 'system' | LocaleCode
+  language: 'system' | UiLocale
   list: ListDisplay
   reader: ReaderPrefs
   refresh: RefreshPrefs

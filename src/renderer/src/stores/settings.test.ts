@@ -1,10 +1,11 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { nextTick } from 'vue'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryBackend } from '@/lib/persist'
 import { useSettingsStore } from './settings'
 
 beforeEach(() => setActivePinia(createPinia()))
+afterEach(() => vi.unstubAllEnvs())
 
 describe('settings store', () => {
   it('starts from defaults when nothing was saved', async () => {
@@ -101,6 +102,26 @@ describe('settings store', () => {
       async (bad) => {
         const store = useSettingsStore()
         await store.init(createMemoryBackend({ settings: { language: bad } }))
+        expect(store.state.language).toBe('system')
+      }
+    )
+
+    it.each(['en-XA', 'ar-XB'])(
+      'keeps the pseudo-locale %s in a development build',
+      async (code) => {
+        vi.stubEnv('DEV', true)
+        const store = useSettingsStore()
+        await store.init(createMemoryBackend({ settings: { language: code } }))
+        expect(store.state.language).toBe(code)
+      }
+    )
+
+    it.each(['en-XA', 'ar-XB'])(
+      'turns the pseudo-locale %s into System when packaged',
+      async (code) => {
+        vi.stubEnv('DEV', false)
+        const store = useSettingsStore()
+        await store.init(createMemoryBackend({ settings: { language: code } }))
         expect(store.state.language).toBe('system')
       }
     )

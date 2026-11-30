@@ -45,7 +45,7 @@ Parallelisable once Task 3 lands: {4}, {5, 6}, {19}. Extraction tasks 8 to 12 to
 
 **Phase B, data hygiene (Tasks 5 and 6).** Error codes end to end; fixed name folding. Checkpoint: criteria 9 and 10 pass; no user-visible change in English except that stored errors now go through the catalog.
 
-**Phase C, picker and extraction (Tasks 7 to 12).** The picker with pseudo-locales, then the strings, area by area. Checkpoint: criteria 1 to 3, 5 to 8 and 12 pass; en-XA screenshots show no unbracketed text; all existing tests pass unchanged (criterion 7).
+**Phase C, picker and extraction (Tasks 7a, 7b and 8 to 12).** Task 7 was split in two when the Checkpoint A review added pseudo-locale types, an awaited `?lang=` and `Trans`. The picker with pseudo-locales, then the strings, area by area. Checkpoint: criteria 1 to 3, 5 to 8 and 12 pass; en-XA screenshots show no unbracketed text; all existing tests pass unchanged (criterion 7).
 
 **Phase D, main process (Tasks 13 and 14).** Menu bar, dialogs, startup language. Checkpoint: criteria 3 (first paint), 15 and the menu tests; one manual check in the real app.
 
