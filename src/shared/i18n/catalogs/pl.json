@@ -335,6 +335,115 @@
       "announceStopped": "Import przerwany.",
       "announceFailed": "Import zakończony. Brak połączenia: {count}.",
       "announceDone": "Import zakończony."
+    },
+    "header": {
+      "notice": "Wszystko tutaj jest zapisywane. Automatyczne odświeżanie, synchronizacja i proxy nie są jeszcze połączone, więc wyszukiwanie i dodawanie kanałów łączy się bezpośrednio, bez Twoich ustawień proxy."
+    },
+    "refresh": {
+      "description": "Jak często Raven sprawdza Twoje kanały i konto synchronizacji pod kątem nowych artykułów, gdy aplikacja jest otwarta.",
+      "onInterval": "Co jakiś czas",
+      "interval": "Odstęp",
+      "custom": "Własny harmonogram",
+      "cronSyntax": "składnia cron",
+      "cronLabel": "Wyrażenie cron",
+      "cronFields": "Pola: minuta, godzina, dzień miesiąca, miesiąc, dzień tygodnia.",
+      "exampleDaily": "Codziennie o 07:00",
+      "exampleWeekdays": "W dni robocze o 07:00, 13:00 i 19:00",
+      "manually": "Ręcznie",
+      "manuallyHint": "Tylko po naciśnięciu odświeżania",
+      "current": "Obecny harmonogram: {#value}{schedule}{/value}"
+    },
+    "proxy": {
+      "description": "Kieruj żądania kanałów i synchronizacji Raven przez serwer proxy, na przykład w sieci firmowej. Otwieranie artykułów w przeglądarce nie jest objęte tym ustawieniem.",
+      "noneLabel": "Bez proxy",
+      "noneHint": "Łącz bezpośrednio",
+      "systemLabel": "Użyj proxy systemowego",
+      "systemHint": "To, co wskazują ustawienia sieciowe komputera",
+      "manualLabel": "Proxy ręczne",
+      "manualHint": "Wpisz dane samodzielnie",
+      "detailsLegend": "Dane ręcznego proxy",
+      "protocol": "Protokół",
+      "host": "Host",
+      "port": "Port",
+      "username": "Nazwa użytkownika",
+      "usernameOptional": "Nazwa użytkownika {#note}(opcjonalnie){/note}",
+      "password": "Hasło",
+      "savedInKeychain": "Zapisane w pęku kluczy",
+      "remove": "Usuń",
+      "save": "Zapisz",
+      "bypass": "Nie używaj proxy dla",
+      "bypassHint": "Hosty oddzielone przecinkami, na przykład localhost, *.internal.example.",
+      "hostEmpty": "Wpisz nazwę hosta lub adres IP serwera proxy.",
+      "hostInvalid": "Użyj nazwy hosta, takiej jak proxy.example.com, bez http://.",
+      "portRange": "Porty mieszczą się w zakresie od 1 do 65535.",
+      "noSecureStorage": "Bezpieczne przechowywanie nie jest tu dostępne. Otwórz Raven jako aplikację na komputer, aby zapisać hasło.",
+      "keychainUnavailable": "Nie udało się bezpiecznie zapisać hasła: pęk kluczy systemu jest niedostępny.",
+      "passwordSaved": "Hasło proxy zapisano w pęku kluczy",
+      "passwordRemoved": "Usunięto hasło proxy"
+    },
+    "appearance": {
+      "description": "Zmiany działają od razu i są zapamiętywane przy następnym otwarciu Raven.",
+      "theme": "Motyw",
+      "themeSystem": "Systemowy",
+      "themeSystemHint": "Zgodny z komputerem",
+      "themeLight": "Jasny",
+      "themeLightHint": "Zawsze jasny",
+      "themeDark": "Ciemny",
+      "themeDarkHint": "Północna czerń",
+      "articleList": "Lista artykułów",
+      "articleListDescription": "Wybierz, co pokazuje każdy wiersz.",
+      "summaryHint": "Dwie linijki artykułu pod tytułem",
+      "thumbnailHint": "Obraz artykułu, jeśli go ma",
+      "feedHint": "Z którego kanału pochodzi artykuł",
+      "readingTimeHint": "Minuty czytania lub długość odcinka",
+      "preview": "Podgląd",
+      "reading": "Czytanie",
+      "readingDescription": "Domyślny rozmiar tekstu artykułów. Możesz go też zmienić na pasku narzędzi czytnika."
+    },
+    "accounts": {
+      "description": "Lokalne trzyma Twoją bibliotekę na tym komputerze. Dodaj też konta Miniflux, FreshRSS lub Feedbin; każde ma własne kanały i foldery.",
+      "add": "Dodaj konto",
+      "notConnected": "Jeszcze niepołączone",
+      "addTitle": "Dodaj konto",
+      "addDescription": "Wybierz usługę, a potem wpisz dane z jej strony ustawień. Możesz dodać tyle kont, ilu używasz, także kilka z tej samej usługi.",
+      "service": "Usługa",
+      "blurbMiniflux": "Własny hosting. Łączenie za pomocą klucza API.",
+      "blurbFreshrss": "Własny hosting. Korzysta z API Google Reader.",
+      "blurbFeedbin": "Usługa hostowana na feedbin.com.",
+      "apiKey": "Klucz API",
+      "apiPassword": "Hasło API",
+      "email": "E-mail",
+      "enterApiKey": "Wpisz swój klucz API.",
+      "enterApiPassword": "Wpisz swoje hasło API.",
+      "enterPassword": "Wpisz swoje hasło.",
+      "enterUsername": "Wpisz swoją nazwę użytkownika.",
+      "enterEmail": "Wpisz swój adres e-mail.",
+      "enterServer": "Wpisz adres swojego serwera, na przykład reader.example.com.",
+      "duplicate": "To konto jest już w Raven.",
+      "noSecureStorage": "Bezpieczne przechowywanie nie jest tu dostępne. Otwórz Raven jako aplikację na komputer, aby zapisać dane logowania.",
+      "keychainUnavailable": "Nie udało się tego bezpiecznie zapisać: pęk kluczy systemu jest niedostępny.",
+      "saveFailed": "Nie udało się zapisać tego konta. Spróbuj ponownie.",
+      "serverAddress": "Adres serwera",
+      "nameOptional": "Nazwa {#note}(opcjonalnie){/note}",
+      "nameHint": "Wyświetlana w przełączniku kont. Przydaje się, gdy dodajesz więcej niż jedno konto {service}.",
+      "saving": "Zapisywanie…",
+      "added": "Dodano konto {name}",
+      "addedDescription": "Jego dane logowania są zaszyfrowane w pęku kluczy systemu.",
+      "keyDeleteFailed": "Nie udało się usunąć zapisanego klucza",
+      "keyDeleteFailedHint": "Konto usunięto, ale jego klucz może nadal być w pęku kluczy.",
+      "removed": "Usunięto konto {name}",
+      "localDescription": "Kanały, które subskrybujesz w Raven. Przechowywane tylko na tym komputerze i nigdzie niewysyłane. Konto Lokalne jest zawsze dostępne, więc Raven działa bez konta synchronizacji.",
+      "syncDescription": "Twoje konto {service}. Raven je zapisał, ale synchronizacja nie jest jeszcze połączona, więc nic nie jest pobierane z {host}, a jego biblioteka pozostaje pusta.",
+      "stored": "Przechowywanie",
+      "feeds": "Kanały",
+      "server": "Serwer",
+      "keychain": "Zaszyfrowane w pęku kluczy systemu",
+      "missingSecret": "Brak. Usuń to konto i dodaj je ponownie.",
+      "openInReader": "Otwórz w czytniku",
+      "removeAccount": "Usuń konto…",
+      "removeTitle": "Usunąć konto {name}?",
+      "removeDescription": "Raven zapomni to konto, usunie jego klucz z pęku kluczy i usunie jego bibliotekę z tego komputera. Nic się nie zmieni w {host}.",
+      "removeConfirm": "Usuń konto"
     }
   },
   "reader": {
@@ -498,6 +607,57 @@
         "many": "Zaimportowano {count} artykułów. Automatyczne odświeżanie nie jest jeszcze połączone.",
         "other": "Zaimportowano {count} artykułu. Automatyczne odświeżanie nie jest jeszcze połączone."
       }
+    }
+  },
+  "cron": {
+    "shape": "Użyj pięciu pól: minuta godzina dzień miesiąc dzień tygodnia.",
+    "fields": {
+      "minute": "Minuta",
+      "hour": "Godzina",
+      "day": "Dzień",
+      "month": "Miesiąc",
+      "weekday": "Dzień tygodnia"
+    },
+    "range": "Pole „{field}” musi mieścić się między {min} a {max}.",
+    "syntax": "Pole „{field}” o wartości „{value}” nie jest poprawną składnią cron.",
+    "everyMinutes": {
+      "one": "Co {count} minutę",
+      "few": "Co {count} minuty",
+      "many": "Co {count} minut",
+      "other": "Co {count} minuty"
+    },
+    "everyHour": "Co godzinę",
+    "daily": "Raz dziennie",
+    "everyHours": {
+      "one": "Co {count} godzinę",
+      "few": "Co {count} godziny",
+      "many": "Co {count} godzin",
+      "other": "Co {count} godziny"
+    },
+    "manual": "Tylko ręczne odświeżanie",
+    "custom": "Własny harmonogram ({cron})"
+  },
+  "notices": {
+    "save": {
+      "tooLargeTitle": "Twoja biblioteka jest za duża, by ją zapisać",
+      "tooLargeDescription": "Zmiany wprowadzone teraz nie zostaną zachowane po zamknięciu aplikacji. Usuń kanały, których już nie czytasz, aby zrobić miejsce.",
+      "failedTitle": "Nie udało się zapisać zmian",
+      "failedDescription": "Ostatnie zmiany mogą nie zostać zachowane po zamknięciu aplikacji."
+    },
+    "articles": {
+      "loadFailedTitle": "Nie udało się wczytać artykułów",
+      "loadFailedDescription": "Spróbuj ponownie za chwilę. Sama biblioteka nie została naruszona."
+    },
+    "library": {
+      "corruptTitle": "Plik Twojej biblioteki był uszkodzony",
+      "corruptDescription": "Raven Reader zachował uszkodzony plik w {path} i utworzył nową, pustą bibliotekę.",
+      "corruptUnsavedDescription": "Raven Reader zachował uszkodzony plik w {path}, ale nie mógł utworzyć nowego pliku biblioteki. Widzisz pustą bibliotekę, a zmiany wprowadzone teraz nie zostaną zachowane po zamknięciu aplikacji.",
+      "lockedTitle": "Twoja biblioteka jest w użyciu",
+      "lockedDescription": "Może ją mieć otwartą inna kopia Raven Reader. Widzisz pustą bibliotekę, a zmiany wprowadzone teraz nie zostaną zachowane po zamknięciu aplikacji.",
+      "unavailableTitle": "Nie udało się otworzyć biblioteki",
+      "unavailableDescription": "Raven Reader nie może odczytać ani zapisać pliku biblioteki, więc widzisz pustą bibliotekę, a zmiany wprowadzone teraz nie zostaną zachowane po zamknięciu aplikacji. Sprawdź, czy folder pliku jest zapisywalny.",
+      "wrongProfileTitle": "Ten plik biblioteki należy do innego profilu",
+      "wrongProfileDescription": "Widzisz pustą bibliotekę, a zmiany wprowadzone teraz nie zostaną zachowane po zamknięciu aplikacji."
     }
   }
 }

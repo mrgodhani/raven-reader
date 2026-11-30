@@ -106,7 +106,7 @@ Checkpoint B: criteria 9 and 10 pass; `npm test`, `npm run test:db`, typecheck, 
   - Verify: `npx vitest run src/renderer/src/components/settings/FeedsSettings.test.ts src/renderer/src/components/settings/ImportExportSettings.test.ts src/renderer/src/lib/opml.test.ts src/renderer/src/stores/opmlImport.test.ts`
   - Files: the four settings and lib files above, `stores/opmlImport.ts`, catalogs (+ tests)
 
-- [ ] Task 12: Extract the remaining Settings and notices
+- [x] Task 12: Extract the remaining Settings and notices
   - Agent: sonnet, extraction; standard
   - Acceptance: `AccountsSettings`, `RefreshSettings`, `ProxySettings`, `AppearanceSettings` (rest), `SettingsGroup/Header`; `lib/cron.ts` (descriptions of the schedule, validation message), `lib/saveErrors.ts`, `stores/saveNotice.ts`, `lib/backend.ts` ("needs the desktop app"). Cron and proxy host and port fields `dir="ltr"`. Enrolled; the enrolled list now covers every renderer file with text.
   - Verify: `npx vitest run src/renderer/src/components/settings src/renderer/src/lib/cron.test.ts src/renderer/src/lib/saveErrors.test.ts src/renderer/src/stores/saveNotice.test.ts`

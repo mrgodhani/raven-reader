@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { Info } from '@lucide/vue'
+import { useI18n } from '@/composables/useI18n'
 
 defineProps<{ title: string; description: string }>()
+const { t } = useI18n()
 </script>
 
 <template>
@@ -20,8 +22,7 @@ defineProps<{ title: string; description: string }>()
     >
       <Info class="mt-px size-3.5 shrink-0" aria-hidden="true" />
       <span>
-        Everything here is saved. Automatic refresh, sync and the proxy aren’t connected yet, so
-        finding and adding feeds connects directly, without your proxy settings.
+        {{ t('settings.header.notice') }}
       </span>
     </p>
   </header>

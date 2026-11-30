@@ -295,6 +295,115 @@
       "announceStopped": "Import beendet.",
       "announceFailed": "Import abgeschlossen. {count} nicht erreichbar.",
       "announceDone": "Import abgeschlossen."
+    },
+    "header": {
+      "notice": "Alles hier wird gespeichert. Automatisches Aktualisieren, Synchronisierung und der Proxy sind noch nicht angebunden, daher verbindet sich das Suchen und Hinzufügen von Feeds direkt, ohne Ihre Proxy-Einstellungen."
+    },
+    "refresh": {
+      "description": "Wie oft Raven Ihre Feeds und Ihr Synchronisierungskonto auf neue Artikel prüft, solange die App geöffnet ist.",
+      "onInterval": "In einem Intervall",
+      "interval": "Intervall",
+      "custom": "Eigener Zeitplan",
+      "cronSyntax": "Cron-Syntax",
+      "cronLabel": "Cron-Ausdruck",
+      "cronFields": "Felder: Minute, Stunde, Tag des Monats, Monat, Wochentag.",
+      "exampleDaily": "Täglich um 07:00 Uhr",
+      "exampleWeekdays": "Werktags um 07:00, 13:00 und 19:00 Uhr",
+      "manually": "Manuell",
+      "manuallyHint": "Nur, wenn Sie auf „Aktualisieren“ klicken",
+      "current": "Aktueller Zeitplan: {#value}{schedule}{/value}"
+    },
+    "proxy": {
+      "description": "Leitet die Feed- und Synchronisierungsanfragen von Raven über einen Proxy, zum Beispiel in einem Firmennetzwerk. Das Öffnen von Artikeln in Ihrem Browser ist davon nicht betroffen.",
+      "noneLabel": "Kein Proxy",
+      "noneHint": "Direkt verbinden",
+      "systemLabel": "System-Proxy verwenden",
+      "systemHint": "Was die Netzwerkeinstellungen Ihres Computers vorgeben",
+      "manualLabel": "Manueller Proxy",
+      "manualHint": "Die Angaben selbst eintragen",
+      "detailsLegend": "Angaben zum manuellen Proxy",
+      "protocol": "Protokoll",
+      "host": "Host",
+      "port": "Port",
+      "username": "Benutzername",
+      "usernameOptional": "Benutzername {#note}(optional){/note}",
+      "password": "Passwort",
+      "savedInKeychain": "Im Schlüsselbund gespeichert",
+      "remove": "Entfernen",
+      "save": "Speichern",
+      "bypass": "Proxy nicht verwenden für",
+      "bypassHint": "Hosts, durch Kommas getrennt, zum Beispiel localhost, *.internal.example.",
+      "hostEmpty": "Geben Sie den Hostnamen oder die IP-Adresse des Proxys ein.",
+      "hostInvalid": "Verwenden Sie einen Hostnamen wie proxy.example.com, ohne http://.",
+      "portRange": "Ports reichen von 1 bis 65535.",
+      "noSecureStorage": "Sicherer Speicher ist hier nicht verfügbar. Öffnen Sie Raven als Desktop-App, um ein Passwort zu speichern.",
+      "keychainUnavailable": "Das Passwort konnte nicht sicher gespeichert werden: Der Schlüsselbund Ihres Systems ist nicht verfügbar.",
+      "passwordSaved": "Proxy-Passwort im Schlüsselbund gespeichert",
+      "passwordRemoved": "Proxy-Passwort entfernt"
+    },
+    "appearance": {
+      "description": "Änderungen gelten sofort und bleiben beim nächsten Öffnen von Raven erhalten.",
+      "theme": "Erscheinungsbild",
+      "themeSystem": "System",
+      "themeSystemHint": "Folgt Ihrem Computer",
+      "themeLight": "Hell",
+      "themeLightHint": "Immer hell",
+      "themeDark": "Dunkel",
+      "themeDarkHint": "Mitternachtsschwarz",
+      "articleList": "Artikelliste",
+      "articleListDescription": "Legen Sie fest, was jede Zeile zeigt.",
+      "summaryHint": "Zwei Zeilen aus dem Artikel unter dem Titel",
+      "thumbnailHint": "Das Bild des Artikels, falls vorhanden",
+      "feedHint": "Aus welchem Feed der Artikel stammt",
+      "readingTimeHint": "Lesedauer in Minuten oder Länge der Folge",
+      "preview": "Vorschau",
+      "reading": "Lesen",
+      "readingDescription": "Standard-Textgröße für Artikel. Sie können sie auch in der Symbolleiste des Lesebereichs ändern."
+    },
+    "accounts": {
+      "description": "„Lokal“ behält Ihre Bibliothek auf diesem Computer. Fügen Sie auch Miniflux-, FreshRSS- oder Feedbin-Konten hinzu; jedes hat seine eigenen Feeds und Ordner.",
+      "add": "Konto hinzufügen",
+      "notConnected": "Noch nicht verbunden",
+      "addTitle": "Konto hinzufügen",
+      "addDescription": "Wählen Sie Ihren Dienst und tragen Sie dann die Angaben von dessen Einstellungsseite ein. Sie können so viele Konten hinzufügen, wie Sie nutzen, auch mehrere desselben Dienstes.",
+      "service": "Dienst",
+      "blurbMiniflux": "Selbst gehostet. Verbindung mit einem API-Schlüssel.",
+      "blurbFreshrss": "Selbst gehostet. Nutzt die Google-Reader-API.",
+      "blurbFeedbin": "Gehosteter Dienst auf feedbin.com.",
+      "apiKey": "API-Schlüssel",
+      "apiPassword": "API-Passwort",
+      "email": "E-Mail-Adresse",
+      "enterApiKey": "Geben Sie Ihren API-Schlüssel ein.",
+      "enterApiPassword": "Geben Sie Ihr API-Passwort ein.",
+      "enterPassword": "Geben Sie Ihr Passwort ein.",
+      "enterUsername": "Geben Sie Ihren Benutzernamen ein.",
+      "enterEmail": "Geben Sie Ihre E-Mail-Adresse ein.",
+      "enterServer": "Geben Sie die Adresse Ihres Servers ein, zum Beispiel reader.example.com.",
+      "duplicate": "Dieses Konto ist bereits in Raven vorhanden.",
+      "noSecureStorage": "Sicherer Speicher ist hier nicht verfügbar. Öffnen Sie Raven als Desktop-App, um Zugangsdaten zu speichern.",
+      "keychainUnavailable": "Das konnte nicht sicher gespeichert werden: Der Schlüsselbund Ihres Systems ist nicht verfügbar.",
+      "saveFailed": "Das Konto konnte nicht gespeichert werden. Versuchen Sie es noch einmal.",
+      "serverAddress": "Serveradresse",
+      "nameOptional": "Name {#note}(optional){/note}",
+      "nameHint": "Wird im Kontowechsler angezeigt. Nützlich, wenn Sie mehr als ein {service}-Konto hinzufügen.",
+      "saving": "Wird gespeichert…",
+      "added": "{name} hinzugefügt",
+      "addedDescription": "Die Zugangsdaten sind im Schlüsselbund Ihres Systems verschlüsselt.",
+      "keyDeleteFailed": "Der gespeicherte Schlüssel konnte nicht gelöscht werden",
+      "keyDeleteFailedHint": "Das Konto wurde entfernt, aber sein Schlüssel befindet sich möglicherweise noch im Schlüsselbund.",
+      "removed": "{name} entfernt",
+      "localDescription": "Feeds, die Sie in Raven abonnieren. Nur auf diesem Computer gespeichert und nirgendwohin gesendet. „Lokal“ ist immer vorhanden, sodass Raven auch ohne Synchronisierungskonto funktioniert.",
+      "syncDescription": "Ihr {service}-Konto. Raven hat es gespeichert, aber die Synchronisierung ist noch nicht verbunden, daher wird nichts von {host} geladen und die Bibliothek bleibt leer.",
+      "stored": "Gespeichert",
+      "feeds": "Feeds",
+      "server": "Server",
+      "keychain": "Im Schlüsselbund Ihres Systems verschlüsselt",
+      "missingSecret": "Fehlt. Entfernen Sie dieses Konto und fügen Sie es erneut hinzu.",
+      "openInReader": "Im Lesebereich öffnen",
+      "removeAccount": "Konto entfernen …",
+      "removeTitle": "{name} entfernen?",
+      "removeDescription": "Raven vergisst dieses Konto, löscht seinen Schlüssel aus Ihrem Schlüsselbund und entfernt seine Bibliothek von diesem Computer. Auf {host} ändert sich nichts.",
+      "removeConfirm": "Konto entfernen"
     }
   },
   "reader": {
@@ -444,6 +553,53 @@
         "one": "{count} Artikel importiert. Das automatische Aktualisieren ist noch nicht angebunden.",
         "other": "{count} Artikel importiert. Das automatische Aktualisieren ist noch nicht angebunden."
       }
+    }
+  },
+  "cron": {
+    "shape": "Verwenden Sie fünf Felder: Minute Stunde Tag Monat Wochentag.",
+    "fields": {
+      "minute": "Minute",
+      "hour": "Stunde",
+      "day": "Tag",
+      "month": "Monat",
+      "weekday": "Wochentag"
+    },
+    "range": "{field} muss zwischen {min} und {max} liegen.",
+    "syntax": "{field} „{value}“ ist keine gültige Cron-Syntax.",
+    "everyMinutes": {
+      "one": "Jede {count} Minute",
+      "other": "Alle {count} Minuten"
+    },
+    "everyHour": "Jede Stunde",
+    "daily": "Einmal täglich",
+    "everyHours": {
+      "one": "Jede {count} Stunde",
+      "other": "Alle {count} Stunden"
+    },
+    "manual": "Nur manuelles Aktualisieren",
+    "custom": "Eigener Zeitplan ({cron})"
+  },
+  "notices": {
+    "save": {
+      "tooLargeTitle": "Ihre Bibliothek ist zu groß zum Speichern",
+      "tooLargeDescription": "Änderungen, die Sie jetzt vornehmen, gehen beim Beenden verloren. Entfernen Sie Feeds, die Sie nicht mehr lesen, um Platz zu schaffen.",
+      "failedTitle": "Ihre Änderungen konnten nicht gespeichert werden",
+      "failedDescription": "Letzte Änderungen gehen beim Beenden möglicherweise verloren."
+    },
+    "articles": {
+      "loadFailedTitle": "Ihre Artikel konnten nicht geladen werden",
+      "loadFailedDescription": "Versuchen Sie es gleich noch einmal. Ihre Bibliothek selbst ist nicht betroffen."
+    },
+    "library": {
+      "corruptTitle": "Ihre Bibliotheksdatei war beschädigt",
+      "corruptDescription": "Raven Reader hat die beschädigte Datei unter {path} aufbewahrt und eine neue, leere Bibliothek angelegt.",
+      "corruptUnsavedDescription": "Raven Reader hat die beschädigte Datei unter {path} aufbewahrt, konnte aber keine neue Bibliotheksdatei anlegen. Sie sehen eine leere Bibliothek, und Änderungen, die Sie jetzt vornehmen, gehen beim Beenden verloren.",
+      "lockedTitle": "Ihre Bibliothek ist in Gebrauch",
+      "lockedDescription": "Möglicherweise hat eine andere Kopie von Raven Reader sie geöffnet. Sie sehen eine leere Bibliothek, und Änderungen, die Sie jetzt vornehmen, gehen beim Beenden verloren.",
+      "unavailableTitle": "Ihre Bibliothek konnte nicht geöffnet werden",
+      "unavailableDescription": "Raven Reader kann seine Bibliotheksdatei nicht lesen oder schreiben, daher sehen Sie eine leere Bibliothek, und Änderungen, die Sie jetzt vornehmen, gehen beim Beenden verloren. Prüfen Sie, ob der Ordner beschreibbar ist.",
+      "wrongProfileTitle": "Diese Bibliotheksdatei gehört zu einem anderen Profil",
+      "wrongProfileDescription": "Sie sehen eine leere Bibliothek, und Änderungen, die Sie jetzt vornehmen, gehen beim Beenden verloren."
     }
   }
 }

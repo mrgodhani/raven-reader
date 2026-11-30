@@ -88,30 +88,67 @@ const DIALOGS_IDENTICAL: Readonly<Record<string, readonly string[]>> = {
  * "OK" as labels, and a pattern of placeholders and a preposition ("{feeds} in {folders}").
  */
 const SETTINGS_IDENTICAL: Readonly<Record<string, readonly string[]>> = {
-  ca: ['settings.import.articleCount'],
+  ca: [
+    'settings.import.articleCount',
+    'settings.refresh.interval',
+    'settings.proxy.protocol',
+    'settings.proxy.port'
+  ],
   de: [
     'settings.feeds.columnFeed',
     'settings.feeds.columnStatus',
     'settings.feeds.ok',
-    'settings.import.fileSummary'
+    'settings.import.fileSummary',
+    'settings.proxy.host',
+    'settings.proxy.port',
+    'settings.appearance.themeSystem',
+    'settings.accounts.nameOptional',
+    'settings.accounts.feeds',
+    'settings.accounts.server',
+    'cron.fields.minute'
   ],
-  es: ['settings.feeds.columnFeed', 'settings.feeds.ok'],
-  fr: ['settings.feeds.ok', 'settings.import.articleCount'],
+  es: [
+    'settings.feeds.columnFeed',
+    'settings.feeds.ok',
+    'settings.proxy.host',
+    'settings.accounts.feeds'
+  ],
+  fr: [
+    'settings.feeds.ok',
+    'settings.import.articleCount',
+    'settings.proxy.port',
+    'settings.accounts.service',
+    'cron.fields.minute'
+  ],
   it: [
     'settings.feeds.account',
     'settings.feeds.columnFeed',
     'settings.feeds.ok',
-    'settings.import.fileSummary'
+    'settings.import.fileSummary',
+    'settings.proxy.host',
+    'settings.proxy.password',
+    'settings.accounts.server'
   ],
   nl: [
     'settings.feeds.account',
     'settings.feeds.columnFeed',
     'settings.feeds.columnStatus',
     'settings.feeds.ok',
-    'settings.import.fileSummary'
+    'settings.import.fileSummary',
+    'settings.refresh.interval',
+    'settings.proxy.protocol',
+    'settings.proxy.host',
+    'settings.accounts.feeds',
+    'settings.accounts.server'
   ],
-  pl: ['settings.feeds.ok'],
-  'pt-BR': ['settings.feeds.columnFeed', 'settings.feeds.columnStatus', 'settings.feeds.ok']
+  pl: ['settings.feeds.ok', 'settings.proxy.host', 'settings.proxy.port'],
+  'pt-BR': [
+    'settings.feeds.columnFeed',
+    'settings.feeds.columnStatus',
+    'settings.feeds.ok',
+    'settings.proxy.host',
+    'settings.accounts.feeds'
+  ]
 }
 
 /** How many whole numbers from 0 to 1000 a language puts in a plural category. */

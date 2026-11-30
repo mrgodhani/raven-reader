@@ -1,4 +1,6 @@
+import type { Translate } from '@shared/i18n/translate'
 import type { LibraryProblem } from '@shared/types'
+import { englishT } from './englishT'
 
 // When saving fails (a full disk, a store over its size limit), the reader should hear about it
 // once, not on every keystroke that tries to save again.
@@ -28,52 +30,54 @@ export interface SaveErrorNotice {
  * What to tell the reader. A library over the store's size limit fails every save the same way,
  * so it gets its own plain message; nothing here promises a retry will work.
  */
-export function describeSaveError(error: Error): SaveErrorNotice {
+export function describeSaveError(error: Error, t: Translate = englishT): SaveErrorNotice {
   if (/document too large/i.test(error.message)) {
     return {
-      title: 'Your library is too large to save',
-      description:
-        'Changes you make now won’t be kept after you quit. Remove feeds you no longer read to make room.',
+      title: t('notices.save.tooLargeTitle'),
+      description: t('notices.save.tooLargeDescription'),
       persistent: true
     }
   }
   return {
-    title: 'Couldn’t save your changes',
-    description: 'Recent changes may not be kept after you quit.',
+    title: t('notices.save.failedTitle'),
+    description: t('notices.save.failedDescription'),
     persistent: false
   }
 }
 
 /** What to tell the reader when the library file couldn't be opened the usual way. */
-export function describeLibraryProblem(problem: LibraryProblem): SaveErrorNotice {
+export function describeLibraryProblem(
+  problem: LibraryProblem,
+  t: Translate = englishT
+): SaveErrorNotice {
   switch (problem.kind) {
     case 'corrupt':
       return {
-        title: 'Your library file was damaged',
-        description: problem.unsaved
-          ? `Raven Reader kept the damaged file at ${problem.keptAs}, but couldn’t start a new library file. You’re seeing an empty library, and changes you make now won’t be kept after you quit.`
-          : `Raven Reader kept the damaged file at ${problem.keptAs} and started a new, empty library.`,
+        title: t('notices.library.corruptTitle'),
+        description: t(
+          problem.unsaved
+            ? 'notices.library.corruptUnsavedDescription'
+            : 'notices.library.corruptDescription',
+          { path: problem.keptAs }
+        ),
         persistent: true
       }
     case 'locked':
       return {
-        title: 'Your library is in use',
-        description:
-          'Another copy of Raven Reader may have it open. You’re seeing an empty library, and changes you make now won’t be kept after you quit.',
+        title: t('notices.library.lockedTitle'),
+        description: t('notices.library.lockedDescription'),
         persistent: true
       }
     case 'unavailable':
       return {
-        title: 'Couldn’t open your library',
-        description:
-          'Raven Reader can’t read or write its library file, so you’re seeing an empty library and changes you make now won’t be kept after you quit. Check that its folder is writable.',
+        title: t('notices.library.unavailableTitle'),
+        description: t('notices.library.unavailableDescription'),
         persistent: true
       }
     case 'wrong-profile':
       return {
-        title: 'This library file belongs to another profile',
-        description:
-          'You’re seeing an empty library, and changes you make now won’t be kept after you quit.',
+        title: t('notices.library.wrongProfileTitle'),
+        description: t('notices.library.wrongProfileDescription'),
         persistent: true
       }
   }

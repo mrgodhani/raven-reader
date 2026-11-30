@@ -315,6 +315,115 @@
       "announceStopped": "Importació aturada.",
       "announceFailed": "Importació acabada. Sense accés a {count}.",
       "announceDone": "Importació acabada."
+    },
+    "header": {
+      "notice": "Tot el que hi ha aquí es desa. L’actualització automàtica, la sincronització i el proxy encara no estan connectats; per això, cercar i afegir canals es connecta directament, sense la vostra configuració del proxy."
+    },
+    "refresh": {
+      "description": "Cada quant Raven comprova si hi ha articles nous als vostres canals i al compte de sincronització mentre l’aplicació és oberta.",
+      "onInterval": "Amb un interval",
+      "interval": "Interval",
+      "custom": "Programació personalitzada",
+      "cronSyntax": "sintaxi cron",
+      "cronLabel": "Expressió cron",
+      "cronFields": "Camps: minut, hora, dia del mes, mes, dia de la setmana.",
+      "exampleDaily": "Cada dia a les 07:00",
+      "exampleWeekdays": "De dilluns a divendres a les 07:00, 13:00 i 19:00",
+      "manually": "Manualment",
+      "manuallyHint": "Només quan premeu actualitzar",
+      "current": "Programació actual: {#value}{schedule}{/value}"
+    },
+    "proxy": {
+      "description": "Encamineu les sol·licituds de canals i de sincronització de Raven a través d’un proxy, per exemple en una xarxa de feina. Obrir articles al navegador no es veu afectat.",
+      "noneLabel": "Sense proxy",
+      "noneHint": "Connectar directament",
+      "systemLabel": "Usar el proxy del sistema",
+      "systemHint": "El que indiqui la configuració de xarxa de l’ordinador",
+      "manualLabel": "Proxy manual",
+      "manualHint": "Introduïu-ne les dades vosaltres mateixos",
+      "detailsLegend": "Dades del proxy manual",
+      "protocol": "Protocol",
+      "host": "Servidor",
+      "port": "Port",
+      "username": "Nom d’usuari",
+      "usernameOptional": "Nom d’usuari {#note}(opcional){/note}",
+      "password": "Contrasenya",
+      "savedInKeychain": "Desada al clauer",
+      "remove": "Eliminar",
+      "save": "Desar",
+      "bypass": "No usar el proxy per a",
+      "bypassHint": "Servidors separats per comes, com localhost, *.internal.example.",
+      "hostEmpty": "Introduïu el nom de servidor o l’adreça IP del proxy.",
+      "hostInvalid": "Useu un nom de servidor com proxy.example.com, sense http://.",
+      "portRange": "Els ports van de l’1 al 65535.",
+      "noSecureStorage": "L’emmagatzematge segur no és disponible aquí. Obriu Raven com a aplicació d’escriptori per desar una contrasenya.",
+      "keychainUnavailable": "No s’ha pogut desar la contrasenya de manera segura: el clauer del sistema no és disponible.",
+      "passwordSaved": "S’ha desat la contrasenya del proxy al clauer",
+      "passwordRemoved": "S’ha eliminat la contrasenya del proxy"
+    },
+    "appearance": {
+      "description": "Els canvis s’apliquen a l’instant i es recorden la propera vegada que obriu Raven.",
+      "theme": "Tema",
+      "themeSystem": "Sistema",
+      "themeSystemHint": "Segueix l’ordinador",
+      "themeLight": "Clar",
+      "themeLightHint": "Sempre clar",
+      "themeDark": "Fosc",
+      "themeDarkHint": "Negre de mitjanit",
+      "articleList": "Llista d’articles",
+      "articleListDescription": "Trieu què mostra cada fila.",
+      "summaryHint": "Dues línies de l’article sota el títol",
+      "thumbnailHint": "La imatge de l’article, quan en té",
+      "feedHint": "De quin canal ve l’article",
+      "readingTimeHint": "Minuts de lectura o durada de l’episodi",
+      "preview": "Previsualització",
+      "reading": "Lectura",
+      "readingDescription": "Mida de text predeterminada dels articles. També la podeu canviar des de la barra d’eines del lector."
+    },
+    "accounts": {
+      "description": "Local desa la biblioteca en aquest ordinador. Afegiu també comptes de Miniflux, FreshRSS o Feedbin; cadascun té els seus propis canals i carpetes.",
+      "add": "Afegir un compte",
+      "notConnected": "Encara no connectat",
+      "addTitle": "Afegir un compte",
+      "addDescription": "Trieu el servei i introduïu les dades de la seva pàgina de configuració. Podeu afegir tants comptes com useu, fins i tot més d’un del mateix servei.",
+      "service": "Servei",
+      "blurbMiniflux": "Autoallotjat. Es connecta amb una clau d’API.",
+      "blurbFreshrss": "Autoallotjat. Fa servir l’API de Google Reader.",
+      "blurbFeedbin": "Servei allotjat a feedbin.com.",
+      "apiKey": "Clau d’API",
+      "apiPassword": "Contrasenya d’API",
+      "email": "Correu electrònic",
+      "enterApiKey": "Introduïu la clau d’API.",
+      "enterApiPassword": "Introduïu la contrasenya d’API.",
+      "enterPassword": "Introduïu la contrasenya.",
+      "enterUsername": "Introduïu el nom d’usuari.",
+      "enterEmail": "Introduïu el correu electrònic.",
+      "enterServer": "Introduïu l’adreça del servidor, com reader.example.com.",
+      "duplicate": "Aquest compte ja és a Raven.",
+      "noSecureStorage": "L’emmagatzematge segur no és disponible aquí. Obriu Raven com a aplicació d’escriptori per desar les credencials.",
+      "keychainUnavailable": "No s’ha pogut desar de manera segura: el clauer del sistema no és disponible.",
+      "saveFailed": "No s’ha pogut desar aquest compte. Torneu-ho a provar.",
+      "serverAddress": "Adreça del servidor",
+      "nameOptional": "Nom {#note}(opcional){/note}",
+      "nameHint": "Es mostra al selector de comptes. És útil quan afegiu més d’un compte de {service}.",
+      "saving": "Desant…",
+      "added": "S’ha afegit {name}",
+      "addedDescription": "Les seves credencials estan xifrades al clauer del sistema.",
+      "keyDeleteFailed": "No s’ha pogut eliminar la clau desada",
+      "keyDeleteFailedHint": "S’ha eliminat el compte, però la clau potser encara és al clauer.",
+      "removed": "S’ha eliminat {name}",
+      "localDescription": "Els canals als quals us subscriviu a Raven. Es desen només en aquest ordinador i no s’envien enlloc. Local sempre hi és, de manera que Raven funciona sense cap compte de sincronització.",
+      "syncDescription": "El vostre compte de {service}. Raven l’ha desat, però la sincronització encara no és connectada; per això no es baixa res de {host} i la biblioteca continua buida.",
+      "stored": "Emmagatzemat",
+      "feeds": "Canals",
+      "server": "Servidor",
+      "keychain": "Xifrat al clauer del sistema",
+      "missingSecret": "Falta. Elimineu aquest compte i torneu-lo a afegir.",
+      "openInReader": "Obrir al lector",
+      "removeAccount": "Eliminar el compte…",
+      "removeTitle": "Eliminar {name}?",
+      "removeDescription": "Raven oblida aquest compte, n’elimina la clau del clauer i en treu la biblioteca d’aquest ordinador. No canvia res a {host}.",
+      "removeConfirm": "Eliminar el compte"
     }
   },
   "reader": {
@@ -471,6 +580,55 @@
         "many": "S’han importat {count} d’articles. L’actualització automàtica encara no està connectada.",
         "other": "S’han importat {count} articles. L’actualització automàtica encara no està connectada."
       }
+    }
+  },
+  "cron": {
+    "shape": "Useu cinc camps: minut hora dia mes dia de la setmana.",
+    "fields": {
+      "minute": "Minut",
+      "hour": "Hora",
+      "day": "Dia",
+      "month": "Mes",
+      "weekday": "Dia de la setmana"
+    },
+    "range": "{field} ha d’estar entre {min} i {max}.",
+    "syntax": "{field} «{value}» no és una sintaxi cron vàlida.",
+    "everyMinutes": {
+      "one": "Cada {count} minut",
+      "many": "Cada {count} de minuts",
+      "other": "Cada {count} minuts"
+    },
+    "everyHour": "Cada hora",
+    "daily": "Una vegada al dia",
+    "everyHours": {
+      "one": "Cada {count} hora",
+      "many": "Cada {count} d’hores",
+      "other": "Cada {count} hores"
+    },
+    "manual": "Només actualització manual",
+    "custom": "Programació personalitzada ({cron})"
+  },
+  "notices": {
+    "save": {
+      "tooLargeTitle": "La biblioteca és massa gran per desar-la",
+      "tooLargeDescription": "Els canvis que feu ara no es conservaran en sortir. Elimineu els canals que ja no llegiu per fer lloc.",
+      "failedTitle": "No s’han pogut desar els canvis",
+      "failedDescription": "Pot ser que els canvis recents no es conservin en sortir."
+    },
+    "articles": {
+      "loadFailedTitle": "No s’han pogut carregar els articles",
+      "loadFailedDescription": "Torneu-ho a provar d’aquí a un moment. La biblioteca no s’ha vist afectada."
+    },
+    "library": {
+      "corruptTitle": "El fitxer de la biblioteca estava malmès",
+      "corruptDescription": "Raven Reader ha conservat el fitxer malmès a {path} i ha començat una biblioteca nova i buida.",
+      "corruptUnsavedDescription": "Raven Reader ha conservat el fitxer malmès a {path}, però no ha pogut crear un fitxer de biblioteca nou. Veieu una biblioteca buida i els canvis que feu ara no es conservaran en sortir.",
+      "lockedTitle": "La biblioteca és en ús",
+      "lockedDescription": "Potser una altra còpia de Raven Reader la té oberta. Veieu una biblioteca buida i els canvis que feu ara no es conservaran en sortir.",
+      "unavailableTitle": "No s’ha pogut obrir la biblioteca",
+      "unavailableDescription": "Raven Reader no pot llegir ni escriure el fitxer de la biblioteca; per això veieu una biblioteca buida i els canvis que feu ara no es conservaran en sortir. Comproveu que la carpeta sigui escrivible.",
+      "wrongProfileTitle": "Aquest fitxer de biblioteca pertany a un altre perfil",
+      "wrongProfileDescription": "Veieu una biblioteca buida i els canvis que feu ara no es conservaran en sortir."
     }
   }
 }

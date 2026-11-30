@@ -275,6 +275,115 @@
       "announceStopped": "インポートを停止しました。",
       "announceFailed": "インポートが完了しました。{count}件に接続できません。",
       "announceDone": "インポートが完了しました。"
+    },
+    "header": {
+      "notice": "ここでの設定はすべて保存されます。自動更新、同期、プロキシはまだ接続されていないため、フィードの検索と追加はプロキシ設定を使わず、直接接続します。"
+    },
+    "refresh": {
+      "description": "アプリを開いている間、Ravenがフィードや同期アカウントに新しい記事がないか確認する頻度です。",
+      "onInterval": "一定間隔",
+      "interval": "間隔",
+      "custom": "カスタムスケジュール",
+      "cronSyntax": "cron形式",
+      "cronLabel": "cron式",
+      "cronFields": "フィールド: 分、時、日、月、曜日。",
+      "exampleDaily": "毎日07:00",
+      "exampleWeekdays": "平日の07:00、13:00、19:00",
+      "manually": "手動",
+      "manuallyHint": "更新を押したときだけ",
+      "current": "現在のスケジュール: {#value}{schedule}{/value}"
+    },
+    "proxy": {
+      "description": "職場のネットワークなどで、Ravenのフィードと同期のリクエストをプロキシ経由にします。ブラウザで記事を開く動作には影響しません。",
+      "noneLabel": "プロキシなし",
+      "noneHint": "直接接続します",
+      "systemLabel": "システムのプロキシを使用",
+      "systemHint": "コンピュータのネットワーク設定に従います",
+      "manualLabel": "手動プロキシ",
+      "manualHint": "詳細を自分で入力します",
+      "detailsLegend": "手動プロキシの詳細",
+      "protocol": "プロトコル",
+      "host": "ホスト",
+      "port": "ポート",
+      "username": "ユーザ名",
+      "usernameOptional": "ユーザ名{#note}（任意）{/note}",
+      "password": "パスワード",
+      "savedInKeychain": "キーチェーンに保存済み",
+      "remove": "削除",
+      "save": "保存",
+      "bypass": "プロキシを使用しない対象",
+      "bypassHint": "ホストをカンマ区切りで入力します（例: localhost, *.internal.example）。",
+      "hostEmpty": "プロキシのホスト名またはIPアドレスを入力してください。",
+      "hostInvalid": "http://を付けずに、proxy.example.comのようなホスト名を入力してください。",
+      "portRange": "ポート番号は1〜65535です。",
+      "noSecureStorage": "ここではセキュアストレージを利用できません。パスワードを保存するには、Ravenをデスクトップアプリとして開いてください。",
+      "keychainUnavailable": "パスワードを安全に保存できませんでした。システムのキーチェーンが利用できません。",
+      "passwordSaved": "プロキシのパスワードをキーチェーンに保存しました",
+      "passwordRemoved": "プロキシのパスワードを削除しました"
+    },
+    "appearance": {
+      "description": "変更はすぐに反映され、次にRavenを開いたときも保たれます。",
+      "theme": "テーマ",
+      "themeSystem": "システム",
+      "themeSystemHint": "コンピュータの設定に合わせます",
+      "themeLight": "ライト",
+      "themeLightHint": "常にライト",
+      "themeDark": "ダーク",
+      "themeDarkHint": "真夜中の黒",
+      "articleList": "記事リスト",
+      "articleListDescription": "各行に表示する内容を選びます。",
+      "summaryHint": "タイトルの下に記事の2行を表示",
+      "thumbnailHint": "記事に画像がある場合はその画像",
+      "feedHint": "記事の取得元のフィード",
+      "readingTimeHint": "読了時間（分）またはエピソードの長さ",
+      "preview": "プレビュー",
+      "reading": "読書",
+      "readingDescription": "記事の標準の文字サイズです。リーダーのツールバーからも変更できます。"
+    },
+    "accounts": {
+      "description": "ローカルはライブラリをこのコンピュータに保存します。Miniflux、FreshRSS、Feedbinのアカウントも追加できます。それぞれが独自のフィードとフォルダを持ちます。",
+      "add": "アカウントを追加",
+      "notConnected": "未接続",
+      "addTitle": "アカウントを追加",
+      "addDescription": "サービスを選び、その設定ページにある詳細を入力します。使っている数だけアカウントを追加でき、同じサービスのアカウントを複数追加することもできます。",
+      "service": "サービス",
+      "blurbMiniflux": "セルフホスト。APIキーで接続します。",
+      "blurbFreshrss": "セルフホスト。Google Reader APIを使用します。",
+      "blurbFeedbin": "feedbin.comのホスティングサービス。",
+      "apiKey": "APIキー",
+      "apiPassword": "APIパスワード",
+      "email": "メールアドレス",
+      "enterApiKey": "APIキーを入力してください。",
+      "enterApiPassword": "APIパスワードを入力してください。",
+      "enterPassword": "パスワードを入力してください。",
+      "enterUsername": "ユーザ名を入力してください。",
+      "enterEmail": "メールアドレスを入力してください。",
+      "enterServer": "サーバのアドレスを入力してください（例: reader.example.com）。",
+      "duplicate": "このアカウントはすでにRavenにあります。",
+      "noSecureStorage": "ここではセキュアストレージを利用できません。認証情報を保存するには、Ravenをデスクトップアプリとして開いてください。",
+      "keychainUnavailable": "安全に保存できませんでした。システムのキーチェーンが利用できません。",
+      "saveFailed": "このアカウントを保存できませんでした。もう一度お試しください。",
+      "serverAddress": "サーバのアドレス",
+      "nameOptional": "名前{#note}（任意）{/note}",
+      "nameHint": "アカウントの切り替えに表示されます。{service}のアカウントを複数追加するときに便利です。",
+      "saving": "保存中…",
+      "added": "{name}を追加しました",
+      "addedDescription": "認証情報はシステムのキーチェーンに暗号化して保存されます。",
+      "keyDeleteFailed": "保存されたキーを削除できませんでした",
+      "keyDeleteFailedHint": "アカウントは削除されましたが、キーがキーチェーンに残っている可能性があります。",
+      "removed": "{name}を削除しました",
+      "localDescription": "Ravenで購読しているフィードです。このコンピュータにだけ保存され、どこにも送信されません。ローカルは常にあるため、同期アカウントがなくてもRavenを使えます。",
+      "syncDescription": "{service}のアカウントです。Ravenは保存しましたが、同期はまだ接続されていないため、{host}からは何もダウンロードされず、ライブラリは空のままです。",
+      "stored": "保存場所",
+      "feeds": "フィード",
+      "server": "サーバ",
+      "keychain": "システムのキーチェーンに暗号化して保存",
+      "missingSecret": "ありません。このアカウントを削除して、もう一度追加してください。",
+      "openInReader": "リーダーで開く",
+      "removeAccount": "アカウントを削除…",
+      "removeTitle": "{name}を削除しますか？",
+      "removeDescription": "Ravenはこのアカウントを忘れ、キーチェーンからそのキーを削除し、このコンピュータからそのライブラリを取り除きます。{host}側は何も変わりません。",
+      "removeConfirm": "アカウントを削除"
     }
   },
   "reader": {
@@ -417,6 +526,51 @@
       "imported": {
         "other": "{count}件の記事をインポートしました。自動更新はまだ接続されていません。"
       }
+    }
+  },
+  "cron": {
+    "shape": "5つのフィールドを指定してください: 分 時 日 月 曜日。",
+    "fields": {
+      "minute": "分",
+      "hour": "時",
+      "day": "日",
+      "month": "月",
+      "weekday": "曜日"
+    },
+    "range": "{field}は{min}から{max}の間で指定してください。",
+    "syntax": "{field}の「{value}」は有効なcron形式ではありません。",
+    "everyMinutes": {
+      "other": "{count}分ごと"
+    },
+    "everyHour": "1時間ごと",
+    "daily": "1日1回",
+    "everyHours": {
+      "other": "{count}時間ごと"
+    },
+    "manual": "手動更新のみ",
+    "custom": "カスタムスケジュール（{cron}）"
+  },
+  "notices": {
+    "save": {
+      "tooLargeTitle": "ライブラリが大きすぎて保存できません",
+      "tooLargeDescription": "今行った変更は、終了すると保持されません。読まなくなったフィードを削除して、空きを作ってください。",
+      "failedTitle": "変更を保存できませんでした",
+      "failedDescription": "最近の変更は、終了すると保持されない可能性があります。"
+    },
+    "articles": {
+      "loadFailedTitle": "記事を読み込めませんでした",
+      "loadFailedDescription": "しばらくしてから、もう一度お試しください。ライブラリ自体には影響ありません。"
+    },
+    "library": {
+      "corruptTitle": "ライブラリファイルが破損していました",
+      "corruptDescription": "Raven Readerは破損したファイルを{path}に保管し、空の新しいライブラリを開始しました。",
+      "corruptUnsavedDescription": "Raven Readerは破損したファイルを{path}に保管しましたが、新しいライブラリファイルを作成できませんでした。空のライブラリが表示されており、今行った変更は終了すると保持されません。",
+      "lockedTitle": "ライブラリは使用中です",
+      "lockedDescription": "Raven Readerの別のコピーが開いている可能性があります。空のライブラリが表示されており、今行った変更は終了すると保持されません。",
+      "unavailableTitle": "ライブラリを開けませんでした",
+      "unavailableDescription": "Raven Readerはライブラリファイルを読み書きできないため、空のライブラリが表示されており、今行った変更は終了すると保持されません。フォルダに書き込めることを確認してください。",
+      "wrongProfileTitle": "このライブラリファイルは別のプロファイルのものです",
+      "wrongProfileDescription": "空のライブラリが表示されており、今行った変更は終了すると保持されません。"
     }
   }
 }

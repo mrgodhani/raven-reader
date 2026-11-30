@@ -2,8 +2,10 @@
 import { computed, ref, watch } from 'vue'
 import { ArrowRight, Plus, Trash2 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
+import type { MessageKey } from '@shared/i18n/translate'
 import type { SyncAccount, SyncService } from '@shared/types'
 import { hostnameOf, isSafeExternalUrl } from '@shared/url'
+import Trans from '@/components/i18n/Trans.vue'
 import ConfirmDialog from '@/components/dialogs/ConfirmDialog.vue'
 import AccountMark from '@/components/shell/AccountMark.vue'
 import { Button } from '@/components/ui/button'
@@ -16,6 +18,7 @@ import {
   LOCAL_ACCOUNT,
   SERVICE_NAMES,
   accountHost,
+  accountLabel,
   accountSubtitleMessage,
   localize,
   defaultAccountName,
@@ -34,20 +37,38 @@ const library = useLibraryStore()
 const ui = useUiStore()
 const { accounts } = useAccounts()
 
+const EXAMPLE_SERVER = 'reader.example.com' // a host name, the same in every language
+
+// Labels and messages are catalog keys; the server address is data.
 const SERVICES: Record<
   SyncService,
-  { blurb: string; secretLabel: string; userLabel?: string; fixedServer?: string }
+  {
+    blurb: MessageKey
+    secretLabel: MessageKey
+    enterSecret: MessageKey
+    userLabel?: MessageKey
+    enterUser?: MessageKey
+    fixedServer?: string
+  }
 > = {
-  miniflux: { blurb: 'Self-hosted. Connect with an API key.', secretLabel: 'API key' },
+  miniflux: {
+    blurb: 'settings.accounts.blurbMiniflux',
+    secretLabel: 'settings.accounts.apiKey',
+    enterSecret: 'settings.accounts.enterApiKey'
+  },
   freshrss: {
-    blurb: 'Self-hosted. Uses the Google Reader API.',
-    secretLabel: 'API password',
-    userLabel: 'Username'
+    blurb: 'settings.accounts.blurbFreshrss',
+    secretLabel: 'settings.accounts.apiPassword',
+    enterSecret: 'settings.accounts.enterApiPassword',
+    userLabel: 'settings.proxy.username',
+    enterUser: 'settings.accounts.enterUsername'
   },
   feedbin: {
-    blurb: 'Hosted service at feedbin.com.',
-    secretLabel: 'Password',
-    userLabel: 'Email',
+    blurb: 'settings.accounts.blurbFeedbin',
+    secretLabel: 'settings.proxy.password',
+    enterSecret: 'settings.accounts.enterPassword',
+    userLabel: 'settings.accounts.email',
+    enterUser: 'settings.accounts.enterEmail',
     fixedServer: 'https://api.feedbin.com'
   }
 }
@@ -59,7 +80,7 @@ const selected = computed<AccountEntry>(
 )
 const summary = computed(() => library.accountSummary(selected.value.id))
 
-const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`
+const feedsText = (count: number): string => t('dialogs.addFeed.feedCount', { count })
 
 function openInReader(id: string): void {
   ui.switchAccount(id)
@@ -117,11 +138,10 @@ function validate(): boolean {
     !spec.value.fixedServer &&
     (!server.value.trim() || !isSafeExternalUrl(url) || !hostnameOf(url).includes('.'))
   ) {
-    e.server = 'Enter your server’s address, like reader.example.com.'
+    e.server = t('settings.accounts.enterServer')
   }
-  if (spec.value.userLabel && !username.value.trim())
-    e.username = `Enter your ${spec.value.userLabel.toLowerCase()}.`
-  if (!secret.value) e.secret = `Enter your ${spec.value.secretLabel.toLowerCase()}.`
+  if (spec.value.enterUser && !username.value.trim()) e.username = t(spec.value.enterUser)
+  if (!secret.value) e.secret = t(spec.value.enterSecret)
   // Same service, server and sign-in is the same account. Miniflux signs in with a key alone,
   // so two Miniflux accounts on one server can't be told apart here and are both allowed.
   const user = username.value.trim().toLowerCase()
@@ -133,7 +153,7 @@ function validate(): boolean {
         a.serverUrl.toLowerCase() === url.toLowerCase() &&
         a.username.toLowerCase() === user
     )
-  if (!e.server && !e.username && taken) e.username = 'This account is already in Raven.'
+  if (!e.server && !e.username && taken) e.username = t('settings.accounts.duplicate')
   errors.value = e
   return Object.keys(e).length === 0
 }
@@ -147,10 +167,7 @@ async function save(): Promise<void> {
   if (!validate()) return
   const api = ravenApi()
   if (!api?.secrets) {
-    errors.value = {
-      secret:
-        'Secure storage isn’t available here. Open Raven as the desktop app to save credentials.'
-    }
+    errors.value = { secret: t('settings.accounts.noSecureStorage') }
     return
   }
   saving.value = true
@@ -158,9 +175,7 @@ async function save(): Promise<void> {
   try {
     const stored = await api.secrets.set(`account.${id}`, secret.value)
     if (!stored.ok) {
-      errors.value = {
-        secret: 'Couldn’t save this securely: your system keychain isn’t available.'
-      }
+      errors.value = { secret: t('settings.accounts.keychainUnavailable') }
       return
     }
     const account: SyncAccount = {
@@ -176,15 +191,18 @@ async function save(): Promise<void> {
       accountName.value.trim() || defaultAccountName(settings.state.accounts, service.value)
     if (name) account.name = name
     settings.state.accounts.push(account)
-    toast.success(`Added ${account.name ?? SERVICE_NAMES[account.service]}`, {
-      description: 'Its credentials are encrypted in your system keychain.'
-    })
+    toast.success(
+      t('settings.accounts.added', { name: account.name ?? SERVICE_NAMES[account.service] }),
+      {
+        description: t('settings.accounts.addedDescription')
+      }
+    )
     accountName.value = server.value = username.value = secret.value = ''
     adding.value = false
     selectedId.value = id
   } catch (error) {
     console.error(error)
-    errors.value = { secret: 'Couldn’t save this account. Try again.' }
+    errors.value = { secret: t('settings.accounts.saveFailed') }
   } finally {
     saving.value = false
   }
@@ -206,41 +224,46 @@ async function remove(): Promise<void> {
     await ravenApi()?.secrets.delete(`account.${entry.id}`)
   } catch (error) {
     console.error(error)
-    toast.error('Couldn’t delete the saved key', {
-      description: 'The account was removed, but its key may still be in your keychain.'
+    toast.error(t('settings.accounts.keyDeleteFailed'), {
+      description: t('settings.accounts.keyDeleteFailedHint')
     })
   }
   if (settings.state.account === entry.id) ui.switchAccount(LOCAL_ACCOUNT)
   settings.state.accounts = settings.state.accounts.filter((a) => a.id !== entry.id)
   library.removeAccount(entry.id)
   selectedId.value = LOCAL_ACCOUNT
-  toast(`Removed ${entry.name}`)
+  toast(t('settings.accounts.removed', { name: entry.name }))
 }
 </script>
 
 <template>
   <div>
     <SettingsHeader
-      title="Accounts"
-      description="Local keeps your library on this computer. Add Miniflux, FreshRSS or Feedbin accounts too; each keeps its own feeds and folders."
+      :title="t('settings.nav.accounts')"
+      :description="t('settings.accounts.description')"
     >
       <Button v-if="!adding" size="sm" data-action="add-account" @click="startAdding"
-        ><Plus /> Add account</Button
+        ><Plus /> {{ t('settings.accounts.add') }}</Button
       >
     </SettingsHeader>
 
-    <ul class="overflow-hidden rounded-lg border border-border" aria-label="Accounts">
+    <ul
+      class="overflow-hidden rounded-lg border border-border"
+      :aria-label="t('settings.nav.accounts')"
+    >
       <li v-for="a in accounts" :key="a.id" class="border-b border-border/70 last:border-0">
         <button
           type="button"
           :data-account-row="a.id"
           :aria-pressed="a.id === selected.id"
-          class="flex h-14 w-full items-center gap-3 px-4 text-left transition-colors duration-150 hover:bg-hover aria-pressed:bg-selected"
+          class="flex h-14 w-full items-center gap-3 px-4 text-start transition-colors duration-150 hover:bg-hover aria-pressed:bg-selected"
           @click="selectedId = a.id"
         >
           <AccountMark :entry="a" :size="28" />
           <span class="min-w-0 flex-1">
-            <span class="block truncate text-[14px] font-medium">{{ a.name }}</span>
+            <span class="block truncate text-[14px] font-medium">{{
+              localize(t, accountLabel(a))
+            }}</span>
             <span class="block truncate text-[12px] text-muted-foreground">{{
               localize(t, accountSubtitleMessage(a))
             }}</span>
@@ -248,10 +271,10 @@ async function remove(): Promise<void> {
           <span
             v-if="a.kind === 'sync'"
             class="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[12px] leading-none font-medium text-muted-foreground"
-            >Not connected yet</span
+            >{{ t('settings.accounts.notConnected') }}</span
           >
           <span v-else class="shrink-0 text-[12px] text-muted-foreground tabular-nums">{{
-            plural(library.accountSummary(a.id).feeds, 'feed', 'feeds')
+            feedsText(library.accountSummary(a.id).feeds)
           }}</span>
         </button>
       </li>
@@ -260,11 +283,15 @@ async function remove(): Promise<void> {
     <SettingsGroup
       v-if="adding"
       class="mt-8"
-      title="Add an account"
-      description="Choose your service, then enter the details from its settings page. You can add as many accounts as you use, including more than one of the same service."
+      :title="t('settings.accounts.addTitle')"
+      :description="t('settings.accounts.addDescription')"
     >
       <form class="grid max-w-[520px] gap-5" data-add-account-form @submit.prevent="save">
-        <RadioGroup v-model="service" class="grid grid-cols-3 gap-2" aria-label="Service">
+        <RadioGroup
+          v-model="service"
+          class="grid grid-cols-3 gap-2"
+          :aria-label="t('settings.accounts.service')"
+        >
           <label
             v-for="(s, key) in SERVICES"
             :key="key"
@@ -274,17 +301,20 @@ async function remove(): Promise<void> {
               <RadioGroupItem :value="key" />
               {{ SERVICE_NAMES[key] }}
             </span>
-            <span class="text-[12px] leading-snug text-muted-foreground">{{ s.blurb }}</span>
+            <span class="text-[12px] leading-snug text-muted-foreground">{{ t(s.blurb) }}</span>
           </label>
         </RadioGroup>
 
         <div v-if="!spec.fixedServer" class="grid gap-2">
-          <Label for="sync-server" class="text-[13px]">Server address</Label>
+          <Label for="sync-server" class="text-[13px]">{{
+            t('settings.accounts.serverAddress')
+          }}</Label>
           <Input
             id="sync-server"
             v-model="server"
             spellcheck="false"
-            placeholder="reader.example.com"
+            dir="ltr"
+            :placeholder="EXAMPLE_SERVER"
             :aria-invalid="Boolean(errors.server)"
           />
           <p v-if="errors.server" class="text-[12px] text-destructive" role="alert">
@@ -292,11 +322,12 @@ async function remove(): Promise<void> {
           </p>
         </div>
         <div v-if="spec.userLabel" class="grid gap-2">
-          <Label for="sync-user" class="text-[13px]">{{ spec.userLabel }}</Label>
+          <Label for="sync-user" class="text-[13px]">{{ t(spec.userLabel) }}</Label>
           <Input
             id="sync-user"
             v-model="username"
             spellcheck="false"
+            dir="ltr"
             autocomplete="username"
             :aria-invalid="Boolean(errors.username)"
           />
@@ -305,7 +336,7 @@ async function remove(): Promise<void> {
           </p>
         </div>
         <div class="grid gap-2">
-          <Label for="sync-secret" class="text-[13px]">{{ spec.secretLabel }}</Label>
+          <Label for="sync-secret" class="text-[13px]">{{ t(spec.secretLabel) }}</Label>
           <Input
             id="sync-secret"
             v-model="secret"
@@ -319,7 +350,11 @@ async function remove(): Promise<void> {
         </div>
         <div class="grid gap-2">
           <Label for="sync-name" class="text-[13px]">
-            Name <span class="font-normal text-muted-foreground">(optional)</span>
+            <Trans k="settings.accounts.nameOptional">
+              <template #note="{ text }"
+                ><span class="font-normal text-muted-foreground">{{ text }}</span></template
+              >
+            </Trans>
           </Label>
           <Input
             id="sync-name"
@@ -328,15 +363,16 @@ async function remove(): Promise<void> {
             maxlength="40"
           />
           <p class="text-[12px] text-muted-foreground">
-            Shown in the account switcher. Useful when you add more than one
-            {{ SERVICE_NAMES[service] }} account.
+            {{ t('settings.accounts.nameHint', { service: SERVICE_NAMES[service] }) }}
           </p>
         </div>
         <div class="flex gap-2">
           <Button type="submit" size="sm" :disabled="saving">{{
-            saving ? 'Saving…' : 'Add account'
+            saving ? t('settings.accounts.saving') : t('settings.accounts.add')
           }}</Button>
-          <Button type="button" variant="ghost" size="sm" @click="adding = false">Cancel</Button>
+          <Button type="button" variant="ghost" size="sm" @click="adding = false">{{
+            t('dialogs.cancel')
+          }}</Button>
         </div>
       </form>
     </SettingsGroup>
@@ -344,16 +380,19 @@ async function remove(): Promise<void> {
     <SettingsGroup
       v-else
       class="mt-8"
-      :title="selected.name"
+      :title="localize(t, accountLabel(selected))"
       :description="
         selected.kind === 'local'
-          ? 'Feeds you subscribe to in Raven. Stored only on this computer and never sent anywhere. Local is always here, so Raven works without any sync account.'
-          : `Your ${SERVICE_NAMES[selected.account.service]} account. Raven saved it, but sync isn’t connected yet, so nothing is downloaded from ${accountHost(selected.account)} and its library stays empty.`
+          ? t('settings.accounts.localDescription')
+          : t('settings.accounts.syncDescription', {
+              service: SERVICE_NAMES[selected.account.service],
+              host: accountHost(selected.account)
+            })
       "
     >
       <div data-account-details class="grid max-w-[520px] gap-5">
         <div v-if="selected.kind === 'sync'" class="grid gap-2">
-          <Label for="account-name" class="text-[13px]">Name</Label>
+          <Label for="account-name" class="text-[13px]">{{ t('dialogs.name') }}</Label>
           <Input
             id="account-name"
             v-model="nameDraft"
@@ -367,35 +406,39 @@ async function remove(): Promise<void> {
 
         <dl class="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-2 text-[13px]">
           <template v-if="selected.kind === 'local'">
-            <dt class="text-muted-foreground">Stored</dt>
-            <dd>On this computer</dd>
-            <dt class="text-muted-foreground">Feeds</dt>
+            <dt class="text-muted-foreground">{{ t('settings.accounts.stored') }}</dt>
+            <dd>{{ t('shell.accounts.onThisComputer') }}</dd>
+            <dt class="text-muted-foreground">{{ t('settings.accounts.feeds') }}</dt>
             <dd class="tabular-nums">
-              {{ plural(summary.feeds, 'feed', 'feeds') }} in
-              {{ plural(summary.folders, 'folder', 'folders') }}
+              {{
+                t('settings.import.fileSummary', {
+                  feeds: feedsText(summary.feeds),
+                  folders: t('settings.feeds.folderCount', { count: summary.folders })
+                })
+              }}
             </dd>
-            <dt class="text-muted-foreground">Unread</dt>
+            <dt class="text-muted-foreground">{{ t('list.unreadFilter') }}</dt>
             <dd class="tabular-nums">{{ summary.unread }}</dd>
           </template>
           <template v-else>
-            <dt class="text-muted-foreground">Service</dt>
+            <dt class="text-muted-foreground">{{ t('settings.accounts.service') }}</dt>
             <dd>{{ SERVICE_NAMES[selected.account.service] }}</dd>
-            <dt class="text-muted-foreground">Server</dt>
+            <dt class="text-muted-foreground">{{ t('settings.accounts.server') }}</dt>
             <dd class="truncate">{{ accountHost(selected.account) }}</dd>
             <template v-if="selected.account.username">
               <dt class="text-muted-foreground">
-                {{ SERVICES[selected.account.service].userLabel ?? 'Username' }}
+                {{ t(SERVICES[selected.account.service].userLabel ?? 'settings.proxy.username') }}
               </dt>
               <dd class="truncate">{{ selected.account.username }}</dd>
             </template>
             <dt class="text-muted-foreground">
-              {{ SERVICES[selected.account.service].secretLabel }}
+              {{ t(SERVICES[selected.account.service].secretLabel) }}
             </dt>
             <dd>
               {{
                 selected.account.hasSecret
-                  ? 'Encrypted in your system keychain'
-                  : 'Missing. Remove this account and add it again.'
+                  ? t('settings.accounts.keychain')
+                  : t('settings.accounts.missingSecret')
               }}
             </dd>
           </template>
@@ -403,7 +446,8 @@ async function remove(): Promise<void> {
 
         <div class="flex items-center gap-2">
           <Button variant="outline" size="sm" @click="openInReader(selected.id)">
-            Open in reader <ArrowRight />
+            {{ t('settings.accounts.openInReader') }}
+            <ArrowRight class="rtl:-scale-x-100" />
           </Button>
           <Button
             v-if="selected.kind === 'sync'"
@@ -413,7 +457,7 @@ async function remove(): Promise<void> {
             data-action="remove-account"
             @click="askToRemove"
           >
-            <Trash2 /> Remove account…
+            <Trash2 /> {{ t('settings.accounts.removeAccount') }}
           </Button>
         </div>
       </div>
@@ -421,13 +465,13 @@ async function remove(): Promise<void> {
 
     <ConfirmDialog
       v-model:open="confirmOpen"
-      :title="`Remove ${removing?.name ?? ''}?`"
+      :title="t('settings.accounts.removeTitle', { name: removing?.name ?? '' })"
       :description="
         removing
-          ? `Raven forgets this account, deletes its key from your keychain and removes its library from this computer. Nothing changes on ${accountHost(removing.account)}.`
+          ? t('settings.accounts.removeDescription', { host: accountHost(removing.account) })
           : ''
       "
-      confirm-label="Remove account"
+      :confirm-label="t('settings.accounts.removeConfirm')"
       destructive
       @confirm="remove"
     />

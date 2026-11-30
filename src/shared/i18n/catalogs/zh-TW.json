@@ -275,6 +275,115 @@
       "announceStopped": "匯入已停止。",
       "announceFailed": "匯入完成。{count} 個無法連線。",
       "announceDone": "匯入完成。"
+    },
+    "header": {
+      "notice": "這裡的所有設定都會儲存。自動重新整理、同步和代理伺服器尚未連線，因此尋找和新增訂閱源會直接連線，不使用你的代理伺服器設定。"
+    },
+    "refresh": {
+      "description": "App 開啟期間，Raven 多久檢查一次你的訂閱源和同步帳號是否有新文章。",
+      "onInterval": "依間隔",
+      "interval": "間隔",
+      "custom": "自訂排程",
+      "cronSyntax": "cron 語法",
+      "cronLabel": "cron 運算式",
+      "cronFields": "欄位：分鐘、小時、日、月、星期。",
+      "exampleDaily": "每天 07:00",
+      "exampleWeekdays": "平日的 07:00、13:00 和 19:00",
+      "manually": "手動",
+      "manuallyHint": "僅在你按下重新整理時",
+      "current": "目前排程：{#value}{schedule}{/value}"
+    },
+    "proxy": {
+      "description": "讓 Raven 的訂閱源和同步要求經由代理伺服器傳送，例如在公司網路中。在瀏覽器中開啟文章不受影響。",
+      "noneLabel": "不使用代理伺服器",
+      "noneHint": "直接連線",
+      "systemLabel": "使用系統代理伺服器",
+      "systemHint": "依照電腦的網路設定",
+      "manualLabel": "手動代理伺服器",
+      "manualHint": "自行輸入詳細資料",
+      "detailsLegend": "手動代理伺服器詳細資料",
+      "protocol": "通訊協定",
+      "host": "主機",
+      "port": "連接埠",
+      "username": "使用者名稱",
+      "usernameOptional": "使用者名稱{#note}（選填）{/note}",
+      "password": "密碼",
+      "savedInKeychain": "已儲存到鑰匙圈",
+      "remove": "移除",
+      "save": "儲存",
+      "bypass": "以下位址不使用代理伺服器",
+      "bypassHint": "以逗號分隔的主機，例如 localhost, *.internal.example。",
+      "hostEmpty": "請輸入代理伺服器的主機名稱或 IP 位址。",
+      "hostInvalid": "請使用 proxy.example.com 這樣的主機名稱，不要加 http://。",
+      "portRange": "連接埠範圍為 1 到 65535。",
+      "noSecureStorage": "這裡無法使用安全儲存空間。請以桌面 App 開啟 Raven 來儲存密碼。",
+      "keychainUnavailable": "無法安全地儲存密碼：系統鑰匙圈無法使用。",
+      "passwordSaved": "代理伺服器密碼已儲存到你的鑰匙圈",
+      "passwordRemoved": "代理伺服器密碼已移除"
+    },
+    "appearance": {
+      "description": "變更會立即生效，並在你下次開啟 Raven 時保留。",
+      "theme": "主題",
+      "themeSystem": "跟隨系統",
+      "themeSystemHint": "跟隨你的電腦",
+      "themeLight": "淺色",
+      "themeLightHint": "一律淺色",
+      "themeDark": "深色",
+      "themeDarkHint": "午夜黑",
+      "articleList": "文章列表",
+      "articleListDescription": "選擇每一列顯示的內容。",
+      "summaryHint": "標題下方顯示文章的兩行內容",
+      "thumbnailHint": "文章的圖片（如果有）",
+      "feedHint": "文章來自哪個訂閱源",
+      "readingTimeHint": "閱讀分鐘數，或節目長度",
+      "preview": "預覽",
+      "reading": "閱讀",
+      "readingDescription": "文章的預設字級。你也可以在閱讀器工具列中變更。"
+    },
+    "accounts": {
+      "description": "「本機」把你的資料庫儲存在這台電腦上。你還可以新增 Miniflux、FreshRSS 或 Feedbin 帳號；每個帳號都有自己的訂閱源和資料夾。",
+      "add": "新增帳號",
+      "notConnected": "尚未連線",
+      "addTitle": "新增帳號",
+      "addDescription": "選擇你的服務，然後輸入其設定頁面中的詳細資料。你可以新增任意數量的帳號，也可以新增同一服務的多個帳號。",
+      "service": "服務",
+      "blurbMiniflux": "自行代管。使用 API 金鑰連線。",
+      "blurbFreshrss": "自行代管。使用 Google Reader API。",
+      "blurbFeedbin": "託管在 feedbin.com 的服務。",
+      "apiKey": "API 金鑰",
+      "apiPassword": "API 密碼",
+      "email": "電子郵件",
+      "enterApiKey": "請輸入你的 API 金鑰。",
+      "enterApiPassword": "請輸入你的 API 密碼。",
+      "enterPassword": "請輸入你的密碼。",
+      "enterUsername": "請輸入你的使用者名稱。",
+      "enterEmail": "請輸入你的電子郵件位址。",
+      "enterServer": "請輸入伺服器位址，例如 reader.example.com。",
+      "duplicate": "這個帳號已經在 Raven 中。",
+      "noSecureStorage": "這裡無法使用安全儲存空間。請以桌面 App 開啟 Raven 來儲存憑證。",
+      "keychainUnavailable": "無法安全地儲存：系統鑰匙圈無法使用。",
+      "saveFailed": "無法儲存此帳號。請再試一次。",
+      "serverAddress": "伺服器位址",
+      "nameOptional": "名稱{#note}（選填）{/note}",
+      "nameHint": "顯示在帳號切換器中。當你新增多個{service}帳號時很有用。",
+      "saving": "正在儲存…",
+      "added": "已新增 {name}",
+      "addedDescription": "它的憑證已加密儲存在系統鑰匙圈中。",
+      "keyDeleteFailed": "無法刪除已儲存的金鑰",
+      "keyDeleteFailedHint": "帳號已移除，但它的金鑰可能仍留在鑰匙圈中。",
+      "removed": "已移除 {name}",
+      "localDescription": "你在 Raven 中訂閱的訂閱源。只儲存在這台電腦上，絕不會傳送到別處。「本機」一直都在，所以沒有同步帳號 Raven 也能使用。",
+      "syncDescription": "你的{service}帳號。Raven 已儲存它，但同步尚未連線，所以不會從 {host} 下載任何內容，它的資料庫維持為空。",
+      "stored": "儲存位置",
+      "feeds": "訂閱源",
+      "server": "伺服器",
+      "keychain": "已加密儲存在系統鑰匙圈中",
+      "missingSecret": "遺失。請移除此帳號並重新新增。",
+      "openInReader": "在閱讀器中開啟",
+      "removeAccount": "移除帳號…",
+      "removeTitle": "移除 {name}？",
+      "removeDescription": "Raven 會忘記此帳號，從鑰匙圈中刪除它的金鑰，並從這台電腦上移除它的資料庫。{host} 上不會有任何變化。",
+      "removeConfirm": "移除帳號"
     }
   },
   "reader": {
@@ -417,6 +526,51 @@
       "imported": {
         "other": "已匯入 {count} 篇文章。自動重新整理尚未連線。"
       }
+    }
+  },
+  "cron": {
+    "shape": "請使用五個欄位：分鐘 小時 日 月 星期。",
+    "fields": {
+      "minute": "分鐘",
+      "hour": "小時",
+      "day": "日",
+      "month": "月",
+      "weekday": "星期"
+    },
+    "range": "{field}必須介於 {min} 和 {max} 之間。",
+    "syntax": "{field}的「{value}」不是有效的 cron 語法。",
+    "everyMinutes": {
+      "other": "每 {count} 分鐘"
+    },
+    "everyHour": "每小時",
+    "daily": "每天一次",
+    "everyHours": {
+      "other": "每 {count} 小時"
+    },
+    "manual": "僅手動重新整理",
+    "custom": "自訂排程（{cron}）"
+  },
+  "notices": {
+    "save": {
+      "tooLargeTitle": "你的資料庫太大，無法儲存",
+      "tooLargeDescription": "你現在所做的變更在結束後不會保留。請移除你不再閱讀的訂閱源來騰出空間。",
+      "failedTitle": "無法儲存你的變更",
+      "failedDescription": "最近的變更在結束後可能不會保留。"
+    },
+    "articles": {
+      "loadFailedTitle": "無法載入你的文章",
+      "loadFailedDescription": "請稍後再試。你的資料庫本身不受影響。"
+    },
+    "library": {
+      "corruptTitle": "你的資料庫檔案已損毀",
+      "corruptDescription": "Raven Reader 把損毀的檔案保留在 {path}，並建立了一個空的新資料庫。",
+      "corruptUnsavedDescription": "Raven Reader 把損毀的檔案保留在 {path}，但無法建立新的資料庫檔案。你看到的是一個空資料庫，現在所做的變更在結束後不會保留。",
+      "lockedTitle": "你的資料庫正在使用中",
+      "lockedDescription": "可能是 Raven Reader 的另一個副本開啟了它。你看到的是一個空資料庫，現在所做的變更在結束後不會保留。",
+      "unavailableTitle": "無法開啟你的資料庫",
+      "unavailableDescription": "Raven Reader 無法讀取或寫入它的資料庫檔案，所以你看到的是一個空資料庫，現在所做的變更在結束後不會保留。請檢查它所在的資料夾是否可寫入。",
+      "wrongProfileTitle": "這個資料庫檔案屬於另一個設定檔",
+      "wrongProfileDescription": "你看到的是一個空資料庫，現在所做的變更在結束後不會保留。"
     }
   }
 }

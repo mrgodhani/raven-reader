@@ -32,14 +32,25 @@ const ENROLLED: readonly string[] = [
   'components/dialogs/FolderDialog.vue',
   'components/dialogs/ConfirmDialog.vue',
   'components/settings/FeedsSettings.vue',
-  'components/settings/ImportExportSettings.vue'
+  'components/settings/ImportExportSettings.vue',
+  'components/settings/RefreshSettings.vue',
+  'components/settings/ProxySettings.vue',
+  'components/settings/AppearanceSettings.vue',
+  'components/settings/AccountsSettings.vue',
+  'components/settings/SettingsHeader.vue',
+  'components/settings/SettingsGroup.vue',
+  'App.vue'
 ]
 
 // Static words allowed in an enrolled template. Punctuation and numbers always are.
 const ALLOW_STATIC: readonly string[] = [
   'Raven', // the brand, kept in Latin script in every language
   // The dev-only pseudo-locale group in LanguagePicker: a developer tool, not translated.
-  'Development'
+  'Development',
+  // Protocol names in the proxy settings: technical tokens, the same in every language.
+  'HTTP',
+  'HTTPS',
+  'SOCKS5'
 ]
 
 const TEXT_ATTRIBUTES = [

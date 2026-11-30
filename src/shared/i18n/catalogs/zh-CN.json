@@ -275,6 +275,115 @@
       "announceStopped": "导入已停止。",
       "announceFailed": "导入完成。{count} 个无法连接。",
       "announceDone": "导入完成。"
+    },
+    "header": {
+      "notice": "这里的所有设置都会保存。自动刷新、同步和代理尚未连接，因此查找和添加订阅源会直接连接，不使用你的代理设置。"
+    },
+    "refresh": {
+      "description": "应用打开期间，Raven 多久检查一次你的订阅源和同步账户是否有新文章。",
+      "onInterval": "按间隔",
+      "interval": "间隔",
+      "custom": "自定义计划",
+      "cronSyntax": "cron 语法",
+      "cronLabel": "cron 表达式",
+      "cronFields": "字段：分钟、小时、日、月、星期。",
+      "exampleDaily": "每天 07:00",
+      "exampleWeekdays": "工作日的 07:00、13:00 和 19:00",
+      "manually": "手动",
+      "manuallyHint": "仅在你点击刷新时",
+      "current": "当前计划：{#value}{schedule}{/value}"
+    },
+    "proxy": {
+      "description": "让 Raven 的订阅源和同步请求经由代理发送，例如在工作网络中。在浏览器中打开文章不受影响。",
+      "noneLabel": "不使用代理",
+      "noneHint": "直接连接",
+      "systemLabel": "使用系统代理",
+      "systemHint": "遵循电脑的网络设置",
+      "manualLabel": "手动代理",
+      "manualHint": "自己填写详细信息",
+      "detailsLegend": "手动代理详细信息",
+      "protocol": "协议",
+      "host": "主机",
+      "port": "端口",
+      "username": "用户名",
+      "usernameOptional": "用户名{#note}（可选）{/note}",
+      "password": "密码",
+      "savedInKeychain": "已保存到钥匙串",
+      "remove": "移除",
+      "save": "保存",
+      "bypass": "以下地址不使用代理",
+      "bypassHint": "用逗号分隔的主机，例如 localhost, *.internal.example。",
+      "hostEmpty": "请输入代理的主机名或 IP 地址。",
+      "hostInvalid": "请使用 proxy.example.com 这样的主机名，不要带 http://。",
+      "portRange": "端口范围为 1 到 65535。",
+      "noSecureStorage": "此处无法使用安全存储。请以桌面应用打开 Raven 来保存密码。",
+      "keychainUnavailable": "无法安全地保存密码：系统钥匙串不可用。",
+      "passwordSaved": "代理密码已保存到你的钥匙串",
+      "passwordRemoved": "代理密码已移除"
+    },
+    "appearance": {
+      "description": "更改会立即生效，并在你下次打开 Raven 时保留。",
+      "theme": "主题",
+      "themeSystem": "跟随系统",
+      "themeSystemHint": "跟随你的电脑",
+      "themeLight": "浅色",
+      "themeLightHint": "始终浅色",
+      "themeDark": "深色",
+      "themeDarkHint": "午夜黑",
+      "articleList": "文章列表",
+      "articleListDescription": "选择每一行显示的内容。",
+      "summaryHint": "标题下方显示文章的两行内容",
+      "thumbnailHint": "文章的图片（如果有）",
+      "feedHint": "文章来自哪个订阅源",
+      "readingTimeHint": "阅读分钟数，或节目时长",
+      "preview": "预览",
+      "reading": "阅读",
+      "readingDescription": "文章的默认字号。你也可以在阅读器工具栏中更改。"
+    },
+    "accounts": {
+      "description": "“本地”把你的资料库保存在这台电脑上。你还可以添加 Miniflux、FreshRSS 或 Feedbin 账户；每个账户都有自己的订阅源和文件夹。",
+      "add": "添加账户",
+      "notConnected": "尚未连接",
+      "addTitle": "添加账户",
+      "addDescription": "选择你的服务，然后填写其设置页面中的详细信息。你可以添加任意数量的账户，也可以添加同一服务的多个账户。",
+      "service": "服务",
+      "blurbMiniflux": "自托管。使用 API 密钥连接。",
+      "blurbFreshrss": "自托管。使用 Google Reader API。",
+      "blurbFeedbin": "托管在 feedbin.com 的服务。",
+      "apiKey": "API 密钥",
+      "apiPassword": "API 密码",
+      "email": "电子邮件",
+      "enterApiKey": "请输入你的 API 密钥。",
+      "enterApiPassword": "请输入你的 API 密码。",
+      "enterPassword": "请输入你的密码。",
+      "enterUsername": "请输入你的用户名。",
+      "enterEmail": "请输入你的电子邮件地址。",
+      "enterServer": "请输入服务器地址，例如 reader.example.com。",
+      "duplicate": "这个账户已经在 Raven 中。",
+      "noSecureStorage": "此处无法使用安全存储。请以桌面应用打开 Raven 来保存凭据。",
+      "keychainUnavailable": "无法安全地保存：系统钥匙串不可用。",
+      "saveFailed": "无法保存此账户。请重试。",
+      "serverAddress": "服务器地址",
+      "nameOptional": "名称{#note}（可选）{/note}",
+      "nameHint": "显示在账户切换器中。当你添加多个{service}账户时很有用。",
+      "saving": "正在保存…",
+      "added": "已添加 {name}",
+      "addedDescription": "它的凭据已加密保存在系统钥匙串中。",
+      "keyDeleteFailed": "无法删除已保存的密钥",
+      "keyDeleteFailedHint": "账户已移除，但它的密钥可能仍留在钥匙串中。",
+      "removed": "已移除 {name}",
+      "localDescription": "你在 Raven 中订阅的订阅源。只保存在这台电脑上，绝不会发送到别处。“本地”始终存在，所以没有同步账户 Raven 也能使用。",
+      "syncDescription": "你的{service}账户。Raven 已保存它，但同步尚未连接，所以不会从 {host} 下载任何内容，它的资料库保持为空。",
+      "stored": "存储位置",
+      "feeds": "订阅源",
+      "server": "服务器",
+      "keychain": "已加密保存在系统钥匙串中",
+      "missingSecret": "缺失。请移除此账户并重新添加。",
+      "openInReader": "在阅读器中打开",
+      "removeAccount": "移除账户…",
+      "removeTitle": "移除 {name}？",
+      "removeDescription": "Raven 会忘记此账户，从钥匙串中删除它的密钥，并从这台电脑上移除它的资料库。{host} 上不会有任何变化。",
+      "removeConfirm": "移除账户"
     }
   },
   "reader": {
@@ -417,6 +526,51 @@
       "imported": {
         "other": "已导入 {count} 篇文章。自动刷新尚未连接。"
       }
+    }
+  },
+  "cron": {
+    "shape": "请使用五个字段：分钟 小时 日 月 星期。",
+    "fields": {
+      "minute": "分钟",
+      "hour": "小时",
+      "day": "日",
+      "month": "月",
+      "weekday": "星期"
+    },
+    "range": "{field}必须介于 {min} 和 {max} 之间。",
+    "syntax": "{field}的“{value}”不是有效的 cron 语法。",
+    "everyMinutes": {
+      "other": "每 {count} 分钟"
+    },
+    "everyHour": "每小时",
+    "daily": "每天一次",
+    "everyHours": {
+      "other": "每 {count} 小时"
+    },
+    "manual": "仅手动刷新",
+    "custom": "自定义计划（{cron}）"
+  },
+  "notices": {
+    "save": {
+      "tooLargeTitle": "你的资料库太大，无法保存",
+      "tooLargeDescription": "你现在所做的更改在退出后不会保留。请移除你不再阅读的订阅源来腾出空间。",
+      "failedTitle": "无法保存你的更改",
+      "failedDescription": "最近的更改在退出后可能不会保留。"
+    },
+    "articles": {
+      "loadFailedTitle": "无法加载你的文章",
+      "loadFailedDescription": "请稍后重试。你的资料库本身不受影响。"
+    },
+    "library": {
+      "corruptTitle": "你的资料库文件已损坏",
+      "corruptDescription": "Raven Reader 把损坏的文件保留在 {path}，并新建了一个空资料库。",
+      "corruptUnsavedDescription": "Raven Reader 把损坏的文件保留在 {path}，但无法新建资料库文件。你看到的是一个空资料库，现在所做的更改在退出后不会保留。",
+      "lockedTitle": "你的资料库正在使用中",
+      "lockedDescription": "可能是 Raven Reader 的另一个副本打开了它。你看到的是一个空资料库，现在所做的更改在退出后不会保留。",
+      "unavailableTitle": "无法打开你的资料库",
+      "unavailableDescription": "Raven Reader 无法读取或写入它的资料库文件，所以你看到的是一个空资料库，现在所做的更改在退出后不会保留。请检查它所在的文件夹是否可写。",
+      "wrongProfileTitle": "这个资料库文件属于另一个配置文件",
+      "wrongProfileDescription": "你看到的是一个空资料库，现在所做的更改在退出后不会保留。"
     }
   }
 }

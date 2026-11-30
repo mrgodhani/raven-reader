@@ -1,16 +1,16 @@
 import type { RefreshPrefs } from '@shared/types'
+import type { MessageKey, Translate } from '@shared/i18n/translate'
+import { englishT } from './englishT'
 
-const FIELDS = [
-  { name: 'Minute', min: 0, max: 59 },
-  { name: 'Hour', min: 0, max: 23 },
-  { name: 'Day', min: 1, max: 31 },
-  { name: 'Month', min: 1, max: 12 },
-  { name: 'Weekday', min: 0, max: 7 }
-] as const
+const FIELDS: readonly { key: MessageKey; min: number; max: number }[] = [
+  { key: 'cron.fields.minute', min: 0, max: 59 },
+  { key: 'cron.fields.hour', min: 0, max: 23 },
+  { key: 'cron.fields.day', min: 1, max: 31 },
+  { key: 'cron.fields.month', min: 1, max: 12 },
+  { key: 'cron.fields.weekday', min: 0, max: 7 }
+]
 
 export type CronCheck = { ok: true } | { ok: false; error: string }
-
-const SHAPE = 'Use five fields: minute hour day month weekday.'
 
 function checkPart(part: string, min: number, max: number): 'range' | 'shape' | null {
   const [base, step] = part.split('/')
@@ -25,17 +25,17 @@ function checkPart(part: string, min: number, max: number): 'range' | 'shape' | 
 }
 
 /** Validates a standard five-field cron expression and explains the first problem found. */
-export function validateCron(expr: string): CronCheck {
+export function validateCron(expr: string, t: Translate = englishT): CronCheck {
   const parts = expr.trim().split(/\s+/).filter(Boolean)
-  if (parts.length !== 5) return { ok: false, error: SHAPE }
+  if (parts.length !== 5) return { ok: false, error: t('cron.shape') }
   for (let i = 0; i < 5; i++) {
-    const { name, min, max } = FIELDS[i]
+    const { key, min, max } = FIELDS[i]
     for (const piece of parts[i].split(',')) {
       const problem = checkPart(piece, min, max)
       if (problem === 'range')
-        return { ok: false, error: `${name} must be between ${min} and ${max}.` }
+        return { ok: false, error: t('cron.range', { field: t(key), min, max }) }
       if (problem === 'shape')
-        return { ok: false, error: `${name} “${parts[i]}” isn’t valid cron syntax.` }
+        return { ok: false, error: t('cron.syntax', { field: t(key), value: parts[i] }) }
     }
   }
   return { ok: true }
@@ -43,15 +43,15 @@ export function validateCron(expr: string): CronCheck {
 
 export const INTERVAL_OPTIONS = [15, 30, 60, 120, 360, 720, 1440] as const
 
-export function describeInterval(minutes: number): string {
-  if (minutes < 60) return `Every ${minutes} minutes`
-  if (minutes === 60) return 'Every hour'
-  if (minutes === 1440) return 'Once a day'
-  return `Every ${minutes / 60} hours`
+export function describeInterval(minutes: number, t: Translate = englishT): string {
+  if (minutes < 60) return t('cron.everyMinutes', { count: minutes })
+  if (minutes === 60) return t('cron.everyHour')
+  if (minutes === 1440) return t('cron.daily')
+  return t('cron.everyHours', { count: minutes / 60 })
 }
 
-export function describeSchedule(refresh: RefreshPrefs): string {
-  if (refresh.mode === 'manual') return 'Manual refresh only'
-  if (refresh.mode === 'cron') return `Custom schedule (${refresh.cron.trim()})`
-  return describeInterval(refresh.intervalMinutes)
+export function describeSchedule(refresh: RefreshPrefs, t: Translate = englishT): string {
+  if (refresh.mode === 'manual') return t('cron.manual')
+  if (refresh.mode === 'cron') return t('cron.custom', { cron: refresh.cron.trim() })
+  return describeInterval(refresh.intervalMinutes, t)
 }

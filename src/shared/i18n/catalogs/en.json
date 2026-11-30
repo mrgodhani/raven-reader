@@ -295,6 +295,115 @@
       "announceStopped": "Import stopped.",
       "announceFailed": "Import finished. {count} can’t be reached.",
       "announceDone": "Import finished."
+    },
+    "header": {
+      "notice": "Everything here is saved. Automatic refresh, sync and the proxy aren’t connected yet, so finding and adding feeds connects directly, without your proxy settings."
+    },
+    "refresh": {
+      "description": "How often Raven checks your feeds and sync account for new articles while the app is open.",
+      "onInterval": "On an interval",
+      "interval": "Interval",
+      "custom": "Custom schedule",
+      "cronSyntax": "cron syntax",
+      "cronLabel": "Cron expression",
+      "cronFields": "Fields: minute, hour, day of month, month, weekday.",
+      "exampleDaily": "Every day at 07:00",
+      "exampleWeekdays": "Weekdays at 07:00, 13:00 and 19:00",
+      "manually": "Manually",
+      "manuallyHint": "Only when you press refresh",
+      "current": "Current schedule: {#value}{schedule}{/value}"
+    },
+    "proxy": {
+      "description": "Route Raven’s feed and sync requests through a proxy, for example on a work network. Opening articles in your browser isn’t affected.",
+      "noneLabel": "No proxy",
+      "noneHint": "Connect directly",
+      "systemLabel": "Use system proxy",
+      "systemHint": "Whatever your computer’s network settings say",
+      "manualLabel": "Manual proxy",
+      "manualHint": "Enter the details yourself",
+      "detailsLegend": "Manual proxy details",
+      "protocol": "Protocol",
+      "host": "Host",
+      "port": "Port",
+      "username": "Username",
+      "usernameOptional": "Username {#note}(optional){/note}",
+      "password": "Password",
+      "savedInKeychain": "Saved in keychain",
+      "remove": "Remove",
+      "save": "Save",
+      "bypass": "Don’t use the proxy for",
+      "bypassHint": "Comma-separated hosts, like localhost, *.internal.example.",
+      "hostEmpty": "Enter the proxy’s host name or IP address.",
+      "hostInvalid": "Use a host name like proxy.example.com, without http://.",
+      "portRange": "Ports run from 1 to 65535.",
+      "noSecureStorage": "Secure storage isn’t available here. Open Raven as the desktop app to save a password.",
+      "keychainUnavailable": "Couldn’t save the password securely: your system keychain isn’t available.",
+      "passwordSaved": "Proxy password saved to your keychain",
+      "passwordRemoved": "Proxy password removed"
+    },
+    "appearance": {
+      "description": "Changes apply straight away and are remembered the next time you open Raven.",
+      "theme": "Theme",
+      "themeSystem": "System",
+      "themeSystemHint": "Follows your computer",
+      "themeLight": "Light",
+      "themeLightHint": "Always light",
+      "themeDark": "Dark",
+      "themeDarkHint": "Midnight black",
+      "articleList": "Article list",
+      "articleListDescription": "Choose what each row shows.",
+      "summaryHint": "Two lines from the article under its title",
+      "thumbnailHint": "The article’s image, when it has one",
+      "feedHint": "Which feed the article came from",
+      "readingTimeHint": "Minutes to read, or episode length",
+      "preview": "Preview",
+      "reading": "Reading",
+      "readingDescription": "Default text size for articles. You can also change it from the reader toolbar."
+    },
+    "accounts": {
+      "description": "Local keeps your library on this computer. Add Miniflux, FreshRSS or Feedbin accounts too; each keeps its own feeds and folders.",
+      "add": "Add account",
+      "notConnected": "Not connected yet",
+      "addTitle": "Add an account",
+      "addDescription": "Choose your service, then enter the details from its settings page. You can add as many accounts as you use, including more than one of the same service.",
+      "service": "Service",
+      "blurbMiniflux": "Self-hosted. Connect with an API key.",
+      "blurbFreshrss": "Self-hosted. Uses the Google Reader API.",
+      "blurbFeedbin": "Hosted service at feedbin.com.",
+      "apiKey": "API key",
+      "apiPassword": "API password",
+      "email": "Email",
+      "enterApiKey": "Enter your API key.",
+      "enterApiPassword": "Enter your API password.",
+      "enterPassword": "Enter your password.",
+      "enterUsername": "Enter your username.",
+      "enterEmail": "Enter your email.",
+      "enterServer": "Enter your server’s address, like reader.example.com.",
+      "duplicate": "This account is already in Raven.",
+      "noSecureStorage": "Secure storage isn’t available here. Open Raven as the desktop app to save credentials.",
+      "keychainUnavailable": "Couldn’t save this securely: your system keychain isn’t available.",
+      "saveFailed": "Couldn’t save this account. Try again.",
+      "serverAddress": "Server address",
+      "nameOptional": "Name {#note}(optional){/note}",
+      "nameHint": "Shown in the account switcher. Useful when you add more than one {service} account.",
+      "saving": "Saving…",
+      "added": "Added {name}",
+      "addedDescription": "Its credentials are encrypted in your system keychain.",
+      "keyDeleteFailed": "Couldn’t delete the saved key",
+      "keyDeleteFailedHint": "The account was removed, but its key may still be in your keychain.",
+      "removed": "Removed {name}",
+      "localDescription": "Feeds you subscribe to in Raven. Stored only on this computer and never sent anywhere. Local is always here, so Raven works without any sync account.",
+      "syncDescription": "Your {service} account. Raven saved it, but sync isn’t connected yet, so nothing is downloaded from {host} and its library stays empty.",
+      "stored": "Stored",
+      "feeds": "Feeds",
+      "server": "Server",
+      "keychain": "Encrypted in your system keychain",
+      "missingSecret": "Missing. Remove this account and add it again.",
+      "openInReader": "Open in reader",
+      "removeAccount": "Remove account…",
+      "removeTitle": "Remove {name}?",
+      "removeDescription": "Raven forgets this account, deletes its key from your keychain and removes its library from this computer. Nothing changes on {host}.",
+      "removeConfirm": "Remove account"
     }
   },
   "reader": {
@@ -444,6 +553,53 @@
         "one": "Imported {count} article. Automatic refresh isn’t connected yet.",
         "other": "Imported {count} articles. Automatic refresh isn’t connected yet."
       }
+    }
+  },
+  "cron": {
+    "shape": "Use five fields: minute hour day month weekday.",
+    "fields": {
+      "minute": "Minute",
+      "hour": "Hour",
+      "day": "Day",
+      "month": "Month",
+      "weekday": "Weekday"
+    },
+    "range": "{field} must be between {min} and {max}.",
+    "syntax": "{field} “{value}” isn’t valid cron syntax.",
+    "everyMinutes": {
+      "one": "Every {count} minute",
+      "other": "Every {count} minutes"
+    },
+    "everyHour": "Every hour",
+    "daily": "Once a day",
+    "everyHours": {
+      "one": "Every {count} hour",
+      "other": "Every {count} hours"
+    },
+    "manual": "Manual refresh only",
+    "custom": "Custom schedule ({cron})"
+  },
+  "notices": {
+    "save": {
+      "tooLargeTitle": "Your library is too large to save",
+      "tooLargeDescription": "Changes you make now won’t be kept after you quit. Remove feeds you no longer read to make room.",
+      "failedTitle": "Couldn’t save your changes",
+      "failedDescription": "Recent changes may not be kept after you quit."
+    },
+    "articles": {
+      "loadFailedTitle": "Couldn’t load your articles",
+      "loadFailedDescription": "Try again in a moment. Your library itself isn’t affected."
+    },
+    "library": {
+      "corruptTitle": "Your library file was damaged",
+      "corruptDescription": "Raven Reader kept the damaged file at {path} and started a new, empty library.",
+      "corruptUnsavedDescription": "Raven Reader kept the damaged file at {path}, but couldn’t start a new library file. You’re seeing an empty library, and changes you make now won’t be kept after you quit.",
+      "lockedTitle": "Your library is in use",
+      "lockedDescription": "Another copy of Raven Reader may have it open. You’re seeing an empty library, and changes you make now won’t be kept after you quit.",
+      "unavailableTitle": "Couldn’t open your library",
+      "unavailableDescription": "Raven Reader can’t read or write its library file, so you’re seeing an empty library and changes you make now won’t be kept after you quit. Check that its folder is writable.",
+      "wrongProfileTitle": "This library file belongs to another profile",
+      "wrongProfileDescription": "You’re seeing an empty library, and changes you make now won’t be kept after you quit."
     }
   }
 }

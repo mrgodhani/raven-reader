@@ -295,6 +295,115 @@
       "announceStopped": "İçe aktarma durduruldu.",
       "announceFailed": "İçe aktarma bitti. {count} ulaşılamıyor.",
       "announceDone": "İçe aktarma bitti."
+    },
+    "header": {
+      "notice": "Buradaki her şey kaydedilir. Otomatik yenileme, eşzamanlama ve proxy henüz bağlı değil; bu yüzden besleme bulma ve ekleme, proxy ayarlarınız kullanılmadan doğrudan bağlanır."
+    },
+    "refresh": {
+      "description": "Uygulama açıkken Raven’ın beslemelerinizi ve eşzamanlama hesabınızı yeni makaleler için ne sıklıkla denetlediği.",
+      "onInterval": "Belirli aralıklarla",
+      "interval": "Aralık",
+      "custom": "Özel zamanlama",
+      "cronSyntax": "cron sözdizimi",
+      "cronLabel": "Cron ifadesi",
+      "cronFields": "Alanlar: dakika, saat, ayın günü, ay, haftanın günü.",
+      "exampleDaily": "Her gün 07:00’de",
+      "exampleWeekdays": "Hafta içi 07:00, 13:00 ve 19:00’da",
+      "manually": "Elle",
+      "manuallyHint": "Yalnızca yenile’ye bastığınızda",
+      "current": "Geçerli zamanlama: {#value}{schedule}{/value}"
+    },
+    "proxy": {
+      "description": "Raven’ın besleme ve eşzamanlama isteklerini, örneğin bir iş ağında, bir proxy üzerinden yönlendirin. Makaleleri tarayıcınızda açmak etkilenmez.",
+      "noneLabel": "Proxy yok",
+      "noneHint": "Doğrudan bağlan",
+      "systemLabel": "Sistem proxy’sini kullan",
+      "systemHint": "Bilgisayarınızın ağ ayarları ne diyorsa",
+      "manualLabel": "Elle proxy",
+      "manualHint": "Ayrıntıları kendiniz girin",
+      "detailsLegend": "Elle proxy ayrıntıları",
+      "protocol": "Protokol",
+      "host": "Ana makine",
+      "port": "Bağlantı noktası",
+      "username": "Kullanıcı adı",
+      "usernameOptional": "Kullanıcı adı {#note}(isteğe bağlı){/note}",
+      "password": "Parola",
+      "savedInKeychain": "Anahtar zincirinde kayıtlı",
+      "remove": "Kaldır",
+      "save": "Kaydet",
+      "bypass": "Şunlar için proxy kullanma",
+      "bypassHint": "Virgülle ayrılmış ana makineler, örneğin localhost, *.internal.example.",
+      "hostEmpty": "Proxy’nin ana makine adını veya IP adresini girin.",
+      "hostInvalid": "http:// olmadan, proxy.example.com gibi bir ana makine adı kullanın.",
+      "portRange": "Bağlantı noktaları 1 ile 65535 arasındadır.",
+      "noSecureStorage": "Güvenli depolama burada kullanılamıyor. Parolayı kaydetmek için Raven’ı masaüstü uygulaması olarak açın.",
+      "keychainUnavailable": "Parola güvenli biçimde kaydedilemedi: sisteminizin anahtar zinciri kullanılamıyor.",
+      "passwordSaved": "Proxy parolası anahtar zincirinize kaydedildi",
+      "passwordRemoved": "Proxy parolası kaldırıldı"
+    },
+    "appearance": {
+      "description": "Değişiklikler hemen uygulanır ve Raven’ı bir sonraki açışınızda hatırlanır.",
+      "theme": "Tema",
+      "themeSystem": "Sistem",
+      "themeSystemHint": "Bilgisayarınızı izler",
+      "themeLight": "Açık",
+      "themeLightHint": "Her zaman açık",
+      "themeDark": "Koyu",
+      "themeDarkHint": "Gece yarısı siyahı",
+      "articleList": "Makale listesi",
+      "articleListDescription": "Her satırın neyi gösterdiğini seçin.",
+      "summaryHint": "Makaleden başlığın altına iki satır",
+      "thumbnailHint": "Varsa makalenin görseli",
+      "feedHint": "Makalenin hangi beslemeden geldiği",
+      "readingTimeHint": "Okuma süresi dakika olarak veya bölüm uzunluğu",
+      "preview": "Önizleme",
+      "reading": "Okuma",
+      "readingDescription": "Makaleler için varsayılan yazı boyutu. Bunu okuyucu araç çubuğundan da değiştirebilirsiniz."
+    },
+    "accounts": {
+      "description": "Yerel, kitaplığınızı bu bilgisayarda tutar. Miniflux, FreshRSS veya Feedbin hesapları da ekleyin; her birinin kendi beslemeleri ve klasörleri olur.",
+      "add": "Hesap ekle",
+      "notConnected": "Henüz bağlı değil",
+      "addTitle": "Hesap ekle",
+      "addDescription": "Hizmetinizi seçin, ardından ayarlar sayfasındaki ayrıntıları girin. Kullandığınız kadar hesap ekleyebilirsiniz; aynı hizmetten birden fazla da olabilir.",
+      "service": "Hizmet",
+      "blurbMiniflux": "Kendi sunucunuzda barındırılır. API anahtarıyla bağlanın.",
+      "blurbFreshrss": "Kendi sunucunuzda barındırılır. Google Reader API’sini kullanır.",
+      "blurbFeedbin": "feedbin.com’da barındırılan hizmet.",
+      "apiKey": "API anahtarı",
+      "apiPassword": "API parolası",
+      "email": "E-posta",
+      "enterApiKey": "API anahtarınızı girin.",
+      "enterApiPassword": "API parolanızı girin.",
+      "enterPassword": "Parolanızı girin.",
+      "enterUsername": "Kullanıcı adınızı girin.",
+      "enterEmail": "E-posta adresinizi girin.",
+      "enterServer": "Sunucunuzun adresini girin, örneğin reader.example.com.",
+      "duplicate": "Bu hesap zaten Raven’da var.",
+      "noSecureStorage": "Güvenli depolama burada kullanılamıyor. Kimlik bilgilerini kaydetmek için Raven’ı masaüstü uygulaması olarak açın.",
+      "keychainUnavailable": "Bu güvenli biçimde kaydedilemedi: sisteminizin anahtar zinciri kullanılamıyor.",
+      "saveFailed": "Bu hesap kaydedilemedi. Yeniden deneyin.",
+      "serverAddress": "Sunucu adresi",
+      "nameOptional": "Ad {#note}(isteğe bağlı){/note}",
+      "nameHint": "Hesap değiştiricide gösterilir. Birden fazla {service} hesabı eklediğinizde işe yarar.",
+      "saving": "Kaydediliyor…",
+      "added": "{name} eklendi",
+      "addedDescription": "Kimlik bilgileri sisteminizin anahtar zincirinde şifrelenir.",
+      "keyDeleteFailed": "Kayıtlı anahtar silinemedi",
+      "keyDeleteFailedHint": "Hesap kaldırıldı, ancak anahtarı hâlâ anahtar zincirinizde olabilir.",
+      "removed": "{name} kaldırıldı",
+      "localDescription": "Raven’da abone olduğunuz beslemeler. Yalnızca bu bilgisayarda saklanır ve hiçbir yere gönderilmez. Yerel her zaman burada olduğundan Raven bir eşzamanlama hesabı olmadan da çalışır.",
+      "syncDescription": "{service} hesabınız. Raven kaydetti, ancak eşzamanlama henüz bağlı değil; bu yüzden {host} üzerinden hiçbir şey indirilmez ve kitaplığı boş kalır.",
+      "stored": "Saklandığı yer",
+      "feeds": "Beslemeler",
+      "server": "Sunucu",
+      "keychain": "Sisteminizin anahtar zincirinde şifrelenmiş",
+      "missingSecret": "Eksik. Bu hesabı kaldırıp yeniden ekleyin.",
+      "openInReader": "Okuyucuda aç",
+      "removeAccount": "Hesabı kaldır…",
+      "removeTitle": "{name} kaldırılsın mı?",
+      "removeDescription": "Raven bu hesabı unutur, anahtarını anahtar zincirinizden siler ve kitaplığını bu bilgisayardan kaldırır. {host} üzerinde hiçbir şey değişmez.",
+      "removeConfirm": "Hesabı kaldır"
     }
   },
   "reader": {
@@ -444,6 +553,53 @@
         "one": "{count} makale içe aktarıldı. Otomatik yenileme henüz bağlı değil.",
         "other": "{count} makale içe aktarıldı. Otomatik yenileme henüz bağlı değil."
       }
+    }
+  },
+  "cron": {
+    "shape": "Beş alan kullanın: dakika saat gün ay haftanın günü.",
+    "fields": {
+      "minute": "Dakika",
+      "hour": "Saat",
+      "day": "Gün",
+      "month": "Ay",
+      "weekday": "Haftanın günü"
+    },
+    "range": "{field} değeri {min} ile {max} arasında olmalı.",
+    "syntax": "{field} “{value}” geçerli bir cron sözdizimi değil.",
+    "everyMinutes": {
+      "one": "Her {count} dakikada bir",
+      "other": "Her {count} dakikada bir"
+    },
+    "everyHour": "Her saat",
+    "daily": "Günde bir kez",
+    "everyHours": {
+      "one": "Her {count} saatte bir",
+      "other": "Her {count} saatte bir"
+    },
+    "manual": "Yalnızca elle yenileme",
+    "custom": "Özel zamanlama ({cron})"
+  },
+  "notices": {
+    "save": {
+      "tooLargeTitle": "Kitaplığınız kaydedilemeyecek kadar büyük",
+      "tooLargeDescription": "Şimdi yaptığınız değişiklikler çıktıktan sonra korunmaz. Yer açmak için artık okumadığınız beslemeleri kaldırın.",
+      "failedTitle": "Değişiklikleriniz kaydedilemedi",
+      "failedDescription": "Son değişiklikler çıktıktan sonra korunmayabilir."
+    },
+    "articles": {
+      "loadFailedTitle": "Makaleleriniz yüklenemedi",
+      "loadFailedDescription": "Biraz sonra yeniden deneyin. Kitaplığınızın kendisi etkilenmedi."
+    },
+    "library": {
+      "corruptTitle": "Kitaplık dosyanız hasar görmüştü",
+      "corruptDescription": "Raven Reader hasarlı dosyayı {path} konumunda sakladı ve yeni, boş bir kitaplık başlattı.",
+      "corruptUnsavedDescription": "Raven Reader hasarlı dosyayı {path} konumunda sakladı, ancak yeni bir kitaplık dosyası başlatamadı. Boş bir kitaplık görüyorsunuz ve şimdi yaptığınız değişiklikler çıktıktan sonra korunmaz.",
+      "lockedTitle": "Kitaplığınız kullanımda",
+      "lockedDescription": "Raven Reader’ın başka bir kopyası onu açmış olabilir. Boş bir kitaplık görüyorsunuz ve şimdi yaptığınız değişiklikler çıktıktan sonra korunmaz.",
+      "unavailableTitle": "Kitaplığınız açılamadı",
+      "unavailableDescription": "Raven Reader kitaplık dosyasını okuyamıyor veya yazamıyor; bu yüzden boş bir kitaplık görüyorsunuz ve şimdi yaptığınız değişiklikler çıktıktan sonra korunmaz. Klasörünün yazılabilir olduğunu denetleyin.",
+      "wrongProfileTitle": "Bu kitaplık dosyası başka bir profile ait",
+      "wrongProfileDescription": "Boş bir kitaplık görüyorsunuz ve şimdi yaptığınız değişiklikler çıktıktan sonra korunmaz."
     }
   }
 }

@@ -418,7 +418,7 @@ const feedTip = (feed: Feed): string =>
         class="flex items-start gap-2 px-2 pb-1.5 text-[12px] text-muted-foreground"
         :title="
           t('shell.sidebar.refreshScheduleSaved', {
-            schedule: describeSchedule(settings.state.refresh)
+            schedule: describeSchedule(settings.state.refresh, t)
           })
         "
       >

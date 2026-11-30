@@ -315,6 +315,115 @@
       "announceStopped": "Importazione interrotta.",
       "announceFailed": "Importazione terminata. {count} non raggiungibili.",
       "announceDone": "Importazione terminata."
+    },
+    "header": {
+      "notice": "Tutto ciò che trovi qui viene salvato. L’aggiornamento automatico, la sincronizzazione e il proxy non sono ancora collegati, quindi la ricerca e l’aggiunta dei feed si collegano direttamente, senza le tue impostazioni del proxy."
+    },
+    "refresh": {
+      "description": "Ogni quanto Raven controlla i tuoi feed e l’account di sincronizzazione per nuovi articoli mentre l’app è aperta.",
+      "onInterval": "A intervalli",
+      "interval": "Intervallo",
+      "custom": "Pianificazione personalizzata",
+      "cronSyntax": "sintassi cron",
+      "cronLabel": "Espressione cron",
+      "cronFields": "Campi: minuto, ora, giorno del mese, mese, giorno della settimana.",
+      "exampleDaily": "Ogni giorno alle 07:00",
+      "exampleWeekdays": "Nei giorni feriali alle 07:00, 13:00 e 19:00",
+      "manually": "Manualmente",
+      "manuallyHint": "Solo quando premi aggiorna",
+      "current": "Pianificazione attuale: {#value}{schedule}{/value}"
+    },
+    "proxy": {
+      "description": "Instrada le richieste di feed e di sincronizzazione di Raven attraverso un proxy, per esempio su una rete aziendale. L’apertura degli articoli nel browser non è interessata.",
+      "noneLabel": "Nessun proxy",
+      "noneHint": "Connetti direttamente",
+      "systemLabel": "Usa il proxy di sistema",
+      "systemHint": "Quello indicato dalle impostazioni di rete del computer",
+      "manualLabel": "Proxy manuale",
+      "manualHint": "Inserisci tu i dettagli",
+      "detailsLegend": "Dettagli del proxy manuale",
+      "protocol": "Protocollo",
+      "host": "Host",
+      "port": "Porta",
+      "username": "Nome utente",
+      "usernameOptional": "Nome utente {#note}(facoltativo){/note}",
+      "password": "Password",
+      "savedInKeychain": "Salvata nel portachiavi",
+      "remove": "Rimuovi",
+      "save": "Salva",
+      "bypass": "Non usare il proxy per",
+      "bypassHint": "Host separati da virgole, come localhost, *.internal.example.",
+      "hostEmpty": "Inserisci il nome host o l’indirizzo IP del proxy.",
+      "hostInvalid": "Usa un nome host come proxy.example.com, senza http://.",
+      "portRange": "Le porte vanno da 1 a 65535.",
+      "noSecureStorage": "L’archiviazione sicura non è disponibile qui. Apri Raven come app desktop per salvare una password.",
+      "keychainUnavailable": "Impossibile salvare la password in modo sicuro: il portachiavi del sistema non è disponibile.",
+      "passwordSaved": "Password del proxy salvata nel portachiavi",
+      "passwordRemoved": "Password del proxy rimossa"
+    },
+    "appearance": {
+      "description": "Le modifiche si applicano subito e vengono ricordate alla prossima apertura di Raven.",
+      "theme": "Tema",
+      "themeSystem": "Sistema",
+      "themeSystemHint": "Segue il computer",
+      "themeLight": "Chiaro",
+      "themeLightHint": "Sempre chiaro",
+      "themeDark": "Scuro",
+      "themeDarkHint": "Nero mezzanotte",
+      "articleList": "Elenco degli articoli",
+      "articleListDescription": "Scegli cosa mostra ogni riga.",
+      "summaryHint": "Due righe dell’articolo sotto il titolo",
+      "thumbnailHint": "L’immagine dell’articolo, quando c’è",
+      "feedHint": "Da quale feed proviene l’articolo",
+      "readingTimeHint": "Minuti di lettura o durata dell’episodio",
+      "preview": "Anteprima",
+      "reading": "Lettura",
+      "readingDescription": "Dimensione predefinita del testo per gli articoli. Puoi cambiarla anche dalla barra degli strumenti del lettore."
+    },
+    "accounts": {
+      "description": "Locale tiene la tua libreria su questo computer. Aggiungi anche account Miniflux, FreshRSS o Feedbin; ognuno ha i propri feed e le proprie cartelle.",
+      "add": "Aggiungi account",
+      "notConnected": "Non ancora collegato",
+      "addTitle": "Aggiungi un account",
+      "addDescription": "Scegli il servizio, poi inserisci i dettagli dalla sua pagina delle impostazioni. Puoi aggiungere tutti gli account che usi, anche più di uno dello stesso servizio.",
+      "service": "Servizio",
+      "blurbMiniflux": "Self-hosted. Ci si collega con una chiave API.",
+      "blurbFreshrss": "Self-hosted. Usa l’API di Google Reader.",
+      "blurbFeedbin": "Servizio ospitato su feedbin.com.",
+      "apiKey": "Chiave API",
+      "apiPassword": "Password API",
+      "email": "E-mail",
+      "enterApiKey": "Inserisci la tua chiave API.",
+      "enterApiPassword": "Inserisci la tua password API.",
+      "enterPassword": "Inserisci la tua password.",
+      "enterUsername": "Inserisci il tuo nome utente.",
+      "enterEmail": "Inserisci la tua e-mail.",
+      "enterServer": "Inserisci l’indirizzo del tuo server, come reader.example.com.",
+      "duplicate": "Questo account è già in Raven.",
+      "noSecureStorage": "L’archiviazione sicura non è disponibile qui. Apri Raven come app desktop per salvare le credenziali.",
+      "keychainUnavailable": "Impossibile salvare in modo sicuro: il portachiavi del sistema non è disponibile.",
+      "saveFailed": "Impossibile salvare questo account. Riprova.",
+      "serverAddress": "Indirizzo del server",
+      "nameOptional": "Nome {#note}(facoltativo){/note}",
+      "nameHint": "Mostrato nel selettore degli account. Utile quando aggiungi più di un account {service}.",
+      "saving": "Salvataggio…",
+      "added": "{name} aggiunto",
+      "addedDescription": "Le sue credenziali sono cifrate nel portachiavi del sistema.",
+      "keyDeleteFailed": "Impossibile eliminare la chiave salvata",
+      "keyDeleteFailedHint": "L’account è stato rimosso, ma la sua chiave potrebbe essere ancora nel portachiavi.",
+      "removed": "{name} rimosso",
+      "localDescription": "I feed a cui ti iscrivi in Raven. Salvati solo su questo computer e mai inviati altrove. Locale c’è sempre, quindi Raven funziona anche senza un account di sincronizzazione.",
+      "syncDescription": "Il tuo account {service}. Raven lo ha salvato, ma la sincronizzazione non è ancora collegata, quindi da {host} non viene scaricato nulla e la sua libreria resta vuota.",
+      "stored": "Archiviazione",
+      "feeds": "Feed",
+      "server": "Server",
+      "keychain": "Cifrata nel portachiavi del sistema",
+      "missingSecret": "Mancante. Rimuovi questo account e aggiungilo di nuovo.",
+      "openInReader": "Apri nel lettore",
+      "removeAccount": "Rimuovi account…",
+      "removeTitle": "Rimuovere {name}?",
+      "removeDescription": "Raven dimentica questo account, elimina la sua chiave dal portachiavi e rimuove la sua libreria da questo computer. Su {host} non cambia nulla.",
+      "removeConfirm": "Rimuovi account"
     }
   },
   "reader": {
@@ -471,6 +580,55 @@
         "many": "{count} di articoli importati. L’aggiornamento automatico non è ancora collegato.",
         "other": "{count} articoli importati. L’aggiornamento automatico non è ancora collegato."
       }
+    }
+  },
+  "cron": {
+    "shape": "Usa cinque campi: minuto ora giorno mese giorno della settimana.",
+    "fields": {
+      "minute": "Minuto",
+      "hour": "Ora",
+      "day": "Giorno",
+      "month": "Mese",
+      "weekday": "Giorno della settimana"
+    },
+    "range": "{field} deve essere compreso tra {min} e {max}.",
+    "syntax": "{field} «{value}» non è una sintassi cron valida.",
+    "everyMinutes": {
+      "one": "Ogni {count} minuto",
+      "many": "Ogni {count} di minuti",
+      "other": "Ogni {count} minuti"
+    },
+    "everyHour": "Ogni ora",
+    "daily": "Una volta al giorno",
+    "everyHours": {
+      "one": "Ogni {count} ora",
+      "many": "Ogni {count} di ore",
+      "other": "Ogni {count} ore"
+    },
+    "manual": "Solo aggiornamento manuale",
+    "custom": "Pianificazione personalizzata ({cron})"
+  },
+  "notices": {
+    "save": {
+      "tooLargeTitle": "La tua libreria è troppo grande per essere salvata",
+      "tooLargeDescription": "Le modifiche che fai ora non verranno conservate dopo l’uscita. Rimuovi i feed che non leggi più per fare spazio.",
+      "failedTitle": "Impossibile salvare le tue modifiche",
+      "failedDescription": "Le modifiche recenti potrebbero non essere conservate dopo l’uscita."
+    },
+    "articles": {
+      "loadFailedTitle": "Impossibile caricare i tuoi articoli",
+      "loadFailedDescription": "Riprova tra un momento. La libreria in sé non è interessata."
+    },
+    "library": {
+      "corruptTitle": "Il file della tua libreria era danneggiato",
+      "corruptDescription": "Raven Reader ha conservato il file danneggiato in {path} e ha avviato una nuova libreria vuota.",
+      "corruptUnsavedDescription": "Raven Reader ha conservato il file danneggiato in {path}, ma non è riuscito a creare un nuovo file di libreria. Vedi una libreria vuota e le modifiche che fai ora non verranno conservate dopo l’uscita.",
+      "lockedTitle": "La tua libreria è in uso",
+      "lockedDescription": "Un’altra copia di Raven Reader potrebbe averla aperta. Vedi una libreria vuota e le modifiche che fai ora non verranno conservate dopo l’uscita.",
+      "unavailableTitle": "Impossibile aprire la tua libreria",
+      "unavailableDescription": "Raven Reader non riesce a leggere né a scrivere il file della libreria, quindi vedi una libreria vuota e le modifiche che fai ora non verranno conservate dopo l’uscita. Controlla che la sua cartella sia scrivibile.",
+      "wrongProfileTitle": "Questo file di libreria appartiene a un altro profilo",
+      "wrongProfileDescription": "Vedi una libreria vuota e le modifiche che fai ora non verranno conservate dopo l’uscita."
     }
   }
 }
