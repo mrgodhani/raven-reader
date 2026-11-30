@@ -101,6 +101,7 @@ The file's header comment lists them all. Add a parameter there when a new state
 
 - Imports: `@/` is the renderer `src`, `@shared/` is `src/shared`. Icons come from `@lucide/vue` (not `lucide-vue-next`), and `cn` from `@/lib/utils` (the shadcn CLI once imported a stray npm package called `cn`).
 - shadcn-vue primitives live in `components/ui/` and use reka-ui v2's `modelValue` / `update:modelValue` APIs.
+- The shadcn CLI writes physical `left`/`right` utilities (`pl-8`, `left-2`, `ml-auto`, `text-left`, `translate-x-*`). After regenerating or adding a primitive, convert them to logical ones (`ps-`, `start-`, `ms-auto`, `text-start`) and give a horizontal transform an `rtl:` counterpart. `i18n.arch.test.ts` fails on any that remain. Popup entry animations keyed to a physical side (`data-[side=left]:…`) are correct as they are.
 - Component tests:
   - Anything that portals (dialogs, menus, selects) needs `mount(..., { attachTo: document.body })`, and assertions on its content query `document`.
   - jsdom has no `Element.prototype.scrollTo`; stub it.

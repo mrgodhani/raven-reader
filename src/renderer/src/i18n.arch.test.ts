@@ -392,3 +392,58 @@ describe('enrolled files', () => {
     expect(findings.map((f) => `${f.rule}: ${f.detail}`)).toEqual([])
   })
 })
+
+// The physical-utility and horizontal-transform rules, for every renderer file: the shadcn
+// primitives in components/ui included. Static text is Task 20's rule and stays out of this one.
+// A popup's entry animation keys off the physical side it opened on (`data-[side=left]:…`). That
+// side is physical already, so the animation must not flip with the direction: the renderer-wide
+// check lets these through, and nothing else.
+const SIDE_KEYED = /(^|:)data-\[side=(left|right)\]:/
+
+describe('SIDE_KEYED', () => {
+  it('matches a transform keyed to the physical side a popup opened on', () => {
+    expect(SIDE_KEYED.test('data-[side=left]:slide-in-from-right-2')).toBe(true)
+    expect(SIDE_KEYED.test('data-[side=right]:translate-x-1')).toBe(true)
+    expect(SIDE_KEYED.test('md:data-[side=left]:-translate-x-1')).toBe(true)
+  })
+
+  it('does not match other variants, or the vertical sides', () => {
+    expect(SIDE_KEYED.test('translate-x-1')).toBe(false)
+    expect(SIDE_KEYED.test('data-[state=checked]:translate-x-1')).toBe(false)
+    expect(SIDE_KEYED.test('data-[side=top]:slide-in-from-bottom-2')).toBe(false)
+    expect(SIDE_KEYED.test('rtl:data-[orientation=vertical]:translate-x-1')).toBe(false)
+  })
+})
+
+describe('the whole renderer', () => {
+  const rendererVue = Object.keys(SOURCES)
+    .filter((name) => name.startsWith('renderer/src/') && name.endsWith('.vue'))
+    .sort()
+  const uiScripts = Object.keys(SOURCES)
+    .filter(
+      (name) => /^renderer\/src\/components\/ui\/.*\.ts$/.test(name) && !name.endsWith('.test.ts')
+    )
+    .sort()
+
+  it('finds the components it is meant to scan', () => {
+    expect(rendererVue.some((n) => n.includes('/components/ui/switch/'))).toBe(true)
+    expect(rendererVue.some((n) => n.includes('/components/shell/'))).toBe(true)
+    expect(uiScripts.some((n) => n.endsWith('/button/index.ts'))).toBe(true)
+  })
+
+  it.each(rendererVue)('%s has no physical utilities or bare horizontal transforms', (name) => {
+    const findings = checkTemplate(SOURCES[name]).filter(
+      (f) => f.rule !== 'static-text' && !(f.rule === 'transform' && SIDE_KEYED.test(f.detail))
+    )
+    expect(findings.map((f) => `${f.rule}: ${f.detail}`)).toEqual([])
+  })
+
+  // Variant classes (buttonVariants and the like) live in plain scripts, outside any template.
+  it.each(uiScripts)('%s has no physical utilities in its class strings', (name) => {
+    const tokens = classTokens(SOURCES[name])
+    expect(physicalUtilities(tokens.join(' '))).toEqual([])
+    expect(
+      horizontalTransformProblems(tokens.join(' ')).filter((t) => !SIDE_KEYED.test(t))
+    ).toEqual([])
+  })
+})

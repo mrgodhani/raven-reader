@@ -138,13 +138,14 @@ Checkpoint D: criteria 3 (first paint), 15 and the menu tests pass; manual real-
   - Verify: arch test; `npm test`; `impeccable shot` before and after
   - Files: the components above
 
-- [ ] Task 16: Logical utilities, Settings and dialogs
+- [x] Task 16: Logical utilities, Settings and dialogs
   - Agent: haiku, mechanical conversion, as Task 15
   - Acceptance: same conversion for `components/settings/**` and `components/dialogs/**`, same unchanged-English check.
   - Verify: as Task 15
+  - Result: nothing was left to convert. Every Settings and dialog file was already enrolled and clean (earlier extraction tasks converted them), which a scan of templates, script-built class strings and `side=` props confirmed. The popup `data-[side=…]` classes in `components/ui` are Task 17’s and are physical by design. No English rendering changed.
   - Files: the components above
 
-- [ ] Task 17: Logical utilities, shadcn primitives
+- [x] Task 17: Logical utilities, shadcn primitives
   - Agent: haiku, mechanical conversion inside primitives, as Task 15
   - Acceptance: same conversion inside `components/ui/**` (switch thumb, select indicator, dropdown and context-menu insets, sheet and dialog slide-ins, scroll bar sides); `CLAUDE.md` notes that regenerated primitives must be re-converted. The physical-utility check now scans the whole renderer.
   - Verify: arch test; `npm test`; screenshots of a menu, select, switch and dialog
