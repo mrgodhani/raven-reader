@@ -122,7 +122,7 @@ Checkpoint C: criteria 1 to 3, 5 to 8 and 12 pass; en-XA screenshots of the read
   - Verify: `npx vitest run src/main/menu.test.ts src/main/i18n.test.ts`; `npm run dev` in `de` once, by hand
   - Files: `src/main/menu.ts`, `src/main/i18n.ts`, `src/main/index.ts`, `src/main/ipc.ts` (+ tests)
 
-- [ ] Task 14: Dialogs, startup error box, Linux `--lang`
+- [x] Task 14: Dialogs, startup error box, Linux `--lang`
   - Agent: sonnet, dialogs and a launch switch; standard
   - Acceptance: OPML open and save dialog titles, filter names and the default file name come from the catalog in the current language at call time; the startup error box uses the language read at startup; on Linux the app appends `--lang=<resolved>` before ready. Argument validation in `ipc.ts` unchanged.
   - Verify: `npx vitest run src/main`; one manual check of both file dialogs in `de` and `ar`

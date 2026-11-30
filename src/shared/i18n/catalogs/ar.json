@@ -748,5 +748,15 @@
     "zoom": "تحجيم النافذة",
     "close": "إغلاق",
     "bringAllToFront": "إحضار الكل إلى الأمام"
+  },
+  "files": {
+    "importTitle": "استيراد OPML",
+    "exportTitle": "التصدير إلى OPML",
+    "allFiles": "كل الملفات",
+    "exportName": "اشتراكات Raven Reader {date}.opml"
+  },
+  "startup": {
+    "errorTitle": "تعذّر تشغيل Raven Reader",
+    "errorBody": "تعذّر إعداد مكتبته. قد تحل إعادة تثبيت التطبيق المشكلة."
   }
 }

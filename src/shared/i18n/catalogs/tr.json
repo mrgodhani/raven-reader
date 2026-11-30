@@ -632,5 +632,15 @@
     "zoom": "Büyüt",
     "close": "Kapat",
     "bringAllToFront": "Tümünü öne getir"
+  },
+  "files": {
+    "importTitle": "OPML içe aktar",
+    "exportTitle": "OPML dışa aktar",
+    "allFiles": "Tüm dosyalar",
+    "exportName": "Raven Reader abonelikleri {date}.opml"
+  },
+  "startup": {
+    "errorTitle": "Raven Reader başlatılamıyor",
+    "errorBody": "Kitaplığı kurulamadı. Uygulamayı yeniden yüklemek sorunu çözebilir."
   }
 }

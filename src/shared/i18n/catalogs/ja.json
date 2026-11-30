@@ -603,5 +603,15 @@
     "zoom": "拡大/縮小",
     "close": "閉じる",
     "bringAllToFront": "すべてを手前に移動"
+  },
+  "files": {
+    "importTitle": "OPMLをインポート",
+    "exportTitle": "OPMLにエクスポート",
+    "allFiles": "すべてのファイル",
+    "exportName": "Raven Readerの購読 {date}.opml"
+  },
+  "startup": {
+    "errorTitle": "Raven Readerを起動できません",
+    "errorBody": "ライブラリを設定できませんでした。アプリを再インストールすると解決する場合があります。"
   }
 }

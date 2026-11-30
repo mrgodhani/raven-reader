@@ -632,5 +632,15 @@
     "zoom": "Zoomen",
     "close": "Sluiten",
     "bringAllToFront": "Alles naar voren halen"
+  },
+  "files": {
+    "importTitle": "OPML importeren",
+    "exportTitle": "OPML exporteren",
+    "allFiles": "Alle bestanden",
+    "exportName": "Raven Reader abonnementen {date}.opml"
+  },
+  "startup": {
+    "errorTitle": "Raven Reader kan niet starten",
+    "errorBody": "De bibliotheek kon niet worden ingesteld. Het opnieuw installeren van de app kan dit verhelpen."
   }
 }

@@ -180,7 +180,7 @@ async function exportSelected(): Promise<void> {
   const ids = [...selected]
   const today = new Date().toISOString().slice(0, 10)
   const xml = serializeOpml(library.lib, { feedIds: ids })
-  const result = await saveOpmlFile(xml, `Raven Reader subscriptions ${today}.opml`)
+  const result = await saveOpmlFile(xml, t('files.exportName', { date: today }))
   if (result.ok) {
     toast.success(t('settings.export.exported', { count: ids.length }), {
       description: result.path,

@@ -2,8 +2,10 @@ import { app, BrowserWindow, dialog, ipcMain, safeStorage, shell, ShareMenu } fr
 import { join } from 'node:path'
 import { isSafeExternalUrl } from '../shared/url'
 import type { LocaleCode } from '../shared/i18n/locales'
+import type { Translate } from '../shared/i18n/translate'
 import type { FetchResult, LibraryBackend, LibraryProblem } from '../shared/types'
 import { fetchText } from './fetch'
+import { openOpmlOptions, saveOpmlOptions } from './dialogOptions'
 import { readTextFile, writeTextFile } from './files'
 import { createLanguageHandlers } from './languageIpc'
 import { createLibraryHandlers } from './libraryIpc'
@@ -17,7 +19,11 @@ export function registerIpc(
   userDataDir: string,
   library: LibraryBackend,
   libraryProblem: LibraryProblem | null = null,
-  onLanguage: (code: LocaleCode) => void = () => {}
+  onLanguage: (code: LocaleCode) => void = () => {},
+  /** Translates in the language current at the time of each call, for the file dialogs. */
+  t: Translate,
+  /** The OS languages as read at startup, before anything changes the environment they come from. */
+  preferred: () => readonly string[] = () => app.getPreferredSystemLanguages()
 ): void {
   const store = createJsonStore(join(userDataDir, 'raven'))
   const secrets = createSecretStore({
@@ -26,7 +32,7 @@ export function registerIpc(
   })
 
   const language = createLanguageHandlers({
-    preferred: () => app.getPreferredSystemLanguages(),
+    preferred,
     onLanguage
   })
   ipcMain.handle('language:preferred', () => language.preferredLanguages())
@@ -92,14 +98,7 @@ export function registerIpc(
 
   ipcMain.handle('opml:open', async (event) => {
     const window = BrowserWindow.fromWebContents(event.sender) ?? undefined
-    const options: Electron.OpenDialogOptions = {
-      title: 'Import OPML',
-      properties: ['openFile'],
-      filters: [
-        { name: 'OPML', extensions: ['opml', 'xml'] },
-        { name: 'All files', extensions: ['*'] }
-      ]
-    }
+    const options = openOpmlOptions(t)
     const picked = window
       ? await dialog.showOpenDialog(window, options)
       : await dialog.showOpenDialog(options)
@@ -111,16 +110,8 @@ export function registerIpc(
     if (typeof text !== 'string' || text.length > 20 * 1024 * 1024) {
       return { ok: false, error: 'unwritable' }
     }
-    const name =
-      typeof suggestedName === 'string' && suggestedName.trim()
-        ? suggestedName.replace(/[\\/:*?"<>|]/g, '-').slice(0, 120)
-        : 'Raven Reader subscriptions.opml'
     const window = BrowserWindow.fromWebContents(event.sender) ?? undefined
-    const options: Electron.SaveDialogOptions = {
-      title: 'Export OPML',
-      defaultPath: join(app.getPath('downloads'), name),
-      filters: [{ name: 'OPML', extensions: ['opml'] }]
-    }
+    const options = saveOpmlOptions(t, app.getPath('downloads'), suggestedName)
     const target = window
       ? await dialog.showSaveDialog(window, options)
       : await dialog.showSaveDialog(options)

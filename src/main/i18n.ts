@@ -32,6 +32,19 @@ export function readSavedLanguage(userDataDir: string): SavedLanguage {
   return 'system'
 }
 
+/**
+ * The OS's preferred languages, read once at startup. This runs before the app is ready, where only
+ * Linux has been checked, so a failure means no languages (English) rather than a launch that fails.
+ */
+export function readPreferredLanguages(read: () => readonly string[]): string[] {
+  try {
+    return [...read()]
+  } catch (error) {
+    console.error('Could not read the OS languages at startup', error)
+    return []
+  }
+}
+
 /** A chosen language as it is; System through the OS's preferred languages. */
 export function resolveStartupLocale(
   language: SavedLanguage,
@@ -40,12 +53,64 @@ export function resolveStartupLocale(
   return language === 'system' ? resolveSystemLocale(preferred) : language
 }
 
+const translators = new Map<LocaleCode, Translate>()
+
 /** A translator for one of the fifteen bundled languages. English fills any gap. */
 export function translatorFor(code: LocaleCode): Translate {
-  return createTranslator({
-    locale: code,
-    dir: localeInfo(code).dir,
-    catalog: bundledCatalogs[code],
-    fallback: bundledCatalogs.en
-  })
+  let t = translators.get(code)
+  if (!t) {
+    t = createTranslator({
+      locale: code,
+      dir: localeInfo(code).dir,
+      catalog: bundledCatalogs[code],
+      fallback: bundledCatalogs.en
+    })
+    translators.set(code, t)
+  }
+  return t
+}
+
+export interface MainLanguage {
+  code(): LocaleCode
+  /** Switches the language. Returns false when it is already current. */
+  set(code: LocaleCode): boolean
+  /** Translates in whichever language is current at the time of the call. */
+  t: Translate
+}
+
+/** The language the main process is showing now, for dialogs raised long after startup. */
+export function createMainLanguage(initial: LocaleCode): MainLanguage {
+  let current = initial
+  const t = ((...args: Parameters<Translate>) => translatorFor(current)(...args)) as Translate
+  return {
+    code: () => current,
+    set(code) {
+      if (code === current) return false
+      current = code
+      return true
+    },
+    t
+  }
+}
+
+/** The names Chromium knows its own interface languages by. */
+export function chromiumLocale(code: LocaleCode): string {
+  return code === 'en' ? 'en-US' : code
+}
+
+/**
+ * On Linux, tells Chromium which language to use for its built-in text (the native video control
+ * tooltips, form validation bubbles). `--lang` alone isn't enough: Chromium reads the LANGUAGE
+ * environment variable ahead of it, and many distributions set that, so it is replaced too.
+ * That makes `app.getPreferredSystemLanguages()` report the new value afterwards, so the OS
+ * languages must be read before this runs. Call it before the app is ready.
+ */
+export function applyChromiumLanguage(
+  code: LocaleCode,
+  commandLine: { appendSwitch(name: string, value?: string): void },
+  env: Record<string, string | undefined>
+): void {
+  const locale = chromiumLocale(code)
+  commandLine.appendSwitch('lang', locale)
+  if (env.LANGUAGE !== undefined) env.LANGUAGE = locale
 }

@@ -7,7 +7,15 @@ import { closeDb } from './db'
 import { chooseProfile } from './db/profile'
 import { openProfileSafely } from './db/recovery'
 import { createLibraryRepository } from './db/repository'
-import { readSavedLanguage, resolveStartupLocale, translatorFor } from './i18n'
+import { startupErrorMessage } from './dialogOptions'
+import {
+  applyChromiumLanguage,
+  createMainLanguage,
+  readPreferredLanguages,
+  readSavedLanguage,
+  resolveStartupLocale,
+  translatorFor
+} from './i18n'
 import { registerIpc } from './ipc'
 import { createMenuController } from './menu'
 
@@ -55,6 +63,14 @@ function createWindow(): void {
   }
 }
 
+// The language is settled before the app is ready, so Chromium's own text can follow it and the
+// menu and first window never flash English. The OS languages are read once, here, because on
+// Linux applying the language below changes what the OS call reports afterwards.
+const userData = app.getPath('userData')
+const preferredLanguages = readPreferredLanguages(() => app.getPreferredSystemLanguages())
+const startLocale = resolveStartupLocale(readSavedLanguage(userData), preferredLanguages)
+if (process.platform === 'linux') applyChromiumLanguage(startLocale, app.commandLine, process.env)
+
 app.whenReady().then(() => {
   electronApp.setAppUserModelId('app.ravenreader')
 
@@ -68,14 +84,9 @@ app.whenReady().then(() => {
   )
 
   app.on('browser-window-created', (_, window) => optimizer.watchWindowShortcuts(window))
-  const userData = app.getPath('userData')
 
-  // The language is read before the menu and the window exist, so neither flashes English. The
-  // renderer later reports the language it resolved; the menu rebuilds only if that differs.
-  const startLocale = resolveStartupLocale(
-    readSavedLanguage(userData),
-    app.getPreferredSystemLanguages()
-  )
+  // The renderer later reports the language it resolved; the menu and the dialogs follow it.
+  const language = createMainLanguage(startLocale)
   const menu = createMenuController({
     platform: process.platform,
     dev: is.dev,
@@ -93,18 +104,25 @@ app.whenReady().then(() => {
   } catch (error) {
     // Not even an empty library can start (a broken install, say). Say so, rather than showing nothing.
     console.error(error)
-    dialog.showErrorBox(
-      'Raven Reader can’t start',
-      'Its library couldn’t be set up. Reinstalling the app may fix this.'
-    )
+    // In the language read at startup, which is the one the reader chose or their OS uses.
+    const { title, content } = startupErrorMessage(translatorFor(startLocale))
+    dialog.showErrorBox(title, content)
     app.exit(1)
     return
   }
   const { db, problem } = opened
   app.on('will-quit', () => closeDb(db))
-  registerIpc(userData, createLibraryRepository(db), problem, (code) => {
-    menu.setLanguage(code)
-  })
+  registerIpc(
+    userData,
+    createLibraryRepository(db),
+    problem,
+    (code) => {
+      language.set(code)
+      menu.setLanguage(code)
+    },
+    language.t,
+    () => preferredLanguages
+  )
   createWindow()
 
   app.on('activate', () => {

@@ -661,5 +661,15 @@
     "zoom": "Zoom",
     "close": "Tancar",
     "bringAllToFront": "Portar-ho tot al davant"
+  },
+  "files": {
+    "importTitle": "Importar OPML",
+    "exportTitle": "Exportar OPML",
+    "allFiles": "Tots els fitxers",
+    "exportName": "Subscripcions de Raven Reader {date}.opml"
+  },
+  "startup": {
+    "errorTitle": "Raven Reader no es pot iniciar",
+    "errorBody": "No s’ha pogut configurar la biblioteca. Reinstal·lar l’aplicació pot solucionar-ho."
   }
 }

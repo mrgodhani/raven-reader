@@ -151,13 +151,15 @@ const SETTINGS_IDENTICAL: Readonly<Record<string, readonly string[]>> = {
   ]
 }
 
-/** Menu labels that are the same word in a language: "Zoom", French "Services", Italian "File". */
+/** Menu and dialog labels that are the same in a language: "Zoom", French "Services", Polish "Import OPML". */
 const MENU_IDENTICAL: Readonly<Record<string, readonly string[]>> = {
   ca: ['menu.zoom'],
   es: ['menu.zoom'],
   fr: ['menu.services', 'menu.zoom'],
   it: ['menu.file', 'menu.zoom'],
-  'pt-BR': ['menu.zoom']
+  'pt-BR': ['menu.zoom'],
+  // "Import OPML" is the same in Polish.
+  pl: ['files.importTitle']
 }
 
 /** How many whole numbers from 0 to 1000 a language puts in a plural category. */

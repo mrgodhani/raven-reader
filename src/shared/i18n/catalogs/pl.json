@@ -690,5 +690,15 @@
     "zoom": "Powiększ okno",
     "close": "Zamknij",
     "bringAllToFront": "Przenieś wszystko na wierzch"
+  },
+  "files": {
+    "importTitle": "Import OPML",
+    "exportTitle": "Eksport do OPML",
+    "allFiles": "Wszystkie pliki",
+    "exportName": "Subskrypcje Raven Reader {date}.opml"
+  },
+  "startup": {
+    "errorTitle": "Raven Reader nie może się uruchomić",
+    "errorBody": "Nie udało się skonfigurować jego biblioteki. Ponowna instalacja aplikacji może to naprawić."
   }
 }

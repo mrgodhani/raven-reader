@@ -690,5 +690,15 @@
     "zoom": "Масштаб",
     "close": "Закрыть",
     "bringAllToFront": "Все окна на передний план"
+  },
+  "files": {
+    "importTitle": "Импорт OPML",
+    "exportTitle": "Экспорт в OPML",
+    "allFiles": "Все файлы",
+    "exportName": "Подписки Raven Reader {date}.opml"
+  },
+  "startup": {
+    "errorTitle": "Raven Reader не удаётся запустить",
+    "errorBody": "Не удалось настроить его библиотеку. Переустановка приложения может помочь."
   }
 }

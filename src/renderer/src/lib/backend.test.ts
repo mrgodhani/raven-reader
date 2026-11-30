@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { reactive } from 'vue'
 import type { ArticleQuery, LibraryBackend } from '@shared/types'
-import { fetchText, plainLibrary, preferredLanguages, setLanguage } from './backend'
+import { fetchText, plainLibrary, preferredLanguages, saveOpmlFile, setLanguage } from './backend'
 
 describe('plainLibrary', () => {
   it('sends reactive arguments as plain data that can be structured-cloned', async () => {
@@ -119,6 +119,35 @@ describe('fetchText outside the desktop app', () => {
       contentType: '',
       body: '',
       error: { code: 'needs-desktop' }
+    })
+  })
+})
+
+describe('saveOpmlFile outside the desktop app', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('downloads under a name without the isolation characters a right-to-left date carries', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:x')
+    URL.revokeObjectURL = vi.fn()
+    let downloaded = ''
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement
+    ) {
+      downloaded = this.download
+    })
+    const name = `Raven ${String.fromCharCode(0x2068)}2026-11-30${String.fromCharCode(0x2069)}.opml`
+    const result = await saveOpmlFile('<opml/>', name)
+    expect(downloaded).toBe('Raven 2026-11-30.opml')
+    expect(result).toEqual({ ok: true, path: 'Raven 2026-11-30.opml' })
+  })
+
+  it('leaves an ordinary name as it is', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:x')
+    URL.revokeObjectURL = vi.fn()
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+    expect(await saveOpmlFile('<opml/>', 'subscriptions.opml')).toEqual({
+      ok: true,
+      path: 'subscriptions.opml'
     })
   })
 })

@@ -131,7 +131,7 @@ async function exportOpml(): Promise<void> {
       : undefined
   const xml = serializeOpml(local.value, { folderIds })
   const today = new Date().toISOString().slice(0, 10)
-  const result = await saveOpmlFile(xml, `Raven Reader subscriptions ${today}.opml`)
+  const result = await saveOpmlFile(xml, t('files.exportName', { date: today }))
   if (result.ok) {
     toast.success(t('settings.export.exported', { count: exportCount.value }), {
       description: result.path,

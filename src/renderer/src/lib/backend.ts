@@ -126,10 +126,13 @@ export async function saveOpmlFile(text: string, suggestedName: string): Promise
   const url = URL.createObjectURL(new Blob([text], { type: 'text/x-opml' }))
   const link = document.createElement('a')
   link.href = url
-  link.download = suggestedName
+  // A translated name can carry bidi isolation characters around its date; the desktop app strips
+  // them from the name it saves, and so does this.
+  const name = suggestedName.replace(/\p{Bidi_Control}/gu, '')
+  link.download = name
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
-  return { ok: true, path: suggestedName }
+  return { ok: true, path: name }
 }
 
 export async function showSavedFile(): Promise<void> {

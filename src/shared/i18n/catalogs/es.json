@@ -661,5 +661,15 @@
     "zoom": "Zoom",
     "close": "Cerrar",
     "bringAllToFront": "Traer todo al frente"
+  },
+  "files": {
+    "importTitle": "Importar OPML",
+    "exportTitle": "Exportar OPML",
+    "allFiles": "Todos los archivos",
+    "exportName": "Suscripciones de Raven Reader {date}.opml"
+  },
+  "startup": {
+    "errorTitle": "Raven Reader no puede iniciarse",
+    "errorBody": "No se pudo configurar su biblioteca. Reinstalar la app puede solucionarlo."
   }
 }

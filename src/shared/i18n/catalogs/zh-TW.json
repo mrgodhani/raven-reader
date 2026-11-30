@@ -603,5 +603,15 @@
     "zoom": "縮放",
     "close": "關閉",
     "bringAllToFront": "全部移至最前"
+  },
+  "files": {
+    "importTitle": "匯入 OPML",
+    "exportTitle": "匯出為 OPML",
+    "allFiles": "所有檔案",
+    "exportName": "Raven Reader 訂閱 {date}.opml"
+  },
+  "startup": {
+    "errorTitle": "Raven Reader 無法啟動",
+    "errorBody": "無法設定它的資料庫。重新安裝 App 可能會解決此問題。"
   }
 }
