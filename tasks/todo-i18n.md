@@ -132,7 +132,7 @@ Checkpoint D: criteria 3 (first paint), 15 and the menu tests pass; manual real-
 
 ## Phase E: right to left
 
-- [ ] Task 15: Logical utilities, shell and reading surface
+- [x] Task 15: Logical utilities, shell and reading surface
   - Agent: haiku, mechanical conversion to logical utilities; the unchanged-English screenshot diff is the check
   - Acceptance: every physical left/right utility in `components/shell/**`, `components/reader/**` and `App.vue` becomes logical (`ps-`, `pe-`, `ms-`, `me-`, `start-`, `end-`, `text-start`, `border-s`, `rounded-s`, …); horizontal transforms get `rtl:`. English rendering is unchanged (screenshots before and after identical at 1360×860, light and dark). Enrolled in the physical-utility check.
   - Verify: arch test; `npm test`; `impeccable shot` before and after

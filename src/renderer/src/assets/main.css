@@ -223,14 +223,15 @@
   text-decoration-color: var(--link);
 }
 .article-body blockquote {
-  padding: 0.1em 0 0.1em 1.1em;
-  border-left: 2px solid var(--border);
+  padding-block: 0.1em;
+  padding-inline-start: 1.1em;
+  border-inline-start: 2px solid var(--border);
   color: var(--muted-foreground);
   font-style: italic;
 }
 .article-body ul,
 .article-body ol {
-  padding-left: 1.3em;
+  padding-inline-start: 1.3em;
 }
 .article-body ul {
   list-style: disc;
