@@ -38,6 +38,12 @@
         ],
         "createdAt": "2026-11-30T22:16:41.121Z",
         "reason": "orchestrator: test fixture page for article extraction (F3), not product UI; type scale is irrelevant"
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-03T03:11:25.422Z",
+        "reason": "Pinned brand choice: PRODUCT.md Brand Commitments record the user choosing Inter (Notion/Linear-like) on 2026-11-28 after three rounds of alternatives; DESIGN.md typography is built on it"
       }
     ]
   }
