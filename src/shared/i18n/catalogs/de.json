@@ -127,12 +127,19 @@
       "syncNotConnected": "{account} · Synchronisierung nicht verbunden",
       "sampleLibrary": "Beispielbibliothek",
       "yourLibrary": "Ihre Bibliothek",
-      "refreshNotConnected": "{library} · Aktualisierung nicht verbunden",
       "paused": "Pausiert",
       "refreshScheduleSaved": "Aktualisierungsplan gespeichert: {schedule}",
       "settings": "Einstellungen",
       "refreshFeeds": "Feeds aktualisieren",
-      "fetchingNotConnected": "Das Abrufen von Feeds ist in dieser Version nicht verbunden"
+      "refreshing": "Feeds werden aktualisiert",
+      "updatedAgo": "Aktualisiert {ago}",
+      "refreshFailed": {
+        "one": "{count} Feed konnte nicht geprüft werden",
+        "other": "{count} Feeds konnten nicht geprüft werden"
+      },
+      "refreshManual": "{library} · manuelle Aktualisierung",
+      "refreshNever": "{library} · noch nicht aktualisiert",
+      "refreshSyncAccount": "Die Aktualisierung ist für Synchronisierungskonten noch nicht verfügbar"
     },
     "accounts": {
       "local": "Lokal",
@@ -280,7 +287,7 @@
         "one": "{count} Artikel",
         "other": "{count} Artikel"
       },
-      "stoppedEarly": "Die Prüfung wurde vorzeitig beendet. Alle ausgewählten Feeds wurden hinzugefügt; die ungeprüften bleiben leer, bis die Aktualisierung angebunden ist.",
+      "stoppedEarly": "Die Prüfung wurde vorzeitig beendet. Alle ausgewählten Feeds wurden hinzugefügt; die ungeprüften werden bei der nächsten Aktualisierung gefüllt.",
       "failuresTitle": {
         "one": "{count} Feed war nicht erreichbar",
         "other": "{count} Feeds waren nicht erreichbar"
@@ -300,10 +307,10 @@
       "announceDone": "Import abgeschlossen."
     },
     "header": {
-      "notice": "Alles hier wird gespeichert. Automatisches Aktualisieren, Synchronisierung und der Proxy sind noch nicht angebunden, daher verbindet sich das Suchen und Hinzufügen von Feeds direkt, ohne Ihre Proxy-Einstellungen."
+      "notice": "Alles hier wird gespeichert. Synchronisierung und der Proxy sind noch nicht angebunden, daher verbindet sich das Suchen und Hinzufügen von Feeds direkt, ohne Ihre Proxy-Einstellungen."
     },
     "refresh": {
-      "description": "Wie oft Raven Ihre Feeds und Ihr Synchronisierungskonto auf neue Artikel prüft, solange die App geöffnet ist.",
+      "description": "Wie oft Raven Ihre Feeds auf neue Artikel prüft. Synchronisierungskonten werden noch nicht aktualisiert.",
       "onInterval": "In einem Intervall",
       "interval": "Intervall",
       "custom": "Eigener Zeitplan",
@@ -314,7 +321,9 @@
       "exampleWeekdays": "Werktags um 07:00, 13:00 und 19:00 Uhr",
       "manually": "Manuell",
       "manuallyHint": "Nur, wenn Sie auf „Aktualisieren“ klicken",
-      "current": "Aktueller Zeitplan: {#value}{schedule}{/value}"
+      "current": "Aktueller Zeitplan: {#value}{schedule}{/value}",
+      "keepRunning": "Weiter aktualisieren, wenn das Fenster geschlossen ist",
+      "keepRunningHint": "Raven bleibt in der Menüleiste oder im Infobereich und prüft Ihre Feeds nach Zeitplan. Zum Beenden wählen Sie „Beenden“ in seinem Menü."
     },
     "proxy": {
       "description": "Leitet die Feed- und Synchronisierungsanfragen von Raven über einen Proxy, zum Beispiel in einem Firmennetzwerk. Das Öffnen von Artikeln in Ihrem Browser ist davon nicht betroffen.",
@@ -552,8 +561,8 @@
       },
       "following": "{name} abonniert",
       "imported": {
-        "one": "{count} Artikel importiert. Das automatische Aktualisieren ist noch nicht angebunden.",
-        "other": "{count} Artikel importiert. Das automatische Aktualisieren ist noch nicht angebunden."
+        "one": "{count} Artikel importiert.",
+        "other": "{count} Artikel importiert."
       }
     }
   },
@@ -644,5 +653,11 @@
   "startup": {
     "errorTitle": "Raven Reader kann nicht gestartet werden",
     "errorBody": "Die Bibliothek konnte nicht eingerichtet werden. Eine Neuinstallation der App kann das beheben."
+  },
+  "tray": {
+    "open": "Raven öffnen",
+    "refreshNow": "Jetzt aktualisieren",
+    "quit": "Beenden",
+    "background": "Raven läuft weiter, um Ihre Feeds zu aktualisieren. Beenden Sie es über das Menü seines Symbols."
   }
 }

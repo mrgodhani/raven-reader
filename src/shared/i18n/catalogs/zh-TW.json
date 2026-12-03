@@ -122,12 +122,18 @@
       "syncNotConnected": "{account} · 同步未連線",
       "sampleLibrary": "範例資料庫",
       "yourLibrary": "你的資料庫",
-      "refreshNotConnected": "{library} · 重新整理未連線",
       "paused": "已暫停",
       "refreshScheduleSaved": "重新整理排程已儲存：{schedule}",
       "settings": "設定",
       "refreshFeeds": "重新整理訂閱源",
-      "fetchingNotConnected": "此版本未連線訂閱源擷取功能"
+      "refreshing": "正在重新整理訂閱源",
+      "updatedAgo": "{ago}更新",
+      "refreshFailed": {
+        "other": "{count} 個訂閱源無法檢查"
+      },
+      "refreshManual": "{library} · 手動重新整理",
+      "refreshNever": "{library} · 尚未重新整理",
+      "refreshSyncAccount": "同步帳號暫不支援重新整理"
     },
     "accounts": {
       "local": "本機",
@@ -262,7 +268,7 @@
       "articleCount": {
         "other": "{count} 篇文章"
       },
-      "stoppedEarly": "檢查已提前停止。所有選取的訂閱源都已新增；未檢查的訂閱源在重新整理連線之前維持空白。",
+      "stoppedEarly": "檢查已提前停止。所有選取的訂閱源都已加入；尚未檢查的會在下次重新整理時補齊。",
       "failuresTitle": {
         "other": "{count} 個訂閱源無法連線"
       },
@@ -280,10 +286,10 @@
       "announceDone": "匯入完成。"
     },
     "header": {
-      "notice": "這裡的所有設定都會儲存。自動重新整理、同步和代理伺服器尚未連線，因此尋找和新增訂閱源會直接連線，不使用你的代理伺服器設定。"
+      "notice": "這裡的所有設定都會儲存。同步和代理伺服器尚未連線，因此尋找和新增訂閱源會直接連線，不使用你的代理伺服器設定。"
     },
     "refresh": {
-      "description": "App 開啟期間，Raven 多久檢查一次你的訂閱源和同步帳號是否有新文章。",
+      "description": "Raven 多久檢查一次你的訂閱源是否有新文章。同步帳號暫不重新整理。",
       "onInterval": "依間隔",
       "interval": "間隔",
       "custom": "自訂排程",
@@ -294,7 +300,9 @@
       "exampleWeekdays": "平日的 07:00、13:00 和 19:00",
       "manually": "手動",
       "manuallyHint": "僅在你按下重新整理時",
-      "current": "目前排程：{#value}{schedule}{/value}"
+      "current": "目前排程：{#value}{schedule}{/value}",
+      "keepRunning": "關閉視窗後繼續重新整理",
+      "keepRunningHint": "Raven 會留在選單列或系統匣中，並依排程檢查你的訂閱源。若要停止，請從它的選單中結束。"
     },
     "proxy": {
       "description": "讓 Raven 的訂閱源和同步要求經由代理伺服器傳送，例如在公司網路中。在瀏覽器中開啟文章不受影響。",
@@ -526,7 +534,7 @@
       },
       "following": "已訂閱 {name}",
       "imported": {
-        "other": "已匯入 {count} 篇文章。自動重新整理尚未連線。"
+        "other": "已匯入 {count} 篇文章。"
       }
     }
   },
@@ -615,5 +623,11 @@
   "startup": {
     "errorTitle": "Raven Reader 無法啟動",
     "errorBody": "無法設定它的資料庫。重新安裝 App 可能會解決此問題。"
+  },
+  "tray": {
+    "open": "開啟 Raven",
+    "refreshNow": "立即重新整理",
+    "quit": "結束",
+    "background": "Raven 仍在執行，以重新整理你的訂閱源。請從其圖示選單中結束。"
   }
 }

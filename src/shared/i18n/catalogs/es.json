@@ -132,12 +132,20 @@
       "syncNotConnected": "{account} · sincronización no conectada",
       "sampleLibrary": "Biblioteca de muestra",
       "yourLibrary": "Tu biblioteca",
-      "refreshNotConnected": "{library} · actualización no conectada",
       "paused": "En pausa",
       "refreshScheduleSaved": "Programación de actualización guardada: {schedule}",
       "settings": "Ajustes",
       "refreshFeeds": "Actualizar feeds",
-      "fetchingNotConnected": "La obtención de feeds no está conectada en esta versión"
+      "refreshing": "Actualizando feeds",
+      "updatedAgo": "Actualizado {ago}",
+      "refreshFailed": {
+        "one": "No se pudo comprobar {count} feed",
+        "many": "No se pudo comprobar {count} de feeds",
+        "other": "No se pudo comprobar {count} feeds"
+      },
+      "refreshManual": "{library} · actualización manual",
+      "refreshNever": "{library} · aún sin actualizar",
+      "refreshSyncAccount": "La actualización aún no está disponible para las cuentas de sincronización"
     },
     "accounts": {
       "local": "Local",
@@ -298,7 +306,7 @@
         "many": "{count} de artículos",
         "other": "{count} artículos"
       },
-      "stoppedEarly": "La comprobación se detuvo antes de tiempo. Se agregaron todos los feeds elegidos; los que no se comprobaron quedan vacíos hasta que se conecte la actualización.",
+      "stoppedEarly": "La comprobación se detuvo antes de terminar. Se agregaron todos los feeds elegidos; los que no se comprobaron se rellenarán en la próxima actualización.",
       "failuresTitle": {
         "one": "No se pudo acceder a {count} feed",
         "many": "No se pudo acceder a {count} de feeds",
@@ -320,10 +328,10 @@
       "announceDone": "Importación terminada."
     },
     "header": {
-      "notice": "Todo lo de aquí se guarda. La actualización automática, la sincronización y el proxy aún no están conectados, así que buscar y agregar feeds se conecta directamente, sin tus ajustes de proxy."
+      "notice": "Todo lo de aquí se guarda. La sincronización y el proxy aún no están conectados, así que buscar y agregar feeds se conecta directamente, sin tus ajustes de proxy."
     },
     "refresh": {
-      "description": "Cada cuánto Raven busca artículos nuevos en tus feeds y en tu cuenta de sincronización mientras la app está abierta.",
+      "description": "Cada cuánto Raven busca artículos nuevos en tus feeds. Las cuentas de sincronización aún no se actualizan.",
       "onInterval": "Con un intervalo",
       "interval": "Intervalo",
       "custom": "Programación personalizada",
@@ -334,7 +342,9 @@
       "exampleWeekdays": "De lunes a viernes a las 07:00, 13:00 y 19:00",
       "manually": "Manualmente",
       "manuallyHint": "Solo cuando pulses actualizar",
-      "current": "Programación actual: {#value}{schedule}{/value}"
+      "current": "Programación actual: {#value}{schedule}{/value}",
+      "keepRunning": "Seguir actualizando cuando la ventana esté cerrada",
+      "keepRunningHint": "Raven permanece en la barra de menús o en la bandeja del sistema y comprueba tus feeds según el calendario. Salir desde su menú lo detiene."
     },
     "proxy": {
       "description": "Envía las solicitudes de feeds y de sincronización de Raven a través de un proxy, por ejemplo en una red de trabajo. Abrir artículos en tu navegador no se ve afectado.",
@@ -578,9 +588,9 @@
       },
       "following": "Te suscribiste a {name}",
       "imported": {
-        "one": "Se importó {count} artículo. La actualización automática aún no está conectada.",
-        "many": "Se importaron {count} de artículos. La actualización automática aún no está conectada.",
-        "other": "Se importaron {count} artículos. La actualización automática aún no está conectada."
+        "one": "Se importó {count} artículo.",
+        "many": "Se importaron {count} de artículos.",
+        "other": "Se importaron {count} artículos."
       }
     }
   },
@@ -673,5 +683,11 @@
   "startup": {
     "errorTitle": "Raven Reader no puede iniciarse",
     "errorBody": "No se pudo configurar su biblioteca. Reinstalar la app puede solucionarlo."
+  },
+  "tray": {
+    "open": "Abrir Raven",
+    "refreshNow": "Actualizar ahora",
+    "quit": "Salir",
+    "background": "Raven sigue en ejecución para actualizar tus feeds. Sal desde el menú de su icono."
   }
 }

@@ -132,12 +132,20 @@
       "syncNotConnected": "{account} · synchronisation non connectée",
       "sampleLibrary": "Bibliothèque d’exemple",
       "yourLibrary": "Votre bibliothèque",
-      "refreshNotConnected": "{library} · actualisation non connectée",
       "paused": "En pause",
       "refreshScheduleSaved": "Calendrier d’actualisation enregistré : {schedule}",
       "settings": "Paramètres",
       "refreshFeeds": "Actualiser les flux",
-      "fetchingNotConnected": "La récupération des flux n’est pas connectée dans cette version"
+      "refreshing": "Actualisation des flux",
+      "updatedAgo": "Actualisé {ago}",
+      "refreshFailed": {
+        "one": "{count} flux n’a pas pu être vérifié",
+        "many": "{count} de flux n’ont pas pu être vérifiés",
+        "other": "{count} flux n’ont pas pu être vérifiés"
+      },
+      "refreshManual": "{library} · actualisation manuelle",
+      "refreshNever": "{library} · pas encore actualisé",
+      "refreshSyncAccount": "L’actualisation n’est pas encore disponible pour les comptes de synchronisation"
     },
     "accounts": {
       "local": "Local",
@@ -298,7 +306,7 @@
         "many": "{count} d’articles",
         "other": "{count} articles"
       },
-      "stoppedEarly": "La vérification s’est arrêtée plus tôt. Tous les flux choisis ont été ajoutés ; ceux qui n’ont pas été vérifiés restent vides jusqu’à la connexion de l’actualisation.",
+      "stoppedEarly": "La vérification s’est arrêtée avant la fin. Tous les flux choisis ont été ajoutés ; ceux qui n’ont pas été vérifiés se rempliront à la prochaine actualisation.",
       "failuresTitle": {
         "one": "{count} flux injoignable",
         "many": "{count} de flux injoignables",
@@ -320,10 +328,10 @@
       "announceDone": "Importation terminée."
     },
     "header": {
-      "notice": "Tout ce qui se trouve ici est enregistré. L’actualisation automatique, la synchronisation et le proxy ne sont pas encore connectés ; la recherche et l’ajout de flux se connectent donc directement, sans vos réglages de proxy."
+      "notice": "Tout ce qui se trouve ici est enregistré. La synchronisation et le proxy ne sont pas encore connectés ; la recherche et l’ajout de flux se connectent donc directement, sans vos réglages de proxy."
     },
     "refresh": {
-      "description": "La fréquence à laquelle Raven vérifie vos flux et votre compte de synchronisation à la recherche de nouveaux articles tant que l’application est ouverte.",
+      "description": "La fréquence à laquelle Raven vérifie si vos flux contiennent de nouveaux articles. Les comptes de synchronisation ne sont pas encore actualisés.",
       "onInterval": "À intervalle régulier",
       "interval": "Intervalle",
       "custom": "Planification personnalisée",
@@ -334,7 +342,9 @@
       "exampleWeekdays": "En semaine à 07:00, 13:00 et 19:00",
       "manually": "Manuellement",
       "manuallyHint": "Seulement quand vous appuyez sur actualiser",
-      "current": "Planification actuelle : {#value}{schedule}{/value}"
+      "current": "Planification actuelle : {#value}{schedule}{/value}",
+      "keepRunning": "Continuer l’actualisation quand la fenêtre est fermée",
+      "keepRunningHint": "Raven reste dans la barre des menus ou la zone de notification et vérifie vos flux selon le calendrier. Quittez-le depuis son menu pour l’arrêter."
     },
     "proxy": {
       "description": "Faites passer les requêtes de flux et de synchronisation de Raven par un proxy, par exemple sur un réseau d’entreprise. L’ouverture des articles dans votre navigateur n’est pas concernée.",
@@ -578,9 +588,9 @@
       },
       "following": "Abonné à {name}",
       "imported": {
-        "one": "{count} article importé. L’actualisation automatique n’est pas encore connectée.",
-        "many": "{count} d’articles importés. L’actualisation automatique n’est pas encore connectée.",
-        "other": "{count} articles importés. L’actualisation automatique n’est pas encore connectée."
+        "one": "{count} article importé.",
+        "many": "{count} d’articles importés.",
+        "other": "{count} articles importés."
       }
     }
   },
@@ -673,5 +683,11 @@
   "startup": {
     "errorTitle": "Raven Reader ne peut pas démarrer",
     "errorBody": "Sa bibliothèque n’a pas pu être configurée. Réinstaller l’application peut résoudre le problème."
+  },
+  "tray": {
+    "open": "Ouvrir Raven",
+    "refreshNow": "Actualiser maintenant",
+    "quit": "Quitter",
+    "background": "Raven reste actif pour actualiser vos flux. Quittez-le depuis le menu de son icône."
   }
 }

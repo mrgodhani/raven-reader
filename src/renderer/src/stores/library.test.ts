@@ -320,3 +320,66 @@ describe('adding articles', () => {
     await flushPromises()
   })
 })
+
+describe('after a refresh ran outside the store', () => {
+  const check = (feedId: string, over: object = {}) =>
+    ({
+      feedId,
+      ok: true,
+      url: 'https://x.example/feed',
+      feed: {
+        siteUrl: 'https://x.example/',
+        kind: 'article',
+        items: [
+          {
+            guid: 'new-1',
+            title: 'Fresh',
+            url: 'https://x.example/fresh',
+            publishedAt: new Date().toISOString(),
+            summary: 's',
+            contentHtml: '<p>x</p>'
+          }
+        ]
+      },
+      ...over
+    }) as never
+
+  it('shows new articles and counts, and bumps the version so open lists reload', async () => {
+    const library = useLibraryStore()
+    const feedId = library.lib.feeds[0].id
+    const before = library.unreadCount({ kind: 'all' })
+    const version = library.articlesVersion
+    await backend.applyFeedCheck(check(feedId))
+    await library.reloadAfterRefresh()
+    expect(library.unreadCount({ kind: 'all' })).toBe(before + 1)
+    expect(library.articlesVersion).toBe(version + 1)
+  })
+
+  it('takes the feeds’ new status and last-checked time but keeps the reader’s own edits', async () => {
+    const library = useLibraryStore()
+    const feed = library.lib.feeds[0]
+    library.updateFeed(feed.id, { title: 'Renamed by the reader' })
+    await library.settled()
+    await backend.applyFeedCheck({
+      feedId: feed.id,
+      ok: false,
+      url: feed.url,
+      error: { code: 'timeout' }
+    })
+    await library.reloadAfterRefresh()
+    const now = library.lib.feeds.find((f) => f.id === feed.id)!
+    expect(now.title).toBe('Renamed by the reader')
+    expect(now.status).toBe('error')
+    expect(now.lastError).toBe('timeout')
+    expect(now.lastCheckedAt).toBeTruthy()
+  })
+
+  it('does not bring back a feed the reader deleted meanwhile', async () => {
+    const library = useLibraryStore()
+    const feed = library.lib.feeds[0]
+    library.deleteSelected([feed.id])
+    await library.settled()
+    await library.reloadAfterRefresh()
+    expect(library.lib.feeds.some((f) => f.id === feed.id)).toBe(false)
+  })
+})

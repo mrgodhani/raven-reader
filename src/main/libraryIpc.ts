@@ -279,10 +279,35 @@ function codedError(v: unknown): CodedError {
   return o.status === undefined ? { code } : fail('error')
 }
 
+/** The server's ETag and Last-Modified: short plain strings, or left out. */
+function validators(o: Record<string, unknown>): { etag?: string; lastModified?: string } {
+  const ok = (v: unknown): v is string =>
+    // eslint-disable-next-line no-control-regex
+    typeof v === 'string' && v.length > 0 && v.length < 512 && !/[\u0000-\u001f\u007f]/.test(v)
+  return {
+    ...(ok(o.etag) ? { etag: o.etag } : {}),
+    ...(ok(o.lastModified) ? { lastModified: o.lastModified } : {})
+  }
+}
+
+function isoTime(v: unknown): string {
+  if (typeof v !== 'string' || v.length > 40 || Number.isNaN(Date.parse(v))) return fail('time')
+  return new Date(v).toISOString()
+}
+
 function feedCheck(v: unknown): FeedCheckResult {
   const o = object(v, 'check')
   const feedId = id(o.feedId, 'check')
   const url = webUrl(o.url, 'check')
+  if (o.ok === true && o.notModified === true) {
+    return {
+      feedId,
+      ok: true,
+      notModified: true,
+      url,
+      ...validators(o)
+    }
+  }
   if (o.ok === true) {
     const f = object(o.feed, 'check')
     return {
@@ -293,7 +318,8 @@ function feedCheck(v: unknown): FeedCheckResult {
         siteUrl: cleanUrl(f.siteUrl, 'check'),
         kind: oneOf(f.kind, KINDS, 'check'),
         items: items(f.items)
-      }
+      },
+      ...validators(o)
     }
   }
   if (o.ok === false) return { feedId, ok: false, url, error: codedError(o.error) }
@@ -321,6 +347,9 @@ export function createLibraryHandlers(library: LibraryBackend): LibraryHandlers 
     markAllRead: async (f) => library.markAllRead(filter(f)),
     importItems: async (feedId, parsed) => library.importItems(id(feedId), items(parsed)),
     applyFeedCheck: async (check) => library.applyFeedCheck(feedCheck(check)),
+    refreshableFeeds: async () => library.refreshableFeeds(),
+    lastRefreshAt: async () => library.lastRefreshAt(),
+    setLastRefreshAt: async (iso) => library.setLastRefreshAt(isoTime(iso)),
     removeAccountData: async (accountId) => library.removeAccountData(id(accountId, 'account'))
   }
 }

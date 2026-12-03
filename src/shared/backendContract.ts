@@ -2,6 +2,7 @@
 // and the SQLite repository (main process) both run this suite, so they can't drift apart.
 import { describe, expect, it } from 'vitest'
 import type {
+  FeedCheckResult,
   Article,
   ArticleFilter,
   ArticleQuery,
@@ -497,6 +498,129 @@ export function runBackendContract(name: string, make: MakeBackend): void {
         expect(counts.all).toBe(7)
         expect(counts.today).toBe(2)
         expect(counts.byFeed.f3).toBe(3)
+      })
+    })
+
+    describe('refresh', () => {
+      const good = (feedId: string, extra: object = {}): FeedCheckResult => ({
+        feedId,
+        ok: true,
+        url: `https://${feedId}.example/feed.xml`,
+        feed: { siteUrl: 'https://x.example/', kind: 'article', items: [] },
+        ...extra
+      })
+
+      it('lists the Local feeds that are not paused, and no sync account feed', async () => {
+        const b = await make(contractFixture())
+        await b.applyMetaChange({
+          upsertFolders: [],
+          deleteFolderIds: [],
+          upsertFeeds: [feed('f2', { title: 'Beta Cast', kind: 'podcast', status: 'paused' })],
+          deleteFeedIds: []
+        })
+        const list = await b.refreshableFeeds()
+        expect(list.map((f) => f.id).sort()).toEqual(['f1', 'f3'])
+        expect(list.find((f) => f.id === 'f1')?.url).toMatch(/^https:/)
+      })
+
+      it('remembers the validators a good check returned and hands them back', async () => {
+        const b = await make(contractFixture())
+        await b.applyFeedCheck(
+          good('f1', { etag: '"v1"', lastModified: 'Mon, 30 Nov 2026 10:00:00 GMT' })
+        )
+        expect((await b.refreshableFeeds()).find((f) => f.id === 'f1')).toMatchObject({
+          etag: '"v1"',
+          lastModified: 'Mon, 30 Nov 2026 10:00:00 GMT'
+        })
+      })
+
+      it('keeps the validators through a 304 and through a failed check', async () => {
+        const b = await make(contractFixture())
+        await b.applyFeedCheck(good('f1', { etag: '"v1"' }))
+        await b.applyFeedCheck({
+          feedId: 'f1',
+          ok: true,
+          notModified: true,
+          url: 'https://f1.example/feed.xml'
+        })
+        await b.applyFeedCheck({
+          feedId: 'f1',
+          ok: false,
+          url: 'https://f1.example/feed.xml',
+          error: { code: 'timeout' }
+        })
+        expect((await b.refreshableFeeds()).find((f) => f.id === 'f1')?.etag).toBe('"v1"')
+      })
+
+      it('drops old validators when a good check returns none', async () => {
+        const b = await make(contractFixture())
+        await b.applyFeedCheck(good('f1', { etag: '"v1"' }))
+        await b.applyFeedCheck(good('f1'))
+        expect((await b.refreshableFeeds()).find((f) => f.id === 'f1')?.etag).toBeUndefined()
+      })
+
+      it('editing a feed does not lose its validators', async () => {
+        const b = await make(contractFixture())
+        await b.applyFeedCheck(good('f1', { etag: '"v1"' }))
+        await b.applyMetaChange({
+          upsertFolders: [],
+          deleteFolderIds: [],
+          upsertFeeds: [feed('f1', { title: 'Alpha Renamed', folderId: 'fo-tech' })],
+          deleteFeedIds: []
+        })
+        expect((await b.refreshableFeeds()).find((f) => f.id === 'f1')?.etag).toBe('"v1"')
+      })
+
+      it('a 304 is a good check: status ok, error cleared, nothing added, checked time set', async () => {
+        const b = await make(contractFixture())
+        await b.applyFeedCheck({
+          feedId: 'f3',
+          ok: false,
+          url: 'https://f3.example/feed.xml',
+          error: { code: 'timeout' }
+        })
+        const result = await b.applyFeedCheck(
+          { feedId: 'f3', ok: true, notModified: true, url: 'https://f3.example/feed.xml' },
+          '2026-12-01T10:00:00.000Z'
+        )
+        expect(result.added).toBe(0)
+        expect(result.feed).toMatchObject({
+          status: 'ok',
+          lastCheckedAt: '2026-12-01T10:00:00.000Z'
+        })
+        expect(result.feed?.lastError).toBeUndefined()
+      })
+
+      it('every check records when it ran, failed or not', async () => {
+        const b = await make(contractFixture())
+        const failed = await b.applyFeedCheck(
+          {
+            feedId: 'f3',
+            ok: false,
+            url: 'https://f3.example/feed.xml',
+            error: { code: 'network' }
+          },
+          '2026-12-01T09:00:00.000Z'
+        )
+        expect(failed.feed?.lastCheckedAt).toBe('2026-12-01T09:00:00.000Z')
+        expect((await b.loadMeta()).feeds.find((f) => f.id === 'f3')?.lastCheckedAt).toBe(
+          '2026-12-01T09:00:00.000Z'
+        )
+      })
+
+      it('a check never changes read or favourite state', async () => {
+        const b = await make(contractFixture())
+        await b.applyFeedCheck(good('f1'))
+        const rows = (await b.page(query({ source: { kind: 'feed', id: 'f1' } }))).items
+        expect(rows.find((a) => a.id === 'f1:rust')).toMatchObject({ read: false, favourite: true })
+        expect(rows.find((a) => a.id === 'f1:cafe')).toMatchObject({ read: true })
+      })
+
+      it('stores and returns the time of the last refresh', async () => {
+        const b = await make(contractFixture())
+        expect(await b.lastRefreshAt()).toBeNull()
+        await b.setLastRefreshAt('2026-12-01T10:00:00.000Z')
+        expect(await b.lastRefreshAt()).toBe('2026-12-01T10:00:00.000Z')
       })
     })
 

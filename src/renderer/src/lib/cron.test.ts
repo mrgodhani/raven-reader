@@ -54,18 +54,25 @@ describe('validateCron', () => {
 
 describe('describeSchedule', () => {
   it('describes interval, custom and manual schedules', () => {
-    expect(describeSchedule({ mode: 'interval', intervalMinutes: 30, cron: '' })).toBe(
-      'Every 30 minutes'
-    )
-    expect(describeSchedule({ mode: 'interval', intervalMinutes: 60, cron: '' })).toBe('Every hour')
-    expect(describeSchedule({ mode: 'interval', intervalMinutes: 360, cron: '' })).toBe(
-      'Every 6 hours'
-    )
-    expect(describeSchedule({ mode: 'cron', intervalMinutes: 30, cron: '0 7 * * 1-5' })).toBe(
-      'Custom schedule (0 7 * * 1-5)'
-    )
-    expect(describeSchedule({ mode: 'manual', intervalMinutes: 30, cron: '' })).toBe(
-      'Manual refresh only'
-    )
+    expect(
+      describeSchedule({ mode: 'interval', intervalMinutes: 30, cron: '', keepRunning: true })
+    ).toBe('Every 30 minutes')
+    expect(
+      describeSchedule({ mode: 'interval', intervalMinutes: 60, cron: '', keepRunning: true })
+    ).toBe('Every hour')
+    expect(
+      describeSchedule({ mode: 'interval', intervalMinutes: 360, cron: '', keepRunning: true })
+    ).toBe('Every 6 hours')
+    expect(
+      describeSchedule({
+        mode: 'cron',
+        intervalMinutes: 30,
+        cron: '0 7 * * 1-5',
+        keepRunning: true
+      })
+    ).toBe('Custom schedule (0 7 * * 1-5)')
+    expect(
+      describeSchedule({ mode: 'manual', intervalMinutes: 30, cron: '', keepRunning: true })
+    ).toBe('Manual refresh only')
   })
 })

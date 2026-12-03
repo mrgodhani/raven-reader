@@ -1,9 +1,10 @@
 // Articles: import, paging, search, reading state and counts. List queries select light
 // columns only; the body is read by `getArticle` when an article is opened.
-import { and, desc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull, ne, or, sql, type SQL } from 'drizzle-orm'
 import { articleId, feedAfterCheck, newArticles, readingMinutes } from '../../shared/articles'
 import { foldForIndex, normalizeText } from '../../shared/text'
 import type {
+  RefreshableFeed,
   Article,
   ArticleFilter,
   ArticleMedia,
@@ -18,7 +19,7 @@ import type {
 } from '../../shared/types'
 import type { Db } from './index'
 import { chunks, feedFromRow, feedToRow } from './library'
-import { articles, feeds } from './schema'
+import { articles, feeds, meta } from './schema'
 
 /** What the read and insert helpers need, so a transaction works as well as the database. */
 type Executor = Pick<Db, 'select' | 'insert'>
@@ -363,9 +364,46 @@ export function applyFeedCheck(
   return db.transaction((tx) => {
     const row = tx.select().from(feeds).where(eq(feeds.id, check.feedId)).get()
     if (!row) return { feed: null, added: 0 }
-    const updated = feedAfterCheck(feedFromRow(row), check)
-    tx.update(feeds).set(feedToRow(updated)).where(eq(feeds.id, updated.id)).run()
-    const added = check.ok ? insertNew(tx, updated, check.feed.items, now) : 0
+    const updated = feedAfterCheck(feedFromRow(row), check, now)
+    // A failed check keeps the validators of the last good one.
+    const validators =
+      check.ok && (check.etag !== undefined || check.lastModified !== undefined)
+        ? { etag: check.etag ?? null, lastModified: check.lastModified ?? null }
+        : check.ok && !('notModified' in check)
+          ? { etag: null, lastModified: null }
+          : {}
+    tx.update(feeds)
+      .set({ ...feedToRow(updated), lastCheckedAt: updated.lastCheckedAt ?? null, ...validators })
+      .where(eq(feeds.id, updated.id))
+      .run()
+    const added =
+      check.ok && !('notModified' in check) ? insertNew(tx, updated, check.feed.items, now) : 0
     return { feed: updated, added }
   })
+}
+
+/** Local feeds a refresh should check: not paused, not a sync account's, with their validators. */
+export function refreshableFeeds(db: Db): RefreshableFeed[] {
+  return db
+    .select()
+    .from(feeds)
+    .where(and(isNull(feeds.accountId), ne(feeds.status, 'paused')))
+    .all()
+    .map((r) => ({
+      id: r.id,
+      url: r.url,
+      ...(r.etag ? { etag: r.etag } : {}),
+      ...(r.lastModified ? { lastModified: r.lastModified } : {})
+    }))
+}
+
+export function lastRefreshAt(db: Db): string | null {
+  return db.select().from(meta).where(eq(meta.key, 'last_refresh_at')).get()?.value ?? null
+}
+
+export function setLastRefreshAt(db: Db, iso: string): void {
+  db.insert(meta)
+    .values({ key: 'last_refresh_at', value: iso })
+    .onConflictDoUpdate({ target: meta.key, set: { value: iso } })
+    .run()
 }

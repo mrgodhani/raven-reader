@@ -132,12 +132,20 @@
       "syncNotConnected": "{account} · sincronização não conectada",
       "sampleLibrary": "Biblioteca de exemplo",
       "yourLibrary": "Sua biblioteca",
-      "refreshNotConnected": "{library} · atualização não conectada",
       "paused": "Em pausa",
       "refreshScheduleSaved": "Agenda de atualização salva: {schedule}",
       "settings": "Configurações",
       "refreshFeeds": "Atualizar feeds",
-      "fetchingNotConnected": "A busca de feeds não está conectada nesta versão"
+      "refreshing": "Atualizando feeds",
+      "updatedAgo": "Atualizado {ago}",
+      "refreshFailed": {
+        "one": "Não foi possível verificar {count} feed",
+        "many": "Não foi possível verificar {count} de feeds",
+        "other": "Não foi possível verificar {count} feeds"
+      },
+      "refreshManual": "{library} · atualização manual",
+      "refreshNever": "{library} · ainda não atualizado",
+      "refreshSyncAccount": "A atualização ainda não está disponível para contas de sincronização"
     },
     "accounts": {
       "local": "Local",
@@ -298,7 +306,7 @@
         "many": "{count} de artigos",
         "other": "{count} artigos"
       },
-      "stoppedEarly": "A verificação parou antes do fim. Todos os feeds escolhidos foram adicionados; os não verificados ficam vazios até a atualização ser conectada.",
+      "stoppedEarly": "A verificação parou antes do fim. Todos os feeds escolhidos foram adicionados; os não verificados serão preenchidos na próxima atualização.",
       "failuresTitle": {
         "one": "{count} feed inacessível",
         "many": "{count} de feeds inacessíveis",
@@ -320,10 +328,10 @@
       "announceDone": "Importação concluída."
     },
     "header": {
-      "notice": "Tudo aqui é salvo. A atualização automática, a sincronização e o proxy ainda não estão conectados, então buscar e adicionar feeds conecta diretamente, sem as suas configurações de proxy."
+      "notice": "Tudo aqui é salvo. A sincronização e o proxy ainda não estão conectados, então buscar e adicionar feeds conecta diretamente, sem as suas configurações de proxy."
     },
     "refresh": {
-      "description": "Com que frequência o Raven verifica seus feeds e sua conta de sincronização em busca de novos artigos enquanto o app está aberto.",
+      "description": "Com que frequência o Raven verifica se há artigos novos nos seus feeds. As contas de sincronização ainda não são atualizadas.",
       "onInterval": "Em um intervalo",
       "interval": "Intervalo",
       "custom": "Agendamento personalizado",
@@ -334,7 +342,9 @@
       "exampleWeekdays": "Em dias úteis às 07:00, 13:00 e 19:00",
       "manually": "Manualmente",
       "manuallyHint": "Só quando você pressionar atualizar",
-      "current": "Agendamento atual: {#value}{schedule}{/value}"
+      "current": "Agendamento atual: {#value}{schedule}{/value}",
+      "keepRunning": "Continuar atualizando com a janela fechada",
+      "keepRunningHint": "O Raven fica na barra de menus ou na bandeja do sistema e verifica seus feeds conforme o agendamento. Saia pelo menu dele para parar."
     },
     "proxy": {
       "description": "Direcione as solicitações de feeds e de sincronização do Raven por um proxy, por exemplo em uma rede de trabalho. Abrir artigos no navegador não é afetado.",
@@ -578,9 +588,9 @@
       },
       "following": "Você agora segue {name}",
       "imported": {
-        "one": "{count} artigo importado. A atualização automática ainda não está conectada.",
-        "many": "{count} de artigos importados. A atualização automática ainda não está conectada.",
-        "other": "{count} artigos importados. A atualização automática ainda não está conectada."
+        "one": "{count} artigo importado.",
+        "many": "{count} de artigos importados.",
+        "other": "{count} artigos importados."
       }
     }
   },
@@ -673,5 +683,11 @@
   "startup": {
     "errorTitle": "O Raven Reader não consegue iniciar",
     "errorBody": "Não foi possível configurar a biblioteca dele. Reinstalar o app pode resolver isso."
+  },
+  "tray": {
+    "open": "Abrir o Raven",
+    "refreshNow": "Atualizar agora",
+    "quit": "Sair",
+    "background": "O Raven continua em execução para atualizar seus feeds. Saia pelo menu do ícone dele."
   }
 }

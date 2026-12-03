@@ -24,7 +24,11 @@ export const feeds = sqliteTable(
     iconUrl: text('icon_url'),
     lastError: text('last_error'),
     addedAt: text('added_at'),
-    accountId: text('account_id')
+    accountId: text('account_id'),
+    // Written only by a feed check, never by editing the feed.
+    etag: text('etag'),
+    lastModified: text('last_modified'),
+    lastCheckedAt: text('last_checked_at')
   },
   (t) => [
     // SQLite treats NULLs as distinct, so Local (null) and sync accounts get one index each.

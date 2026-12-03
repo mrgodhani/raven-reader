@@ -22,6 +22,9 @@ export function createLibraryRepository(db: Db): LibraryBackend {
       articleOps.importItems(db, feedId, items, now ? new Date(now) : undefined),
     applyFeedCheck: async (check, now) =>
       articleOps.applyFeedCheck(db, check, now ? new Date(now) : undefined),
+    refreshableFeeds: async () => articleOps.refreshableFeeds(db),
+    lastRefreshAt: async () => articleOps.lastRefreshAt(db),
+    setLastRefreshAt: async (iso) => articleOps.setLastRefreshAt(db, iso),
     removeAccountData: async (accountId) => {
       if (accountId === 'local') return
       db.transaction((tx) => {

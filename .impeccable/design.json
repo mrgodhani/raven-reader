@@ -879,7 +879,7 @@
       "kind": "card",
       "refersTo": "settings-notice",
       "description": "The 12px hairline notice under every Settings header, stating what is saved and what is not connected.",
-      "html": "<p class=\"ds-notice\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 16v-4\"/><path d=\"M12 8h.01\"/></svg><span>Everything here is saved. Automatic refresh, sync and the proxy aren’t connected yet, so finding and adding feeds connects directly, without your proxy settings.</span></p>",
+      "html": "<p class=\"ds-notice\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 16v-4\"/><path d=\"M12 8h.01\"/></svg><span>Everything here is saved. Sync and the proxy aren’t connected yet, so finding and adding feeds connects directly, without your proxy settings.</span></p>",
       "css": ".ds-notice{display:flex;align-items:flex-start;gap:8px;max-width:720px;margin:0;padding:8px 12px;border:1px solid var(--border,#e6e6e9);border-radius:6px;background:color-mix(in srgb,var(--muted,#f1f1f3) 50%,transparent);color:var(--muted-foreground,#63666d);font:12px/1.6 'Inter Variable',system-ui,sans-serif}.ds-notice svg{flex:none;margin-top:2px}.ds-notice b{font-weight:500;color:var(--foreground,#1b1b1f)}"
     },
     {

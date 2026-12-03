@@ -84,6 +84,14 @@ Adding a capability means touching all three, plus `src/renderer/src/lib/backend
 - The library ops `importArticles` and `applyFeedCheck` record the results.
 - OPML: `lib/opml.ts` (parse, then plan, then apply, plus serialize), `lib/importRunner.ts` (concurrent feed checks, reporting each result as it arrives) and `stores/opmlImport.ts`. The import runs in the store, not the component, so it keeps going when the user leaves Settings.
 
+**Refresh** (`SPEC-feed-refresh` in `spec/`).
+
+- The schedule, the run and the saving live in the **main process** so they continue with no window. Pure pieces are shared and tested in plain Node: `src/shared/refresh.ts` (`nextRunAt`, `isDueAtLaunch`, `parseCron`, with the invalid-cron fallback), `refreshRun.ts` (`createRunner`: checks feeds six at a time, injected fetcher, parser and recorder, never overlaps), `refreshService.ts` (`createRefreshService`: timer, launch run, progress, last-run time) and `refreshPolicy.ts` (what closing the window does).
+- `src/main/refresh/`: `parser.ts` (a session over a hidden window; opened on first use, destroyed after the run, replaced if stuck), `workerWindow.ts` (the Electron half: sandboxed, no network, its own preload `src/preload/refreshWorker.ts`, page `src/renderer/refresh-worker.html` running `refreshWorker.ts`, which reuses `lib/feedparse.ts`, so there is one parser), `tray.ts` (menu-bar item or tray icon, shown only while Raven runs with no window), `prefs.ts` (reads the saved schedule at startup; validates what the renderer sends), `ipc.ts`. Wiring is in `src/main/index.ts`.
+- The renderer tells main the schedule through `RavenApi.refresh.setPrefs` (`stores/refresh.ts` pushes it on load and on every change), and reloads the library when a run ends (`library.reloadAfterRefresh`, which takes only what a check owns and keeps the reader's own edits). Under `dev:web` there is no main process: `lib/refreshDriver.ts` runs the same service over the in-memory library, with no schedule and no launch run, so only Refresh now works there.
+- Conditional requests: `fetchText` sends `If-None-Match` and `If-Modified-Since` and returns a `304` as `notModified`; each feed's `etag`, `last_modified` and `last_checked_at` are columns written only by `applyFeedCheck`, never by editing a feed (`feedToRow` leaves them out on purpose).
+- Closing the window: macOS keeps the app alive as it always did; elsewhere Raven quits unless a schedule is set, "Keep refreshing" is on and a tray can be shown. On GNOME without a tray extension (`linuxTraySupported`) closing quits. Only the Local account refreshes; sync accounts have nothing to download yet.
+
 **Full article and code blocks.**
 
 - `lib/fullArticle.ts`: `fetchFullArticle` fetches the article's page through `fetchText` with `expect: 'page'` and never `allowPrivate`, parses it with `DOMParser` (an inert document: no script runs and nothing loads), runs `@mozilla/readability`, makes links, images and `srcset` absolute against the final address, and sanitises the result. It returns `{ ok, html }` or a coded error: `not-a-page`, `no-article` (under 200 characters, or shorter than the feed's own text), `too-large` (over 2 MB, or a truncated fetch with no article), with fetch errors passed through unchanged.
@@ -103,6 +111,7 @@ Adding a capability means touching all three, plus `src/renderer/src/lib/backend
 - `?theme=dark&select=<articleId>&bionic=1`
 - `?view=settings&section=import&opml=demo&opmlstart=1&fetchdelay=8000`
 - `?accounts=demo&account=miniflux-demo&menu=accounts`
+- `?refresh=running`, `?refresh=updated`, `?refresh=failed` (the sidebar foot while feeds refresh, after a run, and with failing feeds)
 
 The file's header comment lists them all. Add a parameter there when a new state is hard to reach by hand.
 

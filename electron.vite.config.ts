@@ -5,7 +5,17 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   main: {},
-  preload: {},
+  preload: {
+    build: {
+      rollupOptions: {
+        // The main bridge, and the much smaller one for the hidden refresh-worker page.
+        input: {
+          index: resolve('src/preload/index.ts'),
+          refreshWorker: resolve('src/preload/refreshWorker.ts')
+        }
+      }
+    }
+  },
   renderer: {
     resolve: {
       alias: {
@@ -14,6 +24,15 @@ export default defineConfig({
         '@': resolve('src/renderer/src')
       }
     },
-    plugins: [vue(), tailwindcss()]
+    plugins: [vue(), tailwindcss()],
+    build: {
+      rollupOptions: {
+        input: {
+          index: resolve('src/renderer/index.html'),
+          // Parses feeds for background refresh; never shown.
+          'refresh-worker': resolve('src/renderer/refresh-worker.html')
+        }
+      }
+    }
   }
 })

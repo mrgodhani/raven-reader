@@ -62,7 +62,7 @@ describe('openDb', () => {
     const second = track(openDb(file))
     expect(second.$client.prepare('select count(*) as n from folders').get()).toEqual({ n: 1 })
     expect(second.$client.prepare('select count(*) as n from __drizzle_migrations').get()).toEqual({
-      n: 2
+      n: 3
     })
   })
 
@@ -105,5 +105,23 @@ describe('openDb', () => {
     const file = tempFile()
     writeFileSync(file, 'this is not a database'.repeat(50))
     expect(() => openDb(file)).toThrow()
+  })
+})
+
+describe('feed check columns (migration 0002)', () => {
+  it('adds etag, last_modified and last_checked_at, empty for feeds that already exist', () => {
+    const file = tempFile()
+    const db = track(openDb(file))
+    const columns = (
+      db.$client.prepare('pragma table_info(feeds)').all() as { name: string }[]
+    ).map((c) => c.name)
+    expect(columns).toEqual(expect.arrayContaining(['etag', 'last_modified', 'last_checked_at']))
+    db.$client
+      .prepare(
+        "insert into feeds (id, title, url, site_url, color, kind, status) values ('f', 'F', 'https://a.test/feed', 'https://a.test', '#000', 'article', 'ok')"
+      )
+      .run()
+    const row = db.$client.prepare('select etag, last_modified, last_checked_at from feeds').get()
+    expect(row).toEqual({ etag: null, last_modified: null, last_checked_at: null })
   })
 })

@@ -122,12 +122,18 @@
       "syncNotConnected": "{account} · 同步未连接",
       "sampleLibrary": "示例资料库",
       "yourLibrary": "你的资料库",
-      "refreshNotConnected": "{library} · 刷新未连接",
       "paused": "已暂停",
       "refreshScheduleSaved": "刷新计划已保存：{schedule}",
       "settings": "设置",
       "refreshFeeds": "刷新订阅源",
-      "fetchingNotConnected": "此版本未连接订阅源获取功能"
+      "refreshing": "正在刷新订阅源",
+      "updatedAgo": "{ago}更新",
+      "refreshFailed": {
+        "other": "{count} 个订阅源无法检查"
+      },
+      "refreshManual": "{library} · 手动刷新",
+      "refreshNever": "{library} · 尚未刷新",
+      "refreshSyncAccount": "同步账户暂不支持刷新"
     },
     "accounts": {
       "local": "本地",
@@ -262,7 +268,7 @@
       "articleCount": {
         "other": "{count} 篇文章"
       },
-      "stoppedEarly": "检查已提前停止。所有选中的订阅源都已添加；未检查的订阅源在刷新连接之前保持为空。",
+      "stoppedEarly": "检查已提前停止。所有选中的订阅源都已添加；尚未检查的将在下次刷新时补全。",
       "failuresTitle": {
         "other": "{count} 个订阅源无法连接"
       },
@@ -280,10 +286,10 @@
       "announceDone": "导入完成。"
     },
     "header": {
-      "notice": "这里的所有设置都会保存。自动刷新、同步和代理尚未连接，因此查找和添加订阅源会直接连接，不使用你的代理设置。"
+      "notice": "这里的所有设置都会保存。同步和代理尚未连接，因此查找和添加订阅源会直接连接，不使用你的代理设置。"
     },
     "refresh": {
-      "description": "应用打开期间，Raven 多久检查一次你的订阅源和同步账户是否有新文章。",
+      "description": "Raven 多久检查一次你的订阅源是否有新文章。同步账户暂不刷新。",
       "onInterval": "按间隔",
       "interval": "间隔",
       "custom": "自定义计划",
@@ -294,7 +300,9 @@
       "exampleWeekdays": "工作日的 07:00、13:00 和 19:00",
       "manually": "手动",
       "manuallyHint": "仅在你点击刷新时",
-      "current": "当前计划：{#value}{schedule}{/value}"
+      "current": "当前计划：{#value}{schedule}{/value}",
+      "keepRunning": "关闭窗口后继续刷新",
+      "keepRunningHint": "Raven 会留在菜单栏或系统托盘中，并按计划检查你的订阅源。要停止，请从它的菜单中退出。"
     },
     "proxy": {
       "description": "让 Raven 的订阅源和同步请求经由代理发送，例如在工作网络中。在浏览器中打开文章不受影响。",
@@ -526,7 +534,7 @@
       },
       "following": "已订阅 {name}",
       "imported": {
-        "other": "已导入 {count} 篇文章。自动刷新尚未连接。"
+        "other": "已导入 {count} 篇文章。"
       }
     }
   },
@@ -615,5 +623,11 @@
   "startup": {
     "errorTitle": "Raven Reader 无法启动",
     "errorBody": "无法设置它的资料库。重新安装应用可能会解决此问题。"
+  },
+  "tray": {
+    "open": "打开 Raven",
+    "refreshNow": "立即刷新",
+    "quit": "退出",
+    "background": "Raven 仍在运行，以刷新你的订阅源。请从其图标菜单中退出。"
   }
 }

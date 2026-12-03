@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { LOCALES } from '@shared/i18n/locales'
-import { parseFullParam, parseLangParam } from './preview'
+import { parseFullParam, parseLangParam, parseRefreshParam } from './preview'
 
 describe('parseLangParam', () => {
   it.each(LOCALES.map((l) => l.code))('accepts the language %s', (code) => {
@@ -45,5 +45,35 @@ describe('parseFullParam', () => {
 
   it.each(['bogus', 'http', ''])('falls back to no-article for fullerror=%j', (code) => {
     expect(parseFullParam(`?full=error&fullerror=${code}`)).toEqual({ code: 'no-article' })
+  })
+})
+
+describe('parseRefreshParam', () => {
+  const now = new Date('2026-12-01T10:00:00.000Z')
+
+  it('returns null when no refresh state is asked for', () => {
+    expect(parseRefreshParam('?theme=dark', now)).toBeNull()
+    expect(parseRefreshParam('?refresh=sometimes', now)).toBeNull()
+  })
+
+  it('opens mid-run at 12 of 40 feeds', () => {
+    expect(parseRefreshParam('?refresh=running', now)).toEqual({
+      status: { phase: 'running', done: 12, total: 40, failed: 0, lastRunAt: null },
+      failing: 0
+    })
+  })
+
+  it('opens five minutes after a clean run', () => {
+    expect(parseRefreshParam('?refresh=updated', now)?.status).toMatchObject({
+      phase: 'idle',
+      failed: 0,
+      lastRunAt: '2026-12-01T09:55:00.000Z'
+    })
+  })
+
+  it('opens after a run with two feeds that failed', () => {
+    const state = parseRefreshParam('?refresh=failed', now)
+    expect(state?.failing).toBe(2)
+    expect(state?.status.failed).toBe(2)
   })
 })

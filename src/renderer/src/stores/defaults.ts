@@ -9,7 +9,7 @@ export function defaultSettings(): Settings {
     language: 'system',
     list: { showSummary: true, showThumbnail: true, showFeed: true, showReadingTime: true },
     reader: { fontSize: FONT_SIZE.default },
-    refresh: { mode: 'interval', intervalMinutes: 30, cron: '0 7 * * *' },
+    refresh: { mode: 'interval', intervalMinutes: 30, cron: '0 7 * * *', keepRunning: true },
     proxy: {
       mode: 'none',
       protocol: 'http',

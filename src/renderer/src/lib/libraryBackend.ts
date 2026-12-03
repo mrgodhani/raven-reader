@@ -18,7 +18,8 @@ import type {
   LibraryMeta,
   LibraryState,
   MetaChange,
-  ParsedItem
+  ParsedItem,
+  RefreshableFeed
 } from '@shared/types'
 import { emptyLibrary } from '@/stores/defaults'
 import { accountOf, removeAccountData } from './accounts'
@@ -110,6 +111,9 @@ export async function createMemoryLibrary(options: MemoryLibraryOptions): Promis
   const loaded = await persistence.load()
   let state: LibraryState = loaded.seeded ? loaded : { ...options.seed(new Date()), seeded: true }
   if (!loaded.seeded) persistence.save(state)
+  // Not saved: a restart makes the next dev:web check a full download, which is harmless.
+  const validators = new Map<string, { etag?: string; lastModified?: string }>()
+  let lastRefresh: string | null = null
 
   const commit = (next: LibraryState): void => {
     state = next
@@ -241,19 +245,41 @@ export async function createMemoryLibrary(options: MemoryLibraryOptions): Promis
     ): Promise<{ feed: Feed | null; added: number }> {
       const current = state.feeds.find((f) => f.id === check.feedId)
       if (!current) return { feed: null, added: 0 }
-      const updated = feedAfterCheck(current, check)
+      const updated = feedAfterCheck(current, check, now ? new Date(now) : new Date())
       const feeds = state.feeds.map((f) => (f.id === check.feedId ? updated : f))
-      const added = check.ok
-        ? newArticles({
-            feedId: check.feedId,
-            siteUrl: updated.siteUrl,
-            items: check.feed.items,
-            existingIds: new Set(state.articles.map((a) => a.id)),
-            now: now ? new Date(now) : new Date()
-          })
-        : []
+      const added =
+        check.ok && !('notModified' in check)
+          ? newArticles({
+              feedId: check.feedId,
+              siteUrl: updated.siteUrl,
+              items: check.feed.items,
+              existingIds: new Set(state.articles.map((a) => a.id)),
+              now: now ? new Date(now) : new Date()
+            })
+          : []
+      // A failed check or a 304 keeps what was learned last time; a good one replaces it.
+      if (check.ok && !('notModified' in check)) {
+        validators.set(check.feedId, {
+          ...(check.etag ? { etag: check.etag } : {}),
+          ...(check.lastModified ? { lastModified: check.lastModified } : {})
+        })
+      }
       commit({ ...state, feeds, articles: [...state.articles, ...added] })
       return { feed: structuredClone(updated), added: added.length }
+    },
+
+    async refreshableFeeds(): Promise<RefreshableFeed[]> {
+      return state.feeds
+        .filter((f) => !f.accountId && f.status !== 'paused')
+        .map((f) => ({ id: f.id, url: f.url, ...validators.get(f.id) }))
+    },
+
+    async lastRefreshAt(): Promise<string | null> {
+      return lastRefresh
+    },
+
+    async setLastRefreshAt(iso: string): Promise<void> {
+      lastRefresh = iso
     },
 
     async removeAccountData(accountId: string): Promise<void> {

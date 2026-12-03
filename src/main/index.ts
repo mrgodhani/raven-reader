@@ -1,4 +1,16 @@
-import { app, BrowserWindow, dialog, Menu, nativeTheme, session, shell } from 'electron'
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  Menu,
+  nativeImage,
+  nativeTheme,
+  Notification,
+  powerMonitor,
+  session,
+  shell,
+  Tray
+} from 'electron'
 import { join } from 'node:path'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
@@ -16,10 +28,23 @@ import {
   resolveStartupLocale,
   translatorFor
 } from './i18n'
+import { fetchText } from './fetch'
 import { registerIpc } from './ipc'
+import {
+  linuxTraySupported,
+  quitWhenLastWindowCloses,
+  shouldKeepRunning
+} from '../shared/refreshPolicy'
+import { registerRefreshIpc } from './refresh/ipc'
+import { createParserSession } from './refresh/parser'
+import { readSavedRefreshPrefs } from './refresh/prefs'
+import { createRefreshService } from '../shared/refreshService'
+import { createTrayController } from './refresh/tray'
+import { openWorkerTransport } from './refresh/workerWindow'
+import { createJsonStore } from './store'
 import { createMenuController } from './menu'
 
-function createWindow(): void {
+function createWindow(onClosed: () => void = () => {}): BrowserWindow {
   const mac = process.platform === 'darwin'
   const window = new BrowserWindow({
     width: 1360,
@@ -43,6 +68,7 @@ function createWindow(): void {
   })
 
   window.on('ready-to-show', () => window.show())
+  window.on('closed', onClosed)
 
   // Links never open inside the app: web links go to the system browser, everything else is refused.
   window.webContents.setWindowOpenHandler(({ url }) => {
@@ -61,6 +87,7 @@ function createWindow(): void {
   } else {
     window.loadFile(join(__dirname, '../renderer/index.html'))
   }
+  return window
 }
 
 // The language is settled before the app is ready, so Chromium's own text can follow it and the
@@ -111,25 +138,157 @@ app.whenReady().then(() => {
     return
   }
   const { db, problem } = opened
-  app.on('will-quit', () => closeDb(db))
+  const library = createLibraryRepository(db)
+
+  // Background refresh. The timer, the checks and the saving live here so they carry on with no
+  // window; parsing runs in a hidden window that reuses the reader's own parser.
+  const mainWindows = new Set<BrowserWindow>()
+  let refreshPrefs = readSavedRefreshPrefs(userData)
+  const staticTray =
+    process.platform === 'darwin' ||
+    (process.platform === 'linux' && linuxTraySupported(process.env))
+  let trayFailed = false
+  const trayAvailable = (): boolean => staticTray && !trayFailed
+  // Nothing is saved this session when the library couldn't be opened normally, so nothing is fetched.
+  const refreshEnabled = !problem || (problem.kind === 'corrupt' && !problem.unsaved)
+
+  const parser = createParserSession(() =>
+    openWorkerTransport({
+      preloadPath: join(__dirname, '../preload/refreshWorker.js'),
+      page:
+        is.dev && process.env['ELECTRON_RENDERER_URL']
+          ? { kind: 'url', url: `${process.env['ELECTRON_RENDERER_URL']}/refresh-worker.html` }
+          : { kind: 'file', path: join(__dirname, '../renderer/refresh-worker.html') }
+    })
+  )
+  const refresh = createRefreshService({
+    now: () => new Date(),
+    setTimer: (fn, ms) => setTimeout(fn, ms),
+    clearTimer: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+    initialPrefs: refreshPrefs,
+    runnerDeps: {
+      feeds: () => library.refreshableFeeds(),
+      fetch: fetchText,
+      parse: parser.parse,
+      record: async (check) => (await library.applyFeedCheck(check)).added
+    },
+    loadLastRunAt: () => library.lastRefreshAt(),
+    saveLastRunAt: (iso) => library.setLastRefreshAt(iso),
+    broadcast: (status) => {
+      for (const window of mainWindows) window.webContents.send('refresh:status', status)
+      // The worker window is only needed during a run.
+      if (status.phase === 'idle') parser.close()
+    },
+    onInvalidCron: (cron) =>
+      console.warn(
+        `The refresh schedule “${cron}” isn’t valid; checking on the default interval instead.`
+      )
+  })
+
+  const openMainWindow = (): void => {
+    const existing = [...mainWindows][0]
+    if (existing) {
+      if (existing.isMinimized()) existing.restore()
+      existing.focus()
+      return
+    }
+    const window = createWindow(() => {
+      mainWindows.delete(window)
+      refresh.setWindowOpen(mainWindows.size > 0)
+      syncTray()
+    })
+    mainWindows.add(window)
+    refresh.setWindowOpen(true)
+    syncTray()
+  }
+  const tray = createTrayController({
+    create: () => {
+      const image = nativeImage.createFromPath(icon).resize({ width: 18, height: 18 })
+      return new Tray(image)
+    },
+    buildMenu: (template) => Menu.buildFromTemplate(template),
+    labels: () => ({
+      open: language.t('tray.open'),
+      refreshNow: language.t('tray.refreshNow'),
+      quit: language.t('tray.quit'),
+      tooltip: 'Raven Reader'
+    }),
+    actions: {
+      open: openMainWindow,
+      refreshNow: () => void refresh.refreshNow(),
+      quit: () => app.quit()
+    },
+    clickOpens: process.platform !== 'darwin'
+  })
+  // The icon is shown only while Raven is running with no window, for the schedule.
+  function syncTray(): void {
+    const wanted =
+      refreshEnabled &&
+      mainWindows.size === 0 &&
+      shouldKeepRunning({ prefs: refreshPrefs, trayAvailable: trayAvailable() })
+    if (!wanted) return tray.hide()
+    if (!tray.show()) trayFailed = true
+  }
+  const noticeStore = createJsonStore(join(userData, 'raven'))
+  async function announceBackgroundOnce(): Promise<void> {
+    try {
+      if ((await noticeStore.read('background-notice')) !== undefined) return
+      await noticeStore.write('background-notice', { shown: new Date().toISOString() })
+      if (Notification.isSupported()) {
+        new Notification({ title: 'Raven Reader', body: language.t('tray.background') }).show()
+      }
+    } catch (error) {
+      console.warn('Couldn’t show the background-refresh notice', error)
+    }
+  }
+
+  app.on('will-quit', () => {
+    refresh.stop()
+    parser.close()
+    tray.hide()
+    closeDb(db)
+  })
   registerIpc(
     userData,
-    createLibraryRepository(db),
+    library,
     problem,
     (code) => {
       language.set(code)
       menu.setLanguage(code)
+      tray.relabel()
     },
     language.t,
     () => preferredLanguages
   )
-  createWindow()
+  registerRefreshIpc({
+    ...refresh,
+    setPrefs: (prefs) => {
+      refreshPrefs = prefs
+      refresh.setPrefs(prefs)
+      syncTray()
+    }
+  })
+  openMainWindow()
+  if (refreshEnabled) {
+    void refresh.start()
+    powerMonitor.on('resume', () => refresh.resume())
+  }
 
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    if (mainWindows.size === 0) openMainWindow()
   })
-})
 
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit()
+  app.on('window-all-closed', () => {
+    const quit = quitWhenLastWindowCloses({
+      platform: process.platform,
+      prefs: refreshPrefs,
+      trayAvailable: trayAvailable() && refreshEnabled
+    })
+    if (quit) return app.quit()
+    if (
+      shouldKeepRunning({ prefs: refreshPrefs, trayAvailable: trayAvailable() && refreshEnabled })
+    ) {
+      void announceBackgroundOnce()
+    }
+  })
 })

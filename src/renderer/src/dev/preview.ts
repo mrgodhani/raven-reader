@@ -9,9 +9,11 @@
 // &full=shown shows a fixture of full text for this session, and &full=error opens a failed fetch
 // with the error named by &fullerror=<code> (any error code except http; default no-article).
 // Nothing is fetched or saved for these.
+// &refresh=running shows the sidebar footer mid-refresh (12 of 40 feeds), &refresh=updated shows it
+// five minutes after a clean run, and &refresh=failed shows it with two feeds that couldn't be checked.
 // Loaded only when import.meta.env.DEV, so it never ships in a production build.
 import type { Pinia } from 'pinia'
-import type { SyncAccount } from '@shared/types'
+import type { RefreshStatus, SyncAccount } from '@shared/types'
 import { isLocaleCode } from '@shared/i18n/locales'
 import { isPseudoCode, type UiLocale } from '@shared/i18n/pseudo'
 import { setSessionLanguage } from '@/composables/useI18n'
@@ -23,6 +25,7 @@ import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
 import { useOpmlImportStore } from '@/stores/opmlImport'
 import { useFullArticleStore } from '@/stores/fullArticle'
+import { useRefreshStore } from '@/stores/refresh'
 import { isErrorCode, type CodedError } from '@shared/errors'
 
 const DEMO_ACCOUNTS: SyncAccount[] = [
@@ -111,6 +114,33 @@ export function parseLangParam(search: string): UiLocale | null {
   return isLocaleCode(code) || isPseudoCode(code) ? code : null
 }
 
+/** The refresh status a `?refresh=` value asks for, or null. `failed` also needs two failing feeds. */
+export function parseRefreshParam(
+  search: string,
+  now: Date = new Date()
+): { status: RefreshStatus; failing: number } | null {
+  const idle = (failed: number): RefreshStatus => ({
+    phase: 'idle',
+    done: 40,
+    total: 40,
+    failed,
+    lastRunAt: new Date(now.getTime() - 5 * 60_000).toISOString()
+  })
+  switch (new URLSearchParams(search).get('refresh')) {
+    case 'running':
+      return {
+        status: { phase: 'running', done: 12, total: 40, failed: 0, lastRunAt: null },
+        failing: 0
+      }
+    case 'updated':
+      return { status: idle(0), failing: 0 }
+    case 'failed':
+      return { status: idle(2), failing: 2 }
+    default:
+      return null
+  }
+}
+
 export async function applyPreviewParams(pinia: Pinia, search: string): Promise<void> {
   const params = new URLSearchParams(search)
   if (![...params.keys()].length) return
@@ -175,6 +205,18 @@ export async function applyPreviewParams(pinia: Pinia, search: string): Promise<
     const importer = useOpmlImportStore(pinia)
     importer.load('feedly.opml', DEMO_OPML)
     if (params.get('opmlstart') === '1') void importer.start()
+  }
+  const refresh = parseRefreshParam(search)
+  if (refresh) {
+    useRefreshStore(pinia).status = refresh.status
+    // The sample library carries a failing feed of its own; the preview sets the count it names.
+    library.lib = {
+      ...library.lib,
+      feeds: library.lib.feeds.map((f, i) => ({
+        ...f,
+        status: i < refresh.failing ? ('error' as const) : ('ok' as const)
+      }))
+    }
   }
   if (params.get('filter') === 'failing') ui.feedsFilter = 'failing'
   if (params.get('view') === 'settings')

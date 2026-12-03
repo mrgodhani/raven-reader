@@ -139,4 +139,20 @@ describe('settings store', () => {
       expect(store.state.theme).toBe('dark')
     })
   })
+
+  it('keeps refreshing in the background by default, and repairs a bad saved value', async () => {
+    const fresh = useSettingsStore()
+    await fresh.init(createMemoryBackend())
+    expect(fresh.state.refresh.keepRunning).toBe(true)
+
+    setActivePinia(createPinia())
+    const broken = useSettingsStore()
+    await broken.init(createMemoryBackend({ settings: { refresh: { keepRunning: 'yes' } } }))
+    expect(broken.state.refresh.keepRunning).toBe(true)
+
+    setActivePinia(createPinia())
+    const off = useSettingsStore()
+    await off.init(createMemoryBackend({ settings: { refresh: { keepRunning: false } } }))
+    expect(off.state.refresh.keepRunning).toBe(false)
+  })
 })

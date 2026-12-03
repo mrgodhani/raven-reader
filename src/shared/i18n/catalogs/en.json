@@ -127,12 +127,19 @@
       "syncNotConnected": "{account} · sync not connected",
       "sampleLibrary": "Sample library",
       "yourLibrary": "Your library",
-      "refreshNotConnected": "{library} · refresh not connected",
       "paused": "Paused",
       "refreshScheduleSaved": "Refresh schedule saved: {schedule}",
       "settings": "Settings",
       "refreshFeeds": "Refresh feeds",
-      "fetchingNotConnected": "Feed fetching isn’t connected in this build"
+      "refreshing": "Refreshing feeds",
+      "updatedAgo": "Updated {ago}",
+      "refreshFailed": {
+        "one": "{count} feed couldn’t be checked",
+        "other": "{count} feeds couldn’t be checked"
+      },
+      "refreshManual": "{library} · manual refresh",
+      "refreshNever": "{library} · not refreshed yet",
+      "refreshSyncAccount": "Refresh isn’t available for sync accounts yet"
     },
     "accounts": {
       "local": "Local",
@@ -280,7 +287,7 @@
         "one": "{count} article",
         "other": "{count} articles"
       },
-      "stoppedEarly": "Checking stopped early. Every chosen feed was added; the unchecked ones stay empty until refresh is connected.",
+      "stoppedEarly": "Checking stopped early. Every chosen feed was added; the unchecked ones fill in at the next refresh.",
       "failuresTitle": {
         "one": "{count} feed couldn’t be reached",
         "other": "{count} feeds couldn’t be reached"
@@ -300,10 +307,10 @@
       "announceDone": "Import finished."
     },
     "header": {
-      "notice": "Everything here is saved. Automatic refresh, sync and the proxy aren’t connected yet, so finding and adding feeds connects directly, without your proxy settings."
+      "notice": "Everything here is saved. Sync and the proxy aren’t connected yet, so finding and adding feeds connects directly, without your proxy settings."
     },
     "refresh": {
-      "description": "How often Raven checks your feeds and sync account for new articles while the app is open.",
+      "description": "How often Raven checks your feeds for new articles. Sync accounts aren’t refreshed yet.",
       "onInterval": "On an interval",
       "interval": "Interval",
       "custom": "Custom schedule",
@@ -314,7 +321,9 @@
       "exampleWeekdays": "Weekdays at 07:00, 13:00 and 19:00",
       "manually": "Manually",
       "manuallyHint": "Only when you press refresh",
-      "current": "Current schedule: {#value}{schedule}{/value}"
+      "current": "Current schedule: {#value}{schedule}{/value}",
+      "keepRunning": "Keep refreshing when the window is closed",
+      "keepRunningHint": "Raven stays in the menu bar or system tray and checks your feeds on schedule. Quit it from its menu to stop."
     },
     "proxy": {
       "description": "Route Raven’s feed and sync requests through a proxy, for example on a work network. Opening articles in your browser isn’t affected.",
@@ -552,8 +561,8 @@
       },
       "following": "Following {name}",
       "imported": {
-        "one": "Imported {count} article. Automatic refresh isn’t connected yet.",
-        "other": "Imported {count} articles. Automatic refresh isn’t connected yet."
+        "one": "Imported {count} article.",
+        "other": "Imported {count} articles."
       }
     }
   },
@@ -644,5 +653,11 @@
   "startup": {
     "errorTitle": "Raven Reader can’t start",
     "errorBody": "Its library couldn’t be set up. Reinstalling the app may fix this."
+  },
+  "tray": {
+    "open": "Open Raven",
+    "refreshNow": "Refresh now",
+    "quit": "Quit",
+    "background": "Raven is still running to refresh your feeds. Quit it from its icon’s menu."
   }
 }

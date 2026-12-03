@@ -130,6 +130,80 @@ describe('fetchText', () => {
     })
   })
 
+  describe('conditional requests', () => {
+    it('sends If-None-Match and If-Modified-Since, and returns the validators it gets back', async () => {
+      const res = new Response('<rss/>', {
+        status: 200,
+        headers: {
+          'content-type': 'application/rss+xml',
+          etag: '"abc"',
+          'last-modified': 'Tue, 01 Dec 2026 10:00:00 GMT'
+        }
+      })
+      const fetchImpl = vi.fn().mockResolvedValue(res)
+      const result = await fetchText('https://site.example/feed', {
+        fetchImpl,
+        ifNoneMatch: '"old"',
+        ifModifiedSince: 'Mon, 30 Nov 2026 10:00:00 GMT'
+      })
+      const [, init] = fetchImpl.mock.calls[0]
+      expect(init.headers['If-None-Match']).toBe('"old"')
+      expect(init.headers['If-Modified-Since']).toBe('Mon, 30 Nov 2026 10:00:00 GMT')
+      expect(result).toMatchObject({
+        ok: true,
+        etag: '"abc"',
+        lastModified: 'Tue, 01 Dec 2026 10:00:00 GMT'
+      })
+    })
+
+    it('sends neither header when it was given nothing', async () => {
+      const fetchImpl = vi.fn().mockResolvedValue(stubResponse('<rss/>'))
+      await fetchText('https://site.example/feed', { fetchImpl })
+      const [, init] = fetchImpl.mock.calls[0]
+      expect(init.headers).not.toHaveProperty('If-None-Match')
+      expect(init.headers).not.toHaveProperty('If-Modified-Since')
+    })
+
+    it('reports a 304 as a good result with no body', async () => {
+      const fetchImpl = vi
+        .fn()
+        .mockResolvedValue(new Response(null, { status: 304, headers: { etag: '"abc"' } }))
+      const result = await fetchText('https://site.example/feed', {
+        fetchImpl,
+        ifNoneMatch: '"abc"'
+      })
+      expect(result).toMatchObject({
+        ok: true,
+        status: 304,
+        notModified: true,
+        body: '',
+        etag: '"abc"'
+      })
+    })
+
+    it('drops header values that could split a request', async () => {
+      const fetchImpl = vi.fn().mockResolvedValue(stubResponse('<rss/>'))
+      await fetchText('https://site.example/feed', {
+        fetchImpl,
+        ifNoneMatch: '"a"\r\nX-Evil: 1'
+      })
+      const [, init] = fetchImpl.mock.calls[0]
+      expect(init.headers).not.toHaveProperty('If-None-Match')
+    })
+
+    it('does not send the validators to a different origin after a redirect', async () => {
+      const fetchImpl = vi
+        .fn()
+        .mockResolvedValueOnce(
+          new Response(null, { status: 302, headers: { location: 'https://other.example/feed' } })
+        )
+        .mockResolvedValueOnce(stubResponse('<rss/>'))
+      await fetchText('https://site.example/feed', { fetchImpl, ifNoneMatch: '"abc"' })
+      expect(fetchImpl.mock.calls[0][1].headers['If-None-Match']).toBe('"abc"')
+      expect(fetchImpl.mock.calls[1][1].headers).not.toHaveProperty('If-None-Match')
+    })
+  })
+
   it('reports HTTP errors as not ok, keeping the status', async () => {
     const fetchImpl = vi.fn().mockResolvedValue(stubResponse('missing', { status: 404 }))
     expect(await fetchText('https://site.example/x', { fetchImpl })).toMatchObject({

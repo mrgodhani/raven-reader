@@ -37,21 +37,24 @@ import { useI18n } from '@/composables/useI18n'
 import { accountLabel, localize } from '@/lib/accounts'
 import { describeSchedule } from '@/lib/cron'
 import { describeStoredError } from '@/lib/errorText'
+import { formatAgo } from '@/lib/time'
 import { truncTitle as vTruncTitle } from '@/lib/truncTitle'
 import { useLibraryStore } from '@/stores/library'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
 import { useOpmlImportStore } from '@/stores/opmlImport'
+import { useRefreshStore } from '@/stores/refresh'
 
 const ui = useUiStore()
 const library = useLibraryStore()
 const settings = useSettingsStore()
+const refresh = useRefreshStore()
 const mac = isMac()
 // The macOS window buttons sit at the physical top-left. In a left-to-right layout that is over the
 // sidebar, which keeps a title-bar band for them; in right-to-left the sidebar is on the right and
 // the reader's toolbar clears them instead.
 const lightsOverSidebar = computed(() => mac && dir.value !== 'rtl')
-const { t, format, dir } = useI18n()
+const { t, format, dir, locale } = useI18n()
 const { current, hasSyncAccounts, canAddFeeds } = useAccounts()
 const currentName = computed(() => localize(t, accountLabel(current.value)))
 const addFeedTip = computed(() =>
@@ -153,12 +156,49 @@ const statusLine = computed(() => {
   if (current.value.kind === 'sync') {
     return t('shell.sidebar.syncNotConnected', { account: currentName.value })
   }
-  // Nothing refreshes on a schedule yet, so the status never claims one.
+  if (refresh.running) {
+    const { done, total } = refresh.status
+    const status = t('shell.sidebar.refreshing')
+    return total > 0
+      ? t('shell.sidebar.importProgress', {
+          status,
+          done: format.value.number(done),
+          total: format.value.number(total)
+        })
+      : status
+  }
+  const { lastRunAt } = refresh.status
+  if (lastRunAt) {
+    const ago = formatAgo(new Date(lastRunAt), new Date(), locale.value, {
+      t,
+      format: format.value
+    })
+    return t('shell.sidebar.updatedAgo', { ago })
+  }
   // Only the dev-only sample profile has feeds that the reader didn't add.
   const sample = library.view.feeds.length > 0 && !library.view.feeds.some((f) => f.addedAt)
   const libraryName = sample ? t('shell.sidebar.sampleLibrary') : t('shell.sidebar.yourLibrary')
-  return t('shell.sidebar.refreshNotConnected', { library: libraryName })
+  // Never claims a schedule: manual says so, and otherwise nothing has run yet.
+  return settings.state.refresh.mode === 'manual'
+    ? t('shell.sidebar.refreshManual', { library: libraryName })
+    : t('shell.sidebar.refreshNever', { library: libraryName })
 })
+
+/** The feeds whose last check failed, shown beside the status once a run is not in progress. */
+const failingNote = computed(() =>
+  !refresh.running && current.value.kind !== 'sync' && refresh.failingFeeds > 0
+    ? t('shell.sidebar.refreshFailed', { count: refresh.failingFeeds })
+    : ''
+)
+
+function showFailing(): void {
+  ui.feedsFilter = 'failing'
+  ui.openSettings('feeds')
+}
+
+const refreshTip = computed(() =>
+  refresh.canRefresh ? t('shell.sidebar.refreshFeeds') : t('shell.sidebar.refreshSyncAccount')
+)
 
 const feedTip = (feed: Feed): string =>
   feed.lastError !== undefined
@@ -431,7 +471,20 @@ const feedTip = (feed: Feed): string =>
           class="mt-[5px] size-1.5 shrink-0 rounded-full bg-muted-foreground/50"
           aria-hidden="true"
         />
-        <span class="leading-snug">{{ statusLine }}</span>
+        <span class="leading-snug"
+          >{{ statusLine
+          }}<template v-if="failingNote"
+            >{{ ' · '
+            }}<button
+              type="button"
+              data-action="show-failing"
+              class="rounded-sm text-start underline-offset-2 hover:text-foreground hover:underline"
+              @click="showFailing"
+            >
+              {{ failingNote }}
+            </button></template
+          ></span
+        >
       </p>
       <p class="sr-only" aria-live="polite">{{ importer.announcement }}</p>
       <div class="flex items-center">
@@ -447,19 +500,22 @@ const feedTip = (feed: Feed): string =>
         </button>
         <Tooltip>
           <TooltipTrigger as-child>
-            <span class="ms-auto" tabindex="0">
+            <span class="ms-auto" :tabindex="refresh.canRefresh ? undefined : 0">
               <Button
                 variant="ghost"
                 size="icon-sm"
                 class="size-7"
-                disabled
+                data-action="refresh"
+                :disabled="!refresh.canRefresh"
+                :aria-busy="refresh.running"
                 :aria-label="t('shell.sidebar.refreshFeeds')"
+                @click="refresh.refreshNow()"
               >
-                <RefreshCw class="size-3.5" />
+                <RefreshCw class="size-3.5" :class="refresh.running ? 'animate-spin' : ''" />
               </Button>
             </span>
           </TooltipTrigger>
-          <TooltipContent side="top">{{ t('shell.sidebar.fetchingNotConnected') }}</TooltipContent>
+          <TooltipContent side="top">{{ refreshTip }}</TooltipContent>
         </Tooltip>
       </div>
     </footer>

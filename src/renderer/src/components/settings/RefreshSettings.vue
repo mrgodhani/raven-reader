@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
 import { INTERVAL_OPTIONS, describeInterval, describeSchedule, validateCron } from '@/lib/cron'
 import { useI18n } from '@/composables/useI18n'
 import { useSettingsStore } from '@/stores/settings'
@@ -113,6 +114,21 @@ const examples = computed(() => [
         }}</span>
       </label>
     </RadioGroup>
+
+    <label class="mt-4 flex items-center justify-between gap-4 rounded-md px-1 py-2">
+      <span>
+        <span class="block text-[14px] font-medium">{{ t('settings.refresh.keepRunning') }}</span>
+        <span class="block text-[12px] text-muted-foreground">{{
+          t('settings.refresh.keepRunningHint')
+        }}</span>
+      </span>
+      <Switch
+        v-model="refresh.keepRunning"
+        data-action="keep-running"
+        :disabled="refresh.mode === 'manual'"
+        :aria-label="t('settings.refresh.keepRunning')"
+      />
+    </label>
 
     <p class="mt-5 text-[13px] text-muted-foreground">
       <Trans k="settings.refresh.current" :params="{ schedule: describeSchedule(refresh, t) }">

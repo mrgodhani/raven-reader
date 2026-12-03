@@ -370,6 +370,40 @@ export const useLibraryStore = defineStore('library', () => {
     return added
   }
 
+  /**
+   * A refresh ran in the main process, which wrote new articles and each feed's new status. Reads them
+   * in after every write made so far. Only what a check owns (status, error, kind, site, icon, when it
+   * was checked) is taken: a feed the reader edited or deleted meanwhile keeps their change.
+   */
+  async function reloadAfterRefresh(): Promise<void> {
+    const fresh = await enqueue((b) => b.loadMeta())
+    if (!fresh) return
+    const byId = new Map(fresh.feeds.map((f) => [f.id, f]))
+    lib.value = {
+      ...lib.value,
+      feeds: lib.value.feeds.map((current) => {
+        const checked = byId.get(current.id)
+        if (!checked) return current
+        const merged: Feed = {
+          ...current,
+          status: checked.status,
+          kind: checked.kind,
+          siteUrl: checked.siteUrl
+        }
+        for (const key of ['lastError', 'iconUrl', 'lastCheckedAt'] as const) {
+          if (checked[key] !== undefined) merged[key] = checked[key]
+          else delete merged[key]
+        }
+        return merged
+      })
+    }
+    articlesVersion.value++
+    await refreshCounts()
+  }
+
+  /** Runs a call on the library after every write made so far; undefined when there is no library. */
+  const run = enqueue
+
   const moveSelected = (ids: string[], folderId: string | null): void =>
     commitMeta(ops.moveFeeds(lib.value, ids, folderId))
   const deleteSelected = (ids: string[]): void => commitMeta(ops.deleteFeeds(lib.value, ids))
@@ -408,6 +442,8 @@ export const useLibraryStore = defineStore('library', () => {
     subscribe,
     importPlan,
     recordCheck,
+    reloadAfterRefresh,
+    run,
     moveSelected,
     deleteSelected
   }

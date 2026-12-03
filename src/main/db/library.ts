@@ -25,7 +25,8 @@ export const feedFromRow = (r: FeedRow): Feed => ({
   ...(r.iconUrl ? { iconUrl: r.iconUrl } : {}),
   ...(r.lastError ? { lastError: r.lastError } : {}),
   ...(r.addedAt ? { addedAt: r.addedAt } : {}),
-  ...(r.accountId ? { accountId: r.accountId } : {})
+  ...(r.accountId ? { accountId: r.accountId } : {}),
+  ...(r.lastCheckedAt ? { lastCheckedAt: r.lastCheckedAt } : {})
 })
 
 export const folderToRow = (f: Folder): FolderRow => ({
@@ -34,7 +35,9 @@ export const folderToRow = (f: Folder): FolderRow => ({
   accountId: f.accountId ?? null
 })
 
-export const feedToRow = (f: Feed): FeedRow => ({
+// Check metadata (etag, last-modified, last-checked) is left out on purpose: editing a feed must
+// not overwrite it. Only `applyFeedCheck` writes those columns.
+export const feedToRow = (f: Feed): typeof feeds.$inferInsert => ({
   id: f.id,
   title: f.title,
   url: f.url,

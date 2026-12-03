@@ -132,12 +132,20 @@
       "syncNotConnected": "{account} · sincronizzazione non connessa",
       "sampleLibrary": "Libreria di esempio",
       "yourLibrary": "La tua libreria",
-      "refreshNotConnected": "{library} · aggiornamento non connesso",
       "paused": "In pausa",
       "refreshScheduleSaved": "Pianificazione dell’aggiornamento salvata: {schedule}",
       "settings": "Impostazioni",
       "refreshFeeds": "Aggiorna feed",
-      "fetchingNotConnected": "Il recupero dei feed non è connesso in questa versione"
+      "refreshing": "Aggiornamento dei feed",
+      "updatedAgo": "Aggiornato {ago}",
+      "refreshFailed": {
+        "one": "Impossibile controllare {count} feed",
+        "many": "Impossibile controllare {count} di feed",
+        "other": "Impossibile controllare {count} feed"
+      },
+      "refreshManual": "{library} · aggiornamento manuale",
+      "refreshNever": "{library} · non ancora aggiornato",
+      "refreshSyncAccount": "L’aggiornamento non è ancora disponibile per gli account di sincronizzazione"
     },
     "accounts": {
       "local": "Locale",
@@ -298,7 +306,7 @@
         "many": "{count} di articoli",
         "other": "{count} articoli"
       },
-      "stoppedEarly": "Il controllo si è fermato in anticipo. Tutti i feed scelti sono stati aggiunti; quelli non controllati restano vuoti finché l’aggiornamento non sarà collegato.",
+      "stoppedEarly": "Il controllo si è interrotto in anticipo. Tutti i feed scelti sono stati aggiunti; quelli non controllati si riempiranno al prossimo aggiornamento.",
       "failuresTitle": {
         "one": "{count} feed non raggiungibile",
         "many": "{count} di feed non raggiungibili",
@@ -320,10 +328,10 @@
       "announceDone": "Importazione terminata."
     },
     "header": {
-      "notice": "Tutto ciò che trovi qui viene salvato. L’aggiornamento automatico, la sincronizzazione e il proxy non sono ancora collegati, quindi la ricerca e l’aggiunta dei feed si collegano direttamente, senza le tue impostazioni del proxy."
+      "notice": "Tutto ciò che trovi qui viene salvato. La sincronizzazione e il proxy non sono ancora collegati, quindi la ricerca e l’aggiunta dei feed si collegano direttamente, senza le tue impostazioni del proxy."
     },
     "refresh": {
-      "description": "Ogni quanto Raven controlla i tuoi feed e l’account di sincronizzazione per nuovi articoli mentre l’app è aperta.",
+      "description": "Ogni quanto Raven controlla se i tuoi feed hanno nuovi articoli. Gli account di sincronizzazione non vengono ancora aggiornati.",
       "onInterval": "A intervalli",
       "interval": "Intervallo",
       "custom": "Pianificazione personalizzata",
@@ -334,7 +342,9 @@
       "exampleWeekdays": "Nei giorni feriali alle 07:00, 13:00 e 19:00",
       "manually": "Manualmente",
       "manuallyHint": "Solo quando premi aggiorna",
-      "current": "Pianificazione attuale: {#value}{schedule}{/value}"
+      "current": "Pianificazione attuale: {#value}{schedule}{/value}",
+      "keepRunning": "Continua ad aggiornare quando la finestra è chiusa",
+      "keepRunningHint": "Raven resta nella barra dei menu o nell’area di notifica e controlla i feed secondo la pianificazione. Esci dal suo menu per fermarlo."
     },
     "proxy": {
       "description": "Instrada le richieste di feed e di sincronizzazione di Raven attraverso un proxy, per esempio su una rete aziendale. L’apertura degli articoli nel browser non è interessata.",
@@ -578,9 +588,9 @@
       },
       "following": "Ora segui {name}",
       "imported": {
-        "one": "{count} articolo importato. L’aggiornamento automatico non è ancora collegato.",
-        "many": "{count} di articoli importati. L’aggiornamento automatico non è ancora collegato.",
-        "other": "{count} articoli importati. L’aggiornamento automatico non è ancora collegato."
+        "one": "{count} articolo importato.",
+        "many": "{count} di articoli importati.",
+        "other": "{count} articoli importati."
       }
     }
   },
@@ -673,5 +683,11 @@
   "startup": {
     "errorTitle": "Raven Reader non può avviarsi",
     "errorBody": "Non è stato possibile configurare la sua libreria. Reinstallare l’app può risolvere il problema."
+  },
+  "tray": {
+    "open": "Apri Raven",
+    "refreshNow": "Aggiorna ora",
+    "quit": "Esci",
+    "background": "Raven è ancora in esecuzione per aggiornare i feed. Esci dal menu della sua icona."
   }
 }

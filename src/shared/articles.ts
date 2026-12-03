@@ -70,11 +70,22 @@ export function newArticles(input: {
   return added
 }
 
-/** The feed as it should be stored after a check: its kind, site and favicon, or why it failed. */
-export function feedAfterCheck(current: Feed, check: FeedCheckResult): Feed {
-  if (!check.ok) return { ...current, status: 'error', lastError: encodeError(check.error) }
+/**
+ * The feed as it should be stored after a check: its kind, site and favicon, or why it failed.
+ * A 304 (`notModified`) is a good check that changes nothing but the time.
+ */
+export function feedAfterCheck(current: Feed, check: FeedCheckResult, now = new Date()): Feed {
+  const lastCheckedAt = now.toISOString()
+  if (!check.ok)
+    return { ...current, status: 'error', lastError: encodeError(check.error), lastCheckedAt }
+  if ('notModified' in check) {
+    const unchanged: Feed = { ...current, status: 'ok', lastCheckedAt }
+    delete unchanged.lastError
+    return unchanged
+  }
   const site = isSafeExternalUrl(check.feed.siteUrl) ? check.feed.siteUrl : current.siteUrl
   const updated: Feed = { ...current, status: 'ok', kind: check.feed.kind, siteUrl: site }
+  updated.lastCheckedAt = lastCheckedAt
   const icon = current.iconUrl ?? faviconFor(site)
   if (icon) updated.iconUrl = icon
   delete updated.lastError

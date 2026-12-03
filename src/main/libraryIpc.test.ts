@@ -25,6 +25,9 @@ function stub(): { lib: LibraryBackend; calls: Record<string, unknown[][]> } {
     markAllRead: spy('markAllRead', []),
     importItems: spy('importItems', 0),
     applyFeedCheck: spy('applyFeedCheck', { feed: null, added: 0 }),
+    refreshableFeeds: spy('refreshableFeeds', []),
+    lastRefreshAt: spy('lastRefreshAt', null),
+    setLastRefreshAt: spy('setLastRefreshAt', undefined),
     removeAccountData: spy('removeAccountData', undefined)
   }
   return { lib, calls }
@@ -451,5 +454,38 @@ describe('library bridge handlers', () => {
   it('takes no arguments for loadMeta', async () => {
     const { lib } = stub()
     await expect(createLibraryHandlers(lib).loadMeta()).resolves.toEqual({ folders: [], feeds: [] })
+  })
+})
+
+describe('refresh handlers', () => {
+  it('passes a 304 check and the validators on, and drops unsafe validators', async () => {
+    const { lib, calls } = stub()
+    const h = createLibraryHandlers(lib)
+    await h.applyFeedCheck({
+      feedId: 'f1',
+      ok: true,
+      notModified: true,
+      url: feed.url,
+      etag: '"v1"',
+      lastModified: 'bad\r\nvalue',
+      extra: 1
+    })
+    expect(calls.applyFeedCheck[0][0]).toEqual({
+      feedId: 'f1',
+      ok: true,
+      notModified: true,
+      url: feed.url,
+      etag: '"v1"'
+    })
+  })
+
+  it('accepts only a real time for the last refresh', async () => {
+    const { lib, calls } = stub()
+    const h = createLibraryHandlers(lib)
+    await h.setLastRefreshAt('2026-12-01T10:00:00Z')
+    expect(calls.setLastRefreshAt[0]).toEqual(['2026-12-01T10:00:00.000Z'])
+    await expect(h.setLastRefreshAt('yesterday')).rejects.toThrow()
+    await expect(h.setLastRefreshAt(5)).rejects.toThrow()
+    expect(calls.setLastRefreshAt).toHaveLength(1)
   })
 })

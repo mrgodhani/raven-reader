@@ -19,6 +19,10 @@ export interface FetchOptions {
   allowPrivate?: boolean
   /** `feed` (default) asks for feed XML or JSON; `page` asks for an HTML article page. */
   expect?: 'feed' | 'page'
+  /** Sent as `If-None-Match`. Dropped if it holds anything but plain visible text. */
+  ifNoneMatch?: string
+  /** Sent as `If-Modified-Since`. Dropped if it holds anything but plain visible text. */
+  ifModifiedSince?: string
 }
 
 const MAX_REDIRECTS = 5
@@ -146,6 +150,16 @@ function logFailure(address: string, error: unknown): void {
 const causeCode = (error: unknown): unknown =>
   error instanceof Error ? (error.cause as NodeJS.ErrnoException | undefined)?.code : undefined
 
+/** A request header value that is present, short and has no line breaks or control characters. */
+function isHeaderValue(value: string | undefined): value is string {
+  if (typeof value !== 'string' || value.length === 0 || value.length >= 512) return false
+  for (const char of value) {
+    const code = char.charCodeAt(0)
+    if (code < 0x20 || code === 0x7f) return false
+  }
+  return true
+}
+
 /**
  * One GET for feed discovery and fetching: http(s) only, redirects followed hop by hop (so a
  * public page can't bounce Raven into the local network), a hard timeout, a size cap and no
@@ -157,7 +171,9 @@ export async function fetchText(url: string, options: FetchOptions = {}): Promis
     timeoutMs = 15_000,
     maxBytes = 5 * 1024 * 1024,
     allowPrivate = false,
-    expect = 'feed'
+    expect = 'feed',
+    ifNoneMatch,
+    ifModifiedSince
   } = options
   const fail = (error: CodedError, status = 0, at = url): FetchResult => ({
     ok: false,
@@ -172,6 +188,11 @@ export async function fetchText(url: string, options: FetchOptions = {}): Promis
   let allowedHost: string | null = null
   if (allowPrivate && isSafeExternalUrl(url)) allowedHost = new URL(url).hostname
   let current = url
+  // The validators belong to the address they came from; a redirect elsewhere never sees them.
+  const validators: Record<string, string> = {}
+  if (isHeaderValue(ifNoneMatch)) validators['If-None-Match'] = ifNoneMatch
+  if (isHeaderValue(ifModifiedSince)) validators['If-Modified-Since'] = ifModifiedSince
+  const firstOrigin = originOf(url)
   try {
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
       if (!isSafeExternalUrl(current)) return fail({ code: 'not-web-address' }, 0, current)
@@ -182,7 +203,11 @@ export async function fetchText(url: string, options: FetchOptions = {}): Promis
       const init = {
         redirect: 'manual' as const,
         signal,
-        headers: { 'User-Agent': USER_AGENT, Accept: expect === 'page' ? PAGE_ACCEPT : ACCEPT }
+        headers: {
+          'User-Agent': USER_AGENT,
+          Accept: expect === 'page' ? PAGE_ACCEPT : ACCEPT,
+          ...(originOf(current) === firstOrigin ? validators : {})
+        }
       }
       // The real path connects through the guarded lookup; tests inject their own fetch.
       const res = fetchImpl
@@ -196,6 +221,21 @@ export async function fetchText(url: string, options: FetchOptions = {}): Promis
         await res.body?.cancel()
         current = new URL(location, current).toString()
         continue
+      }
+      const etag = res.headers.get('etag') ?? undefined
+      const lastModified = res.headers.get('last-modified') ?? undefined
+      if (res.status === 304) {
+        await res.body?.cancel()
+        return {
+          ok: true,
+          status: 304,
+          url: res.url || current,
+          contentType: '',
+          body: '',
+          notModified: true,
+          ...(etag ? { etag } : {}),
+          ...(lastModified ? { lastModified } : {})
+        }
       }
       const rawType = res.headers.get('content-type') ?? ''
       const { bytes, truncated } = await readCapped(res, maxBytes)
@@ -211,6 +251,8 @@ export async function fetchText(url: string, options: FetchOptions = {}): Promis
         body: decoder.decode(bytes)
       }
       if (truncated) result.truncated = true
+      if (res.ok && etag) result.etag = etag
+      if (res.ok && lastModified) result.lastModified = lastModified
       return result
     }
     return fail({ code: 'too-many-redirects' }, 0, current)

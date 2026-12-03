@@ -137,12 +137,21 @@
       "syncNotConnected": "{account} · synchronizacja nie jest połączona",
       "sampleLibrary": "Biblioteka przykładowa",
       "yourLibrary": "Twoja biblioteka",
-      "refreshNotConnected": "{library} · odświeżanie nie jest połączone",
       "paused": "Wstrzymano",
       "refreshScheduleSaved": "Zapisano harmonogram odświeżania: {schedule}",
       "settings": "Ustawienia",
       "refreshFeeds": "Odśwież kanały",
-      "fetchingNotConnected": "Pobieranie kanałów nie jest połączone w tej wersji"
+      "refreshing": "Odświeżanie kanałów",
+      "updatedAgo": "Odświeżono {ago}",
+      "refreshFailed": {
+        "one": "Nie udało się sprawdzić {count} kanału",
+        "few": "Nie udało się sprawdzić {count} kanałów",
+        "many": "Nie udało się sprawdzić {count} kanałów",
+        "other": "Nie udało się sprawdzić {count} kanału"
+      },
+      "refreshManual": "{library} · odświeżanie ręczne",
+      "refreshNever": "{library} · jeszcze nie odświeżono",
+      "refreshSyncAccount": "Odświeżanie nie jest jeszcze dostępne dla kont synchronizacji"
     },
     "accounts": {
       "local": "Lokalne",
@@ -316,7 +325,7 @@
         "many": "{count} artykułów",
         "other": "{count} artykułu"
       },
-      "stoppedEarly": "Sprawdzanie przerwano wcześniej. Wszystkie wybrane kanały zostały dodane; niesprawdzone pozostaną puste, dopóki nie zostanie połączone odświeżanie.",
+      "stoppedEarly": "Sprawdzanie przerwano wcześniej. Wszystkie wybrane kanały zostały dodane; niesprawdzone uzupełnią się przy następnym odświeżeniu.",
       "failuresTitle": {
         "one": "Nie udało się połączyć z {count} kanałem",
         "few": "Nie udało się połączyć z {count} kanałami",
@@ -340,10 +349,10 @@
       "announceDone": "Import zakończony."
     },
     "header": {
-      "notice": "Wszystko tutaj jest zapisywane. Automatyczne odświeżanie, synchronizacja i proxy nie są jeszcze połączone, więc wyszukiwanie i dodawanie kanałów łączy się bezpośrednio, bez Twoich ustawień proxy."
+      "notice": "Wszystko tutaj jest zapisywane. Synchronizacja i proxy nie są jeszcze połączone, więc wyszukiwanie i dodawanie kanałów łączy się bezpośrednio, bez Twoich ustawień proxy."
     },
     "refresh": {
-      "description": "Jak często Raven sprawdza Twoje kanały i konto synchronizacji pod kątem nowych artykułów, gdy aplikacja jest otwarta.",
+      "description": "Jak często Raven sprawdza, czy Twoje kanały mają nowe artykuły. Konta synchronizacji nie są jeszcze odświeżane.",
       "onInterval": "Co jakiś czas",
       "interval": "Odstęp",
       "custom": "Własny harmonogram",
@@ -354,7 +363,9 @@
       "exampleWeekdays": "W dni robocze o 07:00, 13:00 i 19:00",
       "manually": "Ręcznie",
       "manuallyHint": "Tylko po naciśnięciu odświeżania",
-      "current": "Obecny harmonogram: {#value}{schedule}{/value}"
+      "current": "Obecny harmonogram: {#value}{schedule}{/value}",
+      "keepRunning": "Odświeżaj dalej po zamknięciu okna",
+      "keepRunningHint": "Raven pozostaje na pasku menu lub w obszarze powiadomień i sprawdza Twoje kanały zgodnie z harmonogramem. Aby go zatrzymać, wybierz Zakończ w jego menu."
     },
     "proxy": {
       "description": "Kieruj żądania kanałów i synchronizacji Raven przez serwer proxy, na przykład w sieci firmowej. Otwieranie artykułów w przeglądarce nie jest objęte tym ustawieniem.",
@@ -604,10 +615,10 @@
       },
       "following": "Subskrybujesz: {name}",
       "imported": {
-        "one": "Zaimportowano {count} artykuł. Automatyczne odświeżanie nie jest jeszcze połączone.",
-        "few": "Zaimportowano {count} artykuły. Automatyczne odświeżanie nie jest jeszcze połączone.",
-        "many": "Zaimportowano {count} artykułów. Automatyczne odświeżanie nie jest jeszcze połączone.",
-        "other": "Zaimportowano {count} artykułu. Automatyczne odświeżanie nie jest jeszcze połączone."
+        "one": "Zaimportowano {count} artykuł.",
+        "few": "Zaimportowano {count} artykuły.",
+        "many": "Zaimportowano {count} artykułów.",
+        "other": "Zaimportowano {count} artykułu."
       }
     }
   },
@@ -702,5 +713,11 @@
   "startup": {
     "errorTitle": "Raven Reader nie może się uruchomić",
     "errorBody": "Nie udało się skonfigurować jego biblioteki. Ponowna instalacja aplikacji może to naprawić."
+  },
+  "tray": {
+    "open": "Otwórz Raven",
+    "refreshNow": "Odśwież teraz",
+    "quit": "Zakończ",
+    "background": "Raven nadal działa, aby odświeżać Twoje kanały. Zakończ go z menu jego ikony."
   }
 }

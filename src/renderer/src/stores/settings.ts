@@ -25,6 +25,7 @@ function sanitize(s: Settings): Settings {
     isLocaleCode(s.language) ||
     (import.meta.env.DEV && isPseudoCode(s.language))
   if (!known) s.language = 'system'
+  if (typeof s.refresh.keepRunning !== 'boolean') s.refresh.keepRunning = true
   // The account last open, unless it has since been removed.
   if (s.account !== 'local' && !s.accounts.some((a) => a.id === s.account)) s.account = 'local'
   return s

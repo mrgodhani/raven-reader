@@ -15,6 +15,13 @@
       "when": 1795976466145,
       "tag": "0001_articles_fts",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796175153947,
+      "tag": "0002_dear_maggott",
+      "breakpoints": true
     }
   ]
 }

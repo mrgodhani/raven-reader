@@ -22,6 +22,18 @@ export interface RefreshPrefs {
   mode: 'interval' | 'cron' | 'manual'
   intervalMinutes: number
   cron: string
+  /** Keep Raven running (menu bar or tray) after the window closes, so scheduled refresh continues. */
+  keepRunning: boolean
+}
+
+/** Where a refresh run stands, as the main process reports it to every window. */
+export interface RefreshStatus {
+  phase: 'idle' | 'running'
+  done: number
+  total: number
+  failed: number
+  /** End of the last finished run, ISO 8601; null before the first one. */
+  lastRunAt: string | null
 }
 
 export type ProxyMode = 'none' | 'system' | 'manual'
@@ -98,6 +110,8 @@ export interface Feed {
   addedAt?: string
   /** The sync account this feed belongs to; absent means Local. */
   accountId?: string
+  /** When the feed was last checked, successfully or not (ISO 8601). Written only by a check. */
+  lastCheckedAt?: string
 }
 
 export type ArticleMedia =
@@ -154,6 +168,14 @@ export interface ParsedItem {
   media?: ArticleMedia
 }
 
+/** A feed due for a refresh check, with what the server said about it last time. */
+export interface RefreshableFeed {
+  id: string
+  url: string
+  etag?: string
+  lastModified?: string
+}
+
 /** The outcome of checking one feed, as the library records it. */
 export type FeedCheckResult =
   | {
@@ -161,6 +183,18 @@ export type FeedCheckResult =
       ok: true
       url: string
       feed: { siteUrl: string; kind: MediaKind; items: ParsedItem[] }
+      /** The validators the server sent, kept for the next conditional request. */
+      etag?: string
+      lastModified?: string
+    }
+  | {
+      /** The server answered 304: nothing changed, so there are no new articles. */
+      feedId: string
+      ok: true
+      notModified: true
+      url: string
+      etag?: string
+      lastModified?: string
     }
   | { feedId: string; ok: false; url: string; error: CodedError }
 
@@ -250,6 +284,11 @@ export interface LibraryBackend {
     check: FeedCheckResult,
     now?: string
   ): Promise<{ feed: Feed | null; added: number }>
+  /** The Local feeds a refresh should check (not paused), with the validators of their last good check. */
+  refreshableFeeds(): Promise<RefreshableFeed[]>
+  /** When the last refresh run ended (ISO 8601), or null if none has. */
+  lastRefreshAt(): Promise<string | null>
+  setLastRefreshAt(iso: string): Promise<void>
   /** Forgets a sync account's folders, feeds and articles. Local is never removed. */
   removeAccountData(accountId: string): Promise<void>
 }
@@ -286,6 +325,10 @@ export interface FetchOptions {
    * `page` asks for an HTML article page, so the fetcher sends an HTML-first Accept header.
    */
   expect?: 'feed' | 'page'
+  /** Sent as `If-None-Match`: the `ETag` from this feed's last good check. */
+  ifNoneMatch?: string
+  /** Sent as `If-Modified-Since`: the `Last-Modified` from this feed's last good check. */
+  ifModifiedSince?: string
 }
 
 /** What the main process hands back for one GET request. */
@@ -297,6 +340,10 @@ export interface FetchResult {
   contentType: string
   body: string
   truncated?: boolean
+  /** The server answered 304 to a conditional request; `body` is empty. */
+  notModified?: boolean
+  etag?: string
+  lastModified?: string
   /** Why nothing usable came back. An HTTP error status leaves it out: `status` says it. */
   error?: CodedError
 }
@@ -326,6 +373,16 @@ export interface RavenApi {
   library: LibraryBackend
   /** Why the library opened empty or fresh, or null when it opened normally. */
   libraryProblem(): Promise<LibraryProblem | null>
+  /** Background refresh, owned by the main process. Absent under dev:web, which has none. */
+  refresh: {
+    /** Refreshes the Local library now, or joins the run already going. */
+    now(): Promise<void>
+    status(): Promise<RefreshStatus>
+    /** Calls back on every change of a run's progress; returns the way to stop listening. */
+    onStatus(listener: (status: RefreshStatus) => void): () => void
+    /** Tells the main process the schedule, at startup and whenever the reader changes it. */
+    setPrefs(prefs: RefreshPrefs): Promise<void>
+  }
   openExternal(url: string): Promise<boolean>
   fetchText(url: string, options?: FetchOptions): Promise<FetchResult>
   share(payload: { title: string; url: string }): Promise<'shared' | 'unsupported'>
@@ -337,4 +394,14 @@ export interface RavenApi {
   preferredLanguages(): Promise<readonly string[]>
   /** Tells the main process which interface language the reader resolved to. */
   setLanguage(code: LocaleCode): Promise<void>
+}
+
+/** What the hidden refresh-worker window's preload exposes to its page: nothing else. */
+export interface RefreshWorkerApi {
+  /** Registers the one handler that answers parse requests from the main process. */
+  onParse(handler: (id: number, text: string, url: string) => void): void
+  reply(id: number, result: { siteUrl: string; kind: MediaKind; items: ParsedItem[] } | null): void
+  fail(id: number, message: string): void
+  /** Tells the main process the page is listening. */
+  ready(): void
 }

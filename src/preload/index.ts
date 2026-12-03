@@ -25,7 +25,23 @@ const api: RavenApi = {
     markAllRead: (filter) => ipcRenderer.invoke('library:markAllRead', filter),
     importItems: (feedId, items) => ipcRenderer.invoke('library:importItems', feedId, items),
     applyFeedCheck: (check) => ipcRenderer.invoke('library:applyFeedCheck', check),
+    refreshableFeeds: () => ipcRenderer.invoke('library:refreshableFeeds'),
+    lastRefreshAt: () => ipcRenderer.invoke('library:lastRefreshAt'),
+    setLastRefreshAt: (iso) => ipcRenderer.invoke('library:setLastRefreshAt', iso),
     removeAccountData: (accountId) => ipcRenderer.invoke('library:removeAccountData', accountId)
+  },
+  refresh: {
+    now: () => ipcRenderer.invoke('refresh:now'),
+    status: () => ipcRenderer.invoke('refresh:status'),
+    onStatus: (listener) => {
+      const handler = (_event: unknown, status: Parameters<typeof listener>[0]): void =>
+        listener(status)
+      ipcRenderer.on('refresh:status', handler)
+      return () => {
+        ipcRenderer.removeListener('refresh:status', handler)
+      }
+    },
+    setPrefs: (prefs) => ipcRenderer.invoke('refresh:setPrefs', prefs)
   },
   libraryProblem: () => ipcRenderer.invoke('library:problem'),
   openExternal: (url) => ipcRenderer.invoke('shell:open-external', url),

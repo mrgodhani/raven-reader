@@ -8,6 +8,7 @@ import App from './App.vue'
 import { initI18n } from './composables/useI18n'
 import { libraryProblem } from './lib/backend'
 import { useLibraryStore } from './stores/library'
+import { useRefreshStore } from './stores/refresh'
 import { announceLibraryProblem } from './stores/saveNotice'
 import { useSettingsStore } from './stores/settings'
 
@@ -22,6 +23,8 @@ app.provide(LUCIDE_CONTEXT, { strokeWidth: 1.75 })
 await useSettingsStore(pinia).init()
 await initI18n()
 await useLibraryStore(pinia).init()
+// Tells the main process the schedule and follows its progress.
+await useRefreshStore(pinia).init()
 
 if (import.meta.env.DEV) {
   const { applyPreviewParams } = await import('./dev/preview')

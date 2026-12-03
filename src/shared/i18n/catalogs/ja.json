@@ -122,12 +122,18 @@
       "syncNotConnected": "{account} · 同期は未接続",
       "sampleLibrary": "サンプルライブラリ",
       "yourLibrary": "自分のライブラリ",
-      "refreshNotConnected": "{library} · 更新は未接続",
       "paused": "一時停止中",
       "refreshScheduleSaved": "更新スケジュールを保存しました：{schedule}",
       "settings": "設定",
       "refreshFeeds": "フィードを更新",
-      "fetchingNotConnected": "このビルドではフィードの取得は接続されていません"
+      "refreshing": "フィードを更新中",
+      "updatedAgo": "{ago}に更新",
+      "refreshFailed": {
+        "other": "{count}件のフィードを確認できませんでした"
+      },
+      "refreshManual": "{library} · 手動更新",
+      "refreshNever": "{library} · 未更新",
+      "refreshSyncAccount": "同期アカウントの更新にはまだ対応していません"
     },
     "accounts": {
       "local": "ローカル",
@@ -262,7 +268,7 @@
       "articleCount": {
         "other": "{count}件の記事"
       },
-      "stoppedEarly": "確認を途中で停止しました。選択したフィードはすべて追加されました。未確認のフィードは、更新が接続されるまで空のままです。",
+      "stoppedEarly": "確認を途中で停止しました。選択したフィードはすべて追加されました。未確認のフィードは、次の更新で記事が入ります。",
       "failuresTitle": {
         "other": "{count}件のフィードに接続できませんでした"
       },
@@ -280,10 +286,10 @@
       "announceDone": "インポートが完了しました。"
     },
     "header": {
-      "notice": "ここでの設定はすべて保存されます。自動更新、同期、プロキシはまだ接続されていないため、フィードの検索と追加はプロキシ設定を使わず、直接接続します。"
+      "notice": "ここでの設定はすべて保存されます。同期とプロキシはまだ接続されていないため、フィードの検索と追加はプロキシ設定を使わず、直接接続します。"
     },
     "refresh": {
-      "description": "アプリを開いている間、Ravenがフィードや同期アカウントに新しい記事がないか確認する頻度です。",
+      "description": "Ravenがフィードに新しい記事がないか確認する頻度です。同期アカウントはまだ更新されません。",
       "onInterval": "一定間隔",
       "interval": "間隔",
       "custom": "カスタムスケジュール",
@@ -294,7 +300,9 @@
       "exampleWeekdays": "平日の07:00、13:00、19:00",
       "manually": "手動",
       "manuallyHint": "更新を押したときだけ",
-      "current": "現在のスケジュール: {#value}{schedule}{/value}"
+      "current": "現在のスケジュール: {#value}{schedule}{/value}",
+      "keepRunning": "ウインドウを閉じても更新を続ける",
+      "keepRunningHint": "Ravenはメニューバーまたはシステムトレイに残り、スケジュールに沿ってフィードを確認します。止めるには、そのメニューから終了してください。"
     },
     "proxy": {
       "description": "職場のネットワークなどで、Ravenのフィードと同期のリクエストをプロキシ経由にします。ブラウザで記事を開く動作には影響しません。",
@@ -526,7 +534,7 @@
       },
       "following": "{name}を購読しました",
       "imported": {
-        "other": "{count}件の記事をインポートしました。自動更新はまだ接続されていません。"
+        "other": "{count}件の記事をインポートしました。"
       }
     }
   },
@@ -615,5 +623,11 @@
   "startup": {
     "errorTitle": "Raven Readerを起動できません",
     "errorBody": "ライブラリを設定できませんでした。アプリを再インストールすると解決する場合があります。"
+  },
+  "tray": {
+    "open": "Ravenを開く",
+    "refreshNow": "今すぐ更新",
+    "quit": "終了",
+    "background": "Ravenはフィードを更新するために実行を続けています。終了するには、アイコンのメニューから終了してください。"
   }
 }

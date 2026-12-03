@@ -127,12 +127,19 @@
       "syncNotConnected": "{account} · synchronisatie niet verbonden",
       "sampleLibrary": "Voorbeeldbibliotheek",
       "yourLibrary": "Je bibliotheek",
-      "refreshNotConnected": "{library} · vernieuwen niet verbonden",
       "paused": "Gepauzeerd",
       "refreshScheduleSaved": "Vernieuwschema opgeslagen: {schedule}",
       "settings": "Instellingen",
       "refreshFeeds": "Feeds vernieuwen",
-      "fetchingNotConnected": "Feeds ophalen is niet verbonden in deze versie"
+      "refreshing": "Feeds worden vernieuwd",
+      "updatedAgo": "Vernieuwd {ago}",
+      "refreshFailed": {
+        "one": "{count} feed kon niet worden gecontroleerd",
+        "other": "{count} feeds konden niet worden gecontroleerd"
+      },
+      "refreshManual": "{library} · handmatig vernieuwen",
+      "refreshNever": "{library} · nog niet vernieuwd",
+      "refreshSyncAccount": "Vernieuwen is nog niet beschikbaar voor synchronisatieaccounts"
     },
     "accounts": {
       "local": "Lokaal",
@@ -280,7 +287,7 @@
         "one": "{count} artikel",
         "other": "{count} artikelen"
       },
-      "stoppedEarly": "De controle is eerder gestopt. Elke gekozen feed is toegevoegd; de niet-gecontroleerde blijven leeg tot vernieuwen is gekoppeld.",
+      "stoppedEarly": "Het controleren is voortijdig gestopt. Alle gekozen feeds zijn toegevoegd; de niet-gecontroleerde worden bij de volgende vernieuwing gevuld.",
       "failuresTitle": {
         "one": "{count} feed was niet bereikbaar",
         "other": "{count} feeds waren niet bereikbaar"
@@ -300,10 +307,10 @@
       "announceDone": "Import voltooid."
     },
     "header": {
-      "notice": "Alles hier wordt bewaard. Automatisch vernieuwen, synchronisatie en de proxy zijn nog niet gekoppeld, dus feeds zoeken en toevoegen maakt rechtstreeks verbinding, zonder je proxyinstellingen."
+      "notice": "Alles hier wordt bewaard. Synchronisatie en de proxy zijn nog niet gekoppeld, dus feeds zoeken en toevoegen maakt rechtstreeks verbinding, zonder je proxyinstellingen."
     },
     "refresh": {
-      "description": "Hoe vaak Raven je feeds en synchronisatieaccount controleert op nieuwe artikelen zolang de app openstaat.",
+      "description": "Hoe vaak Raven je feeds controleert op nieuwe artikelen. Synchronisatieaccounts worden nog niet vernieuwd.",
       "onInterval": "Met een interval",
       "interval": "Interval",
       "custom": "Eigen schema",
@@ -314,7 +321,9 @@
       "exampleWeekdays": "Op werkdagen om 07:00, 13:00 en 19:00",
       "manually": "Handmatig",
       "manuallyHint": "Alleen als je op vernieuwen drukt",
-      "current": "Huidig schema: {#value}{schedule}{/value}"
+      "current": "Huidig schema: {#value}{schedule}{/value}",
+      "keepRunning": "Blijf vernieuwen als het venster gesloten is",
+      "keepRunningHint": "Raven blijft in de menubalk of het systeemvak en controleert je feeds volgens schema. Stop via het menu van het pictogram."
     },
     "proxy": {
       "description": "Stuur de feed- en synchronisatieverzoeken van Raven via een proxy, bijvoorbeeld op een werknetwerk. Artikelen openen in je browser blijft ongewijzigd.",
@@ -552,8 +561,8 @@
       },
       "following": "Geabonneerd op {name}",
       "imported": {
-        "one": "{count} artikel geïmporteerd. Automatisch vernieuwen is nog niet gekoppeld.",
-        "other": "{count} artikelen geïmporteerd. Automatisch vernieuwen is nog niet gekoppeld."
+        "one": "{count} artikel geïmporteerd.",
+        "other": "{count} artikelen geïmporteerd."
       }
     }
   },
@@ -644,5 +653,11 @@
   "startup": {
     "errorTitle": "Raven Reader kan niet starten",
     "errorBody": "De bibliotheek kon niet worden ingesteld. Het opnieuw installeren van de app kan dit verhelpen."
+  },
+  "tray": {
+    "open": "Raven openen",
+    "refreshNow": "Nu vernieuwen",
+    "quit": "Stoppen",
+    "background": "Raven draait nog om je feeds te vernieuwen. Stop het via het menu van het pictogram."
   }
 }

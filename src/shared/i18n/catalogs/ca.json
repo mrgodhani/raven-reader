@@ -132,12 +132,20 @@
       "syncNotConnected": "{account} · sincronització no connectada",
       "sampleLibrary": "Biblioteca d’exemple",
       "yourLibrary": "La vostra biblioteca",
-      "refreshNotConnected": "{library} · actualització no connectada",
       "paused": "En pausa",
       "refreshScheduleSaved": "S’ha desat la programació d’actualització: {schedule}",
       "settings": "Configuració",
       "refreshFeeds": "Actualitzar canals",
-      "fetchingNotConnected": "L’obtenció de canals no està connectada en aquesta versió"
+      "refreshing": "Actualitzant canals",
+      "updatedAgo": "Actualitzat {ago}",
+      "refreshFailed": {
+        "one": "No s’ha pogut comprovar {count} canal",
+        "many": "No s’ha pogut comprovar {count} de canals",
+        "other": "No s’ha pogut comprovar {count} canals"
+      },
+      "refreshManual": "{library} · actualització manual",
+      "refreshNever": "{library} · encara sense actualitzar",
+      "refreshSyncAccount": "L’actualització encara no està disponible per als comptes de sincronització"
     },
     "accounts": {
       "local": "Local",
@@ -298,7 +306,7 @@
         "many": "{count} d’articles",
         "other": "{count} articles"
       },
-      "stoppedEarly": "La comprovació s’ha aturat abans d’hora. S’han afegit tots els canals triats; els que no s’han comprovat queden buits fins que es connecti l’actualització.",
+      "stoppedEarly": "La comprovació s’ha aturat abans d’hora. S’han afegit tots els canals triats; els que no s’han comprovat s’ompliran a la propera actualització.",
       "failuresTitle": {
         "one": "No s’ha pogut accedir a {count} canal",
         "many": "No s’ha pogut accedir a {count} de canals",
@@ -320,10 +328,10 @@
       "announceDone": "Importació acabada."
     },
     "header": {
-      "notice": "Tot el que hi ha aquí es desa. L’actualització automàtica, la sincronització i el proxy encara no estan connectats; per això, cercar i afegir canals es connecta directament, sense la vostra configuració del proxy."
+      "notice": "Tot el que hi ha aquí es desa. La sincronització i el proxy encara no estan connectats; per això, cercar i afegir canals es connecta directament, sense la vostra configuració del proxy."
     },
     "refresh": {
-      "description": "Cada quant Raven comprova si hi ha articles nous als vostres canals i al compte de sincronització mentre l’aplicació és oberta.",
+      "description": "Cada quant Raven comprova si hi ha articles nous als vostres canals. Els comptes de sincronització encara no s’actualitzen.",
       "onInterval": "Amb un interval",
       "interval": "Interval",
       "custom": "Programació personalitzada",
@@ -334,7 +342,9 @@
       "exampleWeekdays": "De dilluns a divendres a les 07:00, 13:00 i 19:00",
       "manually": "Manualment",
       "manuallyHint": "Només quan premeu actualitzar",
-      "current": "Programació actual: {#value}{schedule}{/value}"
+      "current": "Programació actual: {#value}{schedule}{/value}",
+      "keepRunning": "Continua actualitzant quan la finestra estigui tancada",
+      "keepRunningHint": "Raven es queda a la barra de menús o a la safata del sistema i comprova els vostres canals segons la planificació. Sortiu des del seu menú per aturar-lo."
     },
     "proxy": {
       "description": "Encamineu les sol·licituds de canals i de sincronització de Raven a través d’un proxy, per exemple en una xarxa de feina. Obrir articles al navegador no es veu afectat.",
@@ -578,9 +588,9 @@
       },
       "following": "Subscrit a {name}",
       "imported": {
-        "one": "S’ha importat {count} article. L’actualització automàtica encara no està connectada.",
-        "many": "S’han importat {count} d’articles. L’actualització automàtica encara no està connectada.",
-        "other": "S’han importat {count} articles. L’actualització automàtica encara no està connectada."
+        "one": "S’ha importat {count} article.",
+        "many": "S’han importat {count} d’articles.",
+        "other": "S’han importat {count} articles."
       }
     }
   },
@@ -673,5 +683,11 @@
   "startup": {
     "errorTitle": "Raven Reader no es pot iniciar",
     "errorBody": "No s’ha pogut configurar la biblioteca. Reinstal·lar l’aplicació pot solucionar-ho."
+  },
+  "tray": {
+    "open": "Obre Raven",
+    "refreshNow": "Actualitza ara",
+    "quit": "Surt",
+    "background": "Raven continua executant-se per actualitzar els vostres canals. Sortiu des del menú de la seva icona."
   }
 }

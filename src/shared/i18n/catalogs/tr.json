@@ -127,12 +127,19 @@
       "syncNotConnected": "{account} · eşzamanlama bağlı değil",
       "sampleLibrary": "Örnek kitaplık",
       "yourLibrary": "Kitaplığınız",
-      "refreshNotConnected": "{library} · yenileme bağlı değil",
       "paused": "Duraklatıldı",
       "refreshScheduleSaved": "Yenileme zamanlaması kaydedildi: {schedule}",
       "settings": "Ayarlar",
       "refreshFeeds": "Beslemeleri yenile",
-      "fetchingNotConnected": "Besleme alma bu sürümde bağlı değil"
+      "refreshing": "Beslemeler yenileniyor",
+      "updatedAgo": "Yenilendi: {ago}",
+      "refreshFailed": {
+        "one": "{count} besleme denetlenemedi",
+        "other": "{count} besleme denetlenemedi"
+      },
+      "refreshManual": "{library} · elle yenileme",
+      "refreshNever": "{library} · henüz yenilenmedi",
+      "refreshSyncAccount": "Yenileme, eşzamanlama hesapları için henüz kullanılamıyor"
     },
     "accounts": {
       "local": "Yerel",
@@ -280,7 +287,7 @@
         "one": "{count} makale",
         "other": "{count} makale"
       },
-      "stoppedEarly": "Denetim erken durduruldu. Seçilen her besleme eklendi; denetlenmeyenler yenileme bağlanana kadar boş kalır.",
+      "stoppedEarly": "Denetim erken durduruldu. Seçilen tüm beslemeler eklendi; denetlenmeyenler bir sonraki yenilemede dolacak.",
       "failuresTitle": {
         "one": "{count} besleme ulaşılamadı",
         "other": "{count} besleme ulaşılamadı"
@@ -300,10 +307,10 @@
       "announceDone": "İçe aktarma bitti."
     },
     "header": {
-      "notice": "Buradaki her şey kaydedilir. Otomatik yenileme, eşzamanlama ve proxy henüz bağlı değil; bu yüzden besleme bulma ve ekleme, proxy ayarlarınız kullanılmadan doğrudan bağlanır."
+      "notice": "Buradaki her şey kaydedilir. Eşzamanlama ve proxy henüz bağlı değil; bu yüzden besleme bulma ve ekleme, proxy ayarlarınız kullanılmadan doğrudan bağlanır."
     },
     "refresh": {
-      "description": "Uygulama açıkken Raven’ın beslemelerinizi ve eşzamanlama hesabınızı yeni makaleler için ne sıklıkla denetlediği.",
+      "description": "Raven’ın beslemelerinizde yeni makale olup olmadığını ne sıklıkla denetlediği. Eşzamanlama hesapları henüz yenilenmiyor.",
       "onInterval": "Belirli aralıklarla",
       "interval": "Aralık",
       "custom": "Özel zamanlama",
@@ -314,7 +321,9 @@
       "exampleWeekdays": "Hafta içi 07:00, 13:00 ve 19:00’da",
       "manually": "Elle",
       "manuallyHint": "Yalnızca yenile’ye bastığınızda",
-      "current": "Geçerli zamanlama: {#value}{schedule}{/value}"
+      "current": "Geçerli zamanlama: {#value}{schedule}{/value}",
+      "keepRunning": "Pencere kapalıyken yenilemeye devam et",
+      "keepRunningHint": "Raven menü çubuğunda veya sistem tepsisinde kalır ve beslemelerinizi zamanlamaya göre denetler. Durdurmak için menüsünden çıkın."
     },
     "proxy": {
       "description": "Raven’ın besleme ve eşzamanlama isteklerini, örneğin bir iş ağında, bir proxy üzerinden yönlendirin. Makaleleri tarayıcınızda açmak etkilenmez.",
@@ -552,8 +561,8 @@
       },
       "following": "{name} beslemesine abone olundu",
       "imported": {
-        "one": "{count} makale içe aktarıldı. Otomatik yenileme henüz bağlı değil.",
-        "other": "{count} makale içe aktarıldı. Otomatik yenileme henüz bağlı değil."
+        "one": "{count} makale içe aktarıldı.",
+        "other": "{count} makale içe aktarıldı."
       }
     }
   },
@@ -644,5 +653,11 @@
   "startup": {
     "errorTitle": "Raven Reader başlatılamıyor",
     "errorBody": "Kitaplığı kurulamadı. Uygulamayı yeniden yüklemek sorunu çözebilir."
+  },
+  "tray": {
+    "open": "Raven’ı aç",
+    "refreshNow": "Şimdi yenile",
+    "quit": "Çık",
+    "background": "Raven beslemelerinizi yenilemek için çalışmaya devam ediyor. Simgesinin menüsünden çıkın."
   }
 }

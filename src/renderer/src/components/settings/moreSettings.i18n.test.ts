@@ -113,7 +113,9 @@ describe('messages built outside components', () => {
   it('describes a schedule and a cron problem in the language it is given', async () => {
     await setSessionLanguage('en-XA')
     const { t } = useI18n()
-    expect(describeSchedule({ mode: 'manual', intervalMinutes: 30, cron: '' }, t)).toMatch(/^\[/)
+    expect(
+      describeSchedule({ mode: 'manual', intervalMinutes: 30, cron: '', keepRunning: true }, t)
+    ).toMatch(/^\[/)
     const check = validateCron('* *', t)
     expect(check.ok === false && check.error).toMatch(/^\[/)
   })

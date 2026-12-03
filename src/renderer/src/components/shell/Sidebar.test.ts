@@ -1,6 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Feed, SyncAccount } from '@shared/types'
 import { createMemoryLibrary } from '@/lib/libraryBackend'
 import { createMemoryBackend } from '@/lib/persist'
@@ -8,6 +8,7 @@ import { sampleLibraryBackend } from '@/lib/sampleBackend'
 import { emptyLibrary } from '@/stores/defaults'
 import { useLibraryStore } from '@/stores/library'
 import { useOpmlImportStore } from '@/stores/opmlImport'
+import { useRefreshStore } from '@/stores/refresh'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
 import Sidebar from './Sidebar.vue'
@@ -69,11 +70,104 @@ describe('Sidebar', () => {
     expect(row.text()).toBe(unreadFavourites ? `Favourites${unreadFavourites}` : 'Favourites')
   })
 
-  it('never promises a refresh schedule that is not running', () => {
-    const w = mountSidebar()
-    const status = w.get('[data-sync-status]').text()
-    expect(status).toMatch(/refresh not connected/i)
-    expect(status).not.toMatch(/every/i)
+  describe('refresh status and button', () => {
+    const ago = (ms: number): string => new Date(Date.now() - ms).toISOString()
+    const failing = (n: number): void => {
+      const library = useLibraryStore()
+      library.lib = {
+        ...library.lib,
+        feeds: library.lib.feeds.map((f, i) => ({
+          ...f,
+          status: i < n ? ('error' as const) : ('ok' as const)
+        }))
+      }
+    }
+    const status = (w: ReturnType<typeof mountSidebar>): string =>
+      w.get('[data-sync-status]').text()
+
+    it('says it has not refreshed yet, and never promises a schedule it is not running', () => {
+      failing(0)
+      const text = status(mountSidebar())
+      expect(text).toBe('Sample library · not refreshed yet')
+      expect(text).not.toMatch(/every|not connected/i)
+    })
+
+    it('says manual refresh when the reader chose manual and nothing has run', () => {
+      failing(0)
+      useSettingsStore().state.refresh.mode = 'manual'
+      expect(status(mountSidebar())).toBe('Sample library · manual refresh')
+    })
+
+    it('shows progress while a run is going, announced politely', async () => {
+      failing(0)
+      const refresh = useRefreshStore()
+      refresh.status = { phase: 'running', done: 3, total: 12, failed: 0, lastRunAt: null }
+      const w = mountSidebar()
+      expect(status(w)).toBe('Refreshing feeds · 3 of 12')
+      expect(w.get('[data-action="refresh"]').attributes('aria-busy')).toBe('true')
+      expect(w.find('[data-action="refresh"] svg').classes()).toContain('animate-spin')
+    })
+
+    it('shows when it last updated, once a run has finished', () => {
+      failing(0)
+      useRefreshStore().status = {
+        phase: 'idle',
+        done: 4,
+        total: 4,
+        failed: 0,
+        lastRunAt: ago(5 * 60_000)
+      }
+      expect(status(mountSidebar())).toBe('Updated 5 min ago')
+    })
+
+    it('counts the feeds that could not be checked and opens them in Settings', async () => {
+      failing(2)
+      useRefreshStore().status = {
+        phase: 'idle',
+        done: 4,
+        total: 4,
+        failed: 2,
+        lastRunAt: ago(60_000)
+      }
+      const w = mountSidebar()
+      expect(status(w)).toBe('Updated 1 min ago · 2 feeds couldn’t be checked')
+      await w.get('[data-action="show-failing"]').trigger('click')
+      const ui = useUiStore()
+      expect(ui.view).toBe('settings')
+      expect(ui.settingsSection).toBe('feeds')
+      expect(ui.feedsFilter).toBe('failing')
+    })
+
+    it('uses the singular for one feed', () => {
+      failing(1)
+      expect(status(mountSidebar())).toContain('1 feed couldn’t be checked')
+    })
+
+    it('Refresh feeds is enabled for Local and asks for a refresh when pressed', async () => {
+      const refresh = useRefreshStore()
+      const now = vi.fn(async () => {})
+      await refresh.init({
+        now,
+        status: async () => ({ phase: 'idle', done: 0, total: 0, failed: 0, lastRunAt: null }),
+        onStatus: () => () => {},
+        setPrefs: async () => {}
+      })
+      const w = mountSidebar()
+      const button = w.get('[data-action="refresh"]')
+      expect(button.attributes('disabled')).toBeUndefined()
+      expect(button.attributes('aria-label')).toBe('Refresh feeds')
+      await button.trigger('click')
+      expect(now).toHaveBeenCalledTimes(1)
+    })
+
+    it('Refresh feeds is disabled in a sync account, where nothing downloads yet', async () => {
+      const settings = useSettingsStore()
+      settings.state.accounts.push(work)
+      settings.state.account = 'miniflux-1'
+      const w = mountSidebar()
+      await flushPromises()
+      expect(w.get('[data-action="refresh"]').attributes('disabled')).toBeDefined()
+    })
   })
 
   it('calls the library the sample library only when it holds sample feeds', async () => {
