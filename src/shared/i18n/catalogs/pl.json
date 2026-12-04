@@ -109,7 +109,18 @@
     "save-failed": "Raven nie zdołał zapisać tego, co znalazł w tym kanale.",
     "no-article": "Raven nie znalazł artykułu na tej stronie.",
     "not-a-page": "Ten adres nie jest stroną internetową.",
-    "too-large": "Ta strona jest za duża, by ją wczytać."
+    "too-large": "Ta strona jest za duża, by ją wczytać.",
+    "ai-off": "AI jest wyłączone w ustawieniach.",
+    "ai-no-key": "Dla tego dostawcy nie zapisano klucza API.",
+    "ai-auth": "Dostawca nie przyjął Twojego klucza API.",
+    "ai-quota": "Twoje konto u dostawcy nie ma już środków albo przekroczyło limit wydatków.",
+    "ai-rate-limit": "Dostawca otrzymuje zbyt wiele żądań z Twoim kluczem. Poczekaj chwilę i spróbuj ponownie.",
+    "ai-overloaded": "Dostawca jest teraz zajęty. Spróbuj ponownie za chwilę.",
+    "ai-too-long": "To jest dłuższe, niż model jest w stanie przeczytać.",
+    "ai-refused": "Dostawca odmówił odpowiedzi na to.",
+    "ai-model-unavailable": "Ten model jest niedostępny z Twoim kluczem.",
+    "ai-empty": "Model zakończył bez napisania czegokolwiek. Model, który długo rozumuje, może potrzebować większego budżetu.",
+    "keychain-unavailable": "Systemowy pęk kluczy jest niedostępny, więc Raven nie może bezpiecznie zapisać klucza."
   },
   "shell": {
     "sidebar": {
@@ -183,7 +194,8 @@
       "accounts": "Konta",
       "refresh": "Harmonogram odświeżania",
       "appearance": "Wygląd",
-      "proxy": "Proxy"
+      "proxy": "Proxy",
+      "ai": "SI"
     },
     "feeds": {
       "description": "{feeds} w {folders}. Zaznacz kilka, aby przenieść je lub usunąć razem.",
@@ -463,6 +475,65 @@
       "removeTitle": "Usunąć konto {name}?",
       "removeDescription": "Raven zapomni to konto, usunie jego klucz z pęku kluczy i usunie jego bibliotekę z tego komputera. Nic się nie zmieni w {host}.",
       "removeConfirm": "Usuń konto"
+    },
+    "ai": {
+      "title": "SI",
+      "description": "Streszczenia i podsumowania pisane przez wybrany przez Ciebie model, z Twoim własnym kluczem.",
+      "notice": "Zapytania do SI trafiają prosto do dostawcy, z pominięciem Twoich ustawień proxy.",
+      "enable": {
+        "label": "Używaj funkcji SI",
+        "sent": "Raven wysyła tytuły i treść artykułów, które streszczasz lub podsumowujesz.",
+        "where": "Trafiają prosto do wybranego dostawcy, z Twoim kluczem i na warunkach tego dostawcy. Nic nie przechodzi przez Raven.",
+        "when": "Nic nie jest wysyłane, dopóki nie naciśniesz Streść lub Podsumuj albo nie przetestujesz połączenia.",
+        "caveat": "Darmowe plany niektórych dostawców mogą wykorzystywać to, co wysyłasz, do ulepszania swoich modeli. Sprawdź warunki swojego dostawcy."
+      },
+      "provider": {
+        "title": "Dostawca",
+        "blurb": {
+          "anthropic": "Modele Claude od Anthropic",
+          "gemini": "Modele Gemini od Google",
+          "openai": "Modele GPT od OpenAI",
+          "openrouter": "Modele wielu laboratoriów z jednym kluczem"
+        },
+        "keySaved": "Klucz zapisany"
+      },
+      "key": {
+        "title": "Klucz API",
+        "label": "Klucz API {provider}",
+        "save": "Zapisz klucz",
+        "checking": "Sprawdzanie…",
+        "getKey": "Zdobądź klucz w {provider}",
+        "rejected": "{provider} nie zaakceptował tego klucza.",
+        "saved": "Zapisany w systemowym pęku kluczy",
+        "replace": "Zastąp klucz…",
+        "remove": "Usuń klucz…",
+        "removeTitle": "Usunąć klucz {provider}?",
+        "removeBody": "Klucz zostanie usunięty z pęku kluczy na tym komputerze. U dostawcy {provider} nadal działa, dopóki go tam nie unieważnisz.",
+        "removeConfirm": "Usuń klucz"
+      },
+      "model": {
+        "title": "Model",
+        "placeholder": "Wybierz model",
+        "search": "Szukaj modeli",
+        "loading": "Wczytywanie modeli…",
+        "empty": "Ten klucz nie daje dostępu do żadnych modeli tekstowych.",
+        "noMatch": "Żaden model nie pasuje do „{query}”",
+        "suggested": "Sugerowany",
+        "context": "{tokens} kontekstu",
+        "gone": "{model} nie jest już dostępny",
+        "refresh": "Odśwież listę"
+      },
+      "test": {
+        "button": "Testuj połączenie",
+        "testing": "Testowanie…",
+        "ok": "{model} odpowiedział w {time}"
+      },
+      "language": {
+        "title": "Język tekstów SI",
+        "interface": "Język interfejsu ({language})",
+        "article": "Język każdego artykułu"
+      },
+      "desktopOnly": "SI wymaga aplikacji na komputer, bo klucze są przechowywane w systemowym pęku kluczy."
     }
   },
   "reader": {

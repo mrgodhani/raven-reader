@@ -6,7 +6,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
 
 ## Wave 0 (2 agents)
 
-- [ ] T0 [Sonnet]: Contracts, settings and bridge stubs
+- [x] T0 [Sonnet]: Contracts, settings and bridge stubs
   - Acceptance:
     - `src/shared/ai/types.ts`, `src/shared/ai/providers.ts` and `src/main/ai/adapters/types.ts` exist as in the plan's Contracts. `PROVIDER_INFO` key-page URLs are checked by the orchestrator against each provider's site before the task closes.
     - `Settings.ai` has its default in `defaults.ts`. `sanitize` resets an unknown provider to `null`, drops non-string or over-200-character model ids and non-provider keys in `models`, and repairs `enabled` and `outputLanguage`. An old `settings.json` without `ai` merges to the default.
@@ -16,7 +16,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
   - Depends on: none
   - Files: `src/shared/ai/types.ts`, `src/shared/ai/providers.ts`, `src/main/ai/adapters/types.ts`, `src/shared/types.ts`, `src/preload/index.ts`, `src/renderer/src/lib/backend.ts`, `src/renderer/src/stores/defaults.ts`, `src/renderer/src/stores/settings.ts` (+ tests). That's over five files, because the contracts must land together to typecheck. Each change is small.
 
-- [ ] T1 [Sonnet]: AI error codes and their messages
+- [x] T1 [Sonnet]: AI error codes and their messages
   - Acceptance: the eleven codes in the spec's error table are in `ERROR_CODES` with doc comments. `errors.*` messages are in `en.json`, worded as in the plan's Copy table, and drafted in the 14 other catalogs following `TRANSLATING.md`, with typographic punctuation and no English left in place. `encodeError` and `decodeError` round-trip each new code. The `TRANSLATING.md` status table is updated.
   - Verify: `npx vitest run src/shared/errors.test.ts src/shared/i18n`
   - Depends on: none
@@ -24,7 +24,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
 
 ## Wave 1 (5 agents)
 
-- [ ] A1 [Opus]: Server-sent events and the AI transport
+- [x] A1 [Opus]: Server-sent events and the AI transport
   - Acceptance:
     - `parseSse` turns a byte stream into `SseEvent`s, correct for every chunk split, CRLF and LF, comment lines, multi-line `data` and a final event without a blank line.
     - `createTransport({ dispatcher?, now? })` sends HTTPS only to the four `PROVIDER_INFO` hosts, refuses anything else before connecting, never follows a redirect (a 3xx response throws), and uses `guardedLookup(null)` in its default agent.
@@ -36,7 +36,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
   - Depends on: T0, T1
   - Files: `src/main/ai/sse.ts`, `src/main/ai/transport.ts` (+ tests)
 
-- [ ] A2 [Sonnet]: Anthropic adapter
+- [x] A2 [Sonnet]: Anthropic adapter
   - Acceptance:
     - First, read Anthropic's official reference for List Models, Messages, streaming and errors, and report the URLs and anything that differs from the spec's wire-format table.
     - Requests: `modelsRequest` (`x-api-key`, `anthropic-version`, cursor paging) and `generateRequest` (`system`, one user message, `max_tokens`, `stream: true`), with the key never in the URL.
@@ -47,7 +47,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
   - Depends on: T0, T1
   - Files: `src/main/ai/adapters/anthropic.ts` (+ test), `src/main/ai/adapters/__fixtures__/anthropic/*`
 
-- [ ] A3 [Sonnet]: Gemini adapter
+- [x] A3 [Sonnet]: Gemini adapter
   - Acceptance:
     - First, read Google's Gemini API reference for `models.list`, `streamGenerateContent` (with `alt=sse`) and errors, and report the URLs and any differences.
     - Keys go only in `x-goog-api-key`, never in a URL. `pageSize=1000`, and page tokens are followed.
@@ -58,7 +58,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
   - Depends on: T0, T1
   - Files: `src/main/ai/adapters/gemini.ts` (+ test), `src/main/ai/adapters/__fixtures__/gemini/*`
 
-- [ ] A4 [Sonnet]: OpenAI adapter (Responses API)
+- [x] A4 [Sonnet]: OpenAI adapter (Responses API)
   - Acceptance:
     - First, read OpenAI's API reference for List Models, Responses (streaming events) and error codes, and report the URLs and any differences.
     - `generateRequest` posts `instructions`, `input`, `max_output_tokens`, `stream: true` and `store: false`.
@@ -69,7 +69,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
   - Depends on: T0, T1
   - Files: `src/main/ai/adapters/openai.ts` (+ test), `src/main/ai/adapters/__fixtures__/openai/*`
 
-- [ ] A5 [Sonnet]: OpenRouter adapter
+- [x] A5 [Sonnet]: OpenRouter adapter
   - Acceptance:
     - First, read OpenRouter's API reference for the user-filtered models list, `GET /api/v1/key`, chat completions streaming and errors, and report the URLs and any differences.
     - `modelsRequest` uses the key-scoped list and keeps text-output models, with `context_length` as the context size. `keyCheckRequest` is `GET /api/v1/key`.
@@ -82,13 +82,13 @@ Each task is run by one subagent on the model named in its title, test-first. A 
 
 ## Checkpoint: after wave 1
 
-- [ ] `npm test`, `npm run typecheck`, `npm run lint` pass
-- [ ] The differences each adapter found in the docs are reconciled and recorded in the plan's Results; the spec is updated if any changes behaviour
+- [x] `npm test`, `npm run typecheck`, `npm run lint` pass
+- [x] The differences each adapter found in the docs are reconciled and recorded in the plan's Results; the spec is updated if any changes behaviour
 - [ ] Report to the user before wave 2
 
 ## Wave 2 (3 agents)
 
-- [ ] A6 [Opus]: AI service
+- [x] A6 [Opus]: AI service
   - Acceptance:
     - `createAiService({ adapters, transport, secrets, prefs, keychainUsable, now })`, plus `src/main/ai/adapters/index.ts` as the registry.
     - `saveKey` validates the key's shape, refuses with `keychain-unavailable` when `keychainUsable()` is false, checks the key with the provider (`keyCheckRequest` or the models list, following pages), and saves it as `ai.<provider>` only on success, returning the models.
@@ -102,7 +102,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
   - Depends on: A1–A5
   - Files: `src/main/ai/service.ts`, `src/main/ai/adapters/index.ts` (+ test)
 
-- [ ] A7 [Opus]: Jobs runner
+- [x] A7 [Opus]: Jobs runner
   - Acceptance:
     - `createAiJobs({ generate, emit, now })` registers kinds and validates a job's arguments through its kind, refusing unknown kinds and bad arguments.
     - At most two jobs run at once, and the rest queue in order. A job whose `target` matches a running or queued job joins it and gets the same id.
@@ -114,7 +114,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
   - Depends on: T0, T1
   - Files: `src/main/ai/jobs.ts` (+ test)
 
-- [ ] A8 [Sonnet]: Suggested model and main-process preferences
+- [x] A8 [Sonnet]: Suggested model and main-process preferences
   - Acceptance:
     - `suggestModel(provider, models)` returns the newest model in the provider's fast family: Haiku; Flash but not Lite, image or audio; `mini` but not audio, realtime or search; and the same under OpenRouter vendor prefixes. It returns `undefined` when none matches.
     - `repairAiPrefs` repairs each field like `repairRefreshPrefs`. `readSavedAiPrefs(userData)` reads `settings.json` at startup and falls back to defaults on any read or parse failure.
@@ -124,7 +124,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
 
 ## Wave 3 (3 agents)
 
-- [ ] A10 [Opus]: IPC and main-process wiring
+- [x] A10 [Opus]: IPC and main-process wiring
   - Acceptance:
     - `createAiHandlers(service, jobs)` in `src/main/ai/ipc.ts`, with no Electron imports in the logic, validates every argument (provider, key shape, prefs through `repairAiPrefs`, job through the runner) and returns only the contract's shapes.
     - `registerAiIpc` binds the `ai:*` channels.
@@ -136,7 +136,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
   - Depends on: A6, A7, A8
   - Files: `src/main/ai/ipc.ts` (+ test), `src/main/ipc.ts` (+ test), `src/main/index.ts`
 
-- [ ] A11 [Sonnet]: Combobox primitive
+- [x] A11 [Sonnet]: Combobox primitive
   - Acceptance:
     - The shadcn-vue `combobox` primitive is in `components/ui/combobox/` on reka-ui v2's `modelValue` / `update:modelValue`, imported from `@/lib/utils` and `@lucide/vue` per conventions.
     - Every physical utility is converted to its logical form, with `rtl:` counterparts for horizontal transforms.
@@ -146,7 +146,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
   - Depends on: none
   - Files: `src/renderer/src/components/ui/combobox/*` (+ test)
 
-- [ ] A12 [Sonnet]: Renderer AI store
+- [x] A12 [Sonnet]: Renderer AI store
   - Acceptance:
     - `stores/ai.ts` loads `status` through `aiBridge()` and pushes `settings.state.ai` with `setPrefs` on load and on every change, like `stores/refresh.ts`.
     - It caches model lists per provider for the session, with `loadModels(provider, { force })`. It exposes `saveKey`, `removeKey` and `test`, with per-action pending and error state, and preselects `suggestModel` when a list loads and nothing is chosen for that provider.
@@ -159,13 +159,13 @@ Each task is run by one subagent on the model named in its title, test-first. A 
 
 ## Checkpoint: after wave 3
 
-- [ ] Full suite, typecheck and lint pass
-- [ ] The IPC end-to-end test passes against `MockAgent`
+- [x] Full suite, typecheck and lint pass
+- [x] The IPC end-to-end test passes against `MockAgent`
 - [ ] Report to the user before the UI wave
 
 ## Wave 4 (2 agents)
 
-- [ ] A13 [Sonnet]: Settings › AI
+- [x] A13 [Sonnet]: Settings › AI
   - Before any UI edit, read the Impeccable craft floor (`reference/craft-floor.md`) and DESIGN.md's Settings, Accounts, Inputs, Buttons and Dialogs entries.
   - Acceptance:
     - `AiSettings.vue` and `AiModelPicker.vue` implement spec behaviours 1–11 with the plan's Copy keys:
@@ -183,7 +183,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
   - Depends on: A11, A12
   - Files: `src/renderer/src/components/settings/AiSettings.vue`, `AiModelPicker.vue`, `SettingsPage.vue` (+ tests)
 
-- [ ] A14 [Sonnet]: Settings › AI strings
+- [x] A14 [Sonnet]: Settings › AI strings
   - Acceptance: every Settings › AI key in the plan's Copy list is in `en.json` worded as given, and drafted in the 14 other catalogs following `TRANSLATING.md`: register, glossary, typographic punctuation, plural categories where a count appears, placeholders kept. The `TRANSLATING.md` status table is updated.
   - Verify: `npx vitest run src/shared/i18n` (parity and unused-key checks pass once A13 lands; the orchestrator runs them at wave end)
   - Depends on: T0
@@ -191,7 +191,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
 
 ## Wave 5
 
-- [ ] A15 [orchestrator]: Look at it, then one finish review
+- [x] A15 [orchestrator]: Look at it, then one finish review
   - Acceptance:
     - Settings › AI is captured with `impeccable shot` in light, dark, `ar-XB` and `en-XA`, in four states: off, on with no key, saved with models, and a test error.
     - One `impeccable-finish-reviewer` pass is run against DESIGN.md and the design brief in `spec/capability-map-ai.md`.
@@ -199,7 +199,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
     - Any dev preview parameter needed to reach a state is added to `dev/preview.ts`.
   - Depends on: A13, A14
 
-- [ ] A16 [Haiku]: Documentation
+- [x] A16 [Haiku]: Documentation
   - Acceptance:
     - DESIGN.md: Settings Navigation lists seven items, with AI and its icon, and a new "AI (Settings)" component entry describes the section as built.
     - PRODUCT.md: the Build status says Settings › AI and the provider connection are real and that summaries and catch-ups are not built yet.
@@ -210,8 +210,8 @@ Each task is run by one subagent on the model named in its title, test-first. A 
 
 ## Checkpoint: complete
 
-- [ ] `npm test`, `npm run test:db`, `npm run typecheck`, `npm run lint` and `npx electron-vite build` pass
-- [ ] Spec success criteria 1–13 are met
+- [x] `npm test`, `npm run test:db`, `npm run typecheck`, `npm run lint` and `npx electron-vite build` pass
+- [x] Spec success criteria 1–13 are met
 - [ ] Smoke check (you, in `npm run dev`, with your own keys), for each provider you have a key for:
   - Save a key: a wrong key is refused, then the right key is saved.
   - The model list loads, and the Suggested model is preselected.

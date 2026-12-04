@@ -1,6 +1,6 @@
 # Spec: AI providers (bring your own key) — V1
 
-Status: approved 2026-12-02. Plan: `tasks/plan-ai-providers.md`; tasks: `tasks/todo-ai-providers.md`.
+Status: implemented 2026-12-04; the real-key smoke check is still open for all four providers (see the plan's Results). Approved 2026-12-02. Plan: `tasks/plan-ai-providers.md`; tasks: `tasks/todo-ai-providers.md`.
 
 Module id: `ai-providers` (see `spec/capability-map-ai.md`, approved 2026-12-02). This is the first of three modules; `ai-summary` and `ai-digest` build on it and are out of scope here. Commands, code style and conventions are inherited from `CLAUDE.md` unless stated.
 

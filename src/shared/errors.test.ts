@@ -29,7 +29,18 @@ describe('ERROR_CODES', () => {
       'save-failed',
       'no-article',
       'not-a-page',
-      'too-large'
+      'too-large',
+      'ai-off',
+      'ai-no-key',
+      'ai-auth',
+      'ai-quota',
+      'ai-rate-limit',
+      'ai-overloaded',
+      'ai-too-long',
+      'ai-refused',
+      'ai-model-unavailable',
+      'ai-empty',
+      'keychain-unavailable'
     ])
   })
 

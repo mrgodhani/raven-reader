@@ -7,6 +7,8 @@ import {
   nativeTheme,
   Notification,
   powerMonitor,
+  ipcMain,
+  safeStorage,
   session,
   shell,
   Tray
@@ -28,6 +30,13 @@ import {
   resolveStartupLocale,
   translatorFor
 } from './i18n'
+import { adapters } from './ai/adapters'
+import { createAiHandlers, registerAiIpc } from './ai/ipc'
+import { createAiJobs } from './ai/jobs'
+import { keychainUsable } from './ai/keychain'
+import { readSavedAiPrefs } from './ai/prefs'
+import { createAiService } from './ai/service'
+import { createTransport } from './ai/transport'
 import { fetchText } from './fetch'
 import { registerIpc } from './ipc'
 import {
@@ -248,7 +257,7 @@ app.whenReady().then(() => {
     tray.hide()
     closeDb(db)
   })
-  registerIpc(
+  const { secrets } = registerIpc(
     userData,
     library,
     problem,
@@ -260,6 +269,30 @@ app.whenReady().then(() => {
     language.t,
     () => preferredLanguages
   )
+  // AI: bring your own key. Calls go from here, never from the renderer, and nothing is sent until
+  // the reader acts. The service reads the saved preferences now; the renderer reports changes.
+  const aiPrefs = readSavedAiPrefs(userData)
+  const aiService = createAiService({
+    adapters,
+    transport: createTransport(),
+    secrets,
+    prefs: () => aiPrefs,
+    keychainUsable: () =>
+      keychainUsable({
+        platform: process.platform,
+        encryptionAvailable: safeStorage.isEncryptionAvailable(),
+        linuxBackend:
+          process.platform === 'linux' ? safeStorage.getSelectedStorageBackend() : undefined
+      })
+  })
+  const aiJobs = createAiJobs({
+    generate: aiService.generate,
+    emit: (event) => {
+      for (const window of mainWindows) window.webContents.send('ai:job', event)
+    }
+  })
+  registerAiIpc(ipcMain, createAiHandlers(aiService, aiJobs, aiPrefs))
+  app.on('will-quit', () => aiJobs.cancelAll())
   registerRefreshIpc({
     ...refresh,
     setPrefs: (prefs) => {

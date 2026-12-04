@@ -103,7 +103,18 @@
     "save-failed": "Raven n’a pas pu enregistrer ce qu’il a trouvé pour ce flux.",
     "no-article": "Raven n’a trouvé aucun article sur cette page.",
     "not-a-page": "Cette adresse n’est pas une page web.",
-    "too-large": "Cette page est trop volumineuse pour être chargée."
+    "too-large": "Cette page est trop volumineuse pour être chargée.",
+    "ai-off": "L’IA est désactivée dans les paramètres.",
+    "ai-no-key": "Aucune clé d’API n’est enregistrée pour ce fournisseur.",
+    "ai-auth": "Le fournisseur n’a pas accepté votre clé d’API.",
+    "ai-quota": "Votre compte chez le fournisseur n’a plus de crédit ou a dépassé sa limite de dépenses.",
+    "ai-rate-limit": "Le fournisseur reçoit trop de requêtes avec votre clé. Patientez un instant et réessayez.",
+    "ai-overloaded": "Le fournisseur est occupé en ce moment. Réessayez dans un instant.",
+    "ai-too-long": "Ce contenu est plus long que ce que le modèle peut lire.",
+    "ai-refused": "Le fournisseur a refusé de répondre à cela.",
+    "ai-model-unavailable": "Ce modèle n’est pas disponible avec votre clé.",
+    "ai-empty": "Le modèle a terminé sans rien écrire. Un modèle qui raisonne longuement peut avoir besoin d’un budget plus large.",
+    "keychain-unavailable": "Le trousseau de votre système n’est pas disponible, donc Raven ne peut pas stocker la clé en toute sécurité."
   },
   "shell": {
     "sidebar": {
@@ -175,7 +186,8 @@
       "accounts": "Comptes",
       "refresh": "Calendrier d’actualisation",
       "appearance": "Apparence",
-      "proxy": "Proxy"
+      "proxy": "Proxy",
+      "ai": "IA"
     },
     "feeds": {
       "description": "{feeds} dans {folders}. Sélectionnez-en plusieurs pour les déplacer ou les supprimer ensemble.",
@@ -441,6 +453,65 @@
       "removeTitle": "Supprimer {name} ?",
       "removeDescription": "Raven oublie ce compte, supprime sa clé de votre trousseau et retire sa bibliothèque de cet ordinateur. Rien ne change sur {host}.",
       "removeConfirm": "Supprimer le compte"
+    },
+    "ai": {
+      "title": "IA",
+      "description": "Des résumés et des mises à jour rédigés par un modèle de votre choix, avec votre propre clé.",
+      "notice": "Les requêtes d’IA vont directement au fournisseur, sans passer par vos réglages de proxy.",
+      "enable": {
+        "label": "Utiliser les fonctions d’IA",
+        "sent": "Raven envoie les titres et le texte des articles que vous résumez ou dont vous voulez un récapitulatif.",
+        "where": "Ils vont directement au fournisseur que vous choisissez, avec votre clé et selon ses conditions. Rien ne passe par Raven.",
+        "when": "Rien n’est envoyé tant que vous n’appuyez pas sur Résumer ou Rattraper, ou que vous ne testez pas la connexion.",
+        "caveat": "Les offres gratuites de certains fournisseurs peuvent utiliser ce que vous envoyez pour améliorer leurs modèles. Consultez les conditions de votre fournisseur."
+      },
+      "provider": {
+        "title": "Fournisseur",
+        "blurb": {
+          "anthropic": "Modèles Claude d’Anthropic",
+          "gemini": "Modèles Gemini de Google",
+          "openai": "Modèles GPT d’OpenAI",
+          "openrouter": "Des modèles de nombreux laboratoires avec une seule clé"
+        },
+        "keySaved": "Clé enregistrée"
+      },
+      "key": {
+        "title": "Clé d’API",
+        "label": "Clé d’API {provider}",
+        "save": "Enregistrer la clé",
+        "checking": "Vérification…",
+        "getKey": "Obtenir une clé chez {provider}",
+        "rejected": "{provider} n’a pas accepté cette clé.",
+        "saved": "Enregistrée dans le trousseau du système",
+        "replace": "Remplacer la clé…",
+        "remove": "Supprimer la clé…",
+        "removeTitle": "Supprimer la clé {provider} ?",
+        "removeBody": "La clé est supprimée du trousseau de cet ordinateur. Elle reste valable chez {provider} tant que vous ne la révoquez pas là-bas.",
+        "removeConfirm": "Supprimer la clé"
+      },
+      "model": {
+        "title": "Modèle",
+        "placeholder": "Choisir un modèle",
+        "search": "Rechercher des modèles",
+        "loading": "Chargement des modèles…",
+        "empty": "Cette clé ne donne accès à aucun modèle de texte.",
+        "noMatch": "Aucun modèle ne correspond à « {query} »",
+        "suggested": "Suggéré",
+        "context": "{tokens} de contexte",
+        "gone": "{model} n’est plus disponible",
+        "refresh": "Actualiser la liste"
+      },
+      "test": {
+        "button": "Tester la connexion",
+        "testing": "Test en cours…",
+        "ok": "{model} a répondu en {time}"
+      },
+      "language": {
+        "title": "Langue de rédaction de l’IA",
+        "interface": "La langue de votre interface ({language})",
+        "article": "La langue de chaque article"
+      },
+      "desktopOnly": "L’IA nécessite l’application de bureau, car les clés sont conservées dans le trousseau du système."
     }
   },
   "reader": {

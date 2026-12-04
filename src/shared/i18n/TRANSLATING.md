@@ -52,22 +52,22 @@ To read your strings in place, run `npm run dev:web` and open `http://localhost:
 
 ## 2. Status
 
-| Code  | Language                       | Drafted by                                    | Reviewed by | Status                     |
-| ----- | ------------------------------ | --------------------------------------------- | ----------- | -------------------------- |
-| ca    | Català (Catalan)               | Claude, 2026-11-29, 2026-12-01 and 2026-12-02 | None yet    | Draft, needs native review |
-| de    | Deutsch (German)               | Claude, 2026-11-29, 2026-12-01 and 2026-12-02 | None yet    | Draft, needs native review |
-| es    | Español (Spanish)              | Claude, 2026-11-29, 2026-12-01 and 2026-12-02 | None yet    | Draft, needs native review |
-| fr    | Français (French)              | Claude, 2026-11-29, 2026-12-01 and 2026-12-02 | None yet    | Draft, needs native review |
-| it    | Italiano (Italian)             | Claude, 2026-11-29, 2026-12-01 and 2026-12-02 | None yet    | Draft, needs native review |
-| nl    | Nederlands (Dutch)             | Claude, 2026-11-29, 2026-12-01 and 2026-12-02 | None yet    | Draft, needs native review |
-| pl    | Polski (Polish)                | Claude, 2026-11-29, 2026-12-01 and 2026-12-02 | None yet    | Draft, needs native review |
-| pt-BR | Português (Brasil)             | Claude, 2026-11-29, 2026-12-01 and 2026-12-02 | None yet    | Draft, needs native review |
-| tr    | Türkçe (Turkish)               | Claude, 2026-11-29, 2026-12-01 and 2026-12-02 | None yet    | Draft, needs native review |
-| ru    | Русский (Russian)              | Claude, 2026-11-29, 2026-12-01 and 2026-12-02 | None yet    | Draft, needs native review |
-| ar    | العربية (Arabic)               | Claude, 2026-11-29, 2026-12-01 and 2026-12-02 | None yet    | Draft, needs native review |
-| ja    | 日本語 (Japanese)              | Claude, 2026-11-29, 2026-12-01 and 2026-12-02 | None yet    | Draft, needs native review |
-| zh-CN | 简体中文 (Simplified Chinese)  | Claude, 2026-11-29, 2026-12-01 and 2026-12-02 | None yet    | Draft, needs native review |
-| zh-TW | 繁體中文 (Traditional Chinese) | Claude, 2026-11-29, 2026-12-01 and 2026-12-02 | None yet    | Draft, needs native review |
+| Code  | Language                       | Drafted by                                                | Reviewed by | Status                     |
+| ----- | ------------------------------ | --------------------------------------------------------- | ----------- | -------------------------- |
+| ca    | Català (Catalan)               | Claude, 2026-11-29, 2026-12-01, 2026-12-02 and 2026-12-04 | None yet    | Draft, needs native review |
+| de    | Deutsch (German)               | Claude, 2026-11-29, 2026-12-01, 2026-12-02 and 2026-12-04 | None yet    | Draft, needs native review |
+| es    | Español (Spanish)              | Claude, 2026-11-29, 2026-12-01, 2026-12-02 and 2026-12-04 | None yet    | Draft, needs native review |
+| fr    | Français (French)              | Claude, 2026-11-29, 2026-12-01, 2026-12-02 and 2026-12-04 | None yet    | Draft, needs native review |
+| it    | Italiano (Italian)             | Claude, 2026-11-29, 2026-12-01, 2026-12-02 and 2026-12-04 | None yet    | Draft, needs native review |
+| nl    | Nederlands (Dutch)             | Claude, 2026-11-29, 2026-12-01, 2026-12-02 and 2026-12-04 | None yet    | Draft, needs native review |
+| pl    | Polski (Polish)                | Claude, 2026-11-29, 2026-12-01, 2026-12-02 and 2026-12-04 | None yet    | Draft, needs native review |
+| pt-BR | Português (Brasil)             | Claude, 2026-11-29, 2026-12-01, 2026-12-02 and 2026-12-04 | None yet    | Draft, needs native review |
+| tr    | Türkçe (Turkish)               | Claude, 2026-11-29, 2026-12-01, 2026-12-02 and 2026-12-04 | None yet    | Draft, needs native review |
+| ru    | Русский (Russian)              | Claude, 2026-11-29, 2026-12-01, 2026-12-02 and 2026-12-04 | None yet    | Draft, needs native review |
+| ar    | العربية (Arabic)               | Claude, 2026-11-29, 2026-12-01, 2026-12-02 and 2026-12-04 | None yet    | Draft, needs native review |
+| ja    | 日本語 (Japanese)              | Claude, 2026-11-29, 2026-12-01, 2026-12-02 and 2026-12-04 | None yet    | Draft, needs native review |
+| zh-CN | 简体中文 (Simplified Chinese)  | Claude, 2026-11-29, 2026-12-01, 2026-12-02 and 2026-12-04 | None yet    | Draft, needs native review |
+| zh-TW | 繁體中文 (Traditional Chinese) | Claude, 2026-11-29, 2026-12-01, 2026-12-02 and 2026-12-04 | None yet    | Draft, needs native review |
 
 A reviewer records their name and the date under “Reviewed by” and sets the status to “Reviewed”. If drafted strings are added to that language later, the status becomes “Reviewed <date>, later strings are drafts” until someone reviews them.
 

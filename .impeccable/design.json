@@ -923,6 +923,14 @@
       "css": ".ds-lang-trigger{display:flex;align-items:center;width:100%;max-width:320px;height:36px;padding:0 12px;border:1px solid var(--input,#dcdce0);border-radius:6px;background:transparent;color:var(--foreground,#1b1b1f);font:400 14px 'Inter Variable',system-ui,sans-serif}.ds-lang-list{list-style:none;margin:4px 0 0;padding:4px;max-width:320px;border:1px solid var(--border,#e6e6e9);border-radius:6px;background:var(--popover,#fff);box-shadow:0 8px 24px rgb(0 0 0/.12);font:400 14px 'Inter Variable',system-ui,sans-serif}.ds-lang-list li{padding:6px 8px;border-radius:4px}.ds-lang-list small{margin-inline-start:8px;font-size:12px;color:var(--muted-foreground,#63666d)}.ds-sep{height:1px;padding:0!important;margin:4px 0;background:var(--border,#e6e6e9)}"
     },
     {
+      "name": "AI Settings",
+      "kind": "form",
+      "refersTo": "input",
+      "description": "Settings › AI: a switch row with the four disclosure lines, four provider radio cards, an API key row (password field, or a saved-in-keychain line with Replace and Remove), a model combobox with Refresh, and Test connection with its answer inline. Failures are Destructive text; nothing uses a second accent.",
+      "html": "<div class=\"ds-ai\"><div class=\"ds-ai-row\"><span>API key</span></div><div class=\"ds-ai-key\"><input type=\"password\" dir=\"ltr\" aria-label=\"Claude API key\"><button>Save key</button></div><a class=\"ds-ai-link\">Get a key from Claude</a><div class=\"ds-ai-model\"><div class=\"ds-ai-field\">Claude Sonnet</div><button class=\"ds-ai-icon\" aria-label=\"Refresh list\">↻</button></div><p class=\"ds-ai-error\" role=\"alert\">Claude didn’t accept this key.</p></div>",
+      "css": ".ds-ai{max-width:640px;font:400 14px 'Inter Variable',system-ui,sans-serif;color:var(--foreground,#1b1b1f)}.ds-ai-key,.ds-ai-model{display:flex;gap:8px;align-items:center;margin-top:8px}.ds-ai-key input,.ds-ai-field{flex:1;height:36px;padding:0 12px;border:1px solid var(--input,#dcdce0);border-radius:6px;background:transparent;font:400 13px ui-monospace,monospace;display:flex;align-items:center}.ds-ai-field{font:400 14px 'Inter Variable',system-ui,sans-serif}.ds-ai-key button{height:32px;padding:0 12px;border:0;border-radius:6px;background:var(--primary,#2563eb);color:#fff;font:500 14px 'Inter Variable',system-ui,sans-serif}.ds-ai-icon{width:36px;height:36px;border:1px solid var(--input,#dcdce0);border-radius:6px;background:transparent}.ds-ai-link{display:inline-block;margin-top:8px;font-size:13px;color:var(--primary,#2563eb)}.ds-ai-error{margin:8px 0 0;font-size:12px;color:var(--destructive,#dc2626)}"
+    },
+    {
       "name": "Code Block",
       "kind": "container",
       "refersTo": "code-block",

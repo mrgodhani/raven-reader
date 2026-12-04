@@ -2,7 +2,7 @@
 import { Info } from '@lucide/vue'
 import { useI18n } from '@/composables/useI18n'
 
-defineProps<{ title: string; description: string }>()
+defineProps<{ title: string; description: string; notice?: string }>()
 const { t } = useI18n()
 </script>
 
@@ -22,7 +22,7 @@ const { t } = useI18n()
     >
       <Info class="mt-px size-3.5 shrink-0" aria-hidden="true" />
       <span>
-        {{ t('settings.header.notice') }}
+        {{ notice ?? t('settings.header.notice') }}
       </span>
     </p>
   </header>

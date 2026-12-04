@@ -1,7 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { reactive } from 'vue'
 import type { ArticleQuery, LibraryBackend } from '@shared/types'
-import { fetchText, plainLibrary, preferredLanguages, saveOpmlFile, setLanguage } from './backend'
+import {
+  aiBridge,
+  fetchText,
+  plainLibrary,
+  preferredLanguages,
+  saveOpmlFile,
+  setLanguage
+} from './backend'
 
 describe('plainLibrary', () => {
   it('sends reactive arguments as plain data that can be structured-cloned', async () => {
@@ -172,6 +179,45 @@ describe('saveOpmlFile outside the desktop app', () => {
     expect(await saveOpmlFile('<opml/>', 'subscriptions.opml')).toEqual({
       ok: true,
       path: 'subscriptions.opml'
+    })
+  })
+})
+
+describe('aiBridge', () => {
+  afterEach(() => {
+    delete (window as unknown as { api?: unknown }).api
+  })
+
+  it('is a stub outside the desktop app: off, no keychain, and every action needs the desktop', async () => {
+    const ai = aiBridge()
+    expect(await ai.status()).toMatchObject({ enabled: false, keychain: 'unavailable' })
+    const needs = { ok: false, error: { code: 'needs-desktop' } }
+    expect(await ai.saveKey('openai', 'sk-abcdefgh')).toEqual(needs)
+    expect(await ai.listModels('openai')).toEqual(needs)
+    expect(await ai.test()).toEqual(needs)
+    expect(await ai.start({ kind: 'x', args: null })).toEqual(needs)
+    expect(() => ai.onJob(() => undefined)()).not.toThrow()
+  })
+
+  it('hands the real bridge plain data, which structured clone accepts', async () => {
+    const seen: unknown[] = []
+    const real = {
+      setPrefs: async (prefs: unknown) => {
+        structuredClone(prefs)
+        seen.push(prefs)
+      },
+      start: async (job: unknown) => {
+        structuredClone(job)
+        return { ok: true, jobId: 'j1' }
+      }
+    }
+    ;(window as unknown as { api?: unknown }).api = { ai: real }
+    const prefs = reactive({ enabled: true, provider: 'gemini', models: { gemini: 'g' } })
+    await aiBridge().setPrefs(prefs as never)
+    expect(seen[0]).toEqual({ enabled: true, provider: 'gemini', models: { gemini: 'g' } })
+    expect(await aiBridge().start(reactive({ kind: 'k', args: { a: 1 } }))).toEqual({
+      ok: true,
+      jobId: 'j1'
     })
   })
 })

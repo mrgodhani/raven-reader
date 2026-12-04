@@ -103,7 +103,18 @@
     "save-failed": "O Raven não conseguiu salvar o que encontrou neste feed.",
     "no-article": "O Raven não encontrou nenhum artigo nessa página.",
     "not-a-page": "Esse endereço não é uma página da web.",
-    "too-large": "Essa página é grande demais para ser carregada."
+    "too-large": "Essa página é grande demais para ser carregada.",
+    "ai-off": "A IA está desativada nas configurações.",
+    "ai-no-key": "Nenhuma chave de API está salva para este provedor.",
+    "ai-auth": "O provedor não aceitou sua chave de API.",
+    "ai-quota": "Sua conta no provedor está sem crédito ou acima do limite de gastos.",
+    "ai-rate-limit": "O provedor está recebendo requisições demais com a sua chave. Aguarde um instante e tente de novo.",
+    "ai-overloaded": "O provedor está ocupado agora. Tente de novo em instantes.",
+    "ai-too-long": "Isto é mais longo do que o modelo consegue ler.",
+    "ai-refused": "O provedor recusou-se a responder a isto.",
+    "ai-model-unavailable": "Este modelo não está disponível com a sua chave.",
+    "ai-empty": "O modelo terminou sem escrever nada. Um modelo que raciocina por muito tempo pode precisar de um orçamento maior.",
+    "keychain-unavailable": "O chaveiro do sistema não está disponível, então o Raven não pode guardar a chave com segurança."
   },
   "shell": {
     "sidebar": {
@@ -175,7 +186,8 @@
       "accounts": "Contas",
       "refresh": "Agenda de atualização",
       "appearance": "Aparência",
-      "proxy": "Proxy"
+      "proxy": "Proxy",
+      "ai": "IA"
     },
     "feeds": {
       "description": "{feeds} em {folders}. Selecione vários para movê-los ou excluí-los juntos.",
@@ -441,6 +453,65 @@
       "removeTitle": "Remover {name}?",
       "removeDescription": "O Raven esquece esta conta, exclui a chave dela do seu chaveiro e remove a biblioteca dela deste computador. Nada muda em {host}.",
       "removeConfirm": "Remover conta"
+    },
+    "ai": {
+      "title": "IA",
+      "description": "Resumos e atualizações escritos por um modelo que você escolhe, com a sua própria chave.",
+      "notice": "As solicitações de IA vão direto ao provedor, sem as suas configurações de proxy.",
+      "enable": {
+        "label": "Usar recursos de IA",
+        "sent": "O Raven envia os títulos e o texto dos artigos que você resume ou dos quais quer uma atualização.",
+        "where": "Eles vão direto ao provedor que você escolher, com a sua chave e sob os termos desse provedor. Nada passa pelo Raven.",
+        "when": "Nada é enviado até você tocar em Resumir ou Atualizar, ou testar a conexão.",
+        "caveat": "Os planos gratuitos de alguns provedores podem usar o que você envia para melhorar seus modelos. Confira os termos do seu provedor."
+      },
+      "provider": {
+        "title": "Provedor",
+        "blurb": {
+          "anthropic": "Modelos Claude da Anthropic",
+          "gemini": "Modelos Gemini do Google",
+          "openai": "Modelos GPT da OpenAI",
+          "openrouter": "Modelos de vários laboratórios com uma só chave"
+        },
+        "keySaved": "Chave salva"
+      },
+      "key": {
+        "title": "Chave de API",
+        "label": "Chave de API do {provider}",
+        "save": "Salvar chave",
+        "checking": "Verificando…",
+        "getKey": "Pegar uma chave no {provider}",
+        "rejected": "O {provider} não aceitou esta chave.",
+        "saved": "Salva no chaveiro do sistema",
+        "replace": "Substituir chave…",
+        "remove": "Remover chave…",
+        "removeTitle": "Remover a chave do {provider}?",
+        "removeBody": "A chave é apagada do chaveiro deste computador. Ela continua valendo no {provider} até você revogá-la lá.",
+        "removeConfirm": "Remover chave"
+      },
+      "model": {
+        "title": "Modelo",
+        "placeholder": "Escolha um modelo",
+        "search": "Buscar modelos",
+        "loading": "Carregando modelos…",
+        "empty": "Esta chave não tem modelos de texto disponíveis.",
+        "noMatch": "Nenhum modelo corresponde a “{query}”",
+        "suggested": "Sugerido",
+        "context": "{tokens} de contexto",
+        "gone": "{model} não está mais disponível",
+        "refresh": "Atualizar lista"
+      },
+      "test": {
+        "button": "Testar conexão",
+        "testing": "Testando…",
+        "ok": "{model} respondeu em {time}"
+      },
+      "language": {
+        "title": "Idioma dos textos de IA",
+        "interface": "O idioma da sua interface ({language})",
+        "article": "O idioma de cada artigo"
+      },
+      "desktopOnly": "A IA precisa do app para computador, porque as chaves ficam no chaveiro do sistema."
     }
   },
   "reader": {

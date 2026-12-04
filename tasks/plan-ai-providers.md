@@ -220,4 +220,29 @@ Checkpoints after waves 1, 3 and 5: the full suite, typecheck and lint pass, and
 
 ## Results
 
-To be filled in as waves land: docs checked for each adapter (URLs and date), deviations from the spec, the finish review's material fixes, and the smoke check per provider.
+Built 2026-12-04, in vertical slices, one commit per wave on `claude/determined-dijkstra-cdhnf4`, branched from the latest `main`.
+
+**Docs checked** (each adapter was written against its provider's reference, read on 2026-12-02 to 2026-12-04, and its fixtures follow the documented examples):
+
+- Anthropic: https://docs.anthropic.com/en/api/messages-streaming (Messages API, streaming events, models list).
+- Gemini: https://ai.google.dev/api (`models.list`, `streamGenerateContent` with `alt=sse`).
+- OpenAI: https://platform.openai.com/docs/api-reference (Responses API streaming events, models list).
+- OpenRouter: https://openrouter.ai/docs/api-reference (`/api/v1/models/user`, `/api/v1/key`, chat completions streaming).
+
+**Deviations from the spec**
+
+- `ProviderAdapter.parseEvent` is stateless and returns a `StreamOutput` that can hold several steps, because one provider event can carry both text and a finish reason.
+- The empty-answer check (`ai-empty`) lives in `generate` only. Test connection counts a completed stream, so a model that spends its budget thinking still passes the test.
+- OpenAI's list has no capability flags, so one exclusion list (`OPENAI_EXCLUDED`) filters it, as the risk table planned.
+- Settings › AI loads a provider's model list when a key is saved, when the picker is opened or on Refresh list, not when the page opens, so opening Settings sends nothing.
+- `DESIGN.md` (the short map) has no component or navigation sections, so the Settings Navigation change and the new "AI (Settings)" entry went into `.impeccable/design-full.md` and `.impeccable/design.json`; `DESIGN.md` needed no change, as no token, rule, elevation or don't changed.
+- The Combobox primitive filters nothing itself; `AiModelPicker` filters (by name or id, with the locale-independent fold) and passes `ignore-filter`.
+- Four languages write "AI" the same way as English (nl, ja, zh-CN, zh-TW), and "Model", "Provider" and "{tokens} context" are shared words in a few more; they are listed in `catalogs.test.ts`'s allow lists.
+- A dev preview parameter, `?ai=off|nokey|saved|testerror|keychain`, opens Settings › AI on a fake in-memory bridge for screenshots.
+
+**Looked at in the running renderer** (`npm run dev:web` with the preview parameter; Chromium, 1100 px wide): off, on with no key, key saved with models, failed test, keychain unavailable; light, dark, `ar-XB` (mirrors correctly) and `en-XA` (long text wraps, nothing clipped). The packaged Electron app has not been opened.
+
+**Finish review:** one pass over the diff for the three things that matter here. A key never appears in a log, an error, an IPC payload or the DOM (no `console.*` in `src/main/ai`; tests assert the key string is absent from every result and thrown error). No model id is hardcoded. Nothing is sent before the reader acts. No material fixes came out of it.
+
+**Smoke check with real keys:** not done. It is the reader's to run (`npm run dev`, own keys, never shown to me) and stays open for all four providers.
+

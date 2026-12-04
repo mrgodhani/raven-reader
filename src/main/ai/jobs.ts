@@ -1,0 +1,205 @@
+// The jobs runner: feature modules register a kind (`summary`, `digest`), the renderer starts and
+// cancels jobs by name and receives ordered events. At most two jobs run at once and the rest
+// queue; a job for a target that already has one joins it. No Electron imports: `emit` is injected.
+import type { AiJob, AiJobEvent, AiResult } from '../../shared/ai/types'
+import type { CodedError } from '../../shared/errors'
+import type { StreamStep } from './adapters/types'
+import { AiFailure, codedErrorOf } from './failure'
+import type { AiService } from './service'
+
+export interface AiJobContext {
+  generate: AiService['generate']
+  signal: AbortSignal
+  /** Call when the model stopped because it ran out of output budget; the job then ends `truncated`. */
+  markTruncated(): void
+}
+
+export interface AiJobKind<A> {
+  /** The arguments rebuilt from known fields, or null when they are not acceptable. */
+  validate(args: unknown): A | null
+  /** Jobs of the same kind with the same target join one run. */
+  target(args: A): string
+  /** The text of the answer, in pieces. Throw an AiFailure (or let one escape) to fail the job. */
+  run(args: A, ctx: AiJobContext): AsyncIterable<string>
+}
+
+export interface AiJobs {
+  register<A>(kind: string, handler: AiJobKind<A>): void
+  start(job: AiJob): AiResult<{ jobId: string }>
+  cancel(jobId: string): void
+  cancelAll(): void
+}
+
+export const MAX_RUNNING_JOBS = 2
+export const DELTA_INTERVAL_MS = 50
+
+/**
+ * Turns the steps of `generate` into text for a kind's `run`: it yields each piece of text,
+ * throws an AiFailure for an error step, and marks a truncated end on the context.
+ */
+export async function* textOf(
+  steps: AsyncIterable<StreamStep>,
+  ctx: Pick<AiJobContext, 'markTruncated'>
+): AsyncGenerator<string> {
+  for await (const step of steps) {
+    if (step.type === 'text') yield step.text
+    else if (step.type === 'error') throw new AiFailure(step.error)
+    else if (step.type === 'end') {
+      if (step.truncated) ctx.markTruncated()
+      return
+    }
+  }
+}
+
+interface Entry {
+  id: string
+  key: string
+  kind: AiJobKind<unknown>
+  args: unknown
+  controller: AbortController
+  state: 'queued' | 'running'
+}
+
+export function createAiJobs(deps: {
+  generate: AiService['generate']
+  emit: (event: AiJobEvent) => void
+  now?: () => number
+}): AiJobs {
+  const now = deps.now ?? Date.now
+  const kinds = new Map<string, AiJobKind<unknown>>()
+  const entries = new Map<string, Entry>()
+  const byKey = new Map<string, Entry>()
+  const queue: Entry[] = []
+  let running = 0
+  let counter = 0
+
+  const emit = (event: AiJobEvent): void => {
+    try {
+      deps.emit(event)
+    } catch {
+      // a window that has gone away must not stop the job
+    }
+  }
+
+  function forget(entry: Entry): void {
+    entries.delete(entry.id)
+    if (byKey.get(entry.key) === entry) byKey.delete(entry.key)
+  }
+
+  function pump(): void {
+    while (running < MAX_RUNNING_JOBS && queue.length > 0) {
+      const next = queue.shift() as Entry
+      running += 1
+      next.state = 'running'
+      void execute(next)
+    }
+  }
+
+  async function execute(entry: Entry): Promise<void> {
+    const { signal } = entry.controller
+    let pending = ''
+    let lastSent = Number.NEGATIVE_INFINITY
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let truncated = false
+
+    const flush = (): void => {
+      clearTimeout(timer)
+      timer = undefined
+      if (pending === '' || signal.aborted) return
+      const text = pending
+      pending = ''
+      lastSent = now()
+      emit({ jobId: entry.id, type: 'delta', text })
+    }
+
+    try {
+      const ctx: AiJobContext = {
+        generate: deps.generate,
+        signal,
+        markTruncated: () => {
+          truncated = true
+        }
+      }
+      for await (const piece of entry.kind.run(entry.args, ctx)) {
+        if (signal.aborted) break
+        if (piece === '') continue
+        pending += piece
+        const wait = DELTA_INTERVAL_MS - (now() - lastSent)
+        if (wait <= 0) flush()
+        else if (timer === undefined) timer = setTimeout(flush, wait)
+      }
+      if (!signal.aborted) {
+        flush()
+        emit(
+          truncated
+            ? { jobId: entry.id, type: 'done', truncated: true }
+            : { jobId: entry.id, type: 'done' }
+        )
+      }
+    } catch (error) {
+      if (!signal.aborted) {
+        flush()
+        const coded: CodedError = codedErrorOf(error)
+        emit({ jobId: entry.id, type: 'error', error: coded })
+      }
+    } finally {
+      clearTimeout(timer)
+      forget(entry)
+      running -= 1
+      pump()
+    }
+  }
+
+  return {
+    register(kind, handler) {
+      kinds.set(kind, handler as AiJobKind<unknown>)
+    },
+
+    start(job) {
+      const handler = typeof job?.kind === 'string' ? kinds.get(job.kind) : undefined
+      if (!handler) return { ok: false, error: { code: 'check-failed' } }
+      let args: unknown
+      let target: string
+      try {
+        args = handler.validate(job.args)
+        if (args === null) return { ok: false, error: { code: 'check-failed' } }
+        target = handler.target(args)
+      } catch {
+        return { ok: false, error: { code: 'check-failed' } }
+      }
+      const key = `${job.kind}\u0000${target}`
+      // A job for something already being written joins that run: it gets the same id.
+      const existing = byKey.get(key)
+      if (existing) return { ok: true, jobId: existing.id }
+
+      counter += 1
+      const entry: Entry = {
+        id: `job-${counter}-${Math.random().toString(36).slice(2, 10)}`,
+        key,
+        kind: handler,
+        args,
+        controller: new AbortController(),
+        state: 'queued'
+      }
+      entries.set(entry.id, entry)
+      byKey.set(key, entry)
+      queue.push(entry)
+      pump()
+      return { ok: true, jobId: entry.id }
+    },
+
+    cancel(jobId) {
+      const entry = typeof jobId === 'string' ? entries.get(jobId) : undefined
+      if (!entry) return
+      entry.controller.abort()
+      if (entry.state === 'queued') queue.splice(queue.indexOf(entry), 1)
+      // Gone at once, so a new start for the same target gets a run of its own rather than
+      // joining one that will never report. A running job's `execute` forgets it again, harmlessly.
+      forget(entry)
+    },
+
+    cancelAll() {
+      for (const entry of [...entries.values()]) this.cancel(entry.id)
+    }
+  }
+}

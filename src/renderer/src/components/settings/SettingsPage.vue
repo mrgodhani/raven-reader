@@ -1,7 +1,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useEventListener } from '@vueuse/core'
-import { ArrowDownUp, ArrowLeft, CircleUserRound, Clock, Network, Palette, Rss } from '@lucide/vue'
+import {
+  ArrowDownUp,
+  ArrowLeft,
+  CircleUserRound,
+  Clock,
+  Network,
+  Palette,
+  Rss,
+  Sparkles
+} from '@lucide/vue'
 import { isMac } from '@/composables/useApp'
 import { useI18n } from '@/composables/useI18n'
 import { truncTitle as vTruncTitle } from '@/lib/truncTitle'
@@ -9,6 +18,7 @@ import { useSettingsStore } from '@/stores/settings'
 import type { MessageKey } from '@shared/i18n/translate'
 import { useUiStore, type SettingsSection } from '@/stores/ui'
 import AccountsSettings from './AccountsSettings.vue'
+import AiSettings from './AiSettings.vue'
 import AppearanceSettings from './AppearanceSettings.vue'
 import FeedsSettings from './FeedsSettings.vue'
 import ImportExportSettings from './ImportExportSettings.vue'
@@ -29,6 +39,7 @@ const sections: { id: SettingsSection; label: MessageKey; icon: typeof Rss }[] =
   { id: 'sync', label: 'settings.nav.accounts', icon: CircleUserRound },
   { id: 'refresh', label: 'settings.nav.refresh', icon: Clock },
   { id: 'appearance', label: 'settings.nav.appearance', icon: Palette },
+  { id: 'ai', label: 'settings.nav.ai', icon: Sparkles },
   { id: 'proxy', label: 'settings.nav.proxy', icon: Network }
 ]
 
@@ -38,6 +49,7 @@ const views = {
   sync: AccountsSettings,
   refresh: RefreshSettings,
   appearance: AppearanceSettings,
+  ai: AiSettings,
   proxy: ProxySettings
 }
 const current = computed(() => views[ui.settingsSection])

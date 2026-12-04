@@ -1,0 +1,139 @@
+// The `ai:*` handlers. Every argument from the renderer is checked and rebuilt from known fields,
+// and every reply is rebuilt too, so only the contract's shapes cross the bridge. No Electron
+// imports in the logic: `registerAiIpc` takes anything shaped like ipcMain.
+import {
+  isAiProvider,
+  type AiModel,
+  type AiPrefs,
+  type AiProvider,
+  type AiResult
+} from '../../shared/ai/types'
+import { normalizeKey } from '../../shared/ai/key'
+import type { AiJobs } from './jobs'
+import { parseAiPrefs } from './prefs'
+import type { AiService } from './service'
+
+const MAX_KIND_LENGTH = 64
+const MAX_JOB_ID_LENGTH = 100
+const check = (code: 'check-failed' | 'ai-auth'): { ok: false; error: { code: typeof code } } => ({
+  ok: false,
+  error: { code }
+})
+
+function plainModels(models: readonly AiModel[]): AiModel[] {
+  return models.map((m) => {
+    const out: AiModel = { id: m.id, name: m.name }
+    if (m.contextTokens !== undefined) out.contextTokens = m.contextTokens
+    if (m.createdAt !== undefined) out.createdAt = m.createdAt
+    return out
+  })
+}
+
+function plainModelsResult(
+  result: AiResult<{ models: AiModel[] }>
+): AiResult<{ models: AiModel[] }> {
+  return result.ok
+    ? { ok: true, models: plainModels(result.models) }
+    : { ok: false, error: result.error }
+}
+
+export interface AiHandlers {
+  status: AiService['status']
+  setPrefs(prefs: unknown): Promise<void>
+  saveKey(provider: unknown, key: unknown): Promise<AiResult<{ models: AiModel[] }>>
+  removeKey(provider: unknown): Promise<void>
+  listModels(provider: unknown): Promise<AiResult<{ models: AiModel[] }>>
+  test: AiService['test']
+  start(job: unknown): Promise<AiResult<{ jobId: string }>>
+  cancel(jobId: unknown): Promise<void>
+}
+
+export function createAiHandlers(
+  service: AiService,
+  jobs: AiJobs,
+  /** The preferences read at startup, so a change to off or to another provider can be told. */
+  initial: AiPrefs
+): AiHandlers {
+  let current = initial
+
+  return {
+    status: async () => {
+      const s = await service.status()
+      return {
+        enabled: s.enabled,
+        provider: s.provider,
+        model: s.model,
+        hasKey: {
+          anthropic: s.hasKey.anthropic,
+          gemini: s.hasKey.gemini,
+          openai: s.hasKey.openai,
+          openrouter: s.hasKey.openrouter
+        },
+        keychain: s.keychain
+      }
+    },
+
+    async setPrefs(prefs) {
+      const next = parseAiPrefs(prefs)
+      // Turning AI off stops everything that is running.
+      if (current.enabled && !next.enabled) jobs.cancelAll()
+      current = next
+      service.setPrefs(next)
+    },
+
+    async saveKey(provider, key) {
+      if (!isAiProvider(provider)) return check('check-failed')
+      const clean = normalizeKey(key)
+      // A key of the wrong shape is a key the provider would not accept: it never leaves here.
+      if (!clean) return check('ai-auth')
+      return plainModelsResult(await service.saveKey(provider, clean))
+    },
+
+    async removeKey(provider) {
+      if (!isAiProvider(provider)) throw new Error('Invalid provider')
+      // Jobs using the key stop before it goes.
+      if (current.provider === provider) jobs.cancelAll()
+      await service.removeKey(provider as AiProvider)
+    },
+
+    async listModels(provider) {
+      if (!isAiProvider(provider)) return check('check-failed')
+      return plainModelsResult(await service.listModels(provider))
+    },
+
+    test: async () => {
+      const result = await service.test()
+      return result.ok ? { ok: true, ms: result.ms } : { ok: false, error: result.error }
+    },
+
+    async start(job) {
+      const o = (typeof job === 'object' && job !== null ? job : {}) as Record<string, unknown>
+      if (typeof o.kind !== 'string' || o.kind === '' || o.kind.length > MAX_KIND_LENGTH) {
+        return check('check-failed')
+      }
+      // Arguments go to the kind's own validator, which rebuilds them.
+      const started = jobs.start({ kind: o.kind, args: o.args })
+      return started.ok ? { ok: true, jobId: started.jobId } : { ok: false, error: started.error }
+    },
+
+    async cancel(jobId) {
+      if (typeof jobId === 'string' && jobId.length <= MAX_JOB_ID_LENGTH) jobs.cancel(jobId)
+    }
+  }
+}
+
+/** Anything with ipcMain's `handle`, so the binding is testable without Electron. */
+export interface IpcLike {
+  handle(channel: string, listener: (event: unknown, ...args: unknown[]) => unknown): void
+}
+
+export function registerAiIpc(ipc: IpcLike, handlers: AiHandlers): void {
+  ipc.handle('ai:status', () => handlers.status())
+  ipc.handle('ai:setPrefs', (_e, prefs) => handlers.setPrefs(prefs))
+  ipc.handle('ai:saveKey', (_e, provider, key) => handlers.saveKey(provider, key))
+  ipc.handle('ai:removeKey', (_e, provider) => handlers.removeKey(provider))
+  ipc.handle('ai:listModels', (_e, provider) => handlers.listModels(provider))
+  ipc.handle('ai:test', () => handlers.test())
+  ipc.handle('ai:start', (_e, job) => handlers.start(job))
+  ipc.handle('ai:cancel', (_e, jobId) => handlers.cancel(jobId))
+}

@@ -3,7 +3,8 @@ import { reactive, ref } from 'vue'
 import type { SourceView } from '@shared/types'
 import { useSettingsStore } from './settings'
 
-export type SettingsSection = 'feeds' | 'import' | 'sync' | 'refresh' | 'appearance' | 'proxy'
+export type SettingsSection =
+  'feeds' | 'import' | 'sync' | 'refresh' | 'appearance' | 'ai' | 'proxy'
 
 /** Session-only interface state: what is open, selected and toggled right now. */
 export const useUiStore = defineStore('ui', () => {

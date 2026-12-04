@@ -156,3 +156,38 @@ describe('settings store', () => {
     expect(off.state.refresh.keepRunning).toBe(false)
   })
 })
+
+describe('settings store: AI preferences', () => {
+  it('merges the default into a settings.json saved before AI existed', async () => {
+    const store = useSettingsStore()
+    await store.init(createMemoryBackend({ settings: { theme: 'dark' } }))
+    expect(store.state.ai).toEqual({
+      enabled: false,
+      provider: null,
+      models: {},
+      outputLanguage: 'interface'
+    })
+  })
+
+  it('repairs bad saved AI values', async () => {
+    const store = useSettingsStore()
+    await store.init(
+      createMemoryBackend({
+        settings: {
+          ai: {
+            enabled: 'yes',
+            provider: 'cohere',
+            models: { anthropic: 5, gemini: 'x'.repeat(300), openai: 'gpt-x', evil: 'y' },
+            outputLanguage: 'klingon'
+          }
+        }
+      })
+    )
+    expect(store.state.ai).toEqual({
+      enabled: false,
+      provider: null,
+      models: { openai: 'gpt-x' },
+      outputLanguage: 'interface'
+    })
+  })
+})

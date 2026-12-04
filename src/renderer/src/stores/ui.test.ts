@@ -17,4 +17,11 @@ describe('ui store', () => {
     ui.toggleBionic('a')
     expect(ui.isBionic('a')).toBe(false)
   })
+
+  it('opens Settings straight to the AI section', () => {
+    const ui = useUiStore()
+    ui.openSettings('ai')
+    expect(ui.view).toBe('settings')
+    expect(ui.settingsSection).toBe('ai')
+  })
 })

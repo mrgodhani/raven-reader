@@ -91,7 +91,18 @@
     "save-failed": "Raven 無法儲存在此訂閱源找到的內容。",
     "no-article": "Raven 在該頁面上找不到文章。",
     "not-a-page": "該位址不是網頁。",
-    "too-large": "該頁面太大，無法載入。"
+    "too-large": "該頁面太大，無法載入。",
+    "ai-off": "AI 已在設定中關閉。",
+    "ai-no-key": "尚未為此服務供應商儲存 API 金鑰。",
+    "ai-auth": "服務供應商未接受你的 API 金鑰。",
+    "ai-quota": "你在服務供應商的帳號額度已用完，或已超出支出上限。",
+    "ai-rate-limit": "服務供應商收到來自你的金鑰的要求過多。請稍候片刻後再試。",
+    "ai-overloaded": "服務供應商目前忙碌中。請稍後再試。",
+    "ai-too-long": "內容長度超出模型可讀取的範圍。",
+    "ai-refused": "服務供應商拒絕回答此內容。",
+    "ai-model-unavailable": "你的金鑰無法使用此模型。",
+    "ai-empty": "模型結束時沒有寫出任何內容。長時間推理的模型可能需要更大的額度。",
+    "keychain-unavailable": "系統鑰匙圈無法使用，因此 Raven 無法安全地儲存金鑰。"
   },
   "shell": {
     "sidebar": {
@@ -159,7 +170,8 @@
       "accounts": "帳號",
       "refresh": "重新整理排程",
       "appearance": "外觀",
-      "proxy": "代理伺服器"
+      "proxy": "代理伺服器",
+      "ai": "AI"
     },
     "feeds": {
       "description": "{feeds}，位於 {folders}中。選取多個即可一起移動或刪除。",
@@ -397,6 +409,65 @@
       "removeTitle": "移除 {name}？",
       "removeDescription": "Raven 會忘記此帳號，從鑰匙圈中刪除它的金鑰，並從這台電腦上移除它的資料庫。{host} 上不會有任何變化。",
       "removeConfirm": "移除帳號"
+    },
+    "ai": {
+      "title": "AI",
+      "description": "由你選擇的模型，使用你自己的金鑰撰寫摘要與回顧。",
+      "notice": "AI 要求會略過你的代理伺服器設定，直接傳送給服務供應商。",
+      "enable": {
+        "label": "使用 AI 功能",
+        "sent": "Raven 會傳送你要摘要或回顧的文章標題與內文。",
+        "where": "它們會直接傳送給你選擇的服務供應商，使用你的金鑰，並依該供應商的條款處理。不會經過 Raven。",
+        "when": "在你按下「摘要」或「回顧」，或測試連線之前，不會傳送任何內容。",
+        "caveat": "部分服務供應商的免費方案可能會使用你傳送的內容來改進其模型。請查看供應商的條款。"
+      },
+      "provider": {
+        "title": "服務供應商",
+        "blurb": {
+          "anthropic": "Anthropic 的 Claude 模型",
+          "gemini": "Google 的 Gemini 模型",
+          "openai": "OpenAI 的 GPT 模型",
+          "openrouter": "一把金鑰使用眾多實驗室的模型"
+        },
+        "keySaved": "金鑰已儲存"
+      },
+      "key": {
+        "title": "API 金鑰",
+        "label": "{provider} API 金鑰",
+        "save": "儲存金鑰",
+        "checking": "正在檢查…",
+        "getKey": "前往 {provider} 取得金鑰",
+        "rejected": "{provider} 不接受此金鑰。",
+        "saved": "已儲存在系統鑰匙圈中",
+        "replace": "取代金鑰…",
+        "remove": "移除金鑰…",
+        "removeTitle": "要移除 {provider} 金鑰嗎？",
+        "removeBody": "金鑰會從這台電腦的鑰匙圈中刪除。在你到 {provider} 撤銷之前，它仍然有效。",
+        "removeConfirm": "移除金鑰"
+      },
+      "model": {
+        "title": "模型",
+        "placeholder": "選擇模型",
+        "search": "搜尋模型",
+        "loading": "正在載入模型…",
+        "empty": "此金鑰沒有可用的文字模型。",
+        "noMatch": "沒有符合「{query}」的模型",
+        "suggested": "建議",
+        "context": "上下文 {tokens}",
+        "gone": "{model} 已無法使用",
+        "refresh": "重新整理清單"
+      },
+      "test": {
+        "button": "測試連線",
+        "testing": "正在測試…",
+        "ok": "{model} 在 {time} 內回應"
+      },
+      "language": {
+        "title": "AI 寫作語言",
+        "interface": "你的介面語言（{language}）",
+        "article": "每篇文章本身的語言"
+      },
+      "desktopOnly": "AI 需要桌面版應用程式，因為金鑰儲存在系統鑰匙圈中。"
     }
   },
   "reader": {

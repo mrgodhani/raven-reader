@@ -97,7 +97,18 @@
     "save-failed": "Raven kon niet bewaren wat het voor deze feed vond.",
     "no-article": "Raven kon op die pagina geen artikel vinden.",
     "not-a-page": "Dat adres is geen webpagina.",
-    "too-large": "Die pagina is te groot om te laden."
+    "too-large": "Die pagina is te groot om te laden.",
+    "ai-off": "AI staat uit in de instellingen.",
+    "ai-no-key": "Er is geen API-sleutel opgeslagen voor deze aanbieder.",
+    "ai-auth": "De aanbieder heeft je API-sleutel niet geaccepteerd.",
+    "ai-quota": "Je account bij de aanbieder heeft geen tegoed meer of zit boven de bestedingslimiet.",
+    "ai-rate-limit": "De aanbieder krijgt te veel verzoeken met je sleutel. Wacht even en probeer het opnieuw.",
+    "ai-overloaded": "De aanbieder is nu druk bezet. Probeer het zo meteen opnieuw.",
+    "ai-too-long": "Dit is langer dan het model kan lezen.",
+    "ai-refused": "De aanbieder wilde hier niet op antwoorden.",
+    "ai-model-unavailable": "Dit model is niet beschikbaar met je sleutel.",
+    "ai-empty": "Het model is klaar zonder iets te schrijven. Een model dat uitgebreid redeneert, heeft misschien een groter budget nodig.",
+    "keychain-unavailable": "De sleutelhanger van je systeem is niet beschikbaar, dus Raven kan de sleutel niet veilig opslaan."
   },
   "shell": {
     "sidebar": {
@@ -167,7 +178,8 @@
       "accounts": "Accounts",
       "refresh": "Vernieuwschema",
       "appearance": "Weergave",
-      "proxy": "Proxy"
+      "proxy": "Proxy",
+      "ai": "AI"
     },
     "feeds": {
       "description": "{feeds} in {folders}. Selecteer er meerdere om ze samen te verplaatsen of te verwijderen.",
@@ -419,6 +431,65 @@
       "removeTitle": "{name} verwijderen?",
       "removeDescription": "Raven vergeet dit account, verwijdert de sleutel uit je sleutelhanger en haalt de bibliotheek ervan van deze computer. Er verandert niets op {host}.",
       "removeConfirm": "Account verwijderen"
+    },
+    "ai": {
+      "title": "AI",
+      "description": "Samenvattingen en updates, geschreven door een model naar keuze, met je eigen sleutel.",
+      "notice": "AI-verzoeken gaan rechtstreeks naar de aanbieder, zonder je proxy-instellingen.",
+      "enable": {
+        "label": "AI-functies gebruiken",
+        "sent": "Raven stuurt de titels en teksten mee van de artikelen die je samenvat of waarvan je een update wilt.",
+        "where": "Ze gaan rechtstreeks naar de aanbieder die je kiest, met je sleutel en onder de voorwaarden van die aanbieder. Er loopt niets via Raven.",
+        "when": "Er wordt niets verstuurd totdat je op Samenvatten of Bijpraten drukt, of de verbinding test.",
+        "caveat": "Bij sommige aanbieders mogen gratis abonnementen gebruiken wat je verstuurt om hun modellen te verbeteren. Lees de voorwaarden van je aanbieder."
+      },
+      "provider": {
+        "title": "Aanbieder",
+        "blurb": {
+          "anthropic": "Claude-modellen van Anthropic",
+          "gemini": "Gemini-modellen van Google",
+          "openai": "GPT-modellen van OpenAI",
+          "openrouter": "Modellen van veel labs met één sleutel"
+        },
+        "keySaved": "Sleutel opgeslagen"
+      },
+      "key": {
+        "title": "API-sleutel",
+        "label": "API-sleutel van {provider}",
+        "save": "Sleutel opslaan",
+        "checking": "Controleren…",
+        "getKey": "Haal een sleutel bij {provider}",
+        "rejected": "{provider} heeft deze sleutel niet geaccepteerd.",
+        "saved": "Opgeslagen in de sleutelhanger van je systeem",
+        "replace": "Sleutel vervangen…",
+        "remove": "Sleutel verwijderen…",
+        "removeTitle": "De sleutel van {provider} verwijderen?",
+        "removeBody": "De sleutel wordt verwijderd uit de sleutelhanger op deze computer. Hij blijft werken bij {provider} totdat je hem daar intrekt.",
+        "removeConfirm": "Sleutel verwijderen"
+      },
+      "model": {
+        "title": "Model",
+        "placeholder": "Kies een model",
+        "search": "Modellen zoeken",
+        "loading": "Modellen laden…",
+        "empty": "Deze sleutel geeft geen toegang tot tekstmodellen.",
+        "noMatch": "Geen modellen gevonden voor “{query}”",
+        "suggested": "Voorgesteld",
+        "context": "{tokens} context",
+        "gone": "{model} is niet meer beschikbaar",
+        "refresh": "Lijst vernieuwen"
+      },
+      "test": {
+        "button": "Verbinding testen",
+        "testing": "Testen…",
+        "ok": "{model} antwoordde in {time}"
+      },
+      "language": {
+        "title": "Taal van AI-teksten",
+        "interface": "De taal van je interface ({language})",
+        "article": "De eigen taal van elk artikel"
+      },
+      "desktopOnly": "AI heeft de desktop-app nodig, omdat sleutels in de sleutelhanger van je systeem worden bewaard."
     }
   },
   "reader": {

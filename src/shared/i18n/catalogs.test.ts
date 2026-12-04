@@ -29,6 +29,7 @@ const ALLOW_IDENTICAL: Readonly<Record<string, ReadonlySet<string>>> = {
   // "Proxy" is the same word in these languages.
   ca: new Set([
     'settings.nav.proxy',
+    'settings.ai.model.title',
     'shell.accounts.local',
     'list.readingMinutes',
     'reader.toolbar.label'
@@ -48,23 +49,41 @@ const ALLOW_IDENTICAL: Readonly<Record<string, ReadonlySet<string>>> = {
     'list.readingMinutes',
     'reader.toolbar.label'
   ]),
-  it: new Set(['settings.nav.proxy', 'list.readingMinutes', 'list.fallbackFeed']),
+  it: new Set([
+    'settings.nav.proxy',
+    'settings.ai.provider.title',
+    'list.readingMinutes',
+    'list.fallbackFeed'
+  ]),
+  // "AI" is the same abbreviation in Dutch, Japanese and Chinese.
   // "Accounts" is the Dutch word too.
   // "min" is the usual compact form for minutes in Dutch and Polish too, without a period.
   nl: new Set([
+    'settings.nav.ai',
+    'settings.ai.title',
+    'settings.ai.model.title',
+    'settings.ai.model.context',
     'settings.nav.proxy',
     'settings.nav.accounts',
     'list.readingMinutes',
     'list.fallbackFeed'
   ]),
-  pl: new Set(['settings.nav.proxy', 'list.readingMinutes', 'list.fallbackFolder']),
+  pl: new Set([
+    'settings.nav.proxy',
+    'settings.ai.model.title',
+    'list.readingMinutes',
+    'list.fallbackFolder'
+  ]),
   'pt-BR': new Set([
     'settings.nav.proxy',
     'shell.accounts.local',
     'list.readingMinutes',
     'list.fallbackFeed'
   ]),
-  tr: new Set(['settings.nav.proxy'])
+  tr: new Set(['settings.nav.proxy', 'settings.ai.model.title']),
+  ja: new Set(['settings.nav.ai', 'settings.ai.title']),
+  'zh-CN': new Set(['settings.nav.ai', 'settings.ai.title']),
+  'zh-TW': new Set(['settings.nav.ai', 'settings.ai.title'])
 }
 
 /**

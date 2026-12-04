@@ -1,0 +1,8 @@
+data: {"candidates":[{"content":{"parts":[{"text":"Hello"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":9},"modelVersion":"gemini-3-flash"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"I am thinking","thought":true}],"role":"model"},"index":0}]}
+
+data: {"candidates":[{"content":{"parts":[{"text":", wörld"},{"text":"!"}],"role":"model"},"index":0}]}
+
+data: {"candidates":[{"content":{"parts":[{"text":" Done."}],"role":"model"},"finishReason":"STOP","index":0}],"usageMetadata":{"promptTokenCount":9,"candidatesTokenCount":6}}
+

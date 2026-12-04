@@ -104,6 +104,17 @@ Adding a capability means touching all three, plus `src/renderer/src/lib/backend
 - `lib/highlight.ts`: `decorateCodeBlocks` (string stage) wraps each `pre` in Raven's block markup, built from the block's text only, so the only classes in the output are Raven's and `hljs-*`. `colourCodeBlocks` (DOM stage) runs on the rendered body: it loads each grammar on first need, guesses unlabelled blocks among `GUESS_LANGUAGES` and accepts a guess only above the relevance threshold, leaves blocks over 2,000 lines or 100,000 characters plain, works in slices, caches by hint and code text, and stops when its signal aborts. Change the threshold only together with `__fixtures__/code`.
 - Body pipeline, in `renderArticleBody` (`lib/articleBody.ts`): read hints, sanitise, decorate, then bionic reading. Bionic leaves code blocks byte for byte. Colouring is not part of that string pipeline: `ArticleView.vue` runs `colourCodeBlocks` after each render and aborts the run when the body changes. Copy is handled in `ArticleView.vue` too.
 
+**AI** (`spec/SPEC-ai-providers.md`, plan in `tasks/plan-ai-providers.md`). Off until the reader turns it on in Settings › AI; Claude, Gemini, OpenAI and OpenRouter, on the reader's own key.
+
+- Everything that touches a key or the network is in the **main process**, `src/main/ai/`. The renderer reaches it only through `RavenApi.ai` (`status`, `setPrefs`, `saveKey`, `removeKey`, `listModels`, `test`, `start`, `cancel`, `onJob`), which `backend.ts` wraps as `aiBridge()` (plain data; under `dev:web` it answers `needs-desktop`). A key goes out through `saveKey` once and never comes back: not in a status, a result, an error or a log.
+- Contracts are in `src/shared/ai/` (`types.ts`, `providers.ts` with the product names, hosts and key-page URLs, `prefs.ts` repair, `models.ts` `suggestModel`, `key.ts` `normalizeKey`). Preferences are `settings.ai` (`enabled`, `provider`, `models` per provider, `outputLanguage`); the main process keeps its own validated copy, pushed by `stores/ai.ts` on load and on change.
+- `transport.ts` sends every provider request: https only, one of the four known hosts, no port or credentials in the address, redirects refused, size and time limits, and the caller's abort signal. `sse.ts` parses server-sent events. `adapters/` has one file per provider behind one `ProviderAdapter` (build the request, parse one event into steps, list models, map errors to codes). Each adapter's tests run on recorded fixtures in `adapters/__fixtures__/<provider>/`; to change one, check the provider's current API reference first.
+- `service.ts` (`createAiService`) is keys, model lists, status, the connection test and `generate`. `jobs.ts` (`createAiJobs`) runs features: two at a time, jobs with the same target join, deltas coalesced to one event every 50 ms, cancellable, and cancelled on quit. A feature is an `AiJobKind` registered with `jobs.ts`; Summarise and Catch up will be the first.
+- Keys: secret names are `ai.<provider>`, kept by `safeStorage` through `secretsIpc.ts`, which refuses `ai.*` from the renderer's generic secrets calls. `keychain.ts` (`keychainUsable`) refuses the Linux `basic_text` backend, so a key is never stored as plain text; the error is `keychain-unavailable`.
+- Errors are codes (`ai-off`, `ai-no-key`, `ai-auth`, `ai-quota`, `ai-rate-limit`, `ai-overloaded`, `ai-too-long`, `ai-refused`, `ai-model-unavailable`, `ai-empty`, `keychain-unavailable`). A provider's own error text is never shown. No model id is hardcoded: lists come live from the provider, and `suggestModel` picks by family and recency.
+- No provider call happens before the reader acts: not at launch and not on opening Settings. A model list is fetched when a key is saved, when the model picker is opened or when Refresh list is pressed.
+- Renderer: `stores/ai.ts` (`useAiStore`: status, per-provider model lists, key and test actions, `ready`, and `start`, `cancel`, `onJob` for features), `components/settings/AiSettings.vue` and `AiModelPicker.vue`, built on the `components/ui/combobox/` primitive. Features should check `ai.ready` before showing a control.
+
 **UI state.**
 
 - `stores/ui.ts` is session-only: the current view (`reader` | `settings`), the settings section, the selected source and article, and dialog flags.
@@ -116,6 +127,7 @@ Adding a capability means touching all three, plus `src/renderer/src/lib/backend
 - `?view=settings&section=import&opml=demo&opmlstart=1&fetchdelay=8000`
 - `?accounts=demo&account=miniflux-demo&menu=accounts`
 - `?refresh=running`, `?refresh=updated`, `?refresh=failed` (the sidebar foot while feeds refresh, after a run, and with failing feeds)
+- `?view=settings&section=ai&ai=off|nokey|saved|testerror|keychain` (Settings › AI on a fake in-memory bridge: nothing is stored or sent)
 
 The file's header comment lists them all. Add a parameter there when a new state is hard to reach by hand.
 

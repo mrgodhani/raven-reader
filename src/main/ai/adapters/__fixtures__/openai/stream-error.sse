@@ -1,0 +1,3 @@
+event: error
+data: {"type":"error","code":"context_length_exceeded","message":"Too long","param":null,"sequence_number":1}
+

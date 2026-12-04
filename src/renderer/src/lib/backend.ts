@@ -52,6 +52,51 @@ export async function libraryProblem(): Promise<LibraryProblem | null> {
   return (await ravenApi()?.libraryProblem?.()) ?? null
 }
 
+const NEEDS_DESKTOP = { ok: false, error: { code: 'needs-desktop' } } as const
+
+/** What AI does outside the desktop app, where keys can't be kept: it is off, and says so. */
+function aiStub(): RavenApi['ai'] {
+  return {
+    status: async () => ({
+      enabled: false,
+      provider: null,
+      model: null,
+      hasKey: { anthropic: false, gemini: false, openai: false, openrouter: false },
+      keychain: 'unavailable'
+    }),
+    setPrefs: async () => undefined,
+    saveKey: async () => NEEDS_DESKTOP,
+    removeKey: async () => undefined,
+    listModels: async () => NEEDS_DESKTOP,
+    test: async () => NEEDS_DESKTOP,
+    start: async () => NEEDS_DESKTOP,
+    cancel: async () => undefined,
+    onJob: () => () => undefined
+  }
+}
+
+/**
+ * The AI bridge: the real one under Electron, with every argument as plain data (Pinia state is a
+ * Proxy, which IPC can't clone), and a stub under dev:web. Renderer code reaches AI only here.
+ */
+export function aiBridge(): RavenApi['ai'] {
+  const real = ravenApi()?.ai
+  if (!real) return aiStub()
+  const plain = <T>(value: T): T =>
+    value === undefined ? value : (JSON.parse(JSON.stringify(value)) as T)
+  return {
+    status: () => real.status(),
+    setPrefs: (prefs) => real.setPrefs(plain(prefs)),
+    saveKey: (provider, key) => real.saveKey(provider, key),
+    removeKey: (provider) => real.removeKey(provider),
+    listModels: (provider) => real.listModels(provider),
+    test: () => real.test(),
+    start: (job) => real.start(plain(job)),
+    cancel: (jobId) => real.cancel(jobId),
+    onJob: (listener) => real.onJob(listener)
+  }
+}
+
 export function platform(): RavenApi['platform'] {
   return ravenApi()?.platform ?? 'web'
 }

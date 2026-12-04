@@ -91,7 +91,18 @@
     "save-failed": "Raven はこのフィードで見つかった内容を保存できませんでした。",
     "no-article": "Raven はそのページで記事を見つけられませんでした。",
     "not-a-page": "そのアドレスはウェブページではありません。",
-    "too-large": "そのページは大きすぎて読み込めません。"
+    "too-large": "そのページは大きすぎて読み込めません。",
+    "ai-off": "AIは設定でオフになっています。",
+    "ai-no-key": "このプロバイダのAPIキーは保存されていません。",
+    "ai-auth": "プロバイダがAPIキーを受け付けませんでした。",
+    "ai-quota": "プロバイダのアカウントの残高がなくなったか、利用上限を超えています。",
+    "ai-rate-limit": "お使いのキーからのリクエストが多すぎます。少し待ってからもう一度お試しください。",
+    "ai-overloaded": "プロバイダはただいま混み合っています。しばらくしてからもう一度お試しください。",
+    "ai-too-long": "モデルが読み取れる長さを超えています。",
+    "ai-refused": "プロバイダがこの回答を断りました。",
+    "ai-model-unavailable": "このモデルはお使いのキーでは利用できません。",
+    "ai-empty": "モデルは何も書かずに終了しました。長く推論するモデルでは、より大きな上限が必要な場合があります。",
+    "keychain-unavailable": "システムのキーチェーンが利用できないため、Ravenはキーを安全に保存できません。"
   },
   "shell": {
     "sidebar": {
@@ -159,7 +170,8 @@
       "accounts": "アカウント",
       "refresh": "更新スケジュール",
       "appearance": "外観",
-      "proxy": "プロキシ"
+      "proxy": "プロキシ",
+      "ai": "AI"
     },
     "feeds": {
       "description": "{feeds}（{folders}）。複数を選択すると、まとめて移動または削除できます。",
@@ -397,6 +409,65 @@
       "removeTitle": "{name}を削除しますか？",
       "removeDescription": "Ravenはこのアカウントを忘れ、キーチェーンからそのキーを削除し、このコンピュータからそのライブラリを取り除きます。{host}側は何も変わりません。",
       "removeConfirm": "アカウントを削除"
+    },
+    "ai": {
+      "title": "AI",
+      "description": "ご自身のキーで、お好みのモデルが書く要約とまとめ読み。",
+      "notice": "AIへのリクエストは、プロキシ設定を介さずプロバイダに直接送られます。",
+      "enable": {
+        "label": "AI機能を使う",
+        "sent": "要約やまとめ読みをする記事のタイトルと本文を、Ravenが送信します。",
+        "where": "選んだプロバイダに、あなたのキーでそのプロバイダの規約に従って直接送られます。Ravenを経由するものはありません。",
+        "when": "「要約」や「まとめ読み」を押すか、接続をテストするまで、何も送信されません。",
+        "caveat": "プロバイダによっては、無料プランで送信した内容がモデルの改善に使われることがあります。プロバイダの規約をご確認ください。"
+      },
+      "provider": {
+        "title": "プロバイダ",
+        "blurb": {
+          "anthropic": "Anthropicの Claudeモデル",
+          "gemini": "Googleの Geminiモデル",
+          "openai": "OpenAIの GPTモデル",
+          "openrouter": "多くの研究所のモデルを1つのキーで"
+        },
+        "keySaved": "キー保存済み"
+      },
+      "key": {
+        "title": "APIキー",
+        "label": "{provider}のAPIキー",
+        "save": "キーを保存",
+        "checking": "確認中…",
+        "getKey": "{provider}でキーを取得",
+        "rejected": "{provider}はこのキーを受け付けませんでした。",
+        "saved": "システムのキーチェーンに保存済み",
+        "replace": "キーを置き換える…",
+        "remove": "キーを削除…",
+        "removeTitle": "{provider}のキーを削除しますか?",
+        "removeBody": "このコンピュータのキーチェーンからキーを削除します。{provider}側で無効にするまで、キー自体は引き続き使えます。",
+        "removeConfirm": "キーを削除"
+      },
+      "model": {
+        "title": "モデル",
+        "placeholder": "モデルを選択",
+        "search": "モデルを検索",
+        "loading": "モデルを読み込み中…",
+        "empty": "このキーで使えるテキストモデルはありません。",
+        "noMatch": "「{query}」に一致するモデルはありません",
+        "suggested": "おすすめ",
+        "context": "コンテキスト {tokens}",
+        "gone": "{model}は利用できなくなりました",
+        "refresh": "一覧を更新"
+      },
+      "test": {
+        "button": "接続をテスト",
+        "testing": "テスト中…",
+        "ok": "{model}が{time}で応答しました"
+      },
+      "language": {
+        "title": "AIが書く言語",
+        "interface": "インターフェースの言語({language})",
+        "article": "各記事の言語"
+      },
+      "desktopOnly": "キーはシステムのキーチェーンに保管されるため、AIにはデスクトップアプリが必要です。"
     }
   },
   "reader": {

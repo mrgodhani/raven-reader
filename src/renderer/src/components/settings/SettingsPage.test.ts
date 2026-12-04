@@ -1,0 +1,57 @@
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { initI18n } from '@/composables/useI18n'
+import { createMemoryBackend } from '@/lib/persist'
+import { useAiStore } from '@/stores/ai'
+import { useSettingsStore } from '@/stores/settings'
+import { useUiStore } from '@/stores/ui'
+import { useI18nTestReset } from '@/test/i18nSetup'
+import SettingsPage from './SettingsPage.vue'
+
+useI18nTestReset()
+
+beforeAll(() => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe = vi.fn()
+      unobserve = vi.fn()
+      disconnect = vi.fn()
+    }
+  )
+  Element.prototype.scrollTo = vi.fn()
+})
+
+let wrapper: VueWrapper | undefined
+beforeEach(async () => {
+  setActivePinia(createPinia())
+  await useSettingsStore().init(createMemoryBackend())
+  await initI18n(['en'])
+  await useAiStore().init({ desktop: false })
+})
+afterEach(() => {
+  wrapper?.unmount()
+  wrapper = undefined
+})
+
+describe('SettingsPage', () => {
+  it('lists AI between Appearance and Proxy, and opens it', async () => {
+    wrapper = mount(SettingsPage, { attachTo: document.body })
+    const labels = wrapper.findAll('nav li button').map((b) => b.text())
+    expect(labels).toEqual([
+      'Feeds & folders',
+      'Import & export',
+      'Accounts',
+      'Refresh schedule',
+      'Appearance',
+      'AI',
+      'Proxy'
+    ])
+    await wrapper.findAll('nav li button')[5].trigger('click')
+    await flushPromises()
+    expect(useUiStore().settingsSection).toBe('ai')
+    expect(wrapper.text()).toContain('Summaries and catch-ups, written by a model you choose')
+    expect(wrapper.text()).toContain('AI requests go straight to the provider')
+  })
+})

@@ -1,5 +1,14 @@
 // Types shared by the main process, the preload bridge and the renderer.
 
+import type {
+  AiJob,
+  AiJobEvent,
+  AiModel,
+  AiPrefs,
+  AiProvider,
+  AiResult,
+  AiStatus
+} from './ai/types'
 import type { CodedError } from './errors'
 import type { LocaleCode } from './i18n/locales'
 import type { UiLocale } from './i18n/pseudo'
@@ -78,6 +87,7 @@ export interface Settings {
   list: ListDisplay
   reader: ReaderPrefs
   refresh: RefreshPrefs
+  ai: AiPrefs
   proxy: ProxyPrefs
   accounts: SyncAccount[]
   /** The account open in the reader: 'local' or a sync account's id. */
@@ -382,6 +392,22 @@ export interface RavenApi {
     onStatus(listener: (status: RefreshStatus) => void): () => void
     /** Tells the main process the schedule, at startup and whenever the reader changes it. */
     setPrefs(prefs: RefreshPrefs): Promise<void>
+  }
+  /** Bring-your-own-key AI. The main process holds the keys; the renderer can write one only through saveKey. */
+  ai: {
+    status(): Promise<AiStatus>
+    /** Tells the main process the AI preferences, at startup and whenever the reader changes them. */
+    setPrefs(prefs: AiPrefs): Promise<void>
+    /** Checks the key with the provider, and keeps it in the keychain only if accepted. */
+    saveKey(provider: AiProvider, key: string): Promise<AiResult<{ models: AiModel[] }>>
+    removeKey(provider: AiProvider): Promise<void>
+    listModels(provider: AiProvider): Promise<AiResult<{ models: AiModel[] }>>
+    /** Sends one tiny request to the active provider and model. */
+    test(): Promise<AiResult<{ ms: number }>>
+    start(job: AiJob): Promise<AiResult<{ jobId: string }>>
+    cancel(jobId: string): Promise<void>
+    /** Calls back on every job event; returns the way to stop listening. */
+    onJob(listener: (event: AiJobEvent) => void): () => void
   }
   openExternal(url: string): Promise<boolean>
   fetchText(url: string, options?: FetchOptions): Promise<FetchResult>

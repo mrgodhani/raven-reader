@@ -97,7 +97,18 @@
     "save-failed": "Raven konnte nicht speichern, was für diesen Feed gefunden wurde.",
     "no-article": "Raven konnte auf dieser Seite keinen Artikel finden.",
     "not-a-page": "Diese Adresse ist keine Webseite.",
-    "too-large": "Diese Seite ist zu groß zum Laden."
+    "too-large": "Diese Seite ist zu groß zum Laden.",
+    "ai-off": "KI ist in den Einstellungen ausgeschaltet.",
+    "ai-no-key": "Für diesen Anbieter ist kein API-Schlüssel gespeichert.",
+    "ai-auth": "Der Anbieter hat Ihren API-Schlüssel nicht akzeptiert.",
+    "ai-quota": "Ihr Konto beim Anbieter hat kein Guthaben mehr oder hat sein Ausgabenlimit überschritten.",
+    "ai-rate-limit": "Der Anbieter erhält zu viele Anfragen mit Ihrem Schlüssel. Warten Sie einen Moment und versuchen Sie es erneut.",
+    "ai-overloaded": "Der Anbieter ist gerade ausgelastet. Versuchen Sie es gleich noch einmal.",
+    "ai-too-long": "Das ist länger, als das Modell lesen kann.",
+    "ai-refused": "Der Anbieter hat es abgelehnt, darauf zu antworten.",
+    "ai-model-unavailable": "Dieses Modell ist mit Ihrem Schlüssel nicht verfügbar.",
+    "ai-empty": "Das Modell hat nichts geschrieben. Ein Modell, das ausgiebig nachdenkt, braucht möglicherweise ein größeres Budget.",
+    "keychain-unavailable": "Der Schlüsselbund Ihres Systems ist nicht verfügbar, daher kann Raven den Schlüssel nicht sicher speichern."
   },
   "shell": {
     "sidebar": {
@@ -167,7 +178,8 @@
       "accounts": "Konten",
       "refresh": "Aktualisierungsplan",
       "appearance": "Darstellung",
-      "proxy": "Proxy"
+      "proxy": "Proxy",
+      "ai": "KI"
     },
     "feeds": {
       "description": "{feeds} in {folders}. Wählen Sie mehrere aus, um sie gemeinsam zu verschieben oder zu löschen.",
@@ -419,6 +431,65 @@
       "removeTitle": "{name} entfernen?",
       "removeDescription": "Raven vergisst dieses Konto, löscht seinen Schlüssel aus Ihrem Schlüsselbund und entfernt seine Bibliothek von diesem Computer. Auf {host} ändert sich nichts.",
       "removeConfirm": "Konto entfernen"
+    },
+    "ai": {
+      "title": "KI",
+      "description": "Zusammenfassungen und Überblicke, geschrieben von einem Modell Ihrer Wahl, mit Ihrem eigenen Schlüssel.",
+      "notice": "KI-Anfragen gehen direkt an den Anbieter, ohne Ihre Proxy-Einstellungen.",
+      "enable": {
+        "label": "KI-Funktionen verwenden",
+        "sent": "Raven sendet die Titel und Texte der Artikel, die Sie zusammenfassen oder von denen Sie einen Überblick wollen.",
+        "where": "Sie gehen direkt an den gewählten Anbieter, mit Ihrem Schlüssel und zu den Bedingungen dieses Anbieters. Nichts läuft über Raven.",
+        "when": "Es wird nichts gesendet, bis Sie auf „Zusammenfassen“ oder „Überblick“ klicken oder die Verbindung testen.",
+        "caveat": "Bei manchen Anbietern können kostenlose Tarife das Gesendete nutzen, um ihre Modelle zu verbessern. Prüfen Sie die Bedingungen Ihres Anbieters."
+      },
+      "provider": {
+        "title": "Anbieter",
+        "blurb": {
+          "anthropic": "Claude-Modelle von Anthropic",
+          "gemini": "Gemini-Modelle von Google",
+          "openai": "GPT-Modelle von OpenAI",
+          "openrouter": "Modelle vieler Labore mit einem Schlüssel"
+        },
+        "keySaved": "Schlüssel gespeichert"
+      },
+      "key": {
+        "title": "API-Schlüssel",
+        "label": "API-Schlüssel für {provider}",
+        "save": "Schlüssel speichern",
+        "checking": "Wird geprüft …",
+        "getKey": "Schlüssel bei {provider} holen",
+        "rejected": "{provider} hat diesen Schlüssel nicht akzeptiert.",
+        "saved": "In Ihrem System-Schlüsselbund gespeichert",
+        "replace": "Schlüssel ersetzen …",
+        "remove": "Schlüssel entfernen …",
+        "removeTitle": "Schlüssel für {provider} entfernen?",
+        "removeBody": "Der Schlüssel wird aus dem Schlüsselbund auf diesem Computer gelöscht. Bei {provider} funktioniert er weiter, bis Sie ihn dort widerrufen.",
+        "removeConfirm": "Schlüssel entfernen"
+      },
+      "model": {
+        "title": "Modell",
+        "placeholder": "Modell auswählen",
+        "search": "Modelle suchen",
+        "loading": "Modelle werden geladen …",
+        "empty": "Mit diesem Schlüssel sind keine Textmodelle verfügbar.",
+        "noMatch": "Keine Modelle passen zu „{query}“",
+        "suggested": "Empfohlen",
+        "context": "{tokens} Kontext",
+        "gone": "{model} ist nicht mehr verfügbar",
+        "refresh": "Liste aktualisieren"
+      },
+      "test": {
+        "button": "Verbindung testen",
+        "testing": "Wird getestet …",
+        "ok": "{model} hat in {time} geantwortet"
+      },
+      "language": {
+        "title": "Sprache der KI-Texte",
+        "interface": "Ihre Oberflächensprache ({language})",
+        "article": "Die Sprache des jeweiligen Artikels"
+      },
+      "desktopOnly": "KI braucht die Desktop-App, weil Schlüssel im System-Schlüsselbund aufbewahrt werden."
     }
   },
   "reader": {

@@ -11,6 +11,9 @@
 // Nothing is fetched or saved for these.
 // &refresh=running shows the sidebar footer mid-refresh (12 of 40 feeds), &refresh=updated shows it
 // five minutes after a clean run, and &refresh=failed shows it with two feeds that couldn't be checked.
+// &ai=off|nokey|saved|testerror|keychain opens Settings > AI in one state, on a fake in-memory bridge
+// (no key is stored and nothing is sent): AI off, on with no key, a key saved with models listed,
+// a failed connection test, and an unusable system keychain. Add &view=settings&section=ai.
 // Loaded only when import.meta.env.DEV, so it never ships in a production build.
 import type { Pinia } from 'pinia'
 import type { RefreshStatus, SyncAccount } from '@shared/types'
@@ -27,6 +30,9 @@ import { useOpmlImportStore } from '@/stores/opmlImport'
 import { useFullArticleStore } from '@/stores/fullArticle'
 import { useRefreshStore } from '@/stores/refresh'
 import { isErrorCode, type CodedError } from '@shared/errors'
+import type { AiModel } from '@shared/ai/types'
+import type { RavenApi } from '@shared/types'
+import { useAiStore } from '@/stores/ai'
 
 const DEMO_ACCOUNTS: SyncAccount[] = [
   {
@@ -141,6 +147,55 @@ export function parseRefreshParam(
   }
 }
 
+export type AiPreview = 'off' | 'nokey' | 'saved' | 'testerror' | 'keychain'
+
+/** The AI state a `?ai=` value asks for, or null. */
+export function parseAiParam(search: string): AiPreview | null {
+  const value = new URLSearchParams(search).get('ai')
+  return value === 'off' ||
+    value === 'nokey' ||
+    value === 'saved' ||
+    value === 'testerror' ||
+    value === 'keychain'
+    ? value
+    : null
+}
+
+const DEMO_MODELS: AiModel[] = [
+  { id: 'claude-sonnet-demo', name: 'Claude Sonnet (demo)', contextTokens: 200000 },
+  { id: 'claude-haiku-demo', name: 'Claude Haiku (demo)', contextTokens: 200000 },
+  { id: 'claude-opus-demo', name: 'Claude Opus (demo)', contextTokens: 1000000 }
+]
+
+/** A bridge that keeps everything in memory, so the AI screens can be shown without a key. */
+export function previewAiBridge(state: AiPreview): RavenApi['ai'] {
+  let hasKey = state === 'saved' || state === 'testerror'
+  const bridge: RavenApi['ai'] = {
+    status: async () => ({
+      enabled: state !== 'off',
+      provider: 'anthropic',
+      model: hasKey ? DEMO_MODELS[0].id : null,
+      hasKey: { anthropic: hasKey, gemini: false, openai: false, openrouter: false },
+      keychain: state === 'keychain' ? 'unavailable' : 'ok'
+    }),
+    setPrefs: async () => undefined,
+    saveKey: async () => {
+      hasKey = true
+      return { ok: true, models: DEMO_MODELS }
+    },
+    removeKey: async () => {
+      hasKey = false
+    },
+    listModels: async () => ({ ok: true, models: DEMO_MODELS }),
+    test: async () =>
+      state === 'testerror' ? { ok: false, error: { code: 'ai-quota' } } : { ok: true, ms: 1400 },
+    start: async () => ({ ok: true, jobId: 'preview' }),
+    cancel: async () => undefined,
+    onJob: () => () => undefined
+  }
+  return bridge
+}
+
 export async function applyPreviewParams(pinia: Pinia, search: string): Promise<void> {
   const params = new URLSearchParams(search)
   if (![...params.keys()].length) return
@@ -217,6 +272,18 @@ export async function applyPreviewParams(pinia: Pinia, search: string): Promise<
         status: i < refresh.failing ? ('error' as const) : ('ok' as const)
       }))
     }
+  }
+  const aiState = parseAiParam(search)
+  if (aiState) {
+    settings.state.ai.enabled = aiState !== 'off'
+    settings.state.ai.provider = 'anthropic'
+    if (aiState === 'saved' || aiState === 'testerror') {
+      settings.state.ai.models.anthropic = DEMO_MODELS[0].id
+    }
+    const ai = useAiStore(pinia)
+    await ai.init({ bridge: previewAiBridge(aiState), desktop: true })
+    if (aiState === 'saved' || aiState === 'testerror') await ai.loadModels('anthropic')
+    if (aiState === 'testerror') await ai.test()
   }
   if (params.get('filter') === 'failing') ui.feedsFilter = 'failing'
   if (params.get('view') === 'settings')

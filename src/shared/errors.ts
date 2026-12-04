@@ -30,7 +30,29 @@ export const ERROR_CODES = [
   /** The address answered with something other than a web page. */
   'not-a-page',
   /** The page is too large to read. */
-  'too-large'
+  'too-large',
+  /** A job was asked for while AI is off. */
+  'ai-off',
+  /** The active AI provider has no saved key. */
+  'ai-no-key',
+  /** The AI provider rejected the key. */
+  'ai-auth',
+  /** The AI account is out of credit or over a spending limit. */
+  'ai-quota',
+  /** Too many requests to the AI provider (a 429 that isn't quota). */
+  'ai-rate-limit',
+  /** The AI provider is busy. */
+  'ai-overloaded',
+  /** The input is longer than the model accepts. */
+  'ai-too-long',
+  /** The provider or model declined the request or blocked the answer. */
+  'ai-refused',
+  /** The model doesn't exist, or this key can't use it. */
+  'ai-model-unavailable',
+  /** The model finished without writing any text. */
+  'ai-empty',
+  /** The OS keychain can't encrypt, so a key wasn't saved. */
+  'keychain-unavailable'
 ] as const
 
 export type ErrorCode = (typeof ERROR_CODES)[number]

@@ -103,7 +103,18 @@
     "save-failed": "Raven non è riuscito a salvare ciò che ha trovato per questo feed.",
     "no-article": "Raven non ha trovato alcun articolo in quella pagina.",
     "not-a-page": "Quell’indirizzo non è una pagina web.",
-    "too-large": "Quella pagina è troppo grande per essere caricata."
+    "too-large": "Quella pagina è troppo grande per essere caricata.",
+    "ai-off": "L’IA è disattivata nelle impostazioni.",
+    "ai-no-key": "Nessuna chiave API salvata per questo provider.",
+    "ai-auth": "Il provider non ha accettato la tua chiave API.",
+    "ai-quota": "Il tuo account presso il provider ha esaurito il credito o ha superato il limite di spesa.",
+    "ai-rate-limit": "Il provider riceve troppe richieste con la tua chiave. Attendi un momento e riprova.",
+    "ai-overloaded": "Il provider è occupato in questo momento. Riprova tra poco.",
+    "ai-too-long": "Questo contenuto è più lungo di quanto il modello riesca a leggere.",
+    "ai-refused": "Il provider ha rifiutato di rispondere.",
+    "ai-model-unavailable": "Questo modello non è disponibile con la tua chiave.",
+    "ai-empty": "Il modello ha terminato senza scrivere nulla. Un modello che ragiona a lungo potrebbe aver bisogno di un budget più ampio.",
+    "keychain-unavailable": "Il portachiavi del sistema non è disponibile, quindi Raven non può conservare la chiave in modo sicuro."
   },
   "shell": {
     "sidebar": {
@@ -175,7 +186,8 @@
       "accounts": "Account",
       "refresh": "Pianificazione dell’aggiornamento",
       "appearance": "Aspetto",
-      "proxy": "Proxy"
+      "proxy": "Proxy",
+      "ai": "IA"
     },
     "feeds": {
       "description": "{feeds} in {folders}. Selezionane più di uno per spostarli o eliminarli insieme.",
@@ -441,6 +453,65 @@
       "removeTitle": "Rimuovere {name}?",
       "removeDescription": "Raven dimentica questo account, elimina la sua chiave dal portachiavi e rimuove la sua libreria da questo computer. Su {host} non cambia nulla.",
       "removeConfirm": "Rimuovi account"
+    },
+    "ai": {
+      "title": "IA",
+      "description": "Riassunti e aggiornamenti scritti da un modello a tua scelta, con la tua chiave.",
+      "notice": "Le richieste di IA vanno direttamente al provider, senza le tue impostazioni proxy.",
+      "enable": {
+        "label": "Usa le funzioni di IA",
+        "sent": "Raven invia i titoli e il testo degli articoli che riassumi o di cui vuoi un aggiornamento.",
+        "where": "Vanno direttamente al provider che scegli, con la tua chiave e secondo i termini di quel provider. Nulla passa da Raven.",
+        "when": "Non viene inviato nulla finché non premi Riassumi o Aggiornami, o non provi la connessione.",
+        "caveat": "I piani gratuiti di alcuni provider possono usare ciò che invii per migliorare i loro modelli. Controlla i termini del tuo provider."
+      },
+      "provider": {
+        "title": "Provider",
+        "blurb": {
+          "anthropic": "Modelli Claude di Anthropic",
+          "gemini": "Modelli Gemini di Google",
+          "openai": "Modelli GPT di OpenAI",
+          "openrouter": "Modelli di molti laboratori con una sola chiave"
+        },
+        "keySaved": "Chiave salvata"
+      },
+      "key": {
+        "title": "Chiave API",
+        "label": "Chiave API di {provider}",
+        "save": "Salva chiave",
+        "checking": "Verifica in corso…",
+        "getKey": "Ottieni una chiave da {provider}",
+        "rejected": "{provider} non ha accettato questa chiave.",
+        "saved": "Salvata nel portachiavi del sistema",
+        "replace": "Sostituisci chiave…",
+        "remove": "Rimuovi chiave…",
+        "removeTitle": "Rimuovere la chiave di {provider}?",
+        "removeBody": "La chiave viene eliminata dal portachiavi di questo computer. Continua a funzionare su {provider} finché non la revochi lì.",
+        "removeConfirm": "Rimuovi chiave"
+      },
+      "model": {
+        "title": "Modello",
+        "placeholder": "Scegli un modello",
+        "search": "Cerca modelli",
+        "loading": "Caricamento dei modelli…",
+        "empty": "Questa chiave non ha modelli di testo disponibili.",
+        "noMatch": "Nessun modello corrisponde a “{query}”",
+        "suggested": "Suggerito",
+        "context": "{tokens} di contesto",
+        "gone": "{model} non è più disponibile",
+        "refresh": "Aggiorna elenco"
+      },
+      "test": {
+        "button": "Prova connessione",
+        "testing": "Prova in corso…",
+        "ok": "{model} ha risposto in {time}"
+      },
+      "language": {
+        "title": "Lingua dei testi dell’IA",
+        "interface": "La lingua dell’interfaccia ({language})",
+        "article": "La lingua di ogni articolo"
+      },
+      "desktopOnly": "L’IA richiede l’app desktop, perché le chiavi sono conservate nel portachiavi del sistema."
     }
   },
   "reader": {

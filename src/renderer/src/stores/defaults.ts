@@ -1,3 +1,4 @@
+import { defaultAiPrefs } from '@shared/ai/types'
 import type { LibraryState, Settings } from '@shared/types'
 
 export const FONT_SIZE = { min: 14, max: 24, default: 18 } as const
@@ -10,6 +11,7 @@ export function defaultSettings(): Settings {
     list: { showSummary: true, showThumbnail: true, showFeed: true, showReadingTime: true },
     reader: { fontSize: FONT_SIZE.default },
     refresh: { mode: 'interval', intervalMinutes: 30, cron: '0 7 * * *', keepRunning: true },
+    ai: defaultAiPrefs(),
     proxy: {
       mode: 'none',
       protocol: 'http',

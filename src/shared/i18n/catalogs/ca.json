@@ -103,7 +103,18 @@
     "save-failed": "Raven no ha pogut desar el que ha trobat en aquest canal.",
     "no-article": "Raven no ha trobat cap article en aquesta pàgina.",
     "not-a-page": "Aquesta adreça no és una pàgina web.",
-    "too-large": "Aquesta pàgina és massa gran per carregar-la."
+    "too-large": "Aquesta pàgina és massa gran per carregar-la.",
+    "ai-off": "La IA està desactivada a la configuració.",
+    "ai-no-key": "No hi ha cap clau d’API desada per a aquest proveïdor.",
+    "ai-auth": "El proveïdor no ha acceptat la teva clau d’API.",
+    "ai-quota": "El teu compte amb el proveïdor s’ha quedat sense crèdit o ha superat el límit de despesa.",
+    "ai-rate-limit": "El proveïdor rep massa sol·licituds amb la teva clau. Espera un moment i torna-ho a provar.",
+    "ai-overloaded": "El proveïdor està ocupat ara mateix. Torna-ho a provar d’aquí a un moment.",
+    "ai-too-long": "Això és més llarg del que el model pot llegir.",
+    "ai-refused": "El proveïdor ha declinat respondre això.",
+    "ai-model-unavailable": "Aquest model no està disponible amb la teva clau.",
+    "ai-empty": "El model ha acabat sense escriure res. Un model que raona molt pot necessitar un pressupost més gran.",
+    "keychain-unavailable": "El clauer del sistema no està disponible, així que Raven no pot desar la clau de manera segura."
   },
   "shell": {
     "sidebar": {
@@ -175,7 +186,8 @@
       "accounts": "Comptes",
       "refresh": "Programació d’actualització",
       "appearance": "Aparença",
-      "proxy": "Proxy"
+      "proxy": "Proxy",
+      "ai": "IA"
     },
     "feeds": {
       "description": "{feeds} en {folders}. Seleccioneu-ne diversos per moure’ls o eliminar-los junts.",
@@ -441,6 +453,65 @@
       "removeTitle": "Eliminar {name}?",
       "removeDescription": "Raven oblida aquest compte, n’elimina la clau del clauer i en treu la biblioteca d’aquest ordinador. No canvia res a {host}.",
       "removeConfirm": "Eliminar el compte"
+    },
+    "ai": {
+      "title": "IA",
+      "description": "Resums i repassos escrits per un model que triïs, amb la teva pròpia clau.",
+      "notice": "Les sol·licituds d’IA van directament al proveïdor, sense la configuració del servidor intermediari.",
+      "enable": {
+        "label": "Fes servir les funcions d’IA",
+        "sent": "Raven envia els títols i el text dels articles que resumeixes o repasses.",
+        "where": "Van directament al proveïdor que triïs, amb la teva clau i segons les condicions d’aquest proveïdor. Res no passa per Raven.",
+        "when": "No s’envia res fins que prems Resumeix o Posa’m al dia, o proves la connexió.",
+        "caveat": "Els nivells gratuïts d’alguns proveïdors poden fer servir el que envies per millorar els seus models. Consulta les condicions del teu proveïdor."
+      },
+      "provider": {
+        "title": "Proveïdor",
+        "blurb": {
+          "anthropic": "Models Claude d’Anthropic",
+          "gemini": "Models Gemini de Google",
+          "openai": "Models GPT d’OpenAI",
+          "openrouter": "Models de molts laboratoris amb una sola clau"
+        },
+        "keySaved": "Clau desada"
+      },
+      "key": {
+        "title": "Clau d’API",
+        "label": "Clau d’API de {provider}",
+        "save": "Desa la clau",
+        "checking": "S’està comprovant…",
+        "getKey": "Aconsegueix una clau de {provider}",
+        "rejected": "{provider} no ha acceptat aquesta clau.",
+        "saved": "Desada al clauer del sistema",
+        "replace": "Substitueix la clau…",
+        "remove": "Elimina la clau…",
+        "removeTitle": "Vols eliminar la clau de {provider}?",
+        "removeBody": "La clau s’elimina del clauer d’aquest ordinador. Continua funcionant a {provider} fins que la revoquis allà.",
+        "removeConfirm": "Elimina la clau"
+      },
+      "model": {
+        "title": "Model",
+        "placeholder": "Tria un model",
+        "search": "Cerca models",
+        "loading": "S’estan carregant els models…",
+        "empty": "Aquesta clau no té cap model de text disponible.",
+        "noMatch": "Cap model coincideix amb “{query}”",
+        "suggested": "Suggerit",
+        "context": "{tokens} de context",
+        "gone": "{model} ja no està disponible",
+        "refresh": "Actualitza la llista"
+      },
+      "test": {
+        "button": "Prova la connexió",
+        "testing": "S’està provant…",
+        "ok": "{model} ha respost en {time}"
+      },
+      "language": {
+        "title": "Llengua de l’escriptura d’IA",
+        "interface": "La llengua de la interfície ({language})",
+        "article": "La llengua de cada article"
+      },
+      "desktopOnly": "La IA necessita l’aplicació d’escriptori, perquè les claus es guarden al clauer del sistema."
     }
   },
   "reader": {

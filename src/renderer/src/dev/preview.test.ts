@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { LOCALES } from '@shared/i18n/locales'
-import { parseFullParam, parseLangParam, parseRefreshParam } from './preview'
+import {
+  parseAiParam,
+  parseFullParam,
+  parseLangParam,
+  parseRefreshParam,
+  previewAiBridge
+} from './preview'
 
 describe('parseLangParam', () => {
   it.each(LOCALES.map((l) => l.code))('accepts the language %s', (code) => {
@@ -75,5 +81,22 @@ describe('parseRefreshParam', () => {
     const state = parseRefreshParam('?refresh=failed', now)
     expect(state?.failing).toBe(2)
     expect(state?.status.failed).toBe(2)
+  })
+})
+
+describe('parseAiParam', () => {
+  it('reads the five states and nothing else', () => {
+    expect(parseAiParam('?ai=saved')).toBe('saved')
+    expect(parseAiParam('?ai=keychain')).toBe('keychain')
+    expect(parseAiParam('?ai=bogus')).toBeNull()
+    expect(parseAiParam('?theme=dark')).toBeNull()
+  })
+
+  it('gives a bridge that stores no key and says what the state is', async () => {
+    const bridge = previewAiBridge('nokey')
+    expect((await bridge.status()).hasKey.anthropic).toBe(false)
+    await bridge.saveKey('anthropic', 'anything')
+    expect((await bridge.status()).hasKey.anthropic).toBe(true)
+    expect((await previewAiBridge('keychain').status()).keychain).toBe('unavailable')
   })
 })

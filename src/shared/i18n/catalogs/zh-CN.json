@@ -91,7 +91,18 @@
     "save-failed": "Raven 无法保存在此订阅源中找到的内容。",
     "no-article": "Raven 在该页面上没有找到文章。",
     "not-a-page": "该地址不是网页。",
-    "too-large": "该页面太大，无法加载。"
+    "too-large": "该页面太大，无法加载。",
+    "ai-off": "AI 在设置中已关闭。",
+    "ai-no-key": "尚未为此服务商保存 API 密钥。",
+    "ai-auth": "服务商未接受你的 API 密钥。",
+    "ai-quota": "你在服务商处的账户额度已用完，或已超出消费上限。",
+    "ai-rate-limit": "服务商收到来自你的密钥的请求过多。请稍等片刻后重试。",
+    "ai-overloaded": "服务商目前繁忙。请稍后重试。",
+    "ai-too-long": "内容长度超出了模型可读取的范围。",
+    "ai-refused": "服务商拒绝回答此内容。",
+    "ai-model-unavailable": "你的密钥无法使用此模型。",
+    "ai-empty": "模型结束时没有写出任何内容。长时间推理的模型可能需要更大的额度。",
+    "keychain-unavailable": "系统钥匙串不可用，因此 Raven 无法安全地保存密钥。"
   },
   "shell": {
     "sidebar": {
@@ -159,7 +170,8 @@
       "accounts": "账户",
       "refresh": "刷新计划",
       "appearance": "外观",
-      "proxy": "代理"
+      "proxy": "代理",
+      "ai": "AI"
     },
     "feeds": {
       "description": "{feeds}，位于 {folders}中。选择多个即可一起移动或删除。",
@@ -397,6 +409,65 @@
       "removeTitle": "移除 {name}？",
       "removeDescription": "Raven 会忘记此账户，从钥匙串中删除它的密钥，并从这台电脑上移除它的资料库。{host} 上不会有任何变化。",
       "removeConfirm": "移除账户"
+    },
+    "ai": {
+      "title": "AI",
+      "description": "由你选择的模型使用你自己的密钥撰写摘要和回顾。",
+      "notice": "AI 请求会绕过你的代理设置，直接发送给服务商。",
+      "enable": {
+        "label": "使用 AI 功能",
+        "sent": "Raven 会发送你要摘要或回顾的文章的标题和正文。",
+        "where": "它们会直接发送给你选择的服务商，使用你的密钥，并遵循该服务商的条款。不会经过 Raven。",
+        "when": "在你点按“摘要”或“回顾”，或测试连接之前，不会发送任何内容。",
+        "caveat": "部分服务商的免费套餐可能会用你发送的内容改进其模型。请查看服务商的条款。"
+      },
+      "provider": {
+        "title": "服务商",
+        "blurb": {
+          "anthropic": "Anthropic 的 Claude 模型",
+          "gemini": "Google 的 Gemini 模型",
+          "openai": "OpenAI 的 GPT 模型",
+          "openrouter": "一个密钥使用众多实验室的模型"
+        },
+        "keySaved": "密钥已保存"
+      },
+      "key": {
+        "title": "API 密钥",
+        "label": "{provider} API 密钥",
+        "save": "保存密钥",
+        "checking": "正在检查…",
+        "getKey": "前往 {provider} 获取密钥",
+        "rejected": "{provider} 不接受此密钥。",
+        "saved": "已保存在系统钥匙串中",
+        "replace": "替换密钥…",
+        "remove": "移除密钥…",
+        "removeTitle": "移除 {provider} 密钥？",
+        "removeBody": "密钥会从这台电脑的钥匙串中删除。在你到 {provider} 撤销之前，它仍然有效。",
+        "removeConfirm": "移除密钥"
+      },
+      "model": {
+        "title": "模型",
+        "placeholder": "选择模型",
+        "search": "搜索模型",
+        "loading": "正在加载模型…",
+        "empty": "此密钥没有可用的文本模型。",
+        "noMatch": "没有与“{query}”匹配的模型",
+        "suggested": "推荐",
+        "context": "上下文 {tokens}",
+        "gone": "{model} 已不可用",
+        "refresh": "刷新列表"
+      },
+      "test": {
+        "button": "测试连接",
+        "testing": "正在测试…",
+        "ok": "{model} 在 {time} 内作出了响应"
+      },
+      "language": {
+        "title": "AI 写作语言",
+        "interface": "你的界面语言（{language}）",
+        "article": "每篇文章自身的语言"
+      },
+      "desktopOnly": "AI 需要桌面应用，因为密钥保存在系统钥匙串中。"
     }
   },
   "reader": {

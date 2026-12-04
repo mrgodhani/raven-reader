@@ -9,7 +9,8 @@ import { openOpmlOptions, saveOpmlOptions } from './dialogOptions'
 import { readTextFile, writeTextFile } from './files'
 import { createLanguageHandlers } from './languageIpc'
 import { createLibraryHandlers } from './libraryIpc'
-import { createSecretStore } from './secrets'
+import { createSecretStore, type SecretStore } from './secrets'
+import { createSecretsHandlers } from './secretsIpc'
 import { createJsonStore } from './store'
 
 const MAX_DOCUMENT_BYTES = 50 * 1024 * 1024
@@ -24,7 +25,7 @@ export function registerIpc(
   t: Translate,
   /** The OS languages as read at startup, before anything changes the environment they come from. */
   preferred: () => readonly string[] = () => app.getPreferredSystemLanguages()
-): void {
+): { secrets: SecretStore } {
   const store = createJsonStore(join(userDataDir, 'raven'))
   const secrets = createSecretStore({
     file: join(userDataDir, 'raven', 'secrets.json'),
@@ -55,18 +56,13 @@ export function registerIpc(
 
   ipcMain.handle('library:problem', () => libraryProblem)
 
-  ipcMain.handle('secrets:set', (_e, name: unknown, value: unknown) => {
-    if (typeof name !== 'string' || typeof value !== 'string' || value.length > 4096) {
-      return { ok: false, error: 'invalid-name' }
-    }
-    return secrets.set(name, value)
-  })
-  ipcMain.handle('secrets:has', (_e, name: unknown) =>
-    typeof name === 'string' ? secrets.has(name) : false
+  // The `ai.` names are refused here: an AI key is written only through `ai:saveKey`.
+  const secretHandlers = createSecretsHandlers(secrets)
+  ipcMain.handle('secrets:set', (_e, name: unknown, value: unknown) =>
+    secretHandlers.set(name, value)
   )
-  ipcMain.handle('secrets:delete', (_e, name: unknown) =>
-    typeof name === 'string' ? secrets.delete(name) : undefined
-  )
+  ipcMain.handle('secrets:has', (_e, name: unknown) => secretHandlers.has(name))
+  ipcMain.handle('secrets:delete', (_e, name: unknown) => secretHandlers.delete(name))
 
   ipcMain.handle('shell:open-external', async (_e, url: unknown) => {
     if (typeof url !== 'string' || !isSafeExternalUrl(url)) return false
@@ -143,4 +139,7 @@ export function registerIpc(
     })
     return 'shared'
   })
+
+  // Shared with the AI wiring, which keeps its keys in the same store.
+  return { secrets }
 }

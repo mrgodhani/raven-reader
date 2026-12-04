@@ -43,6 +43,23 @@ const api: RavenApi = {
     },
     setPrefs: (prefs) => ipcRenderer.invoke('refresh:setPrefs', prefs)
   },
+  ai: {
+    status: () => ipcRenderer.invoke('ai:status'),
+    setPrefs: (prefs) => ipcRenderer.invoke('ai:setPrefs', prefs),
+    saveKey: (provider, key) => ipcRenderer.invoke('ai:saveKey', provider, key),
+    removeKey: (provider) => ipcRenderer.invoke('ai:removeKey', provider),
+    listModels: (provider) => ipcRenderer.invoke('ai:listModels', provider),
+    test: () => ipcRenderer.invoke('ai:test'),
+    start: (job) => ipcRenderer.invoke('ai:start', job),
+    cancel: (jobId) => ipcRenderer.invoke('ai:cancel', jobId),
+    onJob: (listener) => {
+      const handler = (_event: unknown, job: Parameters<typeof listener>[0]): void => listener(job)
+      ipcRenderer.on('ai:job', handler)
+      return () => {
+        ipcRenderer.removeListener('ai:job', handler)
+      }
+    }
+  },
   libraryProblem: () => ipcRenderer.invoke('library:problem'),
   openExternal: (url) => ipcRenderer.invoke('shell:open-external', url),
   fetchText: (url, options) => ipcRenderer.invoke('net:fetch-text', url, options),

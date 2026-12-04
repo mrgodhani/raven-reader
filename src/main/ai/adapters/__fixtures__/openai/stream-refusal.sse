@@ -1,0 +1,6 @@
+event: response.refusal.delta
+data: {"type":"response.refusal.delta","delta":"I can’t","sequence_number":4}
+
+event: response.refusal.done
+data: {"type":"response.refusal.done","refusal":"I can’t help with that.","sequence_number":5}
+

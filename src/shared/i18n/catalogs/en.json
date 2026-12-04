@@ -97,7 +97,18 @@
     "save-failed": "Raven couldn’t save what it found for this feed.",
     "no-article": "Raven couldn’t find an article on that page.",
     "not-a-page": "That address isn’t a web page.",
-    "too-large": "That page is too large to load."
+    "too-large": "That page is too large to load.",
+    "ai-off": "AI is turned off in Settings.",
+    "ai-no-key": "No API key is saved for this provider.",
+    "ai-auth": "The provider didn’t accept your API key.",
+    "ai-quota": "Your account with the provider is out of credit or over its spending limit.",
+    "ai-rate-limit": "The provider is getting too many requests from your key. Wait a moment and try again.",
+    "ai-overloaded": "The provider is busy right now. Try again in a moment.",
+    "ai-too-long": "This is longer than the model can read.",
+    "ai-refused": "The provider declined to answer this.",
+    "ai-model-unavailable": "This model isn’t available with your key.",
+    "ai-empty": "The model finished without writing anything. A model that reasons at length may need a larger budget.",
+    "keychain-unavailable": "Your system keychain isn’t available, so Raven can’t store the key safely."
   },
   "shell": {
     "sidebar": {
@@ -167,7 +178,8 @@
       "accounts": "Accounts",
       "refresh": "Refresh schedule",
       "appearance": "Appearance",
-      "proxy": "Proxy"
+      "proxy": "Proxy",
+      "ai": "AI"
     },
     "feeds": {
       "description": "{feeds} in {folders}. Select several to move or delete them together.",
@@ -419,6 +431,65 @@
       "removeTitle": "Remove {name}?",
       "removeDescription": "Raven forgets this account, deletes its key from your keychain and removes its library from this computer. Nothing changes on {host}.",
       "removeConfirm": "Remove account"
+    },
+    "ai": {
+      "title": "AI",
+      "description": "Summaries and catch-ups, written by a model you choose, using your own key.",
+      "notice": "AI requests go straight to the provider, without your proxy settings.",
+      "enable": {
+        "label": "Use AI features",
+        "sent": "Raven sends the titles and text of the articles you summarise or catch up on.",
+        "where": "They go straight to the provider you choose, using your key and under that provider’s terms. Nothing passes through Raven.",
+        "when": "Nothing is sent until you press Summarise or Catch up, or test the connection.",
+        "caveat": "Some providers’ free tiers may use what you send to improve their models. Check your provider’s terms."
+      },
+      "provider": {
+        "title": "Provider",
+        "blurb": {
+          "anthropic": "Claude models from Anthropic",
+          "gemini": "Gemini models from Google",
+          "openai": "GPT models from OpenAI",
+          "openrouter": "Models from many labs through one key"
+        },
+        "keySaved": "Key saved"
+      },
+      "key": {
+        "title": "API key",
+        "label": "{provider} API key",
+        "save": "Save key",
+        "checking": "Checking…",
+        "getKey": "Get a key from {provider}",
+        "rejected": "{provider} didn’t accept this key.",
+        "saved": "Saved in your system keychain",
+        "replace": "Replace key…",
+        "remove": "Remove key…",
+        "removeTitle": "Remove the {provider} key?",
+        "removeBody": "The key is deleted from your keychain on this computer. It still works at {provider} until you revoke it there.",
+        "removeConfirm": "Remove key"
+      },
+      "model": {
+        "title": "Model",
+        "placeholder": "Choose a model",
+        "search": "Search models",
+        "loading": "Loading models…",
+        "empty": "This key has no text models available.",
+        "noMatch": "No models match “{query}”",
+        "suggested": "Suggested",
+        "context": "{tokens} context",
+        "gone": "{model} isn’t available any more",
+        "refresh": "Refresh list"
+      },
+      "test": {
+        "button": "Test connection",
+        "testing": "Testing…",
+        "ok": "{model} answered in {time}"
+      },
+      "language": {
+        "title": "Language of AI writing",
+        "interface": "Your interface language ({language})",
+        "article": "Each article’s own language"
+      },
+      "desktopOnly": "AI needs the desktop app, because keys are kept in your system keychain."
     }
   },
   "reader": {

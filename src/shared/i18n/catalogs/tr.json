@@ -97,7 +97,18 @@
     "save-failed": "Raven bu besleme için bulduklarını kaydedemedi.",
     "no-article": "Raven bu sayfada bir makale bulamadı.",
     "not-a-page": "Bu adres bir web sayfası değil.",
-    "too-large": "Bu sayfa yüklenemeyecek kadar büyük."
+    "too-large": "Bu sayfa yüklenemeyecek kadar büyük.",
+    "ai-off": "Yapay zekâ Ayarlar’da kapalı.",
+    "ai-no-key": "Bu sağlayıcı için kayıtlı bir API anahtarı yok.",
+    "ai-auth": "Sağlayıcı API anahtarınızı kabul etmedi.",
+    "ai-quota": "Sağlayıcıdaki hesabınızın kredisi bitti veya harcama sınırı aşıldı.",
+    "ai-rate-limit": "Sağlayıcı anahtarınızdan çok fazla istek alıyor. Biraz bekleyip yeniden deneyin.",
+    "ai-overloaded": "Sağlayıcı şu anda meşgul. Birazdan yeniden deneyin.",
+    "ai-too-long": "Bu, modelin okuyabileceğinden daha uzun.",
+    "ai-refused": "Sağlayıcı buna yanıt vermeyi reddetti.",
+    "ai-model-unavailable": "Bu model anahtarınızla kullanılamıyor.",
+    "ai-empty": "Model hiçbir şey yazmadan bitirdi. Uzun uzun akıl yürüten bir model daha büyük bir bütçeye ihtiyaç duyabilir.",
+    "keychain-unavailable": "Sistem anahtar zinciriniz kullanılamıyor, bu yüzden Raven anahtarı güvenle saklayamıyor."
   },
   "shell": {
     "sidebar": {
@@ -167,7 +178,8 @@
       "accounts": "Hesaplar",
       "refresh": "Yenileme zamanlaması",
       "appearance": "Görünüm",
-      "proxy": "Proxy"
+      "proxy": "Proxy",
+      "ai": "Yapay zekâ"
     },
     "feeds": {
       "description": "{feeds}, {folders} içinde. Birlikte taşımak veya silmek için birden fazlasını seçin.",
@@ -419,6 +431,65 @@
       "removeTitle": "{name} kaldırılsın mı?",
       "removeDescription": "Raven bu hesabı unutur, anahtarını anahtar zincirinizden siler ve kitaplığını bu bilgisayardan kaldırır. {host} üzerinde hiçbir şey değişmez.",
       "removeConfirm": "Hesabı kaldır"
+    },
+    "ai": {
+      "title": "Yapay zekâ",
+      "description": "Seçtiğiniz bir modelin kendi anahtarınızla yazdığı özetler ve toparlamalar.",
+      "notice": "Yapay zekâ istekleri vekil sunucu ayarlarınız kullanılmadan doğrudan sağlayıcıya gider.",
+      "enable": {
+        "label": "Yapay zekâ özelliklerini kullan",
+        "sent": "Raven, özetlediğiniz veya toparlattığınız makalelerin başlıklarını ve metnini gönderir.",
+        "where": "Seçtiğiniz sağlayıcıya, anahtarınızla ve o sağlayıcının koşullarıyla doğrudan gider. Hiçbir şey Raven üzerinden geçmez.",
+        "when": "Özetle veya Toparla düğmesine basana ya da bağlantıyı sınayana kadar hiçbir şey gönderilmez.",
+        "caveat": "Bazı sağlayıcıların ücretsiz katmanları gönderdiklerinizi modellerini geliştirmek için kullanabilir. Sağlayıcınızın koşullarına göz atın."
+      },
+      "provider": {
+        "title": "Sağlayıcı",
+        "blurb": {
+          "anthropic": "Anthropic’in Claude modelleri",
+          "gemini": "Google’ın Gemini modelleri",
+          "openai": "OpenAI’ın GPT modelleri",
+          "openrouter": "Pek çok laboratuvarın modelleri, tek anahtarla"
+        },
+        "keySaved": "Anahtar kayıtlı"
+      },
+      "key": {
+        "title": "API anahtarı",
+        "label": "{provider} API anahtarı",
+        "save": "Anahtarı kaydet",
+        "checking": "Denetleniyor…",
+        "getKey": "{provider} üzerinden anahtar al",
+        "rejected": "{provider} bu anahtarı kabul etmedi.",
+        "saved": "Sistem anahtarlığınıza kaydedildi",
+        "replace": "Anahtarı değiştir…",
+        "remove": "Anahtarı kaldır…",
+        "removeTitle": "{provider} anahtarı kaldırılsın mı?",
+        "removeBody": "Anahtar, bu bilgisayarın anahtarlığından silinir. Siz orada iptal edene kadar {provider} nezdinde geçerli kalır.",
+        "removeConfirm": "Anahtarı kaldır"
+      },
+      "model": {
+        "title": "Model",
+        "placeholder": "Bir model seçin",
+        "search": "Model ara",
+        "loading": "Modeller yükleniyor…",
+        "empty": "Bu anahtarla kullanılabilir metin modeli yok.",
+        "noMatch": "“{query}” ile eşleşen model yok",
+        "suggested": "Önerilen",
+        "context": "{tokens} bağlam",
+        "gone": "{model} artık kullanılamıyor",
+        "refresh": "Listeyi yenile"
+      },
+      "test": {
+        "button": "Bağlantıyı sına",
+        "testing": "Sınanıyor…",
+        "ok": "{model}, {time} içinde yanıt verdi"
+      },
+      "language": {
+        "title": "Yapay zekâ yazısının dili",
+        "interface": "Arayüz diliniz ({language})",
+        "article": "Her makalenin kendi dili"
+      },
+      "desktopOnly": "Yapay zekâ için masaüstü uygulaması gerekir, çünkü anahtarlar sistem anahtarlığında tutulur."
     }
   },
   "reader": {
