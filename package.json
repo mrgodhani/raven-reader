@@ -71,5 +71,23 @@
     "vue-eslint-parser": "^10.4.1",
     "vue-tsc": "^3.3.13"
   },
-  "productName": "Raven Reader"
+  "productName": "Raven Reader",
+  "overrides": {
+    "tar": "^8.1.2",
+    "@esbuild-kit/core-utils": {
+      "esbuild": "^0.25.12"
+    },
+    "@electron/universal": {
+      "minimatch": "^11.0.10"
+    },
+    "app-builder-lib": {
+      "minimatch": "^11.0.10"
+    },
+    "editorconfig": {
+      "minimatch": "^11.0.10"
+    },
+    "js-beautify": {
+      "glob": "^15.0.0"
+    }
+  }
 }
