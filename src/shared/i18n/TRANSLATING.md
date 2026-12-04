@@ -39,7 +39,7 @@ The catalog test fails when a value is identical to the English, unless its key 
 
 ### How to add or change a string
 
-1. **English first.** Add the key to `en.json`, nested by area (`shell.sidebar.addFeed`). Follow the copy rules in `CLAUDE.md` and `DESIGN.md`: plain, specific sentences, typographic apostrophes, nothing that claims to work before it’s wired. An English plural has `one` and `other`, and both contain `{count}`. A sentence with an element inside (a link, bold text) uses a `{#name}…{/name}` pair, rendered by `<Trans>`. Never split it into fragments.
+1. **English first.** Add the key to `en.json`, nested by area (`shell.sidebar.addFeed`). Follow the copy rules in `CLAUDE.md` and the design system (`.impeccable/design-full.md`): plain, specific sentences, typographic apostrophes, nothing that claims to work before it’s wired. An English plural has `one` and `other`, and both contain `{count}`. A sentence with an element inside (a link, bold text) uses a `{#name}…{/name}` pair, rendered by `<Trans>`. Never split it into fragments.
 2. **All 14 in the same change.** Draft each language with this file’s glossary, register and typography. If you change the English of an existing key, re-draft all 14 in the same change, because a stale translation says the old thing.
 3. **Then the tests.** Run `npx vitest run src/shared/i18n`, then `npm run typecheck`, `npm run lint` and `npm test`.
 4. If you add drafted strings to a language that has been reviewed, update its Status row (see section 2). Drafts must never pass as reviewed.
@@ -52,22 +52,22 @@ To read your strings in place, run `npm run dev:web` and open `http://localhost:
 
 ## 2. Status
 
-| Code  | Language                       | Drafted by                        | Reviewed by | Status                     |
-| ----- | ------------------------------ | --------------------------------- | ----------- | -------------------------- |
-| ca    | Català (Catalan)               | Claude, 2026-11-29 and 2026-12-01 | None yet    | Draft, needs native review |
-| de    | Deutsch (German)               | Claude, 2026-11-29 and 2026-12-01 | None yet    | Draft, needs native review |
-| es    | Español (Spanish)              | Claude, 2026-11-29 and 2026-12-01 | None yet    | Draft, needs native review |
-| fr    | Français (French)              | Claude, 2026-11-29 and 2026-12-01 | None yet    | Draft, needs native review |
-| it    | Italiano (Italian)             | Claude, 2026-11-29 and 2026-12-01 | None yet    | Draft, needs native review |
-| nl    | Nederlands (Dutch)             | Claude, 2026-11-29 and 2026-12-01 | None yet    | Draft, needs native review |
-| pl    | Polski (Polish)                | Claude, 2026-11-29 and 2026-12-01 | None yet    | Draft, needs native review |
-| pt-BR | Português (Brasil)             | Claude, 2026-11-29 and 2026-12-01 | None yet    | Draft, needs native review |
-| tr    | Türkçe (Turkish)               | Claude, 2026-11-29 and 2026-12-01 | None yet    | Draft, needs native review |
-| ru    | Русский (Russian)              | Claude, 2026-11-29 and 2026-12-01 | None yet    | Draft, needs native review |
-| ar    | العربية (Arabic)               | Claude, 2026-11-29 and 2026-12-01 | None yet    | Draft, needs native review |
-| ja    | 日本語 (Japanese)              | Claude, 2026-11-29 and 2026-12-01 | None yet    | Draft, needs native review |
-| zh-CN | 简体中文 (Simplified Chinese)  | Claude, 2026-11-29 and 2026-12-01 | None yet    | Draft, needs native review |
-| zh-TW | 繁體中文 (Traditional Chinese) | Claude, 2026-11-29 and 2026-12-01 | None yet    | Draft, needs native review |
+| Code  | Language                       | Drafted by                                    | Reviewed by | Status                     |
+| ----- | ------------------------------ | --------------------------------------------- | ----------- | -------------------------- |
+| ca    | Català (Catalan)               | Claude, 2026-11-29, 2026-12-01 and 2026-12-02 | None yet    | Draft, needs native review |
+| de    | Deutsch (German)               | Claude, 2026-11-29, 2026-12-01 and 2026-12-02 | None yet    | Draft, needs native review |
+| es    | Español (Spanish)              | Claude, 2026-11-29, 2026-12-01 and 2026-12-02 | None yet    | Draft, needs native review |
+| fr    | Français (French)              | Claude, 2026-11-29, 2026-12-01 and 2026-12-02 | None yet    | Draft, needs native review |
+| it    | Italiano (Italian)             | Claude, 2026-11-29, 2026-12-01 and 2026-12-02 | None yet    | Draft, needs native review |
+| nl    | Nederlands (Dutch)             | Claude, 2026-11-29, 2026-12-01 and 2026-12-02 | None yet    | Draft, needs native review |
+| pl    | Polski (Polish)                | Claude, 2026-11-29, 2026-12-01 and 2026-12-02 | None yet    | Draft, needs native review |
+| pt-BR | Português (Brasil)             | Claude, 2026-11-29, 2026-12-01 and 2026-12-02 | None yet    | Draft, needs native review |
+| tr    | Türkçe (Turkish)               | Claude, 2026-11-29, 2026-12-01 and 2026-12-02 | None yet    | Draft, needs native review |
+| ru    | Русский (Russian)              | Claude, 2026-11-29, 2026-12-01 and 2026-12-02 | None yet    | Draft, needs native review |
+| ar    | العربية (Arabic)               | Claude, 2026-11-29, 2026-12-01 and 2026-12-02 | None yet    | Draft, needs native review |
+| ja    | 日本語 (Japanese)              | Claude, 2026-11-29, 2026-12-01 and 2026-12-02 | None yet    | Draft, needs native review |
+| zh-CN | 简体中文 (Simplified Chinese)  | Claude, 2026-11-29, 2026-12-01 and 2026-12-02 | None yet    | Draft, needs native review |
+| zh-TW | 繁體中文 (Traditional Chinese) | Claude, 2026-11-29, 2026-12-01 and 2026-12-02 | None yet    | Draft, needs native review |
 
 A reviewer records their name and the date under “Reviewed by” and sets the status to “Reviewed”. If drafted strings are added to that language later, the status becomes “Reviewed <date>, later strings are drafts” until someone reviews them.
 

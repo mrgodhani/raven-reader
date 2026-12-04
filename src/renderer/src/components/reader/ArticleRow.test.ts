@@ -58,6 +58,21 @@ describe('ArticleRow', () => {
     expect(w.find('img[data-thumbnail]').exists()).toBe(true)
   })
 
+  it('says how long ago the article came out, with the exact time on hover', () => {
+    const w = render(
+      {},
+      {
+        article: { ...article, publishedAt: new Date(2026, 10, 28, 9, 14).toISOString() },
+        now: new Date(2026, 10, 29, 0, 30)
+      }
+    )
+    const time = w.get('time')
+    expect(time.text()).toBe('15h ago')
+    expect(time.attributes('title')).toContain('2026')
+    expect(time.attributes('title')).toContain('09:14')
+    expect(w.get('button').attributes('aria-label')).toContain('15h ago')
+  })
+
   it('hides each part the reader switched off', () => {
     const w = render({
       showSummary: false,

@@ -5,15 +5,18 @@
     "system": "System ({language})"
   },
   "time": {
-    "yesterday": "Yesterday",
     "justNow": "just now",
     "minutesAgo": {
       "one": "{count} min ago",
       "other": "{count} min ago"
     },
     "hoursAgo": {
-      "one": "{count} h ago",
-      "other": "{count} h ago"
+      "one": "{count}h ago",
+      "other": "{count}h ago"
+    },
+    "daysAgo": {
+      "one": "{count} day ago",
+      "other": "{count} days ago"
     }
   },
   "list": {

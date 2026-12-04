@@ -5,13 +5,15 @@
     "system": "跟隨系統（{language}）"
   },
   "time": {
-    "yesterday": "昨天",
     "justNow": "剛剛",
     "minutesAgo": {
       "other": "{count} 分鐘前"
     },
     "hoursAgo": {
       "other": "{count} 小時前"
+    },
+    "daysAgo": {
+      "other": "{count} 天前"
     }
   },
   "list": {

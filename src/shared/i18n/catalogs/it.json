@@ -5,7 +5,6 @@
     "system": "Sistema ({language})"
   },
   "time": {
-    "yesterday": "Ieri",
     "justNow": "poco fa",
     "minutesAgo": {
       "one": "{count} min fa",
@@ -16,6 +15,11 @@
       "one": "{count} h fa",
       "many": "{count} h fa",
       "other": "{count} h fa"
+    },
+    "daysAgo": {
+      "one": "{count} giorno fa",
+      "many": "{count} giorni fa",
+      "other": "{count} giorni fa"
     }
   },
   "list": {

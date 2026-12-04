@@ -5,7 +5,6 @@
     "system": "Sistem ({language})"
   },
   "time": {
-    "yesterday": "Dün",
     "justNow": "az önce",
     "minutesAgo": {
       "one": "{count} dk önce",
@@ -14,6 +13,10 @@
     "hoursAgo": {
       "one": "{count} sa önce",
       "other": "{count} sa önce"
+    },
+    "daysAgo": {
+      "one": "{count} gün önce",
+      "other": "{count} gün önce"
     }
   },
   "list": {

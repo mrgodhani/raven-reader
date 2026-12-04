@@ -5,7 +5,6 @@
     "system": "لغة النظام ({language})"
   },
   "time": {
-    "yesterday": "أمس",
     "justNow": "قبل لحظات",
     "minutesAgo": {
       "zero": "قبل {count} دقيقة",
@@ -22,6 +21,14 @@
       "few": "قبل {count} ساعات",
       "many": "قبل {count} ساعة",
       "other": "قبل {count} ساعة"
+    },
+    "daysAgo": {
+      "zero": "قبل {count} يوم",
+      "one": "قبل يوم واحد",
+      "two": "قبل يومين",
+      "few": "قبل {count} أيام",
+      "many": "قبل {count} يومًا",
+      "other": "قبل {count} يوم"
     }
   },
   "list": {

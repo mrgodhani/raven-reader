@@ -5,7 +5,7 @@ import type { ArticleSummary, Feed, ListDisplay } from '@shared/types'
 import FeedIcon from '@/components/shell/FeedIcon.vue'
 import { useI18n } from '@/composables/useI18n'
 import { resolveAsset } from '@/lib/assets'
-import { formatDuration, formatListTime } from '@/lib/time'
+import { formatAgo, formatDateTime, formatDuration } from '@/lib/time'
 import { truncTitle as vTruncTitle } from '@/lib/truncTitle'
 
 const props = defineProps<{
@@ -24,8 +24,9 @@ const { t, locale, format } = useI18n()
 
 const thumb = computed(() => resolveAsset(props.article.thumbnail))
 const time = computed(() =>
-  formatListTime(props.article.publishedAt, props.now, locale.value, { t })
+  formatAgo(new Date(props.article.publishedAt), props.now, locale.value, { t })
 )
+const exactTime = computed(() => formatDateTime(props.article.publishedAt, locale.value))
 const length = computed(() =>
   props.article.media
     ? props.article.media.durationSec > 0
@@ -93,7 +94,9 @@ const label = computed(() =>
           <span v-trunc-title dir="auto" class="truncate">{{ feed.title }}</span>
           <span aria-hidden="true">·</span>
         </template>
-        <time class="shrink-0 tabular-nums" :datetime="article.publishedAt">{{ time }}</time>
+        <time class="shrink-0 tabular-nums" :datetime="article.publishedAt" :title="exactTime">{{
+          time
+        }}</time>
         <template v-if="display.showReadingTime && length">
           <span aria-hidden="true">·</span>
           <span class="shrink-0 tabular-nums">{{ length }}</span>

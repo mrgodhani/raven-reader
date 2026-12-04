@@ -5,7 +5,6 @@
     "system": "Sistema ({language})"
   },
   "time": {
-    "yesterday": "Ontem",
     "justNow": "agora mesmo",
     "minutesAgo": {
       "one": "há {count} min",
@@ -16,6 +15,11 @@
       "one": "há {count} h",
       "many": "há {count} h",
       "other": "há {count} h"
+    },
+    "daysAgo": {
+      "one": "há {count} dia",
+      "many": "há {count} dias",
+      "other": "há {count} dias"
     }
   },
   "list": {

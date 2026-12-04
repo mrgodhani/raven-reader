@@ -39,6 +39,7 @@ Confirmed capabilities:
 - Organise subscriptions into folders. Create, rename and delete folders. Edit and delete feeds.
 - Every feed shows its website's favicon.
 - The article list is one continuous list, newest first, with no Today/Yesterday grouping. Each row carries its own time. The list is searchable and shows a thumbnail when the item has one.
+- A row's time says how long ago the article came out (decided 2026-12-02): "just now", "12 min ago", "15h ago", "1 day ago", up to "6 days ago"; from a week on it shows the date ("12 Nov", or "3 Jan 2025" in another year). Hovering the time shows the exact date and time. The times keep up while the list stays open. The sidebar's "Updated …" line and the Add feed dialog use the same wording.
 - The reader configures what each article-list row shows. At minimum, a short summary excerpt and the thumbnail can each be switched on or off (the user's examples). Further row options, such as feed name/icon and reading time, are proposals until confirmed.
 - Reading pane: its toolbar always offers share, full article (fetches the article's own web page, not offered on podcast or video items), open in browser, font size, bionic reading and favourite.
 - Settings is reachable from a persistent, labelled entry point in the sources sidebar.

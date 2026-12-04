@@ -5,7 +5,6 @@
     "system": "Systeem ({language})"
   },
   "time": {
-    "yesterday": "Gisteren",
     "justNow": "zojuist",
     "minutesAgo": {
       "one": "{count} min geleden",
@@ -14,6 +13,10 @@
     "hoursAgo": {
       "one": "{count} uur geleden",
       "other": "{count} uur geleden"
+    },
+    "daysAgo": {
+      "one": "{count} dag geleden",
+      "other": "{count} dagen geleden"
     }
   },
   "list": {

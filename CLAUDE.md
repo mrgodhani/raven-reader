@@ -7,7 +7,11 @@ Raven Reader is a local-first desktop feed reader (RSS/Atom, podcasts, YouTube) 
 ## Sources of truth
 
 - `PRODUCT.md`: what the product does and has decided, with dated decisions. Its **Build status** paragraph says what is real and what isn't wired yet; it is more current than `README.md`. Read it before changing behaviour, and record new product decisions there.
-- `DESIGN.md` and `.impeccable/design.json`: the design system, with tokens, components and named rules (One Blue, Midnight Ladder, Status Is Not Brand, One-Pixel Step, Counting Numerals, Weight Means Unread, Floating-Only Shadow, Native Script, Mirror, Labels Breathe). UI changes follow it. When a change alters the system, update DESIGN.md too.
+- The design system, in three files. UI changes follow it.
+  - `.impeccable/design-full.md` is the full text: tokens, every component and the named rules (One Blue, Midnight Ladder, Status Is Not Brand, One-Pixel Step, Counting Numerals, Weight Means Unread, Floating-Only Shadow, Native Script, Mirror, Labels Breathe). Read it for detail.
+  - `DESIGN.md` is its short map, the part agents load: the same token frontmatter, then the rules, elevation and don'ts in brief.
+  - `.impeccable/design.json` adds tonal ramps, shadows, motion and component snippets, with the narrative copied word for word from the full text.
+  - When a change alters the system, edit `.impeccable/design-full.md`. A token change goes in the frontmatter of both it and `DESIGN.md`; a new or changed rule, elevation or don't goes in the map too. Keep `design.json`'s narrative and snippets in step (`/impeccable doctor` flags it when it falls behind).
 
 ## Commands
 

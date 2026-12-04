@@ -138,14 +138,16 @@ describe('the article row in other languages', () => {
 
   it('re-renders on a language switch without remounting', async () => {
     const w = row()
-    expect(w.text()).toContain('09:14')
+    expect(w.get('time').text()).toBe('1h ago')
     expect(w.text()).toContain('3 min')
     await setSessionLanguage('en-XA')
     await nextTick()
+    expect(w.get('time').text()).not.toBe('1h ago')
     expect(w.text()).toContain('3 ṁîñ')
     expect(w.text()).not.toContain('3 min')
     await setSessionLanguage('en')
     await nextTick()
+    expect(w.get('time').text()).toBe('1h ago')
     expect(w.text()).toContain('3 min')
   })
 

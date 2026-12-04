@@ -35,7 +35,6 @@ describe('createTranslator: lookup', () => {
   it('returns the string at a dotted key', () => {
     const t = english()
     expect(t('list.markAllRead')).toBe('Mark all as read')
-    expect(t('time.yesterday')).toBe('Yesterday')
     expect(t('time.justNow')).toBe('just now')
   })
 
@@ -56,7 +55,7 @@ describe('createTranslator: lookup', () => {
       key: 'errors.http',
       params: { status: 500 }
     })
-    expect(msg('time.yesterday')).toStrictEqual({ key: 'time.yesterday' })
+    expect(msg('time.justNow')).toStrictEqual({ key: 'time.justNow' })
   })
 
   it('rejects a malformed locale tag when it is created', () => {
@@ -202,11 +201,11 @@ describe('createTranslator: plurals', () => {
 describe('createTranslator: English fallback', () => {
   it('uses English for a key the language lacks and reports it', () => {
     const onMissing = vi.fn<OnMissing>()
-    const t = withCatalog('de', { time: { yesterday: 'Gestern' } }, onMissing)
-    expect(t('time.yesterday')).toBe('Gestern')
+    const t = withCatalog('de', { time: { justNow: 'gerade eben' } }, onMissing)
+    expect(t('time.justNow')).toBe('gerade eben')
     expect(onMissing).not.toHaveBeenCalled()
-    expect(t('time.justNow')).toBe('just now')
-    expect(onMissing).toHaveBeenCalledWith('time.justNow', 'de')
+    expect(t('list.markAllRead')).toBe('Mark all as read')
+    expect(onMissing).toHaveBeenCalledWith('list.markAllRead', 'de')
   })
 
   it('reports each missing key once', () => {
@@ -214,10 +213,10 @@ describe('createTranslator: English fallback', () => {
     const t = withCatalog('de', {}, onMissing)
     t('time.justNow')
     t('time.justNow')
-    t('time.yesterday')
+    t('list.markAllRead')
     expect(onMissing.mock.calls).toEqual([
       ['time.justNow', 'de'],
-      ['time.yesterday', 'de']
+      ['list.markAllRead', 'de']
     ])
   })
 
@@ -226,10 +225,10 @@ describe('createTranslator: English fallback', () => {
   })
 
   it('falls back when the language has the wrong shape at a key', () => {
-    const broken = JSON.parse('{"time":{"yesterday":{"nested":"x"}}}') as PartialCatalog
+    const broken = JSON.parse('{"time":{"justNow":{"nested":"x"}}}') as PartialCatalog
     const onMissing = vi.fn<OnMissing>()
-    expect(withCatalog('de', broken, onMissing)('time.yesterday')).toBe('Yesterday')
-    expect(onMissing).toHaveBeenCalledWith('time.yesterday', 'de')
+    expect(withCatalog('de', broken, onMissing)('time.justNow')).toBe('just now')
+    expect(onMissing).toHaveBeenCalledWith('time.justNow', 'de')
   })
 
   it('returns the key itself when no catalog has it', () => {
@@ -254,8 +253,8 @@ describe('typed keys', () => {
       'language.title',
       'language.description',
       'language.system',
-      'time.yesterday',
       'time.justNow',
+      'time.daysAgo',
       'list.unreadCount',
       'list.markAllRead',
       'errors.http'

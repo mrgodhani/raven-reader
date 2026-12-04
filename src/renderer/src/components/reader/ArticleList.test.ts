@@ -81,6 +81,21 @@ describe('ArticleList paging and states', () => {
     vi.useRealTimers()
   })
 
+  it('keeps each row’s time current while the list stays open', async () => {
+    vi.useFakeTimers()
+    try {
+      const w = mountList()
+      await flushPromises()
+      const newest = (): string => w.get('[data-article-id] time').text()
+      const before = newest()
+      await vi.advanceTimersByTimeAsync(2 * 3_600_000)
+      expect(newest()).not.toBe(before)
+      expect(newest()).toMatch(/^\d+h ago$/)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('marks everything read from the toolbar button', async () => {
     const w = mountList()
     await flushPromises()

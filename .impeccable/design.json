@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-29T21:00:00+00:00",
+  "generatedAt": "2026-12-04T02:20:38.297Z",
   "title": "Design System: Raven Reader",
   "extensions": {
     "colorMeta": {
@@ -863,7 +863,7 @@
       "kind": "custom",
       "refersTo": "article-row",
       "description": "The list unit: unread dot, two-line title, optional summary, meta line and 56x44 thumbnail.",
-      "html": "<div class=\"ds-rows\"><button class=\"ds-row\"><span class=\"ds-dot\"></span><span class=\"ds-row-main\"><span class=\"ds-row-title\">A grid system for people who hate grid systems</span><span class=\"ds-row-sum\">Twelve columns are a habit, not a law. A looser system that still lines up when you need it to.</span><span class=\"ds-row-meta\">Grid Theory · Yesterday · 1 min</span></span><span class=\"ds-thumb\"></span></button><button class=\"ds-row is-selected\"><span class=\"ds-dot is-read\"></span><span class=\"ds-row-main\"><span class=\"ds-row-title is-read\">The quiet return of the personal website</span><span class=\"ds-row-meta\">Margins &amp; Measures · Yesterday · 2 min</span></span><span class=\"ds-thumb\"></span></button></div>",
+      "html": "<div class=\"ds-rows\"><button class=\"ds-row\"><span class=\"ds-dot\"></span><span class=\"ds-row-main\"><span class=\"ds-row-title\">A grid system for people who hate grid systems</span><span class=\"ds-row-sum\">Twelve columns are a habit, not a law. A looser system that still lines up when you need it to.</span><span class=\"ds-row-meta\">Grid Theory · 1 day ago · 1 min</span></span><span class=\"ds-thumb\"></span></button><button class=\"ds-row is-selected\"><span class=\"ds-dot is-read\"></span><span class=\"ds-row-main\"><span class=\"ds-row-title is-read\">The quiet return of the personal website</span><span class=\"ds-row-meta\">Margins &amp; Measures · 1 day ago · 2 min</span></span><span class=\"ds-thumb\"></span></button></div>",
       "css": ".ds-rows{width:400px;background:var(--list,#fcfcfd)}.ds-row{display:flex;gap:10px;width:100%;padding:12px 14px;border:0;border-bottom:1px solid color-mix(in srgb,var(--border,#e6e6e9) 70%,transparent);background:transparent;text-align:left;font-family:'Inter Variable',system-ui,sans-serif;transition:background-color .15s cubic-bezier(.16,1,.3,1)}.ds-row:hover{background:var(--hover,#f1f1f3)}.ds-row.is-selected{background:var(--selected,#e8effd)}.ds-row:focus-visible{outline:2px solid var(--ring,#2f6feb);outline-offset:-2px}.ds-dot{flex:none;width:8px;height:8px;margin-top:7px;border-radius:50%;background:var(--unread,#2f6feb)}.ds-dot.is-read{background:transparent}.ds-row-main{display:flex;flex-direction:column;flex:1;min-width:0}.ds-row-title{font-size:14px;line-height:1.35;font-weight:600;color:var(--foreground,#1b1b1f)}.ds-row-title.is-read{font-weight:500}.ds-row-sum{margin-top:4px;font-size:13px;line-height:1.45;color:var(--muted-foreground,#63666d)}.ds-row-meta{margin-top:6px;font-size:12px;color:var(--muted-foreground,#63666d);font-variant-numeric:tabular-nums}.ds-thumb{flex:none;width:56px;height:44px;margin-top:2px;border-radius:6px;background:var(--muted,#f1f1f3)}"
     },
     {
@@ -887,7 +887,7 @@
       "kind": "custom",
       "refersTo": "feed-option-row",
       "description": "A result row in the Add feed dialog's choose step, inside a bordered 8px list.",
-      "html": "<ul class=\"ds-feedlist\"><li class=\"ds-feedopt\"><span class=\"ds-check\" role=\"checkbox\" aria-checked=\"true\" tabindex=\"0\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\"/></svg></span><div class=\"ds-feedopt-body\"><p class=\"ds-feedopt-title\"><span>The Verge</span></p><p class=\"ds-feedopt-sub\">theverge.com/rss/index.xml</p><p class=\"ds-feedopt-sub ds-tnum\">Atom · 10 items · Updated 2 h ago</p><p class=\"ds-feedopt-sub\">Latest: <span class=\"ds-feedopt-latest\">A quieter phone, finally</span></p></div></li><li class=\"ds-feedopt ds-feedopt-following\"><span class=\"ds-check\" aria-checked=\"true\" aria-disabled=\"true\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\"/></svg></span><div class=\"ds-feedopt-body\"><p class=\"ds-feedopt-title\"><span>The Verge – Reviews</span><span class=\"ds-pill\">Following</span></p><p class=\"ds-feedopt-sub\">theverge.com/rss/reviews</p><p class=\"ds-feedopt-sub ds-tnum\">RSS · 25 items · Updated 1 d ago</p></div></li></ul>",
+      "html": "<ul class=\"ds-feedlist\"><li class=\"ds-feedopt\"><span class=\"ds-check\" role=\"checkbox\" aria-checked=\"true\" tabindex=\"0\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\"/></svg></span><div class=\"ds-feedopt-body\"><p class=\"ds-feedopt-title\"><span>The Verge</span></p><p class=\"ds-feedopt-sub\">theverge.com/rss/index.xml</p><p class=\"ds-feedopt-sub ds-tnum\">Atom · 10 items · Updated 2h ago</p><p class=\"ds-feedopt-sub\">Latest: <span class=\"ds-feedopt-latest\">A quieter phone, finally</span></p></div></li><li class=\"ds-feedopt ds-feedopt-following\"><span class=\"ds-check\" aria-checked=\"true\" aria-disabled=\"true\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\"/></svg></span><div class=\"ds-feedopt-body\"><p class=\"ds-feedopt-title\"><span>The Verge – Reviews</span><span class=\"ds-pill\">Following</span></p><p class=\"ds-feedopt-sub\">theverge.com/rss/reviews</p><p class=\"ds-feedopt-sub ds-tnum\">RSS · 25 items · Updated 1 day ago</p></div></li></ul>",
       "css": ".ds-feedlist{list-style:none;margin:0;padding:0;max-width:440px;border:1px solid var(--border,#e6e6e9);border-radius:8px;overflow:hidden;font-family:'Inter Variable',system-ui,sans-serif;color:var(--foreground,#1b1b1f)}.ds-feedopt{display:flex;align-items:flex-start;gap:12px;padding:10px 12px;border-bottom:1px solid color-mix(in srgb,var(--border,#e6e6e9) 70%,transparent);transition:background-color 150ms cubic-bezier(0.16,1,0.3,1)}.ds-feedopt:last-child{border-bottom:0}.ds-feedopt:hover{background:var(--hover,#f1f1f3)}.ds-feedopt-following{opacity:.7}.ds-feedopt-following:hover{background:transparent}.ds-check{flex:none;display:grid;place-items:center;width:16px;height:16px;margin-top:2px;border-radius:4px;background:var(--primary,#2f6feb);color:#fff}.ds-check:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--ring,#2f6feb) 50%,transparent)}.ds-feedopt-following .ds-check{opacity:.5}.ds-feedopt-body{min-width:0;flex:1}.ds-feedopt-body p{margin:0}.ds-feedopt-title{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500}.ds-feedopt-sub{margin-top:2px!important;font-size:12px;color:var(--muted-foreground,#63666d);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ds-feedopt-latest{color:color-mix(in srgb,var(--foreground,#1b1b1f) 80%,transparent)}.ds-tnum{font-variant-numeric:tabular-nums}.ds-pill{flex:none;padding:2px 8px;border-radius:999px;background:var(--muted,#f1f1f3);color:var(--muted-foreground,#63666d);font-size:12px;font-weight:500;line-height:1}"
     },
     {
@@ -955,12 +955,12 @@
       },
       {
         "name": "The Status Is Not Brand Rule",
-        "body": "Amber, green and red only report state. They are never used for emphasis or decoration. Green is a 6px dot beside OK in the feeds table, nowhere else except diff additions in code; red is destructive actions and errors, and diff deletions in code.",
+        "body": "Amber, green and red only report state. They are never used for emphasis or decoration.",
         "section": "colors"
       },
       {
         "name": "The Quiet Syntax Rule",
-        "body": "Code colour is five tokens, not a theme: four low-chroma hues (keyword, string, number, title) and a comment step that is Muted Ink. Comments and punctuation are ink, not hue; none of the five is Signal Blue or a status colour; each holds 4.5:1 on the code ground in both themes; no bold, italics or tints per token. Diff additions (green) and deletions (red) are the one place green and red appear in code, because there they report state; they use code-only steps (--diff-addition #1f7a45 / #3fb96b, --diff-deletion #c4262c / #f05252) that hold 4.5:1 on the code ground in both themes.",
+        "body": "Code colour is five tokens, not a theme: four low-chroma hues and a comment step that is Muted Ink. Comments and punctuation are ink, not hue; none of the five is Signal Blue or a status colour; each holds 4.5:1 on the code ground in both themes; no bold, italics or tints per token.",
         "section": "colors"
       },
       {
@@ -979,13 +979,8 @@
         "section": "typography"
       },
       {
-        "name": "The Floating-Only Shadow Rule",
-        "body": "If it does not overlay another pane, it does not cast a shadow.",
-        "section": "elevation"
-      },
-      {
         "name": "The Native Script Rule",
-        "body": "Inter sets Latin, Cyrillic and Greek in every language. Japanese, Chinese and Arabic use the platform's own face for that script, chosen by lang, never a Chinese face for Japanese. Arabic is never letter-spaced.",
+        "body": "Inter sets Latin, Cyrillic and Greek in every language. Japanese, Chinese and Arabic use the platform's own face for that script, chosen by `lang`, never a Chinese face for Japanese. Arabic is never letter-spaced.",
         "section": "typography"
       },
       {
@@ -995,8 +990,13 @@
       },
       {
         "name": "The Labels Breathe Rule",
-        "body": "Single-line chrome truncates with an ellipsis and a tooltip; buttons, errors and descriptions never truncate.",
+        "body": "Single-line chrome (sidebar and Settings navigation rows, the account switcher, the list header title, table headers, select triggers) truncates with an ellipsis at its logical end and shows a tooltip only when it is actually cut. Buttons and segmented controls size to their label and never truncate; a row of them that runs out of room wraps. Descriptions, notices, errors, empty states and toasts wrap. No fixed pixel width wraps translated text; German and Russian run 30 to 40% longer than English.",
         "section": "components"
+      },
+      {
+        "name": "The Floating-Only Shadow Rule",
+        "body": "If it does not overlay another pane, it does not cast a shadow.",
+        "section": "elevation"
       }
     ],
     "dos": [
@@ -1011,7 +1011,7 @@
       "**Do** name the open account wherever its state is reported (the sidebar foot, empty states, tooltips on unavailable actions), and say plainly what isn't connected.",
       "**Do** use the one neutral pill (12px medium Muted Ink on Muted, full round, 2px by 8px) for a quiet fact about a row: Following, Local network, Not connected yet.",
       "**Do** use logical utilities only (`ps-`, `pe-`, `ms-`, `me-`, `start-`, `end-`, `text-start`, `border-s`, `rounded-s`), and give a horizontal transform an `rtl:` counterpart.",
-      "**Do** bidi-isolate interpolated names where direction can differ (a right-to-left interface, or right-to-left content in any interface).",
+      "**Do** bidi-isolate interpolated names where direction can differ (a right-to-left interface, or right-to-left content in any interface); the translator does it, so don't concatenate fragments.",
       "**Do** mark every endonym, and any text in a language other than the interface's, with its own `lang`."
     ],
     "donts": [

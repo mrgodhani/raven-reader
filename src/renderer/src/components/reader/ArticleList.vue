@@ -14,6 +14,7 @@ import {
   Star,
   X
 } from '@lucide/vue'
+import { useIntervalFn, useNow } from '@vueuse/core'
 import { toast } from 'vue-sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -44,7 +45,8 @@ const list = useArticleListStore()
 const settings = useSettingsStore()
 
 const title = useSourceTitle(() => ui.source)
-const now = ref(new Date())
+// Rows say how long ago each article came out, so the clock they read moves once a minute.
+const now = useNow({ scheduler: (tick) => useIntervalFn(tick, 60_000) })
 const searchInput = ref<HTMLInputElement | null>(null)
 const scroller = ref<HTMLElement | null>(null)
 
@@ -55,7 +57,6 @@ const unread = computed(() => library.unreadCount(ui.source))
 watch(
   () => ui.source,
   () => {
-    now.value = new Date()
     scroller.value?.scrollTo({ top: 0 })
   },
   { deep: true }

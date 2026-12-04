@@ -240,310 +240,37 @@ components:
 
 # Design System: Raven Reader
 
-## Overview
-
-**Creative North Star: "The Quiet Standard"**
-
-Raven is the category-standard reader, played straight: three panes, Reeder's reading pane, Linear's density, Notion's type. Nothing is a quirk. Chrome is neutral, small and labelled, and it steps back so the article is the loudest thing on screen. The dark theme is midnight black rather than dark grey, built from three near-black pane tones a single step apart and separated by one-pixel hairlines. The light theme is white panes on a soft grey sidebar.
-
-Density is desktop-native: 30px sidebar rows, 32px controls (36px form fields), 52px toolbars, 12 to 15px UI type. Against that density the reading pane opens up to 18px text on a 68ch measure with generous leading. Colour is one neutral scale and one blue; the blue marks what is new, what is selected, what is primary and what has focus, and little else. Motion is state change only: short, settling on an exponential ease-out, and gone under reduced motion.
-
-**Key Characteristics:**
-
-- Three resizable panes, tonal steps between them, 1px hairlines; no shadows on surfaces.
-- One blue accent, rationed to unread, selection, primary action, links and focus.
-- Inter for everything, tight UI steps (12/13/14/15px), 18px reading text on 68ch.
-- 6px corners on every control; 8px on containers.
-- Labelled toolbar actions: icon plus word, not icon riddles; lucide icons on a 1.75 stroke.
-- Tabular numerals wherever a number counts.
-
-## Colors
-
-One neutral ladder per theme and one blue, which splits into three strengths in dark so each job stays legible. Every hue beyond the blue is a status colour and appears only to report state.
-
-### Primary
-
-- **Signal Blue** (`accent`, both themes): the fill behind white labels, so it holds about 4.6:1 in dark as in light. Primary buttons, checked switches and checkboxes, the border of a chosen option card (theme, sync service), the resize handle on hover (at 60%) and drag, the border of an OPML drop zone while a file is dragged over it, the fill of the import progress bar and, while that import runs, the 6px status dot in the sidebar foot, and the text caret. Text selection is the blue at 28%. In light it is also the unread dot, the focus ring and the article-body link colour.
-- **Bright Signal** (`signal-dark`, dark only): the unread dot and the focus ring, where the blue must read as a small mark on near-black rather than carry a label.
-- **Link Blue** (`link-dark`, dark only; `accent` in light): links inside article bodies, a lighter step so running text in links stays readable on Reader Black. Underlines sit at 45% of the link colour and go full on hover.
-
-### Neutral (dark: midnight)
-
-- **Reader Black** (`reader-dark`): the reading pane and Settings content, the darkest surface, because the article sits there.
-- **List Black** (`list-dark`): the article list, one step up.
-- **Sidebar Black** (`sidebar-dark`): the sidebar and Settings navigation, the lightest pane.
-- **Hairline** (`hairline-dark`): every pane divider, toolbar underline, row rule (at 70%) and container border.
-- **Popover** (`popover-dark`): menus, popovers, the only surfaces that float.
-- **Hover / Muted / Active** (`hover-dark`, `muted-dark`, `active-dark`): row hover, filled inputs, segmented-control and progress-bar tracks, and the active sidebar and Settings navigation item.
-- **Selected Tint** (`selected-dark`): a blue-cast black behind the open article's row, selected table rows, the bulk-action bar and an OPML drop zone while a file is dragged over it.
-- **Ink / Sidebar Ink / Muted Ink** (`text-dark`, `sidebar-text-dark`, `text-muted-dark`): titles and read-state titles, sidebar labels, metadata and secondary copy. Article body text is Ink at 92%.
-
-### Neutral (light)
-
-- **White Panes** (`reader-light`, `list-light`) on a **Soft Grey Sidebar** (`sidebar-light`) with `hairline-light` dividers; `muted-light`, `active-light`, `selected-light` and the three inks play the same roles as their dark twins.
-
-### Status
-
-- **Amber** (`warning-dark` / `warning-light`): a failing feed. The alert-circle icon in the sidebar, the "Can't reach" status in the feeds table, the quiet notice under the reader byline, the full-article fetch error, and the icon in the import summary's failure box.
-- **Green** (`success-dark` / `success-light`): a 6px dot beside "OK" in the feeds table. Nowhere else, except diff additions in code (see Syntax).
-- **Red** (`destructive-dark` / `destructive-light`): destructive menu items, confirm buttons and field errors, and the hover of a muted ghost button that starts a removal (Remove account…). Also diff deletions in code (see Syntax).
-
-### Syntax
-
-Five tokens colour code in article bodies (`--syntax-keyword`, `--syntax-string`, `--syntax-number`, `--syntax-title`, `--syntax-comment`), each with a light and a midnight value, on the code ground (Muted).
-
-- **Keyword** violet (`#6b4fb8` / `#b79cf2`), **String** rust (`#8a4a2a` / `#e0a27a`), **Number** teal (`#1f6f78` / `#6cc4cc`), **Title** orchid (`#8a4b8f` / `#d69be0`): low-chroma, and none is Signal Blue or an amber, green or red at its token value.
-- **Comment** (`#63666d` / `#8b9099`): the Muted Ink step, which also carries punctuation and operators.
-- Diff additions and deletions use green and red, the one place they colour code, because there they report state. They have their own code-only steps, `--diff-addition` (`#1f7a45` / `#3fb96b`) and `--diff-deletion` (`#c4262c` / `#f05252`), because the light status values fall short of 4.5:1 on the code ground; they still read as green and red, never the accent blue.
-- `syntaxTokens.test.ts` reads these values and asserts 4.5:1 on the code ground in both themes.
-
-### Named Rules
-
-**The One Blue Rule.** The blue marks new, selected, primary, linked and focused. It never decorates: no blue headings, icons, decorative borders or section fills. A pressed toggle is a state of the chrome, not a selection, and stays neutral.
-
-**The Midnight Ladder Rule.** In dark, panes get darker toward the article: sidebar, then list, then reader. Panes are separated by tone and a hairline, never by shadow or a mid-grey.
-
-**The Status Is Not Brand Rule.** Amber, green and red only report state. They are never used for emphasis or decoration.
-
-**The Quiet Syntax Rule.** Code colour is five tokens, not a theme: four low-chroma hues and a comment step that is Muted Ink. Comments and punctuation are ink, not hue; none of the five is Signal Blue or a status colour; each holds 4.5:1 on the code ground in both themes; no bold, italics or tints per token.
-
-## Typography
-
-**Body Font:** Inter Variable (with ui-sans-serif, system-ui, -apple-system, Segoe UI)
-**Code Font:** ui-monospace stack (SF Mono, JetBrains Mono, Menlo)
-
-**Character:** One family doing every job, with stylistic sets `cv11`, `ss01` and `ss03` on globally. Hierarchy comes from weight and a 1px size step, not from a second face.
-
-### Hierarchy
-
-- **Headline** (600, 1.75em of the reading size, about 31.5px at 18px, line-height 1.18, -0.022em, balanced): the article title in the reader.
-- **Page Title** (600, 20px, -0.015em): Settings section headers.
-- **Title** (600, 15px, -0.01em): the list header, the wordmark and the account switcher's name that replaces it, dialog titles.
-- **Reading** (400, 18px default and user-adjustable, line-height 1.7, 68ch measure, auto hyphens): article bodies. Body h2 is 1.3em and h3 1.12em, both at weight 620; blockquotes are italic muted ink behind a 2px hairline rule.
-- **Body** (14px): sidebar and Settings navigation items, article-row titles, Settings descriptions, button labels, form fields in dialogs and Settings, radio labels, the drop-zone prompt and the import summary (both at 500).
-- **Body Small** (13px, line-height 1.45): row summaries, toolbar labels, table cells, search and filter fields, dialog descriptions, import tree rows and folder headers (folder name at 600).
-- **Label** (500 or 400, 12px): sidebar group labels ("Folders", "Unfiled"), counts, row metadata, table headers, captions, hostnames, size and progress notes, field errors.
-
-### Named Rules
-
-**The One-Pixel Step Rule.** UI type lives on 12, 13, 14 and 15px. A new UI string takes one of these four sizes; the only larger sizes are the 20px Settings header and the reader's own scale.
-
-**The Counting Numerals Rule.** Every count, time, duration and size readout uses tabular numerals so columns and badges don't jitter as they change.
-
-**The Weight Means Unread Rule.** An unread row title is 600 in Ink; a read title drops to 400 in Muted Ink; the open, read row sits at 500 in Ink.
-
-**The Native Script Rule.** Inter sets Latin, Cyrillic and Greek in every language. Japanese, Chinese and Arabic use the platform's own face for that script, chosen by `lang`, never a Chinese face for Japanese. Arabic is never letter-spaced.
-
-### Script Stacks
-
-Inter Variable stays first in every stack, so Western digits and Latin words inside a Japanese, Chinese or Arabic sentence are still Inter. A `:lang()` rule in `main.css` then adds the script's face before the default tail (`ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif`):
-
-- **ja:** Hiragino Sans, Hiragino Kaku Gothic ProN, Noto Sans CJK JP, Noto Sans JP.
-- **zh-CN:** PingFang SC, Noto Sans CJK SC, Noto Sans SC.
-- **zh-TW:** PingFang TC, Noto Sans CJK TC, Noto Sans TC.
-- **ar:** SF Arabic, Geeza Pro, Noto Sans Arabic, Noto Naskh Arabic.
-
-No fonts are bundled. macOS ships every face above; on Linux the Noto faces come with the distribution's language support (see `src/shared/i18n/TRANSLATING.md`). Headline, page-title and title tracking is zeroed for `ja`, `zh-*` and `ar`, on the element's own language, so the reading column (`lang="en"`) keeps it. Translated text takes no `text-transform` and no italics (Turkish İ, German ß). The four UI sizes and the 400/500/600 weights stay in every script; if Arabic at 13px reads tight, only line-height may change, never size. The article body keeps `lang="en"`, so the interface language never changes its hyphenation.
-
-## Layout
-
-Three resizable horizontal panes fill the window: sidebar (default about 18%, 12 to 32%), article list (about 400px at 1440 wide, 20 to 50%), reader (the rest, at least 30%). Pane sizes persist. Dividers are 1px hairlines with an 8px hit area that turn blue at 60% on hover and full blue while dragging.
-
-The reader centres a column of 68ch plus 40px gutters each side, with 36px above and 96px below. Settings centres an 800px column with the same 40px gutters, beside a fixed sidebar-toned navigation.
-
-Rhythm is a 4px base: rows at 30px (sidebar), 48px (table and import preview), 56px (the Accounts list), and 12px vertical padding with 14px sides (article rows); buttons, search and filter fields, small select triggers and the account switcher at 32px; form fields and full-width selects in dialogs and Settings forms at 36px; compact buttons at 28px (icon squares, and the text buttons inside the bulk bar); toolbars at 52px. Settings groups are separated by a hairline and 24px of padding. On macOS a 38px drag strip sits above the sidebar and Settings navigation for the traffic lights.
-
-### Right to left
-
-Arabic sets `<html lang="ar" dir="rtl">`, and a reka-ui `ConfigProvider` and vue-sonner take the same direction. The panes mirror: the sidebar sits at the right edge, the article list in the middle and the reader at the left, and Settings navigation moves to the right. Pane widths persist per pane, not per side, so a direction change keeps them, and a divider drags the way the pointer moves. On macOS the traffic lights stay physically top-left, so in RTL the leftmost pane is the reader: its toolbar keeps the traffic-light area clear and the sidebar drops its inset. Linux window controls belong to the window manager.
-
-Mirrored: the layout, direction-bearing icons (back arrows, disclosure and submenu chevrons, open-in-new), sliders, switches, the import progress bar, unread dots and counts (they follow the row's start and end), menu and submenu placement, and arrow-key movement. Not mirrored: media playback controls and scrubbers, the play glyph, the Raven mark and wordmark, the search glyph, check marks and clocks. Always left to right, even in Arabic: URLs, host names, file names, cron expressions, proxy host and port, and the Add Feed address field (`dir="ltr"`). Feed-supplied text (feed, folder and account names, row titles and summaries, the article title and body, the search field) carries `dir="auto"` in every language. The dev-only pseudo-locales `en-XA` (long, bracketed) and `ar-XB` (English laid out right to left) check expansion and mirroring without reading the language.
-
-### Named Rules
-
-**The Mirror Rule.** In right-to-left, layout and direction-bearing icons mirror; time (media playback and scrubbers), brand marks and addresses don't.
-
-**The Labels Breathe Rule.** Single-line chrome (sidebar and Settings navigation rows, the account switcher, the list header title, table headers, select triggers) truncates with an ellipsis at its logical end and shows a tooltip only when it is actually cut. Buttons and segmented controls size to their label and never truncate; a row of them that runs out of room wraps. Descriptions, notices, errors, empty states and toasts wrap. No fixed pixel width wraps translated text; German and Russian run 30 to 40% longer than English.
-
-## Elevation & Depth
-
-Flat by construction. Panes, rows, tables and notices have no shadow; depth comes from the tonal ladder and 1px hairlines. Shadows exist only on things that float above the panes (menus, popovers, dialogs, tooltips, toasts) and on the pressed segment of the Unread/All switch. The shadcn primitives still carry their stock `shadow-xs` (`0 1px 2px rgb(0 0 0 / 0.05)`) on outline buttons, form fields, checkboxes and radios; it is inherited, near-invisible on midnight, and not a pattern for new surfaces.
-
-### Shadow Vocabulary
-
-- **Segment lift** (`box-shadow: 0 1px 2px rgb(0 0 0 / 0.12)`): the active segment of a segmented control, in light mode.
-- **Floating** (Tailwind `shadow-md` / `shadow-lg`): popovers and menus, then dialogs, over an 80% black scrim. Toasts take the toast library's own float.
-- **Media badge** (`box-shadow: 0 8px 24px rgb(0 0 0 / 0.35)`): the round play button floating over a video poster in the reader.
-
-### Named Rules
-
-**The Floating-Only Shadow Rule.** If it does not overlay another pane, it does not cast a shadow.
-
-## Shapes
-
-Gently rounded and consistent: 6px on every control, row highlight, input, thumbnail and notice; 8px on containers (the feeds table, the import folder tree, the import failure box, the OPML drop zone, dialogs, code blocks, article images); 4px on inline code, checkboxes and small icon-button hit areas; full circles for the unread dot, status dots, media badges, switches, radios, pills and the 6px progress bar. Lines are 1px. The only thicker line is the 2px blockquote rule, and the only dashed line is the OPML drop zone's border, which says "drop here" without an illustration.
-
-## Components
-
-### Buttons
-
-Quiet and labelled. Built on the shadcn-vue button with lucide icons at 16px.
-
-- **Shape:** 6px corners; 32px tall in the app (`sm`, 12px sides, 10px beside an icon); 28px for compact buttons, square for icons and as text buttons inside the bulk bar. A ghost button at the end of a line of text sits flush with it by pulling its own side padding back (-12px), so its label, not its hit area, aligns with the column edge (Stop checking).
-- **Primary:** Signal Blue fill, white label, 13 to 14px medium. One per region (Add feed, Add folder, Import N feeds, the dialog's confirm).
-- **Outline:** in light, a hairline border on the pane background; in dark, an Input Edge border on Input Edge at 30%. The companion to a primary (New folder, Cancel), and the lone action where nothing is primary (Choose file…, Export N feeds…, Show failing feeds, Open in reader, Open Local).
-- **Ghost:** muted-ink label and icon with no fill; Active fill and Ink on hover (Active at 50% in dark). The default for toolbars and row actions, and for Cancel beside a Settings primary. A ghost that starts a removal (Remove account…) keeps the muted label and turns red only on hover.
-- **Unavailable here:** an action that exists but can't run in the open account (Add feed in a sync account) stays in place with `aria-disabled`, 50% opacity and no hover fill, and its tooltip says why ("Adding feeds to {name} needs sync, which isn't connected yet"). Actions that make no sense there at all (New folder) are hidden instead.
-- **Focus:** buttons, fields, checkboxes and radios take a blue border and a 3px ring of the focus blue at 50%; everything else takes the global 2px focus-blue outline offset 2px.
-- **Disabled:** 50% opacity, no pointer events.
-- **Pressed toggle:** Selected Tint fill with an Ink label (Bionic, Full article). Favourite, an icon-only toggle, shows pressed by filling its star and taking Ink.
-- **Icons:** lucide, set app-wide to a 1.75 stroke through `LUCIDE_CONTEXT`, so every icon shares one slightly finer line.
-- **Destructive:** red fill on the confirm step only; inside menus, red text.
-
-### Article Row (signature)
-
-The list's unit, a full-width button.
-
-- **Anatomy:** an 8px unread dot column, then a title (14px, two lines max), an optional two-line summary (13px), and a meta line (12px): feed icon at 14px, feed name, time and reading length or media duration, joined by middle dots in tabular numerals; a filled star when favourited. An optional 56 by 44 thumbnail sits right with 6px corners and a round play or headphones badge for media.
-- **Display options:** Summary, Thumbnail, Feed and Reading time toggle live from a popover of switches under the list header and persist.
-- **States:** hover takes the Hover tone; the open article takes the Selected Tint; read changes the title weight and ink. A 70% hairline separates rows.
-- **Context menu:** right-click opens a 224px popover menu: Mark as read or unread, Add to or Remove from favourites, a separator, Open in browser, Copy link, each with its 16px icon.
-
-### Sidebar Navigation
-
-30px rows, 14px labels, 16px muted icons, right-aligned 12px tabular counts. The active item takes the Active tone and Ink. Folders carry a chevron that rotates 90 degrees and a hover-revealed options button that replaces the count. Every count in the sidebar is an unread count, Favourites included. A failing feed dims its name to Muted Ink and shows a 14px amber alert icon with a tooltip giving the error; its unread count stays, just after the icon. The foot holds a 12px muted status line behind a 6px dot (Muted Ink at 50%), speaking for the open account: in Local, "Updated 5 min ago" after a run, "Sample library · not refreshed yet" or "Your library · not refreshed yet" before the first one, or "… · manual refresh" when the reader chose manual only; in a sync account, "{name} · sync not connected"; with the saved refresh schedule in its native tooltip. While feeds refresh the line reads "Refreshing feeds · X of Y" in tabular numerals. After a run, feeds that couldn't be checked follow the line as "· 2 feeds couldn't be checked", an underlined text button that opens Settings › Feeds & folders filtered to them. While an OPML import runs, the line becomes a button with the hover tone, its dot Signal Blue, reading "Importing feeds · X of Y" in tabular numerals ("Importing into Local · X of Y" when a sync account is open, because imports always land in Local); clicking it returns to Settings › Import & export, so the import can be left running while reading. Progress milestones are spoken through a polite live region beside it. Then Settings and the Refresh feeds button, a 28px ghost icon button that spins while a run is going and is disabled, with its reason in the tooltip, in a sync account. The status never claims a schedule that is not running.
-
-In a sync account the sidebar keeps its shape but drops what can't work there: the Folders heading and its New folder button are hidden unless the account has folders, and Add feed stays visible but unavailable (see Buttons).
-
-### Sidebar Brand Row and Account Switcher
-
-A 44px row under the macOS drag strip, 14px in from the left, with a 28px ghost icon Add feed (17px plus) at the far right. While Local is the only account it is Raven's own mark at 22px and "Raven" in Title type. Once any sync account exists the same spot becomes the account switcher: a 32px button with 6px sides pulled back so the mark keeps its place, the account's 22px mark, its name in the same 15px/600 Title type (truncating), and a 14px muted up-down chevron; it takes the Hover tone on hover and while its menu is open, and is labelled "{name} account. Switch account". The menu is a 288px popover of radio items, so a screen reader hears which account is open as checked: each row is an 18px mark, the name at 13px over a 12px muted subtitle ("On this computer" for Local, "user · host" or the host for a sync account), a 12px tabular muted unread count with a screen-reader-only "unread", and a 14px Ink check in a fixed right-hand slot on the open account. A separator, then "Add account…" (plus) and "Manage accounts…" (sliders), both opening Settings › Accounts. The account switcher is the one place where the brand row changes; it never grows past the wordmark's size.
-
-### Account Mark
-
-The picture of an account, wherever accounts are listed: 22px in the switcher, 18px in its menu, 28px in the Accounts list, 16px in selects. Local wears Raven's own mark. A sync account is a Feed Icon letter tile, 4px corners and its initial in white, coloured from the account's own id, so two accounts of one service stay apart. It never loads a favicon: until sync is connected Raven does not contact an account's server for anything, and the mark keeps that promise.
-
-### Settings Navigation
-
-The Settings sidebar keeps the sidebar's tone, rows and type: a 38px macOS drag strip, a 30px muted "Back to reading" row with a left arrow, a 12px muted "Settings" label, then six 30px items, each a 16px muted lucide icon and a 14px label: Feeds & folders (Rss), Import & export (ArrowDownUp), Accounts (CircleUserRound), Refresh schedule (Clock), Appearance (Palette), Proxy (Network). The current item takes the Active tone, Ink and 500; the others sit in Sidebar Ink at 85%. Escape returns to reading when no dialog or menu is open.
-
-### List Header
-
-A 15px title with an "N unread" count, a segmented Unread/All switch (24px segments in a muted track), the display-options button and mark-all-read, then a filled 32px search field that turns to the pane background with a blue-tinted border on focus.
-
-### Reader Toolbar
-
-A 52px bar with a hairline beneath. Left: Aa (opens a text-size popover with a slider, step buttons and reset) and Bionic. Right: Favourite as an icon, a 16px hairline separator, then Full article, Share (menu: copy link, email link, and on macOS More…) and Open in browser, each an icon plus word in a 13px ghost button. Icon-only buttons carry tooltips.
-
-The bar fits its own width by measuring, never by breakpoints, so any language's label length is handled. It tries three tiers in order and keeps the first whose content fits: (1) the layout above; (2) Full article, Share and Open in browser drop their words and become 32px icon-only ghost buttons like Favourite, each keeping its accessible name and gaining a bottom tooltip; (3) Full article and Open in browser move into a 32px ellipsis "More actions" button where Open in browser was (Full article keeps its loading and done icons, and is absent for podcasts and video), while Share stays as an icon. Aa, Bionic, Favourite and the separator never move. Buttons never truncate or wrap; the bar re-measures when its pane resizes, the language changes or the article changes.
-
-### Failing-Feed Notice
-
-Under the reader byline, a quiet 13px line in Muted Ink with no box: a 16px amber alert icon, "Last refresh failed." and the feed's error, then a medium Ink underlined "Check feed settings" that opens the Feeds settings. It reports; it does not alarm. The full-article fetch error uses the same voice inside a hairline box with 8px corners.
-
-### Settings Header and Connection Notice
-
-A 20px title with a 14px muted description capped at 60ch and actions aligned right; below it a 12px notice in a 6px hairline box on half-strength Muted, with a 14px info icon: "Everything here is saved. Sync and the proxy aren't connected yet, so finding and adding feeds connects directly, without your proxy settings." It states what is saved and what is not wired, plainly, once per section. Groups below are 14px semibold titles with 13px muted descriptions, separated by hairlines.
-
-### Bulk Table (Feeds and folders)
-
-A hairline box with 8px corners. Once sync accounts exist, the section header gains a 160px small account select (16px mark and name in the trigger; mark, name and 12px muted subtitle in each option) that switches the open account, and the table starts fresh on each switch. In a sync account the header's New folder and Add feed are hidden. A 32px filter field (15px search icon inset, hairline Input Edge border that turns blue on focus) and a 176px small folder select sit above it; the select offers All folders, each folder, Unfiled and "Can't reach", which shows only failing feeds and is what the import summary's "Show failing feeds" opens pre-selected. Header row is 36px in 12px muted medium; body rows are 48px with checkbox, feed icon at 18px with name and hostname, folder, a right-aligned tabular unread count, status (green dot "OK" or amber "Can't reach"), and a row menu. Selecting rows reveals a 40px bulk bar in the Selected Tint with a tabular "N selected" and 28px ghost buttons: Move to…, Export…, a red Delete…, and a square clear at the far end.
-
-### Inputs / Fields
-
-6px corners and an `input` hairline border (on Input Edge at 30% in dark). Two heights: 32px with 13px text for search, filter and the Add feed address, where the field sits in a toolbar or beside a 32px button; 36px with 14px text for form fields and full-width selects in dialogs and Settings forms, under 13px labels. Focus is a blue border plus the 3px half-strength ring (the hand-rolled filter field shifts only its border). Invalid fields take a red border and a 12px red message beneath, announced as an alert.
-
-### Checkboxes and Radios
-
-16px. Checkboxes have 4px corners and an Input Edge border; checked takes the Signal Blue fill and border with a white 14px check, and indeterminate (a folder partly chosen) takes the same fill with a white 14px minus. Radios are full circles with an Input Edge border and a blue dot. Labels are 14px (13px in nested lists), with a 12px tabular muted count after the label where one helps.
-
-### Dialogs
-
-Centered, 400 to 460px wide (folder 400, confirmation 420, Add feed 440, Edit feed 460), 8px corners, over an 80% black scrim. A 15px title and 13px description, form fields with 13px labels, and a footer of small Cancel (outline) and confirm (primary or destructive) buttons. Destructive confirmations say exactly what happens to the data.
-
-### Add Feed Dialog (two steps)
-
-The 440px dialog runs address, then choose, and the steps cross-fade in place.
-
-- **Address:** a 13px description, then a field with a 16px muted search icon inset left beside a primary "Find feeds" button. Errors sit beneath as a 12px red message with an optional 12px Muted Ink recovery line ("Paste the feed's own address instead…"), announced as an alert; typing clears them.
-- **Finding:** the button reads "Finding…" with a spinner, and below it a skeleton drawn as the result list itself: three hairline rows of pulsing Muted bars in the bordered 8px box, then a 12px muted "Checking {host} for feeds…" with a ghost Cancel. The skeleton shows the shape of the answer, not a generic spinner.
-- **Choose:** the description becomes the site's 16px feed icon and a tabular "N feeds found on host". Results are a bordered 8px list (up to 320px, scrolling) of hairline rows (70%), 10px by 12px, with hover tone: a checkbox, a 14px medium title, a 12px muted short URL, a 12px tabular meta line joined by middle dots ("Atom · 10 items · Updated 2 h ago") and a 12px muted "Latest:" line with the title at 80% Ink. A feed already followed shows a neutral **Following** pill (12px medium Muted Ink on Muted, full round, 2px by 8px), a checked, disabled box, and the row at 70% opacity.
-- **Single result:** the checkbox gives way to a 16px muted type icon (Rss, Headphones for podcasts, PlaySquare for video), the title asks "Subscribe to this feed?" and the button reads "Subscribe".
-- **Footer:** an "Add to" folder select (13px label, 208px small trigger), then a ghost muted "Different address" with a back arrow on the left and a small primary subscribe button on the right, its count in tabular numerals ("Subscribe to 2 feeds").
-
-### Import & Export (Settings)
-
-One Settings section, two groups, and an import that walks four states in place. The import lives in a store, so it keeps running when the reader goes back to reading. Import and export always work on Local, whichever account is open; once sync accounts exist the import group's description ends "Imported feeds are added to Local."
-
-- **Idle:** a drop zone, 8px corners and a 1px dashed hairline border, 32px by 24px padding, centred: a 20px muted FileUp icon, "Drop an OPML file here" at 14px medium, an outline "Choose file…" and a 12px muted note ".opml or .xml, up to 5 MB". While a file is dragged over it the border turns Signal Blue and the ground takes the Selected Tint. A file that can't be read leaves a 12px red alert line beneath ("…isn't an OPML file. Export your subscriptions as OPML from your other reader and try again.").
-- **Preview:** a 13px file line (16px muted file icon, the file name at 500, a muted tabular "· 7 feeds in 3 folders", and a 12px muted "Choose a different file" that underlines on hover), then a 12px tabular count line joined by middle dots ("6 new · 1 already following · 1 can't be imported · 2 duplicates merged"). Below it the folder tree: a hairline box with 8px corners, up to 420px tall and scrolling. Each folder opens with a sticky header on the pane background with a hairline beneath, 8px by 12px: a tri-state checkbox, the name at 13px semibold, a 12px muted "New folder" or "Existing folder", and a right-aligned 12px tabular "N feeds". Feed rows are 48px, indented to 40px with 12px on the right and 70% hairlines between them: a checkbox, an 18px Feed Icon, then a 13px title over a 12px muted host. A new feed's whole row is its label, so a click anywhere toggles it, with Muted at 50% on hover; its tile is the letter tile it will get once added. A feed already followed is shown as it already is: no checkbox (an empty 16px slot keeps the column), the library's own tile, the title in Muted Ink, no hover, and the neutral Following pill. A feed on the reader's own network is offered unticked and carries a neutral "Local network" pill whose tooltip says it is imported only if ticked. Entries that can't be imported wait in a collapsed disclosure, a 12px muted summary behind a 14px chevron that rotates 90 degrees, listing each title in Ink and its reason in Muted Ink. The footer is a small primary "Import N feeds" with a tabular count and a muted ghost Cancel.
-- **Importing:** a 13px tabular "Checking X of Y", with "· N failed" in Muted Ink once anything fails, and a 32px muted ghost "Stop checking" set flush right; under it a 6px fully rounded progress bar, Muted track and Signal Blue fill, exposed as `role="progressbar"` with its value; then a 12px muted reassurance that the feeds are already in the library.
-- **Done:** a `role="status"` summary at 14px medium, tabular ("Added 6 feeds · imported 427 articles"), a 12px muted note if checking was stopped early, and, when feeds failed, a hairline box with 8px corners and 10px by 12px padding: a 16px amber alert-circle icon with "N feeds couldn't be reached" at 13px, up to five 12px lines of title in Ink and error in Muted Ink ("and N more" after that), and an outline "Show failing feeds" that opens Feeds & folders filtered to "Can't reach". A muted ghost "Import another file" resets. If the import finishes while this section is out of sight, a toast reports it instead: "Imported N feeds", and when some failed, "N can't be reached" as its description with a "Show failing feeds" action.
-- **Export:** a radio group, "Everything" with a 12px tabular feed count, or "Choose folders", which reveals an indented list of 13px folder checkboxes with counts (Unfiled included when it has feeds). An outline "Export N feeds…" with a download icon saves the file and confirms with a toast.
-
-### Toasts
-
-Bottom centre, four seconds, on the Popover tone with a hairline border and 6px corners, a 16px lucide status icon. A success names what happened ("Exported 15 feeds") with the saved path as the description and one action, "Show in Finder" on macOS and "Show in folder" elsewhere. Failures say what to do next ("Choose another folder and try again."). A failed save of the library uses one fixed toast id, so a repeat replaces the notice on screen rather than stacking a second; the variant for a library over the store's size limit stays until dismissed, because the reader is losing work and must not miss it.
-
-### Accounts (Settings)
-
-The Accounts section lists every account and describes one at a time. The header carries a small primary "Add account" (hidden while the add form is open).
-
-- **List:** a hairline box with 8px corners and 70% hairlines between rows. Rows are 56px full-width buttons with 16px sides: a 28px Account Mark, the name at 14px medium over a 12px muted subtitle, and at the right either a 12px tabular feed count (Local, always first) or a neutral "Not connected yet" pill (sync accounts). The row being described takes the Selected Tint through `aria-pressed`; others take the Hover tone on hover.
-- **Details:** a Settings group below the list, titled with the account's name, its description saying plainly what is stored and what isn't connected. Inside, at most 520px wide: for a sync account a 36px Name field that saves on commit (Enter or blur), with Escape reverting and an empty name falling back to the service's; then a two-column definition list at 13px, muted 128px terms beside Ink values (Stored, Feeds, Unread for Local; Service, Server, the sign-in and where the secret is kept for a sync account), counts tabular. Then an outline "Open in reader" with a trailing arrow and, for sync accounts, a muted ghost "Remove account…" with a trash icon, which confirms in a destructive dialog that says exactly what is forgotten and that nothing changes on the server.
-- **Add form:** opt-in, shown only when asked for (from the header or the switcher's "Add account…"), in place of the details. Three service option cards in a row (8px corners, hairline border, the chosen one with a Signal Blue border on the Selected Tint, each a radio, the service name at 14px medium and a 12px muted blurb), then 36px fields under 13px labels, with a "Name (optional)" last whose 12px muted helper explains when a name helps. An unnamed account takes the service's name, numbered when that name is already showing ("Miniflux 2"). Small primary "Add account" and ghost Cancel. Success is a toast naming the account, with "Its credentials are encrypted in your system keychain."
-
-### Language Picker
-
-The first group in Settings › Appearance, above Theme: the group title "Language", a 12px muted description ("Menus, buttons and messages. Articles stay in the language they were written in."), and a 36px Select no wider than 320px. The first item is "System (Deutsch)": "System" in the current language with the resolved language's endonym in brackets, then a separator. After it come the 15 endonyms in one fixed order for every interface language (Latin-script alphabetically, then Cyrillic, Arabic, Japanese, Simplified and Traditional Chinese), so a reader who has switched to a language they can't read can still find their own. Each item shows the endonym at 14px in Ink and, after it, the name in the current language at 12px in Muted Ink, hidden when the two are the same. Every endonym carries its own `lang` (and `dir`), so 日本語 renders in a Japanese face and screen readers pronounce each correctly. The selected item takes the Select's own check; the trigger shows the endonym only. Choosing applies at once, with no confirm and no toast. In development builds a "Development" group lists the two pseudo-locales; a packaged build never does.
-
-### Not-Connected States
-
-A sync account that hasn't connected says so by name, once, in each pane that would otherwise be empty. The article list centres a 24px muted cloud-off icon, "{name} isn't connected yet" at 14px medium, a 13px muted line capped at 288px saying the account's feeds from its host appear here once sync is connected, and an outline "Open Local". The reader pane shows Raven's 48px mark (80% opacity, lightly desaturated) over "Nothing to read in {name} yet" at 15px medium, the same stance as its usual "Pick an article to start reading". The list's version keeps the shape of the list's other empty states: a 24px muted icon, a 14px medium line, a 13px muted explanation and at most one outline action.
-
-### Feed Icon
-
-A square with 4px corners at the size the context asks for (14px in meta lines, 16px in dialogs, 18px in tables and the import preview). The same letter tile is a sync account's Account Mark, without the favicon. It shows the feed's initial, white semibold at 58% of the size, on the feed's colour until the favicon has loaded, then fades the image in over 150ms; if the image fails it stays on the letter tile. A failing or paused feed's icon drops to 60% opacity and greyscale.
-
-### Article Images
-
-Images in the article body take 8px corners and the Muted ground while they load, so a loading image holds a quiet tone rather than a hole. The lead image is skipped when the body already contains it; an article never shows the same picture twice.
-
-### Code Block
-
-The existing box (Muted ground, hairline, 8px corners) with a strip inside its top edge: the language name in 12px medium Muted Ink at the start, and a 28px ghost icon button (16px copy icon, 6px corners, Active tone on hover) at the end. The button is hidden until the block is hovered or holds focus, but it stays in the tab order, and it shows when focused. Code never wraps: long lines scroll sideways, and the scrolling `pre` is keyboard-focusable with a visible 2px ring. Code is always left to right, in every interface language, and keeps the 0.82em monospace of the body. Colour comes from the syntax tokens.
-
-### Motion
-
-State changes only. The default transition is 160ms on an exponential ease-out, `cubic-bezier(0.16, 1, 0.3, 1)`, set through `@theme` (`--default-transition-duration`, `--default-transition-timing-function`), so every transition utility settles fast and lands softly. Hover, selection, chevron and star transitions pin 150ms; the unread dot fades in over 200ms and out over 300ms when an article opens; all on the same curve. Menus and popovers use the primitives' fade and 95% zoom. Dialog steps cross-fade (160ms in, 100ms out) rather than slide; favicons fade in over 150ms once loaded; loading skeletons pulse in Muted. The import progress fill moves its width over 200ms; the drop zone's dragged-over tint and the disclosure chevron take the 160ms default. A global reduced-motion rule cuts every transition and animation to 0.01ms. Panes and rows have no entrance animation.
-
-## Do's and Don'ts
-
-### Do:
-
-- **Do** keep the blue to unread dots, selection tint and chosen-option borders, primary buttons, body links, focus rings, an active drop target and progress fills; use `signal-dark` for marks and `link-dark` for body links in dark.
-- **Do** separate panes with tone plus a 1px hairline (`hairline-dark` / `hairline-light`).
-- **Do** set UI text at 12, 13, 14 or 15px, and reading text at 18px on 68ch with 1.7 leading.
-- **Do** label toolbar actions with an icon plus a word; give icon-only buttons a tooltip and an aria-label.
-- **Do** use lucide icons at 16px in controls (14 to 15px in dense headers and meta lines), on the app-wide 1.75 stroke; don't override it per icon.
-- **Do** use tabular numerals for every count, time and size.
-- **Do** keep state changes to 150 to 200ms on the default ease-out (160ms, `cubic-bezier(0.16, 1, 0.3, 1)`) and let reduced motion remove them.
-- **Do** show pressed toggles as Selected Tint with an Ink label, not as blue text.
-- **Do** name the open account wherever its state is reported (the sidebar foot, empty states, tooltips on unavailable actions), and say plainly what isn't connected.
-- **Do** use the one neutral pill (12px medium Muted Ink on Muted, full round, 2px by 8px) for a quiet fact about a row: Following, Local network, Not connected yet.
-- **Do** use logical utilities only (`ps-`, `pe-`, `ms-`, `me-`, `start-`, `end-`, `text-start`, `border-s`, `rounded-s`), and give a horizontal transform an `rtl:` counterpart.
-- **Do** bidi-isolate interpolated names where direction can differ (a right-to-left interface, or right-to-left content in any interface); the translator does it, so don't concatenate fragments.
-- **Do** mark every endonym, and any text in a language other than the interface's, with its own `lang`.
-
-### Don't:
-
-- **Don't** put shadows on panes, rows, cards or notices; only floating overlays cast one.
-- **Don't** lighten the dark theme to grey; the reader stays at `reader-dark`.
-- **Don't** use amber, green or red for anything but status.
-- **Don't** put a white label on `signal-dark`; labelled fills use `accent`.
-- **Don't** add a second typeface or a display size to the UI chrome.
-- **Don't** add entrance choreography to panes, lists or rows.
-- **Don't** load a favicon or anything else from a sync account's server before sync is connected; its mark is a letter tile.
-- **Don't** use physical `left`/`right` utilities, or mirror media controls, brand marks and addresses.
-- **Don't** put `text-transform`, italics or letter-spacing on translated strings.
-- **Don't** truncate a button label, an error or a description to make a translation fit.
+<!-- impeccable:design-map -->
+Name: Raven Reader
+Colors: primary: accent #2f6feb; neutral: reader-dark #08090a; status: warning-dark #e0a23a; syntax: syntax-keyword-light #6b4fb8; primary: signal-dark #4c8dff; primary: link-dark #6ea3ff (+38 more in the sidecar)
+Fonts: Inter Variable (headline, page-title, title, reading, body, body-sm, label); ui-monospace (code)
+Spacing: hair 1px, xs 4px, sm 8px, md 12px, row 14px, lg 16px, xl 24px, page 40px
+Radius: xs 4px, md 6px, lg 8px, full 999px
+North Star: "The Quiet Standard"
+Rules:
+- The One Blue Rule. The blue marks new, selected, primary, linked and focused.
+- The Midnight Ladder Rule. In dark, panes get darker toward the article: sidebar, then list, then reader.
+- The Status Is Not Brand Rule. Amber, green and red only report state.
+- The Quiet Syntax Rule. Code colour is five tokens, not a theme: four low-chroma hues and a comment step that is Muted Ink.
+- The One-Pixel Step Rule. UI type lives on 12, 13, 14 and 15px.
+- The Counting Numerals Rule. Every count, time, duration and size readout uses tabular numerals so columns and badges don't jitter as they change.
+- The Weight Means Unread Rule. An unread row title is 600 in Ink; a read title drops to 400 in Muted Ink; the open, read row sits at 500 in Ink.
+- The Native Script Rule. Inter sets Latin, Cyrillic and Greek in every language.
+- (+3 more)
+Elevation:
+- Segment lift: 0 1px 2px rgb(0 0 0 / 0.12)
+- Media badge: 0 8px 24px rgb(0 0 0 / 0.35)
+- (+1 more)
+Don't:
+- Don't put shadows on panes, rows, cards or notices; only floating overlays cast one.
+- Don't lighten the dark theme to grey; the reader stays at `reader-dark`.
+- Don't use amber, green or red for anything but status.
+- Don't put a white label on `signal-dark`; labelled fills use `accent`.
+- Don't add a second typeface or a display size to the UI chrome.
+- Don't add entrance choreography to panes, lists or rows.
+- Don't load a favicon or anything else from a sync account's server before sync is connected; its mark is a letter tile.
+- Don't use physical `left`/`right` utilities, or mirror media controls, brand marks and addresses.
+- Don't put `text-transform`, italics or letter-spacing on translated strings.
+- Don't truncate a button label, an error or a description to make a translation fit.
+Map: src/shared/i18n/TRANSLATING.md
+Full: .impeccable/design-full.md (read a section when you need its detail)

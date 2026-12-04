@@ -5,13 +5,15 @@
     "system": "システム（{language}）"
   },
   "time": {
-    "yesterday": "昨日",
     "justNow": "たった今",
     "minutesAgo": {
       "other": "{count}分前"
     },
     "hoursAgo": {
       "other": "{count}時間前"
+    },
+    "daysAgo": {
+      "other": "{count}日前"
     }
   },
   "list": {

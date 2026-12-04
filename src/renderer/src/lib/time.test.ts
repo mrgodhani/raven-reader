@@ -1,31 +1,55 @@
 import { describe, expect, it } from 'vitest'
-import { formatAgo, formatDuration, formatListTime, localDayRange, readingMinutes } from './time'
+import { formatAgo, formatDateTime, formatDuration, localDayRange, readingMinutes } from './time'
 
 // Saturday 28 November 2026, 10:30 local time
 const NOW = new Date(2026, 10, 28, 10, 30)
-const at = (d: number, h = 9, m = 14, y = 2026, mo = 10): string =>
-  new Date(y, mo, d, h, m).toISOString()
+const at = (d: number, h = 9, m = 14, y = 2026, mo = 10): Date => new Date(y, mo, d, h, m)
 
-describe('formatListTime', () => {
-  it('shows the clock time for items from today', () => {
-    expect(formatListTime(at(28, 9, 14), NOW, 'en-GB')).toBe('09:14')
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
+const DAY = 24 * HOUR
+const ago = (ms: number): string => formatAgo(new Date(NOW.getTime() - ms), NOW, 'en-GB')
+
+describe('formatAgo', () => {
+  it('says just now under a minute, and for a time ahead of the clock', () => {
+    expect(ago(20_000)).toBe('just now')
+    expect(ago(-3 * HOUR)).toBe('just now')
   })
 
-  it('says Yesterday for items from the previous day', () => {
-    expect(formatListTime(at(27, 22, 5), NOW, 'en-GB')).toBe('Yesterday')
+  it('counts minutes under an hour', () => {
+    expect(ago(2 * MINUTE)).toBe('2 min ago')
+    expect(ago(HOUR - 1)).toBe('59 min ago')
   })
 
-  it('uses the short weekday within the last week', () => {
-    expect(formatListTime(at(26), NOW, 'en-GB')).toBe('Thu')
-    expect(formatListTime(at(22), NOW, 'en-GB')).toBe('Sun')
+  it('counts hours under a day', () => {
+    expect(ago(HOUR)).toBe('1h ago')
+    expect(ago(15 * HOUR + 40 * MINUTE)).toBe('15h ago')
+    expect(ago(DAY - 1)).toBe('23h ago')
   })
 
-  it('uses day and month for older items this year', () => {
-    expect(formatListTime(at(12), NOW, 'en-GB')).toBe('12 Nov')
+  it('counts whole days under a week', () => {
+    expect(ago(DAY)).toBe('1 day ago')
+    expect(ago(2 * DAY - 1)).toBe('1 day ago')
+    expect(ago(2 * DAY)).toBe('2 days ago')
+    expect(ago(7 * DAY - 1)).toBe('6 days ago')
   })
 
-  it('adds the year for items from another year', () => {
-    expect(formatListTime(at(3, 9, 0, 2025, 0), NOW, 'en-GB')).toBe('3 Jan 2025')
+  it('gives the day and month from a week on', () => {
+    expect(ago(7 * DAY)).toBe('21 Nov')
+    expect(formatAgo(at(12), NOW, 'en-GB')).toBe('12 Nov')
+  })
+
+  it('adds the year for a date in another year', () => {
+    expect(formatAgo(at(3, 9, 0, 2025, 0), NOW, 'en-GB')).toBe('3 Jan 2025')
+  })
+})
+
+describe('formatDateTime', () => {
+  it('gives the weekday, full date and 24-hour time', () => {
+    const text = formatDateTime(at(28, 9, 14).toISOString(), 'en-GB')
+    expect(text).toContain('Saturday')
+    expect(text).toContain('28 November 2026')
+    expect(text).toContain('09:14')
   })
 })
 
@@ -50,14 +74,6 @@ describe('formatDuration', () => {
 
   it('adds hours when needed', () => {
     expect(formatDuration(3723)).toBe('1:02:03')
-  })
-})
-
-describe('formatAgo', () => {
-  it('describes recent moments in plain words', () => {
-    expect(formatAgo(new Date(NOW.getTime() - 20_000), NOW)).toBe('just now')
-    expect(formatAgo(new Date(NOW.getTime() - 2 * 60_000), NOW)).toBe('2 min ago')
-    expect(formatAgo(new Date(NOW.getTime() - 3 * 3_600_000), NOW)).toBe('3 h ago')
   })
 })
 
