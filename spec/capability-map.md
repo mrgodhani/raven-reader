@@ -2,6 +2,17 @@
 
 Status: approved 2026-12-01 for `feed-refresh` only. `service-sync` is deferred to its own initiative.
 
+Update 2026-12-05: `service-sync` is split so that providers plug into one engine (spec: `spec/SPEC-service-sync.md`, proposed).
+
+| Module id       | Responsibility                                                                                                                           | Depends on     |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| `sync-engine`   | Provider port, service registry, engine (push → structure → entries → state), outbox, transport, contract suite, sync status and screens | `feed-refresh` |
+| `sync-feedbin`  | Feedbin API v2 adapter and descriptor                                                                                                    | `sync-engine`  |
+| `sync-miniflux` | Miniflux REST adapter (delta state mode)                                                                                                 | `sync-engine`  |
+| `sync-greader`  | Google Reader API adapter and `client-login` auth; descriptors for FreshRSS, The Old Reader, Inoreader and others                        | `sync-engine`  |
+
+Build order: `sync-engine` + `sync-feedbin` (shipped together) → `sync-miniflux`, `sync-greader` (either order).
+
 ## What I found
 
 This is not a regression. Nothing was ever built to fetch new articles after a feed is added:
