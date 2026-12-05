@@ -87,6 +87,11 @@
       "nothingTitle": "Ancora niente qui",
       "nothingFavourites": "Metti una stella a un articolo mentre lo leggi per tenerlo qui.",
       "nothingSource": "Gli articoli di questa fonte appariranno qui quando arriveranno."
+    },
+    "catchUp": {
+      "one": "Aggiornami su {count} non letto",
+      "many": "Aggiornami su {count} non letti",
+      "other": "Aggiornami su {count} non letti"
     }
   },
   "errors": {
@@ -524,7 +529,17 @@
         "other": "{count} non letti in tutta la tua libreria."
       },
       "caughtUp": "Hai letto tutto.",
-      "awaitingSync": "Ancora niente da leggere nell’account {name}"
+      "awaitingSync": "Ancora niente da leggere nell’account {name}",
+      "catchUpAll": {
+        "one": "Aggiornami su {count} non letto",
+        "many": "Aggiornami su tutti i {count} non letti",
+        "other": "Aggiornami su tutti i {count} non letti"
+      },
+      "catchUpSource": {
+        "one": "Aggiornami su {count} non letto in {source}",
+        "many": "Aggiornami su {count} non letti in {source}",
+        "other": "Aggiornami su {count} non letti in {source}"
+      }
     },
     "toolbar": {
       "label": "Articolo",
@@ -573,6 +588,51 @@
       "audioError": "Impossibile riprodurre questo episodio. Controlla la connessione e riprova.",
       "videoError": "Impossibile riprodurre questo video. Apri l’articolo per guardarlo sul sito."
     }
+  },
+  "catchUp": {
+    "label": "Aggiornamento",
+    "title": "Aggiornamento: {source}",
+    "articles": {
+      "one": "{count} articolo",
+      "many": "{count} di articoli",
+      "other": "{count} articoli"
+    },
+    "capped": "Copre i {sent} più recenti su {total} non letti",
+    "newer": {
+      "one": "{count} articolo non letto più recente non è in questo aggiornamento",
+      "many": "{count} di articoli non letti più recenti non sono in questo aggiornamento",
+      "other": "{count} articoli non letti più recenti non sono in questo aggiornamento"
+    },
+    "reading": {
+      "one": "Lettura di {count} articolo…",
+      "many": "Lettura di {count} di articoli…",
+      "other": "Lettura di {count} articoli…"
+    },
+    "stop": "Interrompi",
+    "stopped": "Interrotto",
+    "copy": "Copia",
+    "copied": "Aggiornamento copiato",
+    "again": "Aggiorna di nuovo",
+    "failed": "Impossibile scrivere l’aggiornamento. {reason}",
+    "openSettings": "Apri le impostazioni IA",
+    "notCovered": "Non coperti",
+    "noCitations": "Il modello non ha collegato nessun punto agli articoli.",
+    "markRead": {
+      "one": "Segna {count} articolo coperto come letto",
+      "many": "Segna {count} di articoli coperti come letti",
+      "other": "Segna {count} articoli coperti come letti"
+    },
+    "more": "+{count}",
+    "moreLabel": {
+      "one": "Mostra {count} articolo in più",
+      "many": "Mostra {count} di articoli in più",
+      "other": "Mostra {count} articoli in più"
+    },
+    "back": "Torna all’aggiornamento",
+    "truncated": "Questo aggiornamento si è interrotto perché il modello ha esaurito lo spazio.",
+    "ready": "Aggiornamento pronto",
+    "nothingUnread": "Qui non resta più nulla da leggere.",
+    "missingArticle": "Questo articolo non è più nella tua libreria"
   },
   "dialogs": {
     "cancel": "Annulla",

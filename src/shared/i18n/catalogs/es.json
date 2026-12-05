@@ -87,6 +87,11 @@
       "nothingTitle": "Todavía no hay nada",
       "nothingFavourites": "Marca un artículo con una estrella mientras lees para guardarlo aquí.",
       "nothingSource": "Los artículos de esta fuente aparecerán aquí cuando lleguen."
+    },
+    "catchUp": {
+      "one": "Ponerme al día con {count} sin leer",
+      "many": "Ponerme al día con {count} sin leer",
+      "other": "Ponerme al día con {count} sin leer"
     }
   },
   "errors": {
@@ -524,7 +529,17 @@
         "other": "{count} sin leer en toda tu biblioteca."
       },
       "caughtUp": "Estás al día.",
-      "awaitingSync": "Aún no hay nada para leer en la cuenta {name}"
+      "awaitingSync": "Aún no hay nada para leer en la cuenta {name}",
+      "catchUpAll": {
+        "one": "Ponerme al día con {count} sin leer",
+        "many": "Ponerme al día con los {count} sin leer",
+        "other": "Ponerme al día con los {count} sin leer"
+      },
+      "catchUpSource": {
+        "one": "Ponerme al día con {count} sin leer en {source}",
+        "many": "Ponerme al día con {count} sin leer en {source}",
+        "other": "Ponerme al día con {count} sin leer en {source}"
+      }
     },
     "toolbar": {
       "label": "Artículo",
@@ -573,6 +588,51 @@
       "audioError": "No se pudo reproducir este episodio. Comprueba la conexión e inténtalo de nuevo.",
       "videoError": "No se pudo reproducir este video. Abre el artículo para verlo en el sitio."
     }
+  },
+  "catchUp": {
+    "label": "Puesta al día",
+    "title": "Puesta al día: {source}",
+    "articles": {
+      "one": "{count} artículo",
+      "many": "{count} de artículos",
+      "other": "{count} artículos"
+    },
+    "capped": "Abarca los {sent} más recientes de {total} sin leer",
+    "newer": {
+      "one": "{count} artículo sin leer más reciente no está en esta puesta al día",
+      "many": "{count} de artículos sin leer más recientes no están en esta puesta al día",
+      "other": "{count} artículos sin leer más recientes no están en esta puesta al día"
+    },
+    "reading": {
+      "one": "Leyendo {count} artículo…",
+      "many": "Leyendo {count} de artículos…",
+      "other": "Leyendo {count} artículos…"
+    },
+    "stop": "Detener",
+    "stopped": "Detenido",
+    "copy": "Copiar",
+    "copied": "Puesta al día copiada",
+    "again": "Ponerme al día otra vez",
+    "failed": "No se pudo escribir la puesta al día. {reason}",
+    "openSettings": "Abrir ajustes de IA",
+    "notCovered": "No incluidos",
+    "noCitations": "El modelo no vinculó ningún punto con artículos.",
+    "markRead": {
+      "one": "Marcar {count} artículo incluido como leído",
+      "many": "Marcar {count} de artículos incluidos como leídos",
+      "other": "Marcar {count} artículos incluidos como leídos"
+    },
+    "more": "+{count}",
+    "moreLabel": {
+      "one": "Mostrar {count} artículo más",
+      "many": "Mostrar {count} de artículos más",
+      "other": "Mostrar {count} artículos más"
+    },
+    "back": "Volver a la puesta al día",
+    "truncated": "Esta puesta al día se cortó porque el modelo se quedó sin espacio.",
+    "ready": "Puesta al día lista",
+    "nothingUnread": "Ya no queda nada sin leer aquí.",
+    "missingArticle": "Este artículo ya no está en tu biblioteca"
   },
   "dialogs": {
     "cancel": "Cancelar",

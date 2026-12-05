@@ -1,6 +1,7 @@
 // The jobs runner: feature modules register a kind (`summary`, `digest`), the renderer starts and
-// cancels jobs by name and receives ordered events. At most two jobs run at once and the rest
-// queue; a job for a target that already has one joins it. No Electron imports: `emit` is injected.
+// cancels jobs by name and receives ordered events (`delta`, `meta`, `done`, `error`). At most two
+// jobs run at once and the rest queue; a job for a target that already has one joins it. No
+// Electron imports: `emit` is injected.
 import type { AiJob, AiJobEvent, AiResult } from '../../shared/ai/types'
 import type { CodedError } from '../../shared/errors'
 import type { StreamStep } from './adapters/types'
@@ -12,6 +13,11 @@ export interface AiJobContext {
   signal: AbortSignal
   /** Call when the model stopped because it ran out of output budget; the job then ends `truncated`. */
   markTruncated(): void
+  /**
+   * Sends a `meta` event now (never coalesced), after any text already written. Does nothing once
+   * the job is cancelled.
+   */
+  emitMeta(meta: unknown): void
 }
 
 export interface AiJobKind<A> {
@@ -118,6 +124,11 @@ export function createAiJobs(deps: {
         signal,
         markTruncated: () => {
           truncated = true
+        },
+        emitMeta: (meta) => {
+          if (signal.aborted) return
+          flush()
+          emit({ jobId: entry.id, type: 'meta', meta })
         }
       }
       for await (const piece of entry.kind.run(entry.args, ctx)) {

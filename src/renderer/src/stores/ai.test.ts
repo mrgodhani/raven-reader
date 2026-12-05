@@ -31,6 +31,7 @@ function fakeBridge(initial: Partial<AiStatus> = {}) {
     test: vi.fn<Bridge['test']>(async () => ({ ok: true, ms: 1200 })),
     start: vi.fn<Bridge['start']>(async () => ({ ok: true, jobId: 'j1' })),
     cancel: vi.fn<Bridge['cancel']>(async () => undefined),
+    digestLatest: vi.fn<Bridge['digestLatest']>(async () => null),
     onJob: vi.fn((cb: (e: AiJobEvent) => void) => {
       listener = cb
       return unlisten
@@ -397,5 +398,15 @@ describe('ai store: outside the desktop app', () => {
     await pending
     expect(store.testAction.ms).toBeNull()
     expect(store.testAction.pending).toBe(false)
+  })
+})
+
+describe('ai store: digestLatest', () => {
+  it('passes the request to the bridge and returns its answer', async () => {
+    const { store, bridge } = await setup()
+    const request = { account: 'local', source: { kind: 'all' } } as const
+    bridge.digestLatest.mockResolvedValue(null)
+    expect(await store.digestLatest(request)).toBeNull()
+    expect(bridge.digestLatest).toHaveBeenCalledWith(request)
   })
 })

@@ -428,6 +428,7 @@ export const useLibraryStore = defineStore('library', () => {
     feedsIn,
     unreadCount,
     setRead,
+    setReadMany,
     toggleFavourite,
     markAllRead,
     page,

@@ -467,3 +467,26 @@ describe('ArticleView full article', () => {
     })
   })
 })
+
+describe('ArticleView back to catch-up', () => {
+  it('shows the link only when the article was opened from the briefing', async () => {
+    const ui = useUiStore()
+    const w = mount(ArticleView, { props: { article: base, feed } })
+    expect(w.text()).not.toContain('Back to catch-up')
+    ui.returnToCatchUp = true
+    await flushPromises()
+    expect(w.text()).toContain('Back to catch-up')
+  })
+
+  it('returns to the briefing when pressed, and mirrors its arrow for right-to-left', async () => {
+    const ui = useUiStore()
+    ui.returnToCatchUp = true
+    ui.selectedId = base.id
+    const w = mount(ArticleView, { props: { article: base, feed } })
+    const back = w.findAll('button').find((b) => b.text() === 'Back to catch-up')!
+    expect(back.find('svg').classes()).toContain('rtl:-scale-x-100')
+    await back.trigger('click')
+    expect(ui.selectedId).toBeNull()
+    expect(ui.returnToCatchUp).toBe(false)
+  })
+})

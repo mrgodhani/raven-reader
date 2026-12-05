@@ -75,6 +75,9 @@
       "nothingTitle": "まだ何もありません",
       "nothingFavourites": "読んでいる記事にスターを付けると、ここに保存されます。",
       "nothingSource": "このソースの記事は、届き次第ここに表示されます。"
+    },
+    "catchUp": {
+      "other": "未読{count}件をまとめ読み"
     }
   },
   "errors": {
@@ -478,7 +481,13 @@
         "other": "ライブラリに未読が{count}件あります。"
       },
       "caughtUp": "すべて読み終えました。",
-      "awaitingSync": "{name} にはまだ読む記事がありません"
+      "awaitingSync": "{name} にはまだ読む記事がありません",
+      "catchUpAll": {
+        "other": "未読{count}件すべてをまとめ読み"
+      },
+      "catchUpSource": {
+        "other": "{source}の未読{count}件をまとめ読み"
+      }
     },
     "toolbar": {
       "label": "記事",
@@ -525,6 +534,41 @@
       "audioError": "このエピソードを再生できませんでした。接続を確認して、もう一度お試しください。",
       "videoError": "この動画を再生できませんでした。記事を開いて、サイトで視聴してください。"
     }
+  },
+  "catchUp": {
+    "label": "まとめ読み",
+    "title": "まとめ読み：{source}",
+    "articles": {
+      "other": "記事{count}件"
+    },
+    "capped": "未読{total}件のうち、新しい{sent}件が対象",
+    "newer": {
+      "other": "より新しい未読{count}件は、このまとめ読みに含まれていません"
+    },
+    "reading": {
+      "other": "記事{count}件を読んでいます…"
+    },
+    "stop": "停止",
+    "stopped": "停止しました",
+    "copy": "コピー",
+    "copied": "まとめ読みをコピーしました",
+    "again": "もう一度まとめ読み",
+    "failed": "まとめ読みを作成できませんでした。{reason}",
+    "openSettings": "AI設定を開く",
+    "notCovered": "対象外",
+    "noCitations": "モデルはどの要点も記事にリンクしませんでした。",
+    "markRead": {
+      "other": "対象の{count}件を既読にする"
+    },
+    "more": "+{count}",
+    "moreLabel": {
+      "other": "さらに記事{count}件を表示"
+    },
+    "back": "まとめ読みに戻る",
+    "truncated": "モデルの容量が足りなくなったため、このまとめ読みは途中で止まりました。",
+    "ready": "まとめ読みの準備ができました",
+    "nothingUnread": "ここに未読はもうありません。",
+    "missingArticle": "この記事はライブラリにありません"
   },
   "dialogs": {
     "cancel": "キャンセル",

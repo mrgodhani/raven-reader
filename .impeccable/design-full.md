@@ -429,13 +429,25 @@ The Settings sidebar keeps the sidebar's tone, rows and type: a 38px macOS drag 
 
 ### List Header
 
-A 15px title with an "N unread" count, a segmented Unread/All switch (24px segments in a muted track), the display-options button and mark-all-read, then a filled 32px search field that turns to the pane background with a blue-tinted border on focus.
+A 15px title with an "N unread" count, a segmented Unread/All switch (24px segments in a muted track), the display-options button, the Catch up button and mark-all-read, then a filled 32px search field that turns to the pane background with a blue-tinted border on focus. Catch up is a 28px ghost Newspaper icon before Mark all as read, shown only when AI is ready and the source has unread articles.
 
 ### Reader Toolbar
 
 A 52px bar with a hairline beneath. Left: Aa (opens a text-size popover with a slider, step buttons and reset) and Bionic. Right: Favourite as an icon, a 16px hairline separator, then Full article, Share (menu: copy link, email link, and on macOS More…) and Open in browser, each an icon plus word in a 13px ghost button. Icon-only buttons carry tooltips.
 
 The bar fits its own width by measuring, never by breakpoints, so any language's label length is handled. It tries three tiers in order and keeps the first whose content fits: (1) the layout above; (2) Full article, Share and Open in browser drop their words and become 32px icon-only ghost buttons like Favourite, each keeping its accessible name and gaining a bottom tooltip; (3) Full article and Open in browser move into a 32px ellipsis "More actions" button where Open in browser was (Full article keeps its loading and done icons, and is absent for podcasts and video), while Share stays as an icon. Aa, Bionic, Favourite and the separator never move. Buttons never truncate or wrap; the bar re-measures when its pane resizes, the language changes or the article changes.
+
+### Catch-up (reader)
+
+The briefing that Catch up builds in the reading pane: a document set in the reader column, with topics as body headings, points on the reading scale, and citation chips as its only chrome.
+
+- **Toolbar:** the 52px bar and hairline of the Reader Toolbar, with 13px ghost buttons at the end edge, each an icon plus a word. Stop (Square) while the briefing is running; Copy and Catch up again (RotateCw) once it is done, stopped or failed. Copy is absent while there is no text. In a narrow pane the buttons drop their words and keep their names and tooltips; they never truncate.
+- **Document:** a headline "Catch-up: {source}", then a 12px muted tabular meta line joined by middle dots (article count, model, time, and "Stopped" when stopped). A line appears when not every unread article was sent, and another when newer unread articles have arrived. Topics are body h2s, and each point is a list item whose chips sit on a row of their own beneath its text, with more room below the row than above it, so a row reads as its point's.
+- **Chips:** 22px tall, 12px medium, on the Muted ground with a hairline, 6px corners, a 14px feed icon and the title, cut at its logical end only when the row can't hold it. An unread article's title is 500 in Ink; once read it drops to 400 in Muted Ink, so progress through the briefing reads at chip scale. Hover takes the Active tone, because the Hover tone is the chip’s own Muted ground in light; focus takes the standard ring. No chip is blue. More than six collapse to a "+n" chip that reveals the rest in place. A chip for an article no longer in the library is disabled.
+- **Not covered:** after the topics, a hairline, then a 13px "Not covered" heading with a tabular count and one row per sent article that no point cites: a 14px feed icon, the title at 14px weighted by read state, and a 12px tabular time. The group is absent when every article is cited.
+- **Mark covered as read:** an outline small button at the end, "Mark {n} covered as read", that marks only the covered articles still unread. The existing toast offers Undo, the page stays put and the chips dim. It is absent when nothing qualifies.
+- **Back to catch-up:** an article opened from a chip or a Not covered row shows a 13px link above its headline, with a 14px left arrow that mirrors in right-to-left text. It returns to the briefing at its previous scroll position.
+- **States:** loading is a muted 13px line, "Reading {n} articles…". Streaming adds a thin caret that reduced motion removes. Stopped keeps the partial text and labels it Stopped. An error sits in a hairline box with 8px corners in the full-article error voice, above which any partial text stays; it offers one recovery action, "Open AI settings" or "Try again". "No citations" and "nothing unread" each say so in one plain line. The stream itself is not announced; a single polite "Catch-up ready" status line is.
 
 ### Failing-Feed Notice
 

@@ -81,6 +81,10 @@
       "nothingTitle": "Nothing here yet",
       "nothingFavourites": "Star an article while reading to keep it here.",
       "nothingSource": "Articles from this source will appear here once they arrive."
+    },
+    "catchUp": {
+      "one": "Catch up on {count} unread",
+      "other": "Catch up on {count} unread"
     }
   },
   "errors": {
@@ -501,7 +505,15 @@
         "other": "{count} unread across your library."
       },
       "caughtUp": "You’re all caught up.",
-      "awaitingSync": "Nothing to read in {name} yet"
+      "awaitingSync": "Nothing to read in {name} yet",
+      "catchUpAll": {
+        "one": "Catch up on {count} unread",
+        "other": "Catch up on all {count} unread"
+      },
+      "catchUpSource": {
+        "one": "Catch up on {count} unread in {source}",
+        "other": "Catch up on {count} unread in {source}"
+      }
     },
     "toolbar": {
       "label": "Article",
@@ -549,6 +561,46 @@
       "audioError": "This episode couldn’t be played. Check the connection and try again.",
       "videoError": "This video couldn’t be played. Open the article to watch it on the site."
     }
+  },
+  "catchUp": {
+    "label": "Catch-up",
+    "title": "Catch-up: {source}",
+    "articles": {
+      "one": "{count} article",
+      "other": "{count} articles"
+    },
+    "capped": "Covers the newest {sent} of {total} unread",
+    "newer": {
+      "one": "{count} newer unread isn’t in this catch-up",
+      "other": "{count} newer unread aren’t in this catch-up"
+    },
+    "reading": {
+      "one": "Reading {count} article…",
+      "other": "Reading {count} articles…"
+    },
+    "stop": "Stop",
+    "stopped": "Stopped",
+    "copy": "Copy",
+    "copied": "Catch-up copied",
+    "again": "Catch up again",
+    "failed": "Couldn’t write the catch-up. {reason}",
+    "openSettings": "Open AI settings",
+    "notCovered": "Not covered",
+    "noCitations": "The model didn’t link any points to articles.",
+    "markRead": {
+      "one": "Mark {count} covered as read",
+      "other": "Mark {count} covered as read"
+    },
+    "more": "+{count}",
+    "moreLabel": {
+      "one": "Show {count} more article",
+      "other": "Show {count} more articles"
+    },
+    "back": "Back to catch-up",
+    "truncated": "This catch-up stopped short because the model ran out of room.",
+    "ready": "Catch-up ready",
+    "nothingUnread": "Nothing unread here any more.",
+    "missingArticle": "This article is no longer in your library"
   },
   "dialogs": {
     "cancel": "Cancel",

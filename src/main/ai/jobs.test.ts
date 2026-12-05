@@ -373,6 +373,119 @@ describe('failure', () => {
   })
 })
 
+describe('meta events', () => {
+  it('emits meta before any text, then deltas, then done', async () => {
+    const { start, runs, eventsOf } = setup()
+    const id = start('a')
+    await tick()
+    const run = runs.get('a')!
+    run.ctx.emitMeta({ n: 1 })
+    run.push('Hi')
+    await tick()
+    run.end()
+    await tick()
+    expect(eventsOf(id)).toEqual([
+      { jobId: id, type: 'meta', meta: { n: 1 } },
+      { jobId: id, type: 'delta', text: 'Hi' },
+      { jobId: id, type: 'done' }
+    ])
+  })
+
+  it('flushes pending text as a delta before the meta', async () => {
+    const { start, runs, eventsOf } = setup()
+    const id = start('a')
+    await tick()
+    const run = runs.get('a')!
+    run.push('a')
+    await tick()
+    run.push('b')
+    await tick(5)
+    expect(eventsOf(id)).toHaveLength(1)
+    run.ctx.emitMeta('m')
+    expect(eventsOf(id)).toEqual([
+      { jobId: id, type: 'delta', text: 'a' },
+      { jobId: id, type: 'delta', text: 'b' },
+      { jobId: id, type: 'meta', meta: 'm' }
+    ])
+    await tick(100)
+    expect(eventsOf(id)).toHaveLength(3)
+  })
+
+  it('emits two metas in order, neither coalesced', async () => {
+    const { start, runs, eventsOf } = setup()
+    const id = start('a')
+    await tick()
+    const { ctx } = runs.get('a')!
+    ctx.emitMeta(1)
+    ctx.emitMeta(2)
+    expect(eventsOf(id)).toEqual([
+      { jobId: id, type: 'meta', meta: 1 },
+      { jobId: id, type: 'meta', meta: 2 }
+    ])
+  })
+
+  it('keeps coalescing deltas after a meta', async () => {
+    const { start, runs, eventsOf } = setup()
+    const id = start('a')
+    await tick()
+    const run = runs.get('a')!
+    run.push('a')
+    await tick()
+    run.ctx.emitMeta('m')
+    run.push('b')
+    await tick()
+    run.push('c')
+    await tick(5)
+    expect(eventsOf(id)).toHaveLength(2)
+    await tick(60)
+    expect(eventsOf(id).slice(2)).toEqual([{ jobId: id, type: 'delta', text: 'bc' }])
+  })
+
+  it('emits nothing after a cancel', async () => {
+    const { start, runs, eventsOf, jobs } = setup()
+    const id = start('a')
+    await tick()
+    const run = runs.get('a')!
+    run.push('x')
+    await tick()
+    run.push('pending')
+    jobs.cancel(id)
+    run.ctx.emitMeta('late')
+    await tick(200)
+    expect(eventsOf(id)).toEqual([{ jobId: id, type: 'delta', text: 'x' }])
+  })
+
+  it('emits meta and then error when the job fails after it', async () => {
+    const { start, runs, eventsOf } = setup()
+    const id = start('a')
+    await tick()
+    const run = runs.get('a')!
+    run.ctx.emitMeta('m')
+    run.fail(new AiFailure({ code: 'ai-quota' }))
+    await tick()
+    expect(eventsOf(id)).toEqual([
+      { jobId: id, type: 'meta', meta: 'm' },
+      { jobId: id, type: 'error', error: { code: 'ai-quota' } }
+    ])
+  })
+
+  it('tags each meta with its own job id', async () => {
+    const { start, runs, eventsOf, events } = setup()
+    const a = start('a')
+    const b = start('b')
+    await tick()
+    runs.get('a')?.ctx.emitMeta('A')
+    runs.get('b')?.ctx.emitMeta('B')
+    runs.get('a')?.ctx.emitMeta('A2')
+    expect(eventsOf(a)).toEqual([
+      { jobId: a, type: 'meta', meta: 'A' },
+      { jobId: a, type: 'meta', meta: 'A2' }
+    ])
+    expect(eventsOf(b)).toEqual([{ jobId: b, type: 'meta', meta: 'B' }])
+    expect(events.map((e) => e.jobId)).toEqual([a, b, a])
+  })
+})
+
 describe('truncation and textOf', () => {
   it('ends done with truncated when the kind marks it', async () => {
     const { start, runs, eventsOf } = setup()

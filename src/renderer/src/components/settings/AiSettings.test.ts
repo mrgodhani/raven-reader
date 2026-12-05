@@ -57,6 +57,7 @@ function fakeBridge(): Fake {
     test: vi.fn(async () => ({ ok: true as const, ms: 1400 })),
     start: vi.fn(async () => ({ ok: true as const, jobId: 'j' })),
     cancel: vi.fn(async () => undefined),
+    digestLatest: vi.fn(async () => null),
     onJob: vi.fn(() => () => undefined)
   } as unknown as Fake
 }

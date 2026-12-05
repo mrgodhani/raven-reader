@@ -8,6 +8,7 @@ import {
   ExternalLink,
   Inbox,
   Link2,
+  Newspaper,
   Search,
   SearchX,
   Sparkles,
@@ -31,6 +32,8 @@ import { useSourceTitle } from '@/composables/useApp'
 import { useI18n } from '@/composables/useI18n'
 import { LOCAL_ACCOUNT, accountHost } from '@/lib/accounts'
 import { truncTitle as vTruncTitle } from '@/lib/truncTitle'
+import { useAiDigestStore } from '@/stores/aiDigest'
+import { useAiStore } from '@/stores/ai'
 import { useArticleListStore } from '@/stores/articleList'
 import { useLibraryStore } from '@/stores/library'
 import { useSettingsStore } from '@/stores/settings'
@@ -43,6 +46,8 @@ const { t } = useI18n()
 const library = useLibraryStore()
 const list = useArticleListStore()
 const settings = useSettingsStore()
+const ai = useAiStore()
+const aiDigest = useAiDigestStore()
 
 const title = useSourceTitle(() => ui.source)
 // Rows say how long ago each article came out, so the clock they read moves once a minute.
@@ -63,8 +68,11 @@ watch(
 )
 
 function open(id: string): void {
-  ui.selectedId = id
-  library.setRead(id, true)
+  ui.openArticle(id)
+}
+
+function catchUp(): void {
+  void aiDigest.show(ui.source)
 }
 
 async function copyLink(url: string): Promise<void> {
@@ -154,6 +162,22 @@ const empty = computed(() => {
             </button>
           </div>
           <ListDisplayMenu />
+          <Tooltip v-if="ai.ready && unread > 0">
+            <TooltipTrigger as-child>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                class="size-7 text-muted-foreground hover:text-foreground"
+                :aria-label="t('list.catchUp', { count: unread })"
+                @click="catchUp"
+              >
+                <Newspaper class="size-[15px]" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">{{
+              t('list.catchUp', { count: unread })
+            }}</TooltipContent>
+          </Tooltip>
           <Tooltip>
             <TooltipTrigger as-child>
               <Button

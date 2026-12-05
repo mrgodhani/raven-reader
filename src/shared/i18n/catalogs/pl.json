@@ -93,6 +93,12 @@
       "nothingTitle": "Nic tu jeszcze nie ma",
       "nothingFavourites": "Oznacz artykuł gwiazdką podczas czytania, aby zachować go tutaj.",
       "nothingSource": "Artykuły z tego źródła pojawią się tutaj, gdy nadejdą."
+    },
+    "catchUp": {
+      "one": "Podsumuj {count} nieprzeczytany artykuł",
+      "few": "Podsumuj {count} nieprzeczytane artykuły",
+      "many": "Podsumuj {count} nieprzeczytanych artykułów",
+      "other": "Podsumuj {count} nieprzeczytanego artykułu"
     }
   },
   "errors": {
@@ -547,7 +553,19 @@
         "other": "{count} nieprzeczytanego artykułu w bibliotece."
       },
       "caughtUp": "Wszystko przeczytane.",
-      "awaitingSync": "W „{name}” nie ma jeszcze nic do przeczytania"
+      "awaitingSync": "W „{name}” nie ma jeszcze nic do przeczytania",
+      "catchUpAll": {
+        "one": "Podsumuj {count} nieprzeczytany artykuł",
+        "few": "Podsumuj wszystkie {count} nieprzeczytane artykuły",
+        "many": "Podsumuj wszystkie {count} nieprzeczytanych artykułów",
+        "other": "Podsumuj wszystkie {count} nieprzeczytanego artykułu"
+      },
+      "catchUpSource": {
+        "one": "Podsumuj {count} nieprzeczytany artykuł w „{source}”",
+        "few": "Podsumuj {count} nieprzeczytane artykuły w „{source}”",
+        "many": "Podsumuj {count} nieprzeczytanych artykułów w „{source}”",
+        "other": "Podsumuj {count} nieprzeczytanego artykułu w „{source}”"
+      }
     },
     "toolbar": {
       "label": "Artykuł",
@@ -597,6 +615,56 @@
       "audioError": "Nie udało się odtworzyć tego odcinka. Sprawdź połączenie i spróbuj ponownie.",
       "videoError": "Nie udało się odtworzyć tego wideo. Otwórz artykuł, aby obejrzeć je na stronie."
     }
+  },
+  "catchUp": {
+    "label": "Podsumowanie",
+    "title": "Podsumowanie: {source}",
+    "articles": {
+      "one": "{count} artykuł",
+      "few": "{count} artykuły",
+      "many": "{count} artykułów",
+      "other": "{count} artykułu"
+    },
+    "capped": "Obejmuje {sent} najnowszych z {total} nieprzeczytanych",
+    "newer": {
+      "one": "{count} nowszy nieprzeczytany artykuł nie jest w tym podsumowaniu",
+      "few": "{count} nowsze nieprzeczytane artykuły nie są w tym podsumowaniu",
+      "many": "{count} nowszych nieprzeczytanych artykułów nie ma w tym podsumowaniu",
+      "other": "{count} nowszego nieprzeczytanego artykułu nie ma w tym podsumowaniu"
+    },
+    "reading": {
+      "one": "Czytanie {count} artykułu…",
+      "few": "Czytanie {count} artykułów…",
+      "many": "Czytanie {count} artykułów…",
+      "other": "Czytanie {count} artykułu…"
+    },
+    "stop": "Zatrzymaj",
+    "stopped": "Zatrzymano",
+    "copy": "Kopiuj",
+    "copied": "Skopiowano podsumowanie",
+    "again": "Podsumuj ponownie",
+    "failed": "Nie udało się napisać podsumowania. {reason}",
+    "openSettings": "Otwórz ustawienia SI",
+    "notCovered": "Nieujęte",
+    "noCitations": "Model nie powiązał żadnych punktów z artykułami.",
+    "markRead": {
+      "one": "Oznacz {count} ujęty artykuł jako przeczytany",
+      "few": "Oznacz {count} ujęte artykuły jako przeczytane",
+      "many": "Oznacz {count} ujętych artykułów jako przeczytane",
+      "other": "Oznacz {count} ujętego artykułu jako przeczytane"
+    },
+    "more": "+{count}",
+    "moreLabel": {
+      "one": "Pokaż jeszcze {count} artykuł",
+      "few": "Pokaż jeszcze {count} artykuły",
+      "many": "Pokaż jeszcze {count} artykułów",
+      "other": "Pokaż jeszcze {count} artykułu"
+    },
+    "back": "Wróć do podsumowania",
+    "truncated": "To podsumowanie urwało się, bo modelowi zabrakło miejsca.",
+    "ready": "Podsumowanie gotowe",
+    "nothingUnread": "Nie ma tu już nic nieprzeczytanego.",
+    "missingArticle": "Tego artykułu nie ma już w Twojej bibliotece"
   },
   "dialogs": {
     "cancel": "Anuluj",

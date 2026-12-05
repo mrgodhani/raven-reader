@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdtempSync, rmSync, writeFileSync } from 'fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -62,7 +62,7 @@ describe('openDb', () => {
     const second = track(openDb(file))
     expect(second.$client.prepare('select count(*) as n from folders').get()).toEqual({ n: 1 })
     expect(second.$client.prepare('select count(*) as n from __drizzle_migrations').get()).toEqual({
-      n: 3
+      n: 4
     })
   })
 
@@ -123,5 +123,66 @@ describe('feed check columns (migration 0002)', () => {
       .run()
     const row = db.$client.prepare('select etag, last_modified, last_checked_at from feeds').get()
     expect(row).toEqual({ etag: null, last_modified: null, last_checked_at: null })
+  })
+})
+
+describe('catch-up digest table (migration 0003)', () => {
+  it('creates ai_digests with its columns, primary key and created_at index', () => {
+    const db = track(openDb(tempFile()))
+    const columns = db.$client.prepare('pragma table_info(ai_digests)').all() as {
+      name: string
+      type: string
+      notnull: number
+      dflt_value: string | null
+      pk: number
+    }[]
+    expect(columns.map((c) => [c.name, c.type.toLowerCase(), c.notnull, c.pk])).toEqual([
+      ['key', 'text', 1, 1],
+      ['account_id', 'text', 1, 0],
+      ['text', 'text', 1, 0],
+      ['items_json', 'text', 1, 0],
+      ['model', 'text', 1, 0],
+      ['provider', 'text', 1, 0],
+      ['language', 'text', 1, 0],
+      ['sent', 'integer', 1, 0],
+      ['total', 'integer', 1, 0],
+      ['truncated', 'integer', 1, 0],
+      ['created_at', 'text', 1, 0]
+    ])
+    expect(columns.find((c) => c.name === 'truncated')?.dflt_value).toBe('false')
+    const indexed = db.$client.prepare("pragma index_info('ai_digests_created')").all() as {
+      name: string
+    }[]
+    expect(indexed.map((i) => i.name)).toEqual(['created_at'])
+  })
+
+  it('migrates a database that is at 0002, keeping its articles untouched', () => {
+    // Build the 0002 state from a copy of the migrations folder cut off after 0002.
+    const dir = mkdtempSync(join(tmpdir(), 'raven-mig-'))
+    dirs.push(dir)
+    mkdirSync(join(dir, 'meta'))
+    for (const f of ['0000_init.sql', '0001_articles_fts.sql', '0002_dear_maggott.sql'])
+      cpSync(join('drizzle', f), join(dir, f))
+    const journal = JSON.parse(readFileSync(join('drizzle', 'meta', '_journal.json'), 'utf8')) as {
+      entries: unknown[]
+    }
+    journal.entries = journal.entries.slice(0, 3)
+    writeFileSync(join(dir, 'meta', '_journal.json'), JSON.stringify(journal))
+
+    const file = tempFile()
+    const old = openDb(file, { migrationsFolder: dir })
+    expect(names(old, 'table')).not.toContain('ai_digests')
+    old.$client.exec(`insert into feeds (id,title,url,site_url,color,kind,status)
+            values ('f','F','https://f/x','https://f','#000','article','ok');
+            insert into articles (id,feed_id,title,url,published_at,summary,content_html,reading_minutes)
+            values ('a','f','Kept','https://f/a','2026-01-01T00:00:00.000Z','s','<p>x</p>',1)`)
+    closeDb(old)
+
+    const db = track(openDb(file))
+    expect(names(db, 'table')).toContain('ai_digests')
+    expect(db.$client.prepare('select id, title from articles').all()).toEqual([
+      { id: 'a', title: 'Kept' }
+    ])
+    expect(db.$client.prepare('select count(*) as n from ai_digests').get()).toEqual({ n: 0 })
   })
 })

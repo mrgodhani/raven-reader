@@ -1,0 +1,13 @@
+## Chip export rules tighten
+- The US added **six** more companies to its export list, citing military use [3][7]
+- Two suppliers said the rules would cut their revenue by a fifth this year [7]
+
+## Open-weights AI models
+- Meta released a new open-weights model that matches last year’s leaders on most benchmarks [1][4][9]
+- Researchers questioned how the benchmark scores were measured and asked for the test data [4]
+- A smaller lab published its training recipe in full [12]
+
+## Spaceflight
+- The Artemis crew completed the first full rehearsal of launch day [2][5]
+- A private lander reached lunar orbit after a three-week cruise [8]
+- Weather delayed the next Starship test by at least a week [10][2]

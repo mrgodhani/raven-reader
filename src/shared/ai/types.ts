@@ -44,6 +44,7 @@ export interface AiJob {
 
 export type AiJobEvent =
   | { jobId: string; type: 'delta'; text: string }
+  | { jobId: string; type: 'meta'; meta: unknown }
   | { jobId: string; type: 'done'; truncated?: true }
   | { jobId: string; type: 'error'; error: CodedError }
 

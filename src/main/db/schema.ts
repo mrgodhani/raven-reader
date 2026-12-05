@@ -79,3 +79,23 @@ export const meta = sqliteTable('meta', {
   key: text('key').primaryKey(),
   value: text('value').notNull()
 })
+
+// The latest catch-up briefing for each account and source: the model's raw text plus the numbered
+// item table it cites. Never a key or a prompt. Pruned to the newest 50 by `created_at`.
+export const aiDigests = sqliteTable(
+  'ai_digests',
+  {
+    key: text('key').primaryKey(),
+    accountId: text('account_id').notNull(),
+    text: text('text').notNull(),
+    itemsJson: text('items_json').notNull(),
+    model: text('model').notNull(),
+    provider: text('provider').notNull(),
+    language: text('language').notNull(),
+    sent: integer('sent').notNull(),
+    total: integer('total').notNull(),
+    truncated: integer('truncated', { mode: 'boolean' }).notNull().default(false),
+    createdAt: text('created_at').notNull()
+  },
+  (t) => [index('ai_digests_created').on(t.createdAt)]
+)

@@ -75,6 +75,9 @@
       "nothingTitle": "这里还没有内容",
       "nothingFavourites": "阅读时为文章加星标，即可保存在这里。",
       "nothingSource": "此来源的文章送达后会显示在这里。"
+    },
+    "catchUp": {
+      "other": "回顾 {count} 篇未读"
     }
   },
   "errors": {
@@ -478,7 +481,13 @@
         "other": "资料库中共有 {count} 篇未读。"
       },
       "caughtUp": "你已读完全部文章。",
-      "awaitingSync": "{name} 中暂无可读内容"
+      "awaitingSync": "{name} 中暂无可读内容",
+      "catchUpAll": {
+        "other": "回顾全部 {count} 篇未读"
+      },
+      "catchUpSource": {
+        "other": "回顾 {source} 中的 {count} 篇未读"
+      }
     },
     "toolbar": {
       "label": "文章",
@@ -525,6 +534,41 @@
       "audioError": "无法播放此单集。请检查网络连接后重试。",
       "videoError": "无法播放此视频。请打开文章，在网站上观看。"
     }
+  },
+  "catchUp": {
+    "label": "回顾",
+    "title": "回顾：{source}",
+    "articles": {
+      "other": "{count} 篇文章"
+    },
+    "capped": "涵盖 {total} 篇未读中最新的 {sent} 篇",
+    "newer": {
+      "other": "另有 {count} 篇更新的未读文章不在此次回顾中"
+    },
+    "reading": {
+      "other": "正在阅读 {count} 篇文章…"
+    },
+    "stop": "停止",
+    "stopped": "已停止",
+    "copy": "拷贝",
+    "copied": "已拷贝回顾",
+    "again": "重新回顾",
+    "failed": "无法生成回顾。{reason}",
+    "openSettings": "打开 AI 设置",
+    "notCovered": "未涵盖",
+    "noCitations": "模型没有把任何要点链接到文章。",
+    "markRead": {
+      "other": "将已涵盖的 {count} 篇标为已读"
+    },
+    "more": "+{count}",
+    "moreLabel": {
+      "other": "再显示 {count} 篇文章"
+    },
+    "back": "返回回顾",
+    "truncated": "模型空间不足，此次回顾提前结束。",
+    "ready": "回顾已就绪",
+    "nothingUnread": "这里已没有未读内容。",
+    "missingArticle": "此文章已不在资料库中"
   },
   "dialogs": {
     "cancel": "取消",

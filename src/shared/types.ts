@@ -9,6 +9,7 @@ import type {
   AiResult,
   AiStatus
 } from './ai/types'
+import type { DigestRecord, DigestRequest } from './ai/digest'
 import type { CodedError } from './errors'
 import type { LocaleCode } from './i18n/locales'
 import type { UiLocale } from './i18n/pseudo'
@@ -406,6 +407,8 @@ export interface RavenApi {
     test(): Promise<AiResult<{ ms: number }>>
     start(job: AiJob): Promise<AiResult<{ jobId: string }>>
     cancel(jobId: string): Promise<void>
+    /** The saved Catch-up digest for a source, or null when there is none. */
+    digestLatest(request: DigestRequest): Promise<DigestRecord | null>
     /** Calls back on every job event; returns the way to stop listening. */
     onJob(listener: (event: AiJobEvent) => void): () => void
   }

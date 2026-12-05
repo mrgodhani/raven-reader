@@ -87,6 +87,11 @@
       "nothingTitle": "Encara no hi ha res",
       "nothingFavourites": "Marca un article amb una estrella mentre llegeixes per conservar-lo aquí.",
       "nothingSource": "Els articles d’aquesta font apareixeran aquí quan arribin."
+    },
+    "catchUp": {
+      "one": "Posa’m al dia amb {count} sense llegir",
+      "many": "Posa’m al dia amb {count} sense llegir",
+      "other": "Posa’m al dia amb {count} sense llegir"
     }
   },
   "errors": {
@@ -524,7 +529,17 @@
         "other": "{count} sense llegir a tota la biblioteca."
       },
       "caughtUp": "Ja ho tens tot llegit.",
-      "awaitingSync": "Encara no hi ha res per llegir al compte {name}"
+      "awaitingSync": "Encara no hi ha res per llegir al compte {name}",
+      "catchUpAll": {
+        "one": "Posa’m al dia amb {count} sense llegir",
+        "many": "Posa’m al dia amb tots els {count} sense llegir",
+        "other": "Posa’m al dia amb tots els {count} sense llegir"
+      },
+      "catchUpSource": {
+        "one": "Posa’m al dia amb {count} sense llegir a {source}",
+        "many": "Posa’m al dia amb {count} sense llegir a {source}",
+        "other": "Posa’m al dia amb {count} sense llegir a {source}"
+      }
     },
     "toolbar": {
       "label": "Article",
@@ -573,6 +588,51 @@
       "audioError": "No s’ha pogut reproduir aquest episodi. Comprova la connexió i torna-ho a provar.",
       "videoError": "No s’ha pogut reproduir aquest vídeo. Obre l’article per veure’l al lloc."
     }
+  },
+  "catchUp": {
+    "label": "Repàs",
+    "title": "Repàs: {source}",
+    "articles": {
+      "one": "{count} article",
+      "many": "{count} d’articles",
+      "other": "{count} articles"
+    },
+    "capped": "Cobreix els {sent} més recents dels {total} sense llegir",
+    "newer": {
+      "one": "{count} article sense llegir més recent no és en aquest repàs",
+      "many": "{count} d’articles sense llegir més recents no són en aquest repàs",
+      "other": "{count} articles sense llegir més recents no són en aquest repàs"
+    },
+    "reading": {
+      "one": "Llegint {count} article…",
+      "many": "Llegint {count} d’articles…",
+      "other": "Llegint {count} articles…"
+    },
+    "stop": "Atura",
+    "stopped": "Aturat",
+    "copy": "Copiar",
+    "copied": "Repàs copiat",
+    "again": "Posa’m al dia de nou",
+    "failed": "No s’ha pogut escriure el repàs. {reason}",
+    "openSettings": "Obrir la configuració d’IA",
+    "notCovered": "No inclosos",
+    "noCitations": "El model no ha enllaçat cap punt amb articles.",
+    "markRead": {
+      "one": "Marcar {count} article inclòs com a llegit",
+      "many": "Marcar {count} d’articles inclosos com a llegits",
+      "other": "Marcar {count} articles inclosos com a llegits"
+    },
+    "more": "+{count}",
+    "moreLabel": {
+      "one": "Mostrar {count} article més",
+      "many": "Mostrar {count} d’articles més",
+      "other": "Mostrar {count} articles més"
+    },
+    "back": "Tornar al repàs",
+    "truncated": "Aquest repàs s’ha aturat abans d’hora perquè el model s’ha quedat sense espai.",
+    "ready": "Repàs a punt",
+    "nothingUnread": "Ja no hi ha res sense llegir aquí.",
+    "missingArticle": "Aquest article ja no és a la teva biblioteca"
   },
   "dialogs": {
     "cancel": "Cancel·lar",

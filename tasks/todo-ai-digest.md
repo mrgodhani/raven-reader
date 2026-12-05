@@ -6,7 +6,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
 
 ## Wave 0 (2 agents)
 
-- [ ] T0 [Sonnet]: Digest contracts, validators and bridge stubs
+- [x] T0 [Sonnet]: Digest contracts, validators and bridge stubs
   - Acceptance:
     - `src/shared/ai/digest.ts` holds the constants, types, `parseDigestRequest`, `parseDigestArgs`, `parseDigestMeta` and `digestKey` from the plan's Contracts.
       - The validators rebuild from known fields only. They accept the five `SourceView` shapes, `'local'` or an account id of 1 to 200 characters, and ids up to 200 characters. `language` is `'article'` or a `LocaleCode`. `today` is required for Today only (two ISO strings, `from < to`) and dropped otherwise. Anything else gives `null`.
@@ -20,7 +20,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
   - Depends on: none
   - Files: `src/shared/ai/digest.ts` (+ test), `src/shared/ai/types.ts`, `src/shared/types.ts`, `src/preload/index.ts`, `src/renderer/src/lib/backend.ts` (+ test), plus a one-line addition to each of `dev/preview.ts`, `stores/ai.test.ts` and `AiSettings.test.ts`. That's over five files, because the contract must land at once to typecheck; each change is small.
 
-- [ ] T1 [Sonnet]: The `ai_digests` table and its migration
+- [x] T1 [Sonnet]: The `ai_digests` table and its migration
   - Acceptance:
     - `schema.ts` declares `aiDigests` with the columns in spec 31 (`key` primary key; `account_id`, `text`, `items_json`, `model`, `provider`, `language`, `created_at` not null; `sent`, `total` integers not null; `truncated` integer not null default 0), plus an index on `created_at` for pruning.
     - `npx drizzle-kit generate` writes `drizzle/0003_*.sql` and its snapshot and journal entry. The SQL is read and looks right. No released migration is edited.
@@ -31,7 +31,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
 
 ## Wave 1 (4 agents)
 
-- [ ] D1 [Opus]: Output parser (`digestFormat`)
+- [x] D1 [Opus]: Output parser (`digestFormat`)
   - Acceptance:
     - `parseDigest` follows the plan's `DigestTree` and never throws. It reads `## ` topic lines; `- `, `* ` and `• ` points; citations as `[3]`, `[3][7]` and `[3, 7]`, de-duplicated in first-cited order with 0, out-of-range and non-integer numbers dropped and the citation text removed from the point; and `**bold**` parts. Any other line becomes a `text` block in order.
     - Unless `complete`, the text after the last newline is `tail` and is not parsed. With `complete`, the last line is parsed.
@@ -40,9 +40,9 @@ Each task is run by one subagent on the model named in its title, test-first. A 
     - `cited`, `uncovered` and `digestPlainText` are as in the plan: topics, then points each followed by its titles in brackets, and no links.
   - Verify: `npx vitest run src/shared/ai/digestFormat.test.ts`
   - Depends on: T0
-  - Files: `src/shared/ai/digestFormat.ts` (+ test), `src/shared/ai/__fixtures__/digest/*.md`
+  - Files: `src/shared/ai/digestFormat.ts` (+ test), `src/shared/ai/__fixtures__/digest/*.txt` (`.txt` so Prettier leaves the bullets alone)
 
-- [ ] D2 [Sonnet]: Prompt builder (`digestPrompt`)
+- [x] D2 [Sonnet]: Prompt builder (`digestPrompt`)
   - Acceptance:
     - `digestSystemPrompt` returns the plan's system prompt verbatim with the right language line: endonym and `nameTag` from `LOCALES` for a locale, and the article line for `'article'`.
     - `buildDigestInput` returns the plan's input text and a numbered `table` (1…N, newest first).
@@ -53,7 +53,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
   - Depends on: T0
   - Files: `src/shared/ai/digestPrompt.ts` (+ test)
 
-- [ ] D3 [Sonnet]: `emitMeta` in the jobs runner
+- [x] D3 [Sonnet]: `emitMeta` in the jobs runner
   - Acceptance:
     - `AiJobContext.emitMeta(meta)` flushes any pending text, then emits `{ jobId, type: 'meta', meta }` at once, never coalesced.
     - Nothing is emitted after an abort.
@@ -63,7 +63,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
   - Depends on: T0
   - Files: `src/main/ai/jobs.ts`, `src/main/ai/jobs.test.ts`
 
-- [ ] D4 [Sonnet]: Database queries for the digest
+- [x] D4 [Sonnet]: Database queries for the digest
   - Acceptance:
     - `filterCondition` is exported from `articles.ts` unchanged.
     - `unreadForDigest` returns the newest `limit` unread items for the request, with the feed title, and the true unread total, using `filterCondition` with `unreadOnly: true`, no query and no `keepId`. For each of the five sources and for both Local and a sync account, its ids equal `page()` with the same filter.
@@ -78,12 +78,12 @@ Each task is run by one subagent on the model named in its title, test-first. A 
 
 ### Checkpoint: after wave 1
 
-- [ ] `npm test`, `npm run test:db`, `npm run typecheck` and `npm run lint` pass.
-- [ ] Report to the user: the parser's and prompt's hostile-fixture results, and the prompt text as built.
+- [x] `npm test`, `npm run test:db`, `npm run typecheck` and `npm run lint` pass.
+- [x] Report to the user: the parser's and prompt's hostile-fixture results, and the prompt text as built.
 
 ## Wave 2 (2 agents)
 
-- [ ] D5 [Opus]: The digest job kind
+- [x] D5 [Opus]: The digest job kind
   - Acceptance:
     - `createDigestKind` follows the plan's contract.
       - `validate` is `parseDigestArgs`; `target` is `digestKey`.
@@ -98,7 +98,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
   - Depends on: D2, D3
   - Files: `src/main/ai/digestKind.ts` (+ test)
 
-- [ ] D6 [Sonnet]: Renderer store and UI-store actions
+- [x] D6 [Sonnet]: Renderer store and UI-store actions
   - Acceptance:
     - `useAiDigestStore` keeps state per `digestKey`, as in spec 33.
       - `open(source)` follows spec 12's order: a running job, then `digestLatest`, then `start({ kind: 'digest', args })`. The args are built from `settings.state.account`, the source, `localDayRange` for Today, and `outputLanguage` (the interface locale or `'article'`).
@@ -115,7 +115,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
 
 ## Wave 3 (4 agents)
 
-- [ ] D7 [Opus]: IPC and main wiring
+- [x] D7 [Opus]: IPC and main wiring
   - Acceptance:
     - `createAiHandlers` takes an optional fourth argument, `{ digestLatest(request) }`. The `ai:digestLatest` handler validates with `parseDigestRequest`, returns `null` for bad input, and rebuilds the record field by field.
     - `registerAiIpc` binds the channel.
@@ -126,7 +126,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
   - Depends on: D4, D5
   - Files: `src/main/ai/ipc.ts` (+ test), `src/main/db/digestJob.test.ts`, `src/main/index.ts`
 
-- [ ] D8 [Opus]: The briefing view and the reader pane
+- [x] D8 [Opus]: The briefing view and the reader pane
   - Acceptance:
     - `CatchUpView.vue` renders spec 18–23 and 25–26 from the store and `tree`, with no `v-html` anywhere.
       - The toolbar shows Stop, or Copy and Catch up again. Its buttons drop their words when the pane is too narrow, keeping accessible names and tooltips.
@@ -143,7 +143,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
   - Depends on: D1, D6
   - Files: `src/renderer/src/components/reader/CatchUpView.vue` (+ test), `CatchUpChip.vue` (+ test), `ReaderPane.vue` (+ test)
 
-- [ ] D9 [Sonnet]: List-header button and the back link
+- [x] D9 [Sonnet]: List-header button and the back link
   - Acceptance:
     - `ArticleList.vue` has the 28px ghost `Newspaper` button before Mark all as read, with the `list.catchUp` tooltip and aria-label. It shows only when `ai.ready` and the source has unread articles, and pressing it calls `ui.openCatchUp(ui.source)` and `aiDigest.open(ui.source)`.
     - `ArticleList`'s `open(id)` uses `ui.openArticle(id)`.
@@ -153,7 +153,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
   - Depends on: D6
   - Files: `src/renderer/src/components/reader/ArticleList.vue` (+ test), `ArticleView.vue` (+ test)
 
-- [ ] D10 [Sonnet]: Strings in all 15 catalogs
+- [x] D10 [Sonnet]: Strings in all 15 catalogs
   - Acceptance:
     - Every key in the plan's Copy table is in `en.json` with the English shown and the right plural categories, written first, so D8 and D9 typecheck.
     - The 14 other catalogs are drafted following `TRANSLATING.md`: register, typography, typographic punctuation, plural categories per language, and placeholders kept. No English is left in place, except words the allow lists already accept.
@@ -164,12 +164,12 @@ Each task is run by one subagent on the model named in its title, test-first. A 
 
 ### Checkpoint: after wave 3
 
-- [ ] `npm test`, `npm run test:db`, `npm run typecheck` and `npm run lint` pass, including `catalogs.test.ts` and `i18n.arch.test.ts`.
+- [x] `npm test`, `npm run test:db`, `npm run typecheck` and `npm run lint` pass, including `catalogs.test.ts` and `i18n.arch.test.ts`.
 - [ ] Report to the user and ask for a first look with a real key in `npm run dev` before the preview and docs wave.
 
 ## Wave 4 (2 agents)
 
-- [ ] D11 [Sonnet]: Dev preview states
+- [x] D11 [Sonnet]: Dev preview states
   - Acceptance:
     - `?catchup=loading|streaming|done|stopped|error|truncated|uncited|stale|nothing` opens the catch-up for the open source (or `&source=folder:<id>`) on a fake bridge with fixture text and a table from the sample library. Nothing is stored or sent.
     - `&catchuperror=<code>` picks the error, and `&catchupback=1` opens an article from a chip.
@@ -179,7 +179,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
   - Depends on: D8, D9
   - Files: `src/renderer/src/dev/preview.ts` (+ test)
 
-- [ ] D12 [Haiku]: Design and project docs
+- [x] D12 [Haiku]: Design and project docs
   - Acceptance:
     - `.impeccable/design-full.md` gains a "Catch-up (reader)" component entry from the spec's design brief (toolbar, document, chips, Not covered, Mark covered as read, Back to catch-up, states), and its List Header entry mentions the Catch up button.
     - `design.json` copies that narrative word for word. `DESIGN.md` changes only if a rule, token, elevation or don't changes; none is expected.
@@ -189,9 +189,15 @@ Each task is run by one subagent on the model named in its title, test-first. A 
   - Depends on: D8, D9
   - Files: `.impeccable/design-full.md`, `.impeccable/design.json`, `PRODUCT.md`, `CLAUDE.md`
 
+- [x] Review fixes (orchestrator, from the pre-wave-4 review)
+  - The briefing on screen keeps the key it was opened with: `aiDigest.show(source)` decides it once and sets `ui.catchUpKey`; ReaderPane passes it to `CatchUpView`; `again(key)` rebuilds that briefing from its own request. A Today briefing left open past midnight no longer strands Catch up again, and Catch up from the list opens the new day's.
+  - The meta line and Not covered times follow a once-a-minute clock, as the list's do.
+  - A test that "No citations" waits for a finished briefing (a surviving mutation).
+  - `DESIGN.md` gains no component entry: it is the short map (tokens, rules, elevation, don'ts) and holds no components, so spec criterion 16's `DESIGN.md` half is met by `design-full.md` and `design.json`. Recorded as a deviation in Results.
+
 ## Wave 5 (orchestrator)
 
-- [ ] D13: Screenshots, finish review and fixes
+- [x] D13: Screenshots, finish review and fixes
   - Acceptance:
     - Screenshots of every `?catchup=` state in light and dark, at 1440 and 1024 wide, plus `en-XA` and `ar-XB` once each.
     - One `impeccable-finish-reviewer` pass against `DESIGN.md` and the spec's design brief. Material fixes are made and re-shot.
@@ -202,9 +208,9 @@ Each task is run by one subagent on the model named in its title, test-first. A 
 
 ### Checkpoint: complete
 
-- [ ] All 17 success criteria in the spec are met, or each gap is named in Results.
+- [x] All 17 success criteria in the spec are met, or each gap is named in Results.
 - [ ] Smoke check recorded (below).
-- [ ] Spec status set to implemented; plan Results written.
+- [ ] Spec status set to implemented (after the smoke check); plan Results written (done).
 
 ## Smoke check (you, with a real key; never committed)
 

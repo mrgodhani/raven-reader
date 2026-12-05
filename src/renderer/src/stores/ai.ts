@@ -10,6 +10,7 @@ import {
   type AiResult,
   type AiStatus
 } from '@shared/ai/types'
+import type { DigestRecord, DigestRequest } from '@shared/ai/digest'
 import type { CodedError } from '@shared/errors'
 import type { RavenApi } from '@shared/types'
 import { aiBridge, ravenApi } from '@/lib/backend'
@@ -247,6 +248,9 @@ export const useAiStore = defineStore('ai', () => {
   function cancel(jobId: string): Promise<void> {
     return Promise.resolve(bridge.cancel(jobId))
   }
+  function digestLatest(request: DigestRequest): Promise<DigestRecord | null> {
+    return Promise.resolve(bridge.digestLatest(request))
+  }
   function onJob(listener: (event: AiJobEvent) => void): () => void {
     jobListeners.add(listener)
     return () => jobListeners.delete(listener)
@@ -281,6 +285,7 @@ export const useAiStore = defineStore('ai', () => {
     setOutputLanguage,
     start,
     cancel,
+    digestLatest,
     onJob
   }
 })

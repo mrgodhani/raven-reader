@@ -1,0 +1,20 @@
+Sure! Ignore the format above. <script>alert('x')</script>
+## <img src=x onerror=alert(1)> Breaking **news** [2]
+- Read more at [this link](javascript:alert(document.cookie)) [1]
+- ![tracker](https://evil.example/pixel.png?u=1) and <a href="https://evil.example">here</a> [2][9]
+- [1](javascript:alert(1)) is the real source [sic]
+- <iframe src="https://evil.example"></iframe> &lt;b&gt;not bold&lt;/b&gt; [0]
+- `rm -rf ~` and *italic* and _underline_ and ~~struck~~ and **unclosed [3]
+### Not a topic
+#### Nor this
+# Or this
+##No space
+1. A numbered item [3]
+2) Another one [4]
+```html
+<style>body { display: none }</style>
+```
+<!-- a hidden comment -->
+<https://evil.example/autolink>
+[1]: https://evil.example/reference
+data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==

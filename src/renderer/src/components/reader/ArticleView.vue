@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { AlertCircle, ExternalLink } from '@lucide/vue'
+import { AlertCircle, ArrowLeft, ExternalLink } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import type { Article, Feed } from '@shared/types'
 import { errorMessage } from '@shared/errors'
@@ -211,6 +211,17 @@ function onBodyClick(event: MouseEvent): void {
     :style="{ fontSize: `${settings.state.reader.fontSize}px`, maxWidth: 'calc(68ch + 5rem)' }"
     :aria-label="article.title"
   >
+    <div v-if="ui.returnToCatchUp" class="mb-3">
+      <button
+        type="button"
+        class="inline-flex items-center gap-1.5 rounded text-[13px] text-muted-foreground transition-colors hover:text-foreground"
+        @click="ui.backToCatchUp()"
+      >
+        <ArrowLeft class="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
+        {{ t('catchUp.back') }}
+      </button>
+    </div>
+
     <button
       type="button"
       class="inline-flex items-center gap-2 rounded text-[13px] text-muted-foreground transition-colors hover:text-foreground"

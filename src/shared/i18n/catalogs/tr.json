@@ -81,6 +81,10 @@
       "nothingTitle": "Burada henüz bir şey yok",
       "nothingFavourites": "Okurken bir makaleyi yıldızlayın, burada saklansın.",
       "nothingSource": "Bu kaynaktan gelen makaleler ulaştığında burada görünür."
+    },
+    "catchUp": {
+      "one": "{count} okunmamış makaleyi toparla",
+      "other": "{count} okunmamış makaleyi toparla"
     }
   },
   "errors": {
@@ -501,7 +505,15 @@
         "other": "Kitaplığınızda {count} okunmamış makale var."
       },
       "caughtUp": "Hepsini okudunuz.",
-      "awaitingSync": "Henüz okunacak bir şey yok: {name}"
+      "awaitingSync": "Henüz okunacak bir şey yok: {name}",
+      "catchUpAll": {
+        "one": "{count} okunmamış makaleyi toparla",
+        "other": "Tüm {count} okunmamış makaleyi toparla"
+      },
+      "catchUpSource": {
+        "one": "{source} içindeki {count} okunmamış makaleyi toparla",
+        "other": "{source} içindeki {count} okunmamış makaleyi toparla"
+      }
     },
     "toolbar": {
       "label": "Makale",
@@ -549,6 +561,46 @@
       "audioError": "Bu bölüm oynatılamadı. Bağlantıyı denetleyip yeniden deneyin.",
       "videoError": "Bu video oynatılamadı. Sitede izlemek için makaleyi açın."
     }
+  },
+  "catchUp": {
+    "label": "Toparlama",
+    "title": "Toparlama: {source}",
+    "articles": {
+      "one": "{count} makale",
+      "other": "{count} makale"
+    },
+    "capped": "Okunmamış {total} makalenin en yeni {sent} tanesini kapsar",
+    "newer": {
+      "one": "{count} daha yeni okunmamış makale bu toparlamada yok",
+      "other": "{count} daha yeni okunmamış makale bu toparlamada yok"
+    },
+    "reading": {
+      "one": "{count} makale okunuyor…",
+      "other": "{count} makale okunuyor…"
+    },
+    "stop": "Durdur",
+    "stopped": "Durduruldu",
+    "copy": "Kopyala",
+    "copied": "Toparlama kopyalandı",
+    "again": "Yeniden toparla",
+    "failed": "Toparlama yazılamadı. {reason}",
+    "openSettings": "Yapay zekâ ayarlarını aç",
+    "notCovered": "Kapsanmayanlar",
+    "noCitations": "Model hiçbir noktayı makalelere bağlamadı.",
+    "markRead": {
+      "one": "Kapsanan {count} makaleyi okundu olarak işaretle",
+      "other": "Kapsanan {count} makaleyi okundu olarak işaretle"
+    },
+    "more": "+{count}",
+    "moreLabel": {
+      "one": "{count} makale daha göster",
+      "other": "{count} makale daha göster"
+    },
+    "back": "Toparlamaya dön",
+    "truncated": "Model alanı bitirdiği için bu toparlama yarıda kaldı.",
+    "ready": "Toparlama hazır",
+    "nothingUnread": "Burada artık okunmamış bir şey yok.",
+    "missingArticle": "Bu makale artık kitaplığınızda değil"
   },
   "dialogs": {
     "cancel": "İptal",

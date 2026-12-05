@@ -81,6 +81,10 @@
       "nothingTitle": "Noch nichts hier",
       "nothingFavourites": "Markieren Sie beim Lesen einen Artikel mit einem Stern, um ihn hier zu behalten.",
       "nothingSource": "Artikel aus dieser Quelle erscheinen hier, sobald sie eintreffen."
+    },
+    "catchUp": {
+      "one": "Überblick über {count} ungelesenen Artikel",
+      "other": "Überblick über {count} ungelesene Artikel"
     }
   },
   "errors": {
@@ -501,7 +505,15 @@
         "other": "{count} ungelesen in Ihrer Bibliothek."
       },
       "caughtUp": "Sie sind auf dem neuesten Stand.",
-      "awaitingSync": "In {name} gibt es noch nichts zu lesen"
+      "awaitingSync": "In {name} gibt es noch nichts zu lesen",
+      "catchUpAll": {
+        "one": "Überblick über {count} ungelesenen Artikel",
+        "other": "Überblick über alle {count} ungelesenen Artikel"
+      },
+      "catchUpSource": {
+        "one": "Überblick über {count} ungelesenen Artikel in {source}",
+        "other": "Überblick über {count} ungelesene Artikel in {source}"
+      }
     },
     "toolbar": {
       "label": "Artikel",
@@ -549,6 +561,46 @@
       "audioError": "Diese Folge konnte nicht abgespielt werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
       "videoError": "Dieses Video konnte nicht abgespielt werden. Öffnen Sie den Artikel, um es auf der Website anzusehen."
     }
+  },
+  "catchUp": {
+    "label": "Überblick",
+    "title": "Überblick: {source}",
+    "articles": {
+      "one": "{count} Artikel",
+      "other": "{count} Artikel"
+    },
+    "capped": "Deckt die neuesten {sent} von {total} ungelesenen Artikeln ab",
+    "newer": {
+      "one": "{count} neuerer ungelesener Artikel ist nicht in diesem Überblick",
+      "other": "{count} neuere ungelesene Artikel sind nicht in diesem Überblick"
+    },
+    "reading": {
+      "one": "{count} Artikel wird gelesen…",
+      "other": "{count} Artikel werden gelesen…"
+    },
+    "stop": "Stopp",
+    "stopped": "Gestoppt",
+    "copy": "Kopieren",
+    "copied": "Überblick kopiert",
+    "again": "Überblick neu erstellen",
+    "failed": "Der Überblick konnte nicht erstellt werden. {reason}",
+    "openSettings": "KI-Einstellungen öffnen",
+    "notCovered": "Nicht abgedeckt",
+    "noCitations": "Das Modell hat keine Punkte mit Artikeln verknüpft.",
+    "markRead": {
+      "one": "{count} abgedeckten Artikel als gelesen markieren",
+      "other": "{count} abgedeckte Artikel als gelesen markieren"
+    },
+    "more": "+{count}",
+    "moreLabel": {
+      "one": "{count} weiteren Artikel anzeigen",
+      "other": "{count} weitere Artikel anzeigen"
+    },
+    "back": "Zurück zum Überblick",
+    "truncated": "Dieser Überblick wurde vorzeitig beendet, weil dem Modell der Platz ausging.",
+    "ready": "Überblick fertig",
+    "nothingUnread": "Hier ist nichts mehr ungelesen.",
+    "missingArticle": "Dieser Artikel ist nicht mehr in Ihrer Bibliothek"
   },
   "dialogs": {
     "cancel": "Abbrechen",

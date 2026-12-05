@@ -90,7 +90,7 @@ export interface DigestMeta {
 }
 
 export interface DigestRecord extends Omit<DigestMeta, 'items'> {
-  items: Array<DigestItem & { read: boolean; missing: boolean }>
+  items: Array<DigestItem & { read: boolean; favourite: boolean; missing: boolean }>
   text: string
   newer: number
   truncated: boolean
@@ -102,6 +102,29 @@ export function parseDigestArgs(value: unknown): DigestArgs | null
 export function parseDigestMeta(value: unknown): DigestMeta | null // renderer-side, on arrival
 /** `${account}\u0000${kind}\u0000${id | today.from | ''}`; used by main (row key, job target) and the store. */
 export function digestKey(request: DigestRequest): string
+
+/** An unread article as main reads it for the prompt (main only; moved here so D2 and D4 share it). */
+export interface DigestSource {
+  id: string
+  feedId: string
+  feedTitle: string
+  title: string
+  publishedAt: string
+  summary: string // the stored excerpt, ≤ 280 characters
+}
+/** A completed briefing as main saves it. */
+export interface SavedDigest {
+  accountId: string
+  text: string
+  items: DigestItem[]
+  provider: AiProvider
+  model: string
+  language: DigestLanguage
+  sent: number
+  total: number
+  truncated: boolean
+  createdAt: string
+}
 
 // src/shared/ai/types.ts: AiJobEvent gains
   | { jobId: string; type: 'meta'; meta: unknown }
@@ -124,15 +147,7 @@ export function uncovered(tree: DigestTree, itemCount: number): number[]
 export function cited(tree: DigestTree): number[]
 export function digestPlainText(tree: DigestTree, items: Pick<DigestItem, 'n' | 'title'>[]): string
 
-// src/shared/ai/digestPrompt.ts
-export interface DigestSource {
-  id: string
-  feedId: string
-  feedTitle: string
-  title: string
-  publishedAt: string
-  summary: string
-}
+// src/shared/ai/digestPrompt.ts (DigestSource lives in digest.ts)
 export function digestSystemPrompt(language: DigestLanguage): string
 export function buildDigestInput(
   items: DigestSource[], // newest first
@@ -149,18 +164,7 @@ export interface DigestReader {
 export interface DigestWriter {
   save(key: string, row: SavedDigest): void
 }
-export interface SavedDigest {
-  accountId: string
-  text: string
-  items: DigestItem[]
-  provider: AiProvider
-  model: string
-  language: DigestLanguage
-  sent: number
-  total: number
-  truncated: boolean
-  createdAt: string
-}
+// SavedDigest lives in digest.ts
 export function createDigestKind(deps: {
   items: DigestReader
   store: DigestWriter
@@ -287,4 +291,81 @@ Checkpoints after waves 1, 3 and 5: the full suite, typecheck and lint pass, and
 
 ## Results
 
-(Filled in after the build.)
+Built 2026-12-04 on `ai-digest`, branched from `main` at the spec commit. Six waves, each one local commit: waves 0–4 by one subagent per task, wave 5 by the orchestrator. Nothing has been pushed.
+
+**Checks at the end of wave 5:** `npm test` 2,271 passed (17 skipped, 118 files); `npm run test:db` 155 passed (12 files); `npm run typecheck` and `npm run lint` clean.
+
+**Deviations from the spec**
+
+- The two departures approved with this plan: meta carries `provider` and `model`, and the parser also accepts `*` and `•` bullets.
+- **`DESIGN.md` has no Catch-up entry** (criterion 16). It is the short map (tokens, rules, elevation, don'ts) and holds no components. The entry is in `.impeccable/design-full.md` and `.impeccable/design.json`. No token, rule, elevation or don't changed, so the map needed no edit.
+- **Chip hover takes the Active tone, not the Hover tone.** In light, the Hover tone is the chip's own Muted ground, so a Hover-tone hover would not show. In dark, Hover is darker than Muted. Active is the step ghost buttons already take on hover. Recorded in `design-full.md`.
+- **Chips, and the "+n" chip, take the app's standard focus ring** (`focus-visible:ring-3 ring-ring/50`, the ring every shadcn control here uses), not a separate 2px ring.
+- **The briefing on screen keeps the key it was opened with.** `ui` also holds `catchUpKey`, beside the spec's `catchUp` and `returnToCatchUp`. `aiDigest.show(source)` decides the key once, and `again(key)` rebuilds that briefing from its own request. So a Today briefing left open past midnight is rebuilt for its own day by Catch up again. Catch up from the list or the empty state opens the new day's briefing.
+- **A failed copy shows "Clipboard access was refused."** (`list.copyFailedDescription`) on its own. `list.copyFailed` ("Couldn't copy the link") would be false for a briefing. No new key was added.
+- **Smaller choices made in D8:**
+  - while an article opened from a chip loads, the pane is blank rather than flashing the empty state and its Catch up button;
+  - the briefing toolbar is `role="toolbar"` only when it has actions;
+  - the first topic heading has no top margin, so it doesn't sit 70px under the meta line;
+  - a removed article's Not covered row is disabled like its chip;
+  - after Mark covered as read, focus moves to the briefing region, because the button is gone;
+  - the caret is `animate-pulse` with `motion-reduce:hidden`, so no new CSS.
+- **The dev preview takes three more parameters than the spec names:** `&source=`, `&catchuperror=` and `&catchupback=1`.
+- **At 1024 wide the list header's title was already cut short** ("All arti…") before this feature. The Catch up button takes another 28px of it. Left as it is.
+- **Translations:** every new string is in all 15 catalogs. The 14 non-English languages remain drafts awaiting native review, as `TRANSLATING.md`'s status table says.
+- **Wave 3's checkpoint** asked for a first look with a real key before wave 4. The user said to continue, so it moved to the smoke check below.
+
+**Reviews**
+
+- **Before wave 4:** a code review and an Impeccable audit of the UI. The fixes are under "Review fixes" in the todo:
+  - the on-screen key;
+  - the once-a-minute clock for times;
+  - `build()` turning a rejected `ai.start` into `check-failed`;
+  - the store keeping the briefing's `language`, so `lang` comes from the saved briefing;
+  - Stop's filled square;
+  - the streaming tail rendered as a list item or heading;
+  - a test for the no-citations guard, a mutation that had survived.
+- **Wave 5, one `impeccable-finish-reviewer` pass.** Its verdict was "fix", with four material fixes, all made, tested first and re-shot:
+  1. Not covered and Mark covered as read appear only on a finished briefing, as spec 18 says. D8 had also shown them on a stopped or failed briefing with text.
+  2. Each point's chips sit on their own row under its text, with more room below the row than above, instead of running on after the last word.
+  3. A chip's title has no 28-character cap. It is cut only when the row can't hold it, because the chip is the evidence.
+  4. A briefing with nothing unread has no meta line. "Nothing unread here any more." stands alone under the headline.
+
+- **Before merging, a review of the whole branch** (`main...ai-digest` at `a98c732`) on the five axes, with ten mutation checks. Nine were caught. One survived and now has a test: a cited article no longer in the library must not count toward "Mark n covered as read". One fix: Stop pressed before `ai.start` had returned a job id left the job running in main, where it spent tokens and saved a briefing. The store now cancels the job as soon as the id arrives, and a start that fails after Stop stays stopped rather than showing an error.
+
+**Looked at in the running renderer** (`npm run dev:web`, Chromium, through `impeccable shot`; about 50 captures):
+
+- every `?catchup=` state (loading, streaming, done, stopped, error, truncated, uncited, stale, nothing) in light and dark at 1440 and 1024, with full-height captures of done;
+- an error whose action is Open AI settings;
+- an article opened from a chip, with Back to catch-up;
+- the Arabic interface over an English briefing (the interface mirrors, the briefing stays left to right with `dir="auto"`);
+- `en-XA` and `ar-XB`, with no overflow or clipping and the back arrow mirrored;
+- AI off at 1024, with no Catch up control;
+- the reader empty state with AI ready (`?ai=saved`), in light at both widths and in `en-XA`.
+
+Component tests alone cover a pane at 30% of a 1024 window, the "+n" chip and the chips after Mark covered as read. The packaged Electron app has not been opened, and no provider has been called.
+
+**Automated design checks**
+
+- The rendered detector found one issue, outside this feature and already there: the sidebar's Blender letter tile is white on #e87d0d, 2.8:1.
+- `/impeccable doctor` reports no drift. Its one finding is a mention (`config-build-path-unset`) that applies only where image generation exists.
+
+**Success criteria**
+
+1. Met. `ArticleList.test.ts` and `ReaderPane.test.ts` cover absence (AI off, not ready, no unread, an empty sync account) and presence, with the count, label and accessible name.
+2. Met. `digest.test.ts` checks `unreadForDigest` against `page()` for each source and account; it ignores search and read articles.
+3. Met (`digestPrompt.test.ts`, including the hostile fixture).
+4. Met (`digestFormat.test.ts` and the streaming tests in `CatchUpView.test.ts`).
+5. Met. `digestFormat.test.ts` covers the parser. A test in `CatchUpView.test.ts` reads both component sources to check there is no `v-html`.
+6. Met (`CatchUpView`, `CatchUpChip`, `ReaderPane`, `ArticleList` and `ui` tests).
+7. Met.
+8. Met.
+9. Met.
+10. Met (`digest.test.ts`, `digestJob.test.ts`, `aiDigest.test.ts`).
+11. Met (`digestKind.test.ts`).
+12. Met (`digestKind.test.ts`, `jobs.test.ts`, `aiDigest.test.ts`).
+13. Met. The existing `jobs.test.ts` cases and the `ai-providers` tests pass unchanged.
+14. Met. `digestKind.test.ts` checks that no output holds the key, and that a storage error reaches the renderer as a code only.
+15. Met. The catalog and architecture tests pass, and the `en-XA` and `ar-XB` captures above show the rest.
+16. Met, except the `DESIGN.md` half (see Deviations). `design-full.md` and `design.json` have the entry, and the List Header entry mentions the button. The Reader Toolbar entry is unchanged. `PRODUCT.md` and `CLAUDE.md` describe the digest, and the doctor reports no drift.
+17. Partly. The four checks pass. **The smoke check with a real key is not done**: it is the reader's to run (`npm run dev`, their own key, never shown to me), and the spec stays "approved" until it is.

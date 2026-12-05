@@ -3,6 +3,7 @@
 import { eq } from 'drizzle-orm'
 import type { LibraryBackend } from '../../shared/types'
 import * as articleOps from './articles'
+import { deleteAccountDigests } from './digest'
 import type { Db } from './index'
 import * as libraryOps from './library'
 import { feeds, folders } from './schema'
@@ -31,6 +32,7 @@ export function createLibraryRepository(db: Db): LibraryBackend {
         // Articles go with their feeds (cascade); folders are removed explicitly.
         tx.delete(feeds).where(eq(feeds.accountId, accountId)).run()
         tx.delete(folders).where(eq(folders.accountId, accountId)).run()
+        deleteAccountDigests(tx, accountId)
       })
     }
   }

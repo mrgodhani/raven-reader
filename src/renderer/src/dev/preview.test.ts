@@ -1,6 +1,15 @@
+import { flushPromises } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
 import { describe, expect, it } from 'vitest'
+import { createMemoryBackend } from '@/lib/persist'
+import { sampleLibraryBackend } from '@/lib/sampleBackend'
+import { useAiDigestStore } from '@/stores/aiDigest'
+import { useLibraryStore } from '@/stores/library'
+import { useSettingsStore } from '@/stores/settings'
+import { useUiStore } from '@/stores/ui'
 import { LOCALES } from '@shared/i18n/locales'
 import {
+  applyPreviewParams,
   parseAiParam,
   parseFullParam,
   parseLangParam,
@@ -98,5 +107,20 @@ describe('parseAiParam', () => {
     await bridge.saveKey('anthropic', 'anything')
     expect((await bridge.status()).hasKey.anthropic).toBe(true)
     expect((await previewAiBridge('keychain').status()).keychain).toBe('unavailable')
+  })
+})
+
+describe('?catchup= in applyPreviewParams', () => {
+  it('opens the briefing on the fake bridge', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    await useSettingsStore(pinia).init(createMemoryBackend())
+    await useLibraryStore(pinia).init(await sampleLibraryBackend())
+    await applyPreviewParams(pinia, '?catchup=done&theme=dark')
+    await flushPromises()
+    const ui = useUiStore(pinia)
+    expect(useSettingsStore(pinia).state.theme).toBe('dark')
+    expect(ui.catchUp).toEqual({ kind: 'all' })
+    expect(useAiDigestStore(pinia).stateByKey(ui.catchUpKey!).phase).toBe('done')
   })
 })

@@ -14,6 +14,12 @@
 // &ai=off|nokey|saved|testerror|keychain opens Settings > AI in one state, on a fake in-memory bridge
 // (no key is stored and nothing is sent): AI off, on with no key, a key saved with models listed,
 // a failed connection test, and an unusable system keychain. Add &view=settings&section=ai.
+// &catchup=loading|streaming|done|stopped|error|truncated|uncited|stale|nothing opens the Catch-up
+// briefing for the open source in that state, on a fake in-memory bridge (nothing is stored or sent).
+// &source=all|today|favourites|folder:<id>|feed:<id> picks the source first (unknown values are
+// ignored), &catchuperror=<code> picks the error for catchup=error (any ai-* code, check-failed or
+// save-failed; default ai-overloaded), and &catchupback=1 then opens the first cited article as a
+// chip would, so it shows Back to catch-up. The table is the source's newest unread articles.
 // Loaded only when import.meta.env.DEV, so it never ships in a production build.
 import type { Pinia } from 'pinia'
 import type { RefreshStatus, SyncAccount } from '@shared/types'
@@ -33,6 +39,7 @@ import { isErrorCode, type CodedError } from '@shared/errors'
 import type { AiModel } from '@shared/ai/types'
 import type { RavenApi } from '@shared/types'
 import { useAiStore } from '@/stores/ai'
+import { applyCatchUpPreview } from './catchUpPreview'
 
 const DEMO_ACCOUNTS: SyncAccount[] = [
   {
@@ -191,6 +198,7 @@ export function previewAiBridge(state: AiPreview): RavenApi['ai'] {
       state === 'testerror' ? { ok: false, error: { code: 'ai-quota' } } : { ok: true, ms: 1400 },
     start: async () => ({ ok: true, jobId: 'preview' }),
     cancel: async () => undefined,
+    digestLatest: async () => null,
     onJob: () => () => undefined
   }
   return bridge
@@ -285,6 +293,7 @@ export async function applyPreviewParams(pinia: Pinia, search: string): Promise<
     if (aiState === 'saved' || aiState === 'testerror') await ai.loadModels('anthropic')
     if (aiState === 'testerror') await ai.test()
   }
+  await applyCatchUpPreview(pinia, search, DEMO_MODELS[0].id)
   if (params.get('filter') === 'failing') ui.feedsFilter = 'failing'
   if (params.get('view') === 'settings')
     ui.openSettings((params.get('section') as SettingsSection) ?? 'feeds')

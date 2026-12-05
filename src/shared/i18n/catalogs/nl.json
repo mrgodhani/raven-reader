@@ -81,6 +81,10 @@
       "nothingTitle": "Hier is nog niets",
       "nothingFavourites": "Geef een artikel een ster tijdens het lezen om het hier te bewaren.",
       "nothingSource": "Artikelen uit deze bron verschijnen hier zodra ze binnenkomen."
+    },
+    "catchUp": {
+      "one": "Bijpraten over {count} ongelezen",
+      "other": "Bijpraten over {count} ongelezen"
     }
   },
   "errors": {
@@ -501,7 +505,15 @@
         "other": "{count} ongelezen in je bibliotheek."
       },
       "caughtUp": "Je bent helemaal bij.",
-      "awaitingSync": "Nog niets te lezen in {name}"
+      "awaitingSync": "Nog niets te lezen in {name}",
+      "catchUpAll": {
+        "one": "Bijpraten over {count} ongelezen",
+        "other": "Bijpraten over alle {count} ongelezen"
+      },
+      "catchUpSource": {
+        "one": "Bijpraten over {count} ongelezen in {source}",
+        "other": "Bijpraten over {count} ongelezen in {source}"
+      }
     },
     "toolbar": {
       "label": "Artikel",
@@ -549,6 +561,46 @@
       "audioError": "Deze aflevering kon niet worden afgespeeld. Controleer de verbinding en probeer het opnieuw.",
       "videoError": "Deze video kon niet worden afgespeeld. Open het artikel om de video op de site te bekijken."
     }
+  },
+  "catchUp": {
+    "label": "Update",
+    "title": "Update: {source}",
+    "articles": {
+      "one": "{count} artikel",
+      "other": "{count} artikelen"
+    },
+    "capped": "Omvat de nieuwste {sent} van {total} ongelezen",
+    "newer": {
+      "one": "{count} nieuwer ongelezen artikel zit niet in deze update",
+      "other": "{count} nieuwere ongelezen artikelen zitten niet in deze update"
+    },
+    "reading": {
+      "one": "{count} artikel lezen…",
+      "other": "{count} artikelen lezen…"
+    },
+    "stop": "Stoppen",
+    "stopped": "Gestopt",
+    "copy": "Kopiëren",
+    "copied": "Update gekopieerd",
+    "again": "Opnieuw bijpraten",
+    "failed": "De update kon niet worden geschreven. {reason}",
+    "openSettings": "AI-instellingen openen",
+    "notCovered": "Niet behandeld",
+    "noCitations": "Het model heeft geen punten aan artikelen gekoppeld.",
+    "markRead": {
+      "one": "{count} behandeld artikel als gelezen markeren",
+      "other": "{count} behandelde artikelen als gelezen markeren"
+    },
+    "more": "+{count}",
+    "moreLabel": {
+      "one": "{count} artikel meer tonen",
+      "other": "{count} artikelen meer tonen"
+    },
+    "back": "Terug naar de update",
+    "truncated": "Deze update stopte voortijdig omdat het model geen ruimte meer had.",
+    "ready": "Update klaar",
+    "nothingUnread": "Hier is niets ongelezen meer.",
+    "missingArticle": "Dit artikel staat niet meer in je bibliotheek"
   },
   "dialogs": {
     "cancel": "Annuleren",

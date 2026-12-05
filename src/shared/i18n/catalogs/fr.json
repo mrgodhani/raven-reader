@@ -87,6 +87,11 @@
       "nothingTitle": "Rien ici pour l’instant",
       "nothingFavourites": "Marquez un article d’une étoile pendant la lecture pour le garder ici.",
       "nothingSource": "Les articles de cette source apparaîtront ici dès leur arrivée."
+    },
+    "catchUp": {
+      "one": "Rattraper {count} non lu",
+      "many": "Rattraper {count} non lus",
+      "other": "Rattraper {count} non lus"
     }
   },
   "errors": {
@@ -524,7 +529,17 @@
         "other": "{count} non lus dans toute votre bibliothèque."
       },
       "caughtUp": "Vous êtes à jour.",
-      "awaitingSync": "Rien à lire pour l’instant dans le compte {name}"
+      "awaitingSync": "Rien à lire pour l’instant dans le compte {name}",
+      "catchUpAll": {
+        "one": "Rattraper {count} non lu",
+        "many": "Rattraper les {count} non lus",
+        "other": "Rattraper les {count} non lus"
+      },
+      "catchUpSource": {
+        "one": "Rattraper {count} non lu dans {source}",
+        "many": "Rattraper {count} non lus dans {source}",
+        "other": "Rattraper {count} non lus dans {source}"
+      }
     },
     "toolbar": {
       "label": "Article",
@@ -573,6 +588,51 @@
       "audioError": "Impossible de lire cet épisode. Vérifiez la connexion et réessayez.",
       "videoError": "Impossible de lire cette vidéo. Ouvrez l’article pour la regarder sur le site."
     }
+  },
+  "catchUp": {
+    "label": "Rattrapage",
+    "title": "Rattrapage : {source}",
+    "articles": {
+      "one": "{count} article",
+      "many": "{count} d’articles",
+      "other": "{count} articles"
+    },
+    "capped": "Couvre les {sent} plus récents sur {total} non lus",
+    "newer": {
+      "one": "{count} article non lu plus récent n’est pas dans ce rattrapage",
+      "many": "{count} d’articles non lus plus récents ne sont pas dans ce rattrapage",
+      "other": "{count} articles non lus plus récents ne sont pas dans ce rattrapage"
+    },
+    "reading": {
+      "one": "Lecture de {count} article…",
+      "many": "Lecture de {count} d’articles…",
+      "other": "Lecture de {count} articles…"
+    },
+    "stop": "Arrêter",
+    "stopped": "Arrêté",
+    "copy": "Copier",
+    "copied": "Rattrapage copié",
+    "again": "Rattraper à nouveau",
+    "failed": "Impossible de rédiger le rattrapage. {reason}",
+    "openSettings": "Ouvrir les réglages d’IA",
+    "notCovered": "Non couverts",
+    "noCitations": "Le modèle n’a relié aucun point à des articles.",
+    "markRead": {
+      "one": "Marquer {count} article couvert comme lu",
+      "many": "Marquer {count} d’articles couverts comme lus",
+      "other": "Marquer {count} articles couverts comme lus"
+    },
+    "more": "+{count}",
+    "moreLabel": {
+      "one": "Afficher {count} article de plus",
+      "many": "Afficher {count} d’articles de plus",
+      "other": "Afficher {count} articles de plus"
+    },
+    "back": "Retour au rattrapage",
+    "truncated": "Ce rattrapage s’est arrêté en cours de route : le modèle n’avait plus de place.",
+    "ready": "Rattrapage prêt",
+    "nothingUnread": "Il n’y a plus rien de non lu ici.",
+    "missingArticle": "Cet article n’est plus dans votre bibliothèque"
   },
   "dialogs": {
     "cancel": "Annuler",

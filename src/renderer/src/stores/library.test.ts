@@ -383,3 +383,15 @@ describe('after a refresh ran outside the store', () => {
     expect(library.lib.feeds.some((f) => f.id === feed.id)).toBe(false)
   })
 })
+
+describe('setReadMany', () => {
+  it('is exported and sets many flags at once', async () => {
+    const library = useLibraryStore()
+    const a = await newestUnread()
+    library.setReadMany([a, 'other'], true)
+    expect(library.stateFor(a).read).toBe(true)
+    expect(library.stateFor('other').read).toBe(true)
+    library.setReadMany([a], false)
+    expect(library.stateFor(a).read).toBe(false)
+  })
+})

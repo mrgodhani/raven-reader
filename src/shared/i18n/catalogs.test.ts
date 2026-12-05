@@ -22,7 +22,9 @@ const STRUCTURAL: ReadonlySet<string> = new Set([
   // A glyph, and units written the same way in every language.
   'reader.toolbar.textSizeGlyph',
   'reader.toolbar.sizeValue',
-  'reader.player.speedValue'
+  'reader.player.speedValue',
+  // “+{count}”: a number with a plus sign, the same in every language.
+  'catchUp.more'
 ])
 
 const ALLOW_IDENTICAL: Readonly<Record<string, ReadonlySet<string>>> = {
@@ -30,6 +32,7 @@ const ALLOW_IDENTICAL: Readonly<Record<string, ReadonlySet<string>>> = {
   ca: new Set([
     'settings.nav.proxy',
     'settings.ai.model.title',
+    'catchUp.articles',
     'shell.accounts.local',
     'list.readingMinutes',
     'reader.toolbar.label'
@@ -46,6 +49,7 @@ const ALLOW_IDENTICAL: Readonly<Record<string, ReadonlySet<string>>> = {
     'settings.nav.proxy',
     'shell.accounts.local',
     'shell.sidebar.sourcesLabel',
+    'catchUp.articles',
     'list.readingMinutes',
     'reader.toolbar.label'
   ]),

@@ -1,12 +1,14 @@
 // The `ai:*` handlers. Every argument from the renderer is checked and rebuilt from known fields,
 // and every reply is rebuilt too, so only the contract's shapes cross the bridge. No Electron
 // imports in the logic: `registerAiIpc` takes anything shaped like ipcMain.
+import { parseDigestRequest, type DigestRecord, type DigestRequest } from '../../shared/ai/digest'
 import {
   isAiProvider,
   type AiModel,
   type AiPrefs,
   type AiProvider,
-  type AiResult
+  type AiResult,
+  type AiStatus
 } from '../../shared/ai/types'
 import { normalizeKey } from '../../shared/ai/key'
 import type { AiJobs } from './jobs'
@@ -37,6 +39,42 @@ function plainModelsResult(
     : { ok: false, error: result.error }
 }
 
+function plainDigestRecord(record: DigestRecord): DigestRecord {
+  return {
+    items: record.items.map((i) => ({
+      n: i.n,
+      id: i.id,
+      feedId: i.feedId,
+      title: i.title,
+      publishedAt: i.publishedAt,
+      read: i.read,
+      favourite: i.favourite,
+      missing: i.missing
+    })),
+    sent: record.sent,
+    total: record.total,
+    language: record.language,
+    provider: record.provider,
+    model: record.model,
+    text: record.text,
+    newer: record.newer,
+    truncated: record.truncated,
+    createdAt: record.createdAt
+  }
+}
+
+/** The provider and model a job would use: null unless AI is on with a model and that provider's key. */
+export function activeModel(status: AiStatus): { provider: AiProvider; model: string } | null {
+  const { enabled, provider, model } = status
+  if (!enabled || provider === null || !model || !status.hasKey[provider]) return null
+  return { provider, model }
+}
+
+/** Reads saved briefings for `ai:digestLatest`; main's database, injected so the handlers stay testable. */
+export interface DigestLatestReader {
+  digestLatest(request: DigestRequest): DigestRecord | null
+}
+
 export interface AiHandlers {
   status: AiService['status']
   setPrefs(prefs: unknown): Promise<void>
@@ -46,13 +84,15 @@ export interface AiHandlers {
   test: AiService['test']
   start(job: unknown): Promise<AiResult<{ jobId: string }>>
   cancel(jobId: unknown): Promise<void>
+  digestLatest(request: unknown): Promise<DigestRecord | null>
 }
 
 export function createAiHandlers(
   service: AiService,
   jobs: AiJobs,
   /** The preferences read at startup, so a change to off or to another provider can be told. */
-  initial: AiPrefs
+  initial: AiPrefs,
+  digest?: DigestLatestReader
 ): AiHandlers {
   let current = initial
 
@@ -118,6 +158,19 @@ export function createAiHandlers(
 
     async cancel(jobId) {
       if (typeof jobId === 'string' && jobId.length <= MAX_JOB_ID_LENGTH) jobs.cancel(jobId)
+    },
+
+    async digestLatest(request) {
+      const clean = parseDigestRequest(request)
+      if (clean === null || !digest) return null
+      try {
+        const record = digest.digestLatest(clean)
+        return record === null ? null : plainDigestRecord(record)
+      } catch {
+        // A briefing that can't be read is absent to the reader; the log names no data.
+        console.warn('Couldn’t read a saved catch-up briefing')
+        return null
+      }
     }
   }
 }
@@ -136,4 +189,5 @@ export function registerAiIpc(ipc: IpcLike, handlers: AiHandlers): void {
   ipc.handle('ai:test', () => handlers.test())
   ipc.handle('ai:start', (_e, job) => handlers.start(job))
   ipc.handle('ai:cancel', (_e, jobId) => handlers.cancel(jobId))
+  ipc.handle('ai:digestLatest', (_e, request) => handlers.digestLatest(request))
 }

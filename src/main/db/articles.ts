@@ -166,7 +166,7 @@ function searchCondition(db: Executor, query: string | undefined): SQL | undefin
 }
 
 /** Everything a filter means, as a SQL condition on `articles` joined to `feeds`. */
-function filterCondition(db: Executor, filter: ArticleFilter, useQuery: boolean): SQL {
+export function filterCondition(db: Executor, filter: ArticleFilter, useQuery: boolean): SQL {
   const { source, unreadOnly, keepId, today } = filter
   const conditions: (SQL | undefined)[] = [
     filter.account === 'local' ? isNull(feeds.accountId) : eq(feeds.accountId, filter.account)

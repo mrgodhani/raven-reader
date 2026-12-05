@@ -18,6 +18,7 @@ import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { isSafeExternalUrl } from '../shared/url'
 import { closeDb } from './db'
+import { latestDigest, saveDigest, unreadForDigest } from './db/digest'
 import { chooseProfile } from './db/profile'
 import { openProfileSafely } from './db/recovery'
 import { createLibraryRepository } from './db/repository'
@@ -31,7 +32,8 @@ import {
   translatorFor
 } from './i18n'
 import { adapters } from './ai/adapters'
-import { createAiHandlers, registerAiIpc } from './ai/ipc'
+import { createDigestKind } from './ai/digestKind'
+import { activeModel, createAiHandlers, registerAiIpc } from './ai/ipc'
 import { createAiJobs } from './ai/jobs'
 import { keychainUsable } from './ai/keychain'
 import { readSavedAiPrefs } from './ai/prefs'
@@ -291,7 +293,21 @@ app.whenReady().then(() => {
       for (const window of mainWindows) window.webContents.send('ai:job', event)
     }
   })
-  registerAiIpc(ipcMain, createAiHandlers(aiService, aiJobs, aiPrefs))
+  // Catch up reads its articles from the database here, so the renderer never sends article text.
+  aiJobs.register(
+    'digest',
+    createDigestKind({
+      items: { unread: (args, limit) => unreadForDigest(db, args, limit) },
+      store: { save: (key, row) => saveDigest(db, key, row) },
+      active: async () => activeModel(await aiService.status())
+    })
+  )
+  registerAiIpc(
+    ipcMain,
+    createAiHandlers(aiService, aiJobs, aiPrefs, {
+      digestLatest: (request) => latestDigest(db, request)
+    })
+  )
   app.on('will-quit', () => aiJobs.cancelAll())
   registerRefreshIpc({
     ...refresh,
