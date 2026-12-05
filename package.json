@@ -91,6 +91,22 @@
     },
     "node-gyp": {
       "tar": "^7.5.24"
+    },
+    "@electron/asar": {
+      "glob": "^15.0.0",
+      "minimatch": "^11.0.10"
+    },
+    "rimraf": {
+      "glob": "^15.0.0"
+    },
+    "eslint": {
+      "minimatch": "^11.0.10"
+    },
+    "@eslint/config-array": {
+      "minimatch": "^11.0.10"
+    },
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "^11.0.10"
     }
   }
 }
