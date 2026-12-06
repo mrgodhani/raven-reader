@@ -27,7 +27,11 @@
     "test": "vitest run",
     "test:db": "ELECTRON_RUN_AS_NODE=1 electron node_modules/vitest/vitest.mjs run --config vitest.db.config.mts",
     "test:watch": "vitest",
-    "dev:web": "vite --config vite.web.config.ts"
+    "dev:web": "vite --config vite.web.config.ts",
+    "release:patch": "npm version patch --no-git-tag-version",
+    "release:minor": "npm version minor --no-git-tag-version",
+    "release:major": "npm version major --no-git-tag-version",
+    "release:pre": "npm version prerelease --preid=beta --no-git-tag-version"
   },
   "dependencies": {
     "@electron-toolkit/preload": "^3.0.2",

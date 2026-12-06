@@ -162,6 +162,14 @@ Adding a capability means touching all three, plus `src/renderer/src/lib/backend
 
 The file's header comment lists them all. Add a parameter there when a new state is hard to reach by hand.
 
+## Releasing
+
+A release is a version bump merged to `master`; `.github/workflows/release.yml` tags and publishes it (README › Releasing has the detail). To cut one:
+
+1. Branch off `master`, then run `npm run release:patch`, `release:minor` or `release:major` (`release:pre` gives `x.y.z-beta.n`, published as a pre-release). These only edit `package.json` and `package-lock.json`: no commit and no tag, because the workflow creates the tag on the built commit. Never run `git tag` or `npm version` without `--no-git-tag-version`.
+2. Commit the two files (message: `Release <version>`), open a PR into `master` and merge it once CI passes. Never reuse a version.
+3. Watch the Release run in Actions. After changing the build or signing secrets, try a dry run first (Actions › Release › Run workflow, `dry_run`).
+
 ## Internationalisation
 
 Raven ships 15 interface languages (`SPEC-i18n.md`; `src/shared/i18n/TRANSLATING.md` holds the glossary, register, typography and review status). The translator in `src/shared/i18n/` is shared by both processes; the renderer reaches it through `useI18n()` (`t`, formatters, `locale`, `dir`), the main process through `src/main/i18n.ts`.

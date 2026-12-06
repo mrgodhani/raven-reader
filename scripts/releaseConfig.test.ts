@@ -207,3 +207,22 @@ describe('release notes', () => {
     expect(read('.github/first-release-notes.md')).toMatch(/Raven Reader 2/)
   })
 })
+
+describe('release bump scripts', () => {
+  const bumps = Object.entries(pkg.scripts as Record<string, string>).filter(([k]) =>
+    k.startsWith('release:')
+  )
+
+  it('offer patch, minor, major and pre-release bumps', () => {
+    expect(bumps.map(([k]) => k).sort()).toEqual([
+      'release:major',
+      'release:minor',
+      'release:patch',
+      'release:pre'
+    ])
+  })
+
+  it('only edit the version files: the workflow creates the tag, never npm', () => {
+    for (const [, cmd] of bumps) expect(cmd).toMatch(/^npm version .* --no-git-tag-version$/)
+  })
+})
