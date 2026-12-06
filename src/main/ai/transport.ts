@@ -208,6 +208,9 @@ function defaultSend(dispatcher: Dispatcher | undefined, limits: TransportLimits
         headersTimeout: limits.totalMs,
         bodyTimeout: limits.totalMs
       })
+      // Closing an unread body makes undici emit an AbortError on it; with no listener that is an
+      // uncaught exception. Whoever closes it has already decided the outcome.
+      res.body.on('error', () => {})
       return {
         status: res.statusCode,
         body: res.body as AsyncIterable<Uint8Array>,

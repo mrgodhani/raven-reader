@@ -358,6 +358,9 @@ export function createSyncTransport(options: SyncTransportOptions): SyncHttp {
         bodyTimeout: SYNC_TIMEOUT_MS
       })
       stream = res.body as unknown as BodyStream
+      // Discarding an unread body (any non-2xx answer) makes undici emit an AbortError on it; with
+      // no listener that is an uncaught exception. The answer is already decided, so ignore it.
+      res.body.on('error', () => {})
       const answer: Answer = {
         status: res.statusCode,
         headers: plainHeaders(res.headers),

@@ -843,3 +843,39 @@ describe('sync transport through a proxy', () => {
     expect(proxy.seen.connects).toEqual([])
   })
 })
+
+describe('an unread error body on a real connection', () => {
+  // undici emits an AbortError on a destroyed, unread body; with no listener that is an uncaught
+  // exception in the main process. MockAgent does not reproduce it, so this uses a real server.
+  it.each([401, 404, 500])(
+    '%i is a coded error and raises no uncaught exception',
+    async (status) => {
+      const { createServer } = await import('node:http')
+      const server = createServer((_req, res) => {
+        res.statusCode = status
+        res.setHeader('content-type', 'text/plain')
+        res.end('nope')
+      })
+      await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+      const port = (server.address() as { port: number }).port
+      const uncaught: unknown[] = []
+      const onUncaught = (e: unknown): number => uncaught.push(e)
+      process.on('uncaughtException', onUncaught)
+      try {
+        const http = createSyncTransport({
+          origin: `http://127.0.0.1:${port}`,
+          requireHttps: false,
+          allowPrivateHost: '127.0.0.1',
+          auth: { apply: () => undefined, onUnauthorized: () => Promise.resolve(false) }
+        })
+        await expect(http.request(get('/v1/me'))).rejects.toBeInstanceOf(SyncHttpError)
+        await new Promise((r) => setTimeout(r, 50))
+        expect(uncaught).toEqual([])
+      } finally {
+        process.off('uncaughtException', onUncaught)
+        server.closeAllConnections()
+        server.close()
+      }
+    }
+  )
+})
