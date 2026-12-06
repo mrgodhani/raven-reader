@@ -448,22 +448,33 @@ describe('ArticleView full article', () => {
       Element.prototype.scrollIntoView = scrollIntoView
     })
 
-    it('scrolls back when the text swaps after the reader scrolled into the body', async () => {
-      const w = mount(ArticleView, { props: { article: withFull, feed }, attachTo: document.body })
-      const body = w.get('.article-body').element
-      body.getBoundingClientRect = () => ({ top: -240 }) as DOMRect
+    // The pane's own scroller, as ReaderPane provides it; the toolbar sits outside it.
+    function mountInScroller() {
+      const box = document.createElement('div')
+      box.style.overflowY = 'auto'
+      box.getBoundingClientRect = () => ({ top: 52 }) as DOMRect
+      box.scrollTop = 500
+      document.body.append(box)
+      const w = mount(ArticleView, { props: { article: withFull, feed }, attachTo: box })
+      return { w, box }
+    }
+
+    it('scrolls only the pane’s scroller back to the body when the text swaps', async () => {
+      const { w, box } = mountInScroller()
+      w.get('.article-body').element.getBoundingClientRect = () => ({ top: -188 }) as DOMRect
       useFullArticleStore().toggle(withFull)
       await flushPromises()
-      expect(scrollIntoView).toHaveBeenCalledTimes(1)
-      expect(scrollIntoView.mock.contexts[0]).toBe(body)
+      expect(box.scrollTop).toBe(500 - 240)
+      // scrollIntoView would also scroll the clipped ancestors and push the toolbar away.
+      expect(scrollIntoView).not.toHaveBeenCalled()
     })
 
     it('leaves the scroll alone when the body’s start is still in view', async () => {
-      const w = mount(ArticleView, { props: { article: withFull, feed }, attachTo: document.body })
-      w.get('.article-body').element.getBoundingClientRect = () => ({ top: 120 }) as DOMRect
+      const { w, box } = mountInScroller()
+      w.get('.article-body').element.getBoundingClientRect = () => ({ top: 172 }) as DOMRect
       useFullArticleStore().toggle(withFull)
       await flushPromises()
-      expect(scrollIntoView).not.toHaveBeenCalled()
+      expect(box.scrollTop).toBe(500)
     })
   })
 })

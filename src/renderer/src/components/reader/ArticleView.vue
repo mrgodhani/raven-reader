@@ -45,13 +45,26 @@ const bodyHtml = computed(() =>
 
 const body = ref<HTMLElement | null>(null)
 
+function scrollerOf(el: HTMLElement): HTMLElement | null {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const overflow = getComputedStyle(p).overflowY
+    if (overflow === 'auto' || overflow === 'scroll') return p
+  }
+  return null
+}
+
 // When the text swaps (full text arriving, or switching back) after the reader has scrolled
 // into the body, return the pane to the start of the body. The title and byline stay put.
+// Only the pane's own scroller moves: scrollIntoView also scrolls clipped ancestors, which
+// shifts the toolbar above the scroller out of view.
 watch(
   showFull,
   () => {
     const el = body.value
-    if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start' })
+    const scroller = el && scrollerOf(el)
+    if (!el || !scroller) return
+    const offset = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top
+    if (offset < 0) scroller.scrollTop += offset
   },
   { flush: 'post' }
 )
