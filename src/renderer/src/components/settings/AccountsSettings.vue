@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { ArrowRight, Plus, Trash2 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import { errorMessage, type CodedError } from '@shared/errors'
+import { normaliseServerUrl } from '@shared/sync/serverUrl'
 import { SERVICES, isSyncable, serviceOf } from '@shared/sync/services'
 import type { SyncAccount, SyncService } from '@shared/types'
 import { hostnameOf, isSafeExternalUrl } from '@shared/url'
@@ -97,8 +98,7 @@ const nameOf = (id: SyncService): string => serviceOf(id).name
 
 function serverUrlFor(): string {
   if (spec.value.server.kind === 'fixed') return spec.value.server.origin
-  const raw = server.value.trim()
-  return /^https?:\/\//i.test(raw) ? raw.replace(/\/+$/, '') : `https://${raw.replace(/\/+$/, '')}`
+  return normaliseServerUrl(service.value, server.value)
 }
 
 function validate(): boolean {
@@ -142,6 +142,12 @@ function failureText(error: CodedError, id: SyncService): string {
   return localize(t, errorMessage(error))
 }
 
+// What the service adds when it refuses a sign-in (say, where API access is turned on), or ''.
+function hintFor(error: CodedError, id: SyncService): string {
+  const hint = serviceOf(id).authHint
+  return error.code === 'sync-auth' && hint ? t(hint) : ''
+}
+
 async function save(): Promise<void> {
   if (saving.value || !validate()) return
   const api = ravenApi()
@@ -162,7 +168,11 @@ async function save(): Promise<void> {
       secret: secret.value
     })
     if (!stored.ok) {
-      errors.value = { secret: failureText(stored.error, service.value) }
+      // Nothing at that address is the service: the address is what to fix, not the secret.
+      const field = stored.error.code === 'sync-not-found' ? 'server' : 'secret'
+      errors.value = { [field]: failureText(stored.error, service.value) }
+      const hint = hintFor(stored.error, service.value)
+      if (hint) errors.value.hint = hint
       return
     }
     const account: SyncAccount = {
@@ -228,22 +238,26 @@ const signingIn = ref(false)
 const signInUsername = ref('')
 const signInSecret = ref('')
 const signInError = ref('')
+const signInHint = ref('')
 const signInBusy = ref(false)
 watch(selectedId, () => {
   signingIn.value = false
   signInSecret.value = ''
   signInError.value = ''
+  signInHint.value = ''
 })
 function startSignIn(): void {
   if (selected.value.kind !== 'sync') return
   signInUsername.value = selected.value.account.username
   signInSecret.value = ''
   signInError.value = ''
+  signInHint.value = ''
   signingIn.value = true
 }
 async function signInAgain(): Promise<void> {
   const entry = selected.value
   if (entry.kind !== 'sync' || signInBusy.value) return
+  signInHint.value = ''
   const fields = serviceOf(entry.account.service).fields
   if (fields.enterUsername && !signInUsername.value.trim()) {
     signInError.value = t(fields.enterUsername)
@@ -264,6 +278,7 @@ async function signInAgain(): Promise<void> {
     })
     if (!result.ok) {
       signInError.value = failureText(result.error, entry.account.service)
+      signInHint.value = hintFor(result.error, entry.account.service)
       return
     }
     const account = settings.state.accounts.find((a) => a.id === entry.id)
@@ -397,8 +412,14 @@ async function remove(): Promise<void> {
             dir="ltr"
             :placeholder="EXAMPLE_SERVER"
             :aria-invalid="Boolean(errors.server)"
+            :aria-describedby="errors.server ? 'sync-server-error' : undefined"
           />
-          <p v-if="errors.server" class="text-[12px] text-destructive" role="alert">
+          <p
+            v-if="errors.server"
+            id="sync-server-error"
+            class="text-[12px] text-destructive"
+            role="alert"
+          >
             {{ errors.server }}
           </p>
         </div>
@@ -424,9 +445,24 @@ async function remove(): Promise<void> {
             type="password"
             autocomplete="current-password"
             :aria-invalid="Boolean(errors.secret)"
+            :aria-describedby="
+              errors.secret
+                ? errors.hint
+                  ? 'sync-secret-error sync-secret-hint'
+                  : 'sync-secret-error'
+                : undefined
+            "
           />
-          <p v-if="errors.secret" class="text-[12px] text-destructive" role="alert">
+          <p
+            v-if="errors.secret"
+            id="sync-secret-error"
+            class="text-[12px] text-destructive"
+            role="alert"
+          >
             {{ errors.secret }}
+          </p>
+          <p v-if="errors.hint" id="sync-secret-hint" class="text-[12px] text-muted-foreground">
+            {{ errors.hint }}
           </p>
         </div>
         <div v-if="spec.helpUrl && isSafeExternalUrl(spec.helpUrl)">
@@ -624,6 +660,9 @@ async function remove(): Promise<void> {
                 />
                 <p v-if="signInError" class="text-[12px] text-destructive" role="alert">
                   {{ signInError }}
+                </p>
+                <p v-if="signInHint" class="text-[12px] text-muted-foreground">
+                  {{ signInHint }}
                 </p>
               </div>
               <div class="flex gap-2">

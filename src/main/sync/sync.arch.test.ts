@@ -24,33 +24,57 @@ const SOURCES: Readonly<Record<string, string>> = Object.fromEntries(
 const isTest = (path: string): boolean => /\.test\.ts$/.test(path)
 const isFixture = (path: string): boolean => path.includes('/__fixtures__/')
 
-// ---- Rule 1: Feedbin's wire details stay in its adapter folder ----
+// ---- Rule 1: each protocol's wire details stay in its adapter folder ----
 
-const FEEDBIN_DIR = 'src/main/sync/protocols/feedbin/'
+const PROTOCOLS_DIR = 'src/main/sync/protocols/'
+const FEEDBIN_DIR = `${PROTOCOLS_DIR}feedbin/`
+const MINIFLUX_DIR = `${PROTOCOLS_DIR}miniflux/`
+const GREADER_DIR = `${PROTOCOLS_DIR}greader/`
+// The ClientLogin strategy speaks the Google Reader API's sign-in, so its terms live there too.
+const CLIENT_LOGIN = 'src/main/sync/auth/clientLogin'
+const AUTH_TEST = 'src/main/sync/auth/auth.test.ts'
 
-// Wire details that belong only to Feedbin. `/v2/` is its endpoint prefix; the other three are
-// field and endpoint names that nothing else in the product uses.
-const DISTINCTIVE_WIRE = /\/v2\/|\bunread_entries\b|\bstarred_entries\b|\btaggings\b/
+// Wire details that belong to one protocol only: endpoint paths and field names nothing else in
+// the product uses, and the paths (prefixes) where they may appear. (A bare `/v1/` is not one:
+// the AI providers' APIs use it too.)
+const DISTINCTIVE_WIRE: ReadonlyArray<{ homes: readonly string[]; pattern: RegExp }> = [
+  {
+    homes: [FEEDBIN_DIR],
+    pattern: /\/v2\/|\bunread_entries\b|\bstarred_entries\b|\btaggings\b/
+  },
+  {
+    homes: [MINIFLUX_DIR],
+    pattern: /\/v1\/(?:entries|feeds|me)\b|\bchanged_after\b|\bentry_ids\b|\bafter_entry_id\b/
+  },
+  {
+    homes: [GREADER_DIR, CLIENT_LOGIN, AUTH_TEST],
+    pattern: /\/reader\/api\/0\/|\bClientLogin\b|\bGoogleLogin\b|\bcom\.google\b|\bitemRefs\b/
+  }
+]
 
-// `feed_id` and `created_at` are also Feedbin wire fields, but they are ordinary names elsewhere,
-// so a repository-wide ban would be wrong. They are legitimately used by:
+// `feed_id` and `created_at` are wire fields of more than one protocol, and ordinary names
+// elsewhere, so a repository-wide ban would be wrong. They are legitimately used by:
+//  - the adapter folders (`src/main/sync/protocols/<id>/`), whose wire it is.
 //  - `src/main/db/`: the library's own SQLite columns (`articles.feed_id`, `ai_digests.created_at`)
 //    and the migrations and tests that write them.
 //  - `src/main/ai/`: the Anthropic models API returns `created_at`.
 //  - `src/renderer/src/lib/__fixtures__/`: code-highlighting samples (an SQL snippet).
-// Everywhere else they count as Feedbin leakage.
+// Everywhere else they count as leakage.
 const AMBIGUOUS_WIRE = /\bfeed_id\b|\bcreated_at\b/
 const AMBIGUOUS_WIRE_EXEMPT: readonly string[] = [
+  PROTOCOLS_DIR,
   'src/main/db/',
   'src/main/ai/',
   'src/renderer/src/lib/__fixtures__/'
 ]
 
 export function wireLeaks(path: string, source: string): string[] {
-  if (path.startsWith(FEEDBIN_DIR)) return []
   const found: string[] = []
-  const m = source.match(DISTINCTIVE_WIRE)
-  if (m) found.push(m[0])
+  for (const { homes, pattern } of DISTINCTIVE_WIRE) {
+    if (homes.some((home) => path.startsWith(home))) continue
+    const m = source.match(pattern)
+    if (m) found.push(m[0])
+  }
   if (!AMBIGUOUS_WIRE_EXEMPT.some((p) => path.startsWith(p))) {
     const a = source.match(AMBIGUOUS_WIRE)
     if (a) found.push(a[0])
@@ -119,11 +143,13 @@ describe('the source tree', () => {
     expect(SOURCES['src/main/sync/engine.ts']).toBeDefined()
     expect(SOURCES['src/main/sync/protocols/index.ts']).toBeDefined()
     expect(Object.keys(SOURCES).some((p) => p.startsWith(FEEDBIN_DIR))).toBe(true)
+    expect(Object.keys(SOURCES).some((p) => p.startsWith(MINIFLUX_DIR))).toBe(true)
+    expect(Object.keys(SOURCES).some((p) => p.startsWith(GREADER_DIR))).toBe(true)
     expect(Object.keys(SOURCES).some((p) => p.startsWith('src/renderer/src/stores/'))).toBe(true)
     expect(Object.keys(SOURCES).some((p) => p.startsWith('src/main/db/'))).toBe(true)
   })
 
-  it('keeps Feedbin’s endpoint paths and wire field names inside its adapter folder', () => {
+  it('keeps each protocol’s endpoint paths and wire field names inside its adapter folder', () => {
     const leaks = entries.flatMap(([path, source]) =>
       wireLeaks(path, source).map((w) => `${path}: ${w}`)
     )
@@ -149,6 +175,20 @@ describe('the rules themselves', () => {
     expect(wireLeaks(`${FEEDBIN_DIR}map.ts`, 'x.feed_id /v2/ taggings')).toEqual([])
     expect(wireLeaks('src/main/db/schema.ts', "text('feed_id'), created_at")).toEqual([])
     expect(wireLeaks('src/main/db/x.ts', 'unread_entries')).toHaveLength(1)
+    expect(wireLeaks('src/main/sync/engine.ts', "{ changed_after: '1' }")).toHaveLength(1)
+    expect(wireLeaks(`${MINIFLUX_DIR}adapter.ts`, "'/v1/entries' changed_after")).toEqual([])
+    expect(wireLeaks(`${MINIFLUX_DIR}adapter.ts`, "'/v2/entries.json'")).toHaveLength(1)
+    expect(wireLeaks(`${FEEDBIN_DIR}adapter.ts`, 'entry_ids')).toHaveLength(1)
+    expect(wireLeaks('src/main/ai/adapters/openai.ts', "'/v1/models'")).toEqual([])
+    expect(wireLeaks('src/main/sync/engine.ts', "'/reader/api/0/edit-tag'")).toHaveLength(1)
+    expect(wireLeaks('src/main/sync/transport.ts', "'/accounts/ClientLogin'")).toHaveLength(1)
+    expect(wireLeaks('src/shared/sync/x.ts', "'user/-/state/com.google/read'")).toHaveLength(1)
+    expect(wireLeaks(`${MINIFLUX_DIR}map.ts`, 'body.itemRefs')).toHaveLength(1)
+    expect(wireLeaks(`${GREADER_DIR}adapter.ts`, "'/reader/api/0/' itemRefs com.google")).toEqual(
+      []
+    )
+    expect(wireLeaks('src/main/sync/auth/clientLogin.ts', "'/accounts/ClientLogin'")).toEqual([])
+    expect(wireLeaks('src/main/sync/auth/basic.ts', 'GoogleLogin')).toHaveLength(1)
   })
 
   it('flags id comparisons in every spelling and ignores other uses', () => {

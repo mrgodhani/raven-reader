@@ -18,8 +18,10 @@ import {
   parseSyncParam,
   previewAiBridge,
   previewSyncBridge,
-  previewSyncStatuses
+  previewSyncStatuses,
+  restoreAdapters
 } from './preview'
+import { isSyncable } from '@shared/sync/services'
 
 describe('parseLangParam', () => {
   it.each(LOCALES.map((l) => l.code))('accepts the language %s', (code) => {
@@ -176,6 +178,21 @@ describe('sync preview', () => {
     expect(await api.sync.status()).toEqual([
       expect.objectContaining({ phase: 'failed', error: { code: 'sync-rate-limit' } })
     ])
+    delete (window as unknown as { api?: unknown }).api
+  })
+
+  it('unsupported stands the demo Miniflux account in as a service with no adapter', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const settings = useSettingsStore(pinia)
+    await settings.init(createMemoryBackend())
+    expect(isSyncable('miniflux')).toBe(true)
+    await applyPreviewParams(pinia, '?sync=unsupported')
+    expect(settings.state.account).toBe('miniflux-demo')
+    expect(isSyncable('miniflux')).toBe(false)
+    expect(isSyncable('feedbin')).toBe(true)
+    restoreAdapters()
+    expect(isSyncable('miniflux')).toBe(true)
     delete (window as unknown as { api?: unknown }).api
   })
 })

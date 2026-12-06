@@ -8,23 +8,26 @@ describe('SERVICES', () => {
     expect(serviceOf('feedbin')).toMatchObject({
       name: 'Feedbin',
       protocol: 'feedbin',
-      auth: 'basic',
+      auth: { kind: 'basic' },
       server: { kind: 'fixed', origin: 'https://api.feedbin.com' },
       helpUrl: 'https://feedbin.com'
     })
-    expect(serviceOf('miniflux')).toMatchObject({ protocol: null, auth: 'token-header' })
-    expect(serviceOf('miniflux').server).toEqual({ kind: 'user' })
+    expect(serviceOf('miniflux')).toMatchObject({
+      protocol: 'miniflux',
+      auth: { kind: 'token-header', header: 'X-Auth-Token' }
+    })
+    expect(serviceOf('miniflux').server).toEqual({ kind: 'user', strip: ['/v1'] })
     expect(serviceOf('freshrss')).toMatchObject({
-      protocol: null,
-      auth: 'client-login',
-      server: { kind: 'user', basePath: '/api/greader.php' }
+      protocol: 'greader',
+      auth: { kind: 'client-login' },
+      server: { kind: 'user', basePath: '/api/greader.php', strip: ['/api', '/i'] }
     })
   })
 
-  it('is syncable only when a protocol adapter exists', () => {
+  it('is syncable when a protocol adapter exists: every shipped row has one', () => {
     expect(isSyncable('feedbin')).toBe(true)
-    expect(isSyncable('miniflux')).toBe(false)
-    expect(isSyncable('freshrss')).toBe(false)
+    expect(isSyncable('miniflux')).toBe(true)
+    expect(isSyncable('freshrss')).toBe(true)
   })
 
   it('refers only to keys that exist in the English catalog', () => {
@@ -33,6 +36,7 @@ describe('SERVICES', () => {
       'string'
     for (const s of Object.values(SERVICES)) {
       for (const key of Object.values(s.fields)) expect(has(key)).toBe(true)
+      if (s.authHint) expect(has(s.authHint)).toBe(true)
     }
   })
 })

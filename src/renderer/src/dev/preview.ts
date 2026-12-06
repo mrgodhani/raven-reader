@@ -24,7 +24,8 @@
 // in that sync state, on a fake sync bridge (nothing is stored or sent; Sync now does nothing, and
 // any credentials are accepted without being kept): syncing now, synced five minutes ago, failed
 // with three changes waiting (&syncerror=<sync-* code or any other error code except http>; default
-// sync-server), needing sign-in, and, for unsupported, a demo Miniflux account as the open account.
+// sync-server), needing sign-in, and, for unsupported, a demo Miniflux account as the open account,
+// with Miniflux treated as a service with no adapter for the session (every real service has one).
 // Loaded only when import.meta.env.DEV, so it never ships in a production build.
 import type { Pinia } from 'pinia'
 import type { RefreshStatus, SyncAccount } from '@shared/types'
@@ -43,6 +44,7 @@ import { useRefreshStore } from '@/stores/refresh'
 import { isErrorCode, type CodedError } from '@shared/errors'
 import type { AiModel } from '@shared/ai/types'
 import type { RavenApi } from '@shared/types'
+import { SERVICES } from '@shared/sync/services'
 import type { AccountSyncStatus } from '@shared/sync/types'
 import { useAiStore } from '@/stores/ai'
 import { applyCatchUpPreview } from './catchUpPreview'
@@ -271,6 +273,22 @@ export function previewSyncStatuses(
   }
 }
 
+const REAL_SERVICES = { ...SERVICES }
+
+/**
+ * Treats a service as having no adapter, for this renderer session only, so the "sync isn't
+ * available yet" states can still be seen once every real service syncs. The row is replaced with
+ * a copy, never edited, and `restoreAdapters` puts the real rows back.
+ */
+function standInWithoutAdapter(id: SyncAccount['service']): void {
+  SERVICES[id] = { ...REAL_SERVICES[id], protocol: null }
+}
+
+/** Undoes `standInWithoutAdapter`. */
+export function restoreAdapters(): void {
+  Object.assign(SERVICES, REAL_SERVICES)
+}
+
 /** A sync bridge that answers one state from memory: nothing is stored, sent or synced. */
 export function previewSyncBridge(statuses: AccountSyncStatus[]): RavenApi['sync'] {
   return {
@@ -333,6 +351,7 @@ export async function applyPreviewParams(pinia: Pinia, search: string): Promise<
     installSyncBridge(
       previewSyncBridge(previewSyncStatuses(syncState, parseSyncErrorParam(search)))
     )
+    if (syncState === 'unsupported') standInWithoutAdapter('miniflux')
     const ids = syncState === 'unsupported' ? ['feedbin-demo', 'miniflux-demo'] : ['feedbin-demo']
     for (const demo of DEMO_ACCOUNTS) {
       if (ids.includes(demo.id) && !settings.state.accounts.some((a) => a.id === demo.id))

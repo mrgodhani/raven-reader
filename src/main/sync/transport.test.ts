@@ -166,16 +166,16 @@ describe('sync transport: what it refuses before sending', () => {
       origin: 'http://192.168.1.5:8080',
       requireHttps: false,
       allowPrivateHost: '192.168.1.5'
-    }).request(get('/v1/me'))
+    }).request(get('/api/me'))
     expect(res.body).toEqual({ ok: true })
-    expect(seenPath).toBe('/v1/me')
+    expect(seenPath).toBe('/api/me')
 
     const other = await caught(
       make({
         origin: 'http://192.168.1.6:8080',
         requireHttps: false,
         allowPrivateHost: '192.168.1.5'
-      }).request(get('/v1/me'))
+      }).request(get('/api/me'))
     )
     expect(codeOf(other)).toEqual({ code: 'private-network' })
   })
@@ -221,10 +221,10 @@ describe('sync transport: building the request', () => {
       })
       .times(2)
     await make({ origin: 'https://rss.example.test/api/greader.php' }).request(
-      get('/reader/api/0/token')
+      get('/rest/v0/token')
     )
     await make({ origin: 'https://rss.example.test/api/greader.php/' }).request(get('/accounts'))
-    expect(paths).toEqual(['/api/greader.php/reader/api/0/token', '/api/greader.php/accounts'])
+    expect(paths).toEqual(['/api/greader.php/rest/v0/token', '/api/greader.php/accounts'])
   })
 
   it('sends query arrays as repeated keys', async () => {
@@ -386,7 +386,7 @@ describe('sync transport: status mapping', () => {
       applied: [] as string[],
       apply(headers: Record<string, string>) {
         s.applied.push(token)
-        headers.authorization = `GoogleLogin auth=${token}`
+        headers.authorization = `Session token=${token}`
       },
       async onUnauthorized() {
         s.renewals++
@@ -430,10 +430,7 @@ describe('sync transport: status mapping', () => {
     const res = await make({ auth }).request(get('/x'))
     expect(res.body).toEqual({ ok: 1 })
     expect(auth.renewals).toBe(1)
-    expect(seen).toEqual([
-      'GoogleLogin auth=first-SECRET-token',
-      'GoogleLogin auth=second-SECRET-token'
-    ])
+    expect(seen).toEqual(['Session token=first-SECRET-token', 'Session token=second-SECRET-token'])
   })
 
   it('renews at most once: a second 401 is sync-auth', async () => {
@@ -776,9 +773,9 @@ describe('sync transport through a proxy', () => {
     const http = track(await startHttpProxy(origin.port))
     const socks = track(await startSocks5(origin.port))
     install(prefs({ port: http.port }))
-    expect((await viaRouter(origin.port).request(get('/v1/me'))).status).toBe(200)
+    expect((await viaRouter(origin.port).request(get('/api/me'))).status).toBe(200)
     install(prefs({ protocol: 'socks5', port: socks.port }))
-    expect((await viaRouter(origin.port).request(get('/v1/me'))).status).toBe(200)
+    expect((await viaRouter(origin.port).request(get('/api/me'))).status).toBe(200)
     expect(http.seen.connects).toHaveLength(1)
     expect(socks.seen.targets).toEqual([`sync.example.test:${origin.port}`])
   })
@@ -786,12 +783,12 @@ describe('sync transport through a proxy', () => {
   it('gives proxy-unreachable and proxy-auth, and the service sees nothing', async () => {
     const origin = track(await startOrigin())
     install(prefs({ port: await closedPort() }))
-    expect(codeOf(await caught(viaRouter(origin.port).request(get('/v1/me'))))).toEqual({
+    expect(codeOf(await caught(viaRouter(origin.port).request(get('/api/me'))))).toEqual({
       code: 'proxy-unreachable'
     })
     const proxy = track(await startHttpProxy(origin.port, { username: 'u', password: 'right' }))
     install(prefs({ port: proxy.port, username: 'u', hasPassword: true }), 'wrong')
-    const refused = await caught(viaRouter(origin.port).request(get('/v1/me')))
+    const refused = await caught(viaRouter(origin.port).request(get('/api/me')))
     expect(codeOf(refused)).toEqual({ code: 'proxy-auth' })
     expectNoSecret(refused)
     expect(origin.seen.requests).toBe(0)
@@ -799,7 +796,7 @@ describe('sync transport through a proxy', () => {
 
   it('gives proxy-config for an unusable manual proxy', async () => {
     install(prefs({ host: '' }))
-    expect(codeOf(await caught(viaRouter(9).request(get('/v1/me'))))).toEqual({
+    expect(codeOf(await caught(viaRouter(9).request(get('/api/me'))))).toEqual({
       code: 'proxy-config'
     })
   })
@@ -824,7 +821,7 @@ describe('sync transport through a proxy', () => {
         allowPrivateHost: '192.168.1.5',
         dispatcher: undefined,
         signal: stop.signal
-      }).request(get('/v1/me'))
+      }).request(get('/api/me'))
     )
     expect(choose).not.toHaveBeenCalled()
   })
@@ -838,7 +835,7 @@ describe('sync transport through a proxy', () => {
       requireHttps: false,
       allowPrivateHost: '127.0.0.1',
       dispatcher: undefined
-    }).request(get('/v1/me'))
+    }).request(get('/api/me'))
     expect(res.status).toBe(200)
     expect(proxy.seen.connects).toEqual([])
   })
@@ -868,7 +865,7 @@ describe('an unread error body on a real connection', () => {
           allowPrivateHost: '127.0.0.1',
           auth: { apply: () => undefined, onUnauthorized: () => Promise.resolve(false) }
         })
-        await expect(http.request(get('/v1/me'))).rejects.toBeInstanceOf(SyncHttpError)
+        await expect(http.request(get('/api/me'))).rejects.toBeInstanceOf(SyncHttpError)
         await new Promise((r) => setTimeout(r, 50))
         expect(uncaught).toEqual([])
       } finally {
@@ -878,4 +875,206 @@ describe('an unread error body on a real connection', () => {
       }
     }
   )
+})
+
+describe('sync transport: strategies that sign in and write tokens', () => {
+  const WRITE_TOKEN = 'write-SECRET-token-ZZZZ'
+
+  /** A strategy that adds a write token to forms, renewing it with the session. */
+  function tokenStrategy(): AuthStrategy & { renewals: number } {
+    let generation = 1
+    const strategy = {
+      renewals: 0,
+      apply(headers: Record<string, string>): void {
+        headers.authorization = `Session token=session-${generation}-SECRET`
+      },
+      async writeFields(): Promise<Record<string, string>> {
+        return { T: `${WRITE_TOKEN}-${generation}` }
+      },
+      async onUnauthorized(): Promise<boolean> {
+        strategy.renewals++
+        generation++
+        return true
+      }
+    }
+    return strategy
+  }
+
+  it('merges the write token into a form for a writeToken request, over the adapter’s own field', async () => {
+    let body: string | undefined
+    agent
+      .get(ORIGIN)
+      .intercept({ path: '/edit-tag', method: 'POST' })
+      .reply(200, (opts) => {
+        body = String(opts.body)
+        return 'OK'
+      })
+    await make({ auth: tokenStrategy() }).request({
+      method: 'POST',
+      path: '/edit-tag',
+      form: { i: ['1', '2'], T: 'adapter-guess' },
+      writeToken: true
+    })
+    expect(new URLSearchParams(body).getAll('i')).toEqual(['1', '2'])
+    expect(new URLSearchParams(body).getAll('T')).toEqual([`${WRITE_TOKEN}-1`])
+  })
+
+  it('adds no write token to a request that does not ask for one', async () => {
+    let body: string | undefined
+    agent
+      .get(ORIGIN)
+      .intercept({ path: '/read', method: 'POST' })
+      .reply(200, (opts) => {
+        body = String(opts.body)
+        return 'OK'
+      })
+    await make({ auth: tokenStrategy() }).request({
+      method: 'POST',
+      path: '/read',
+      form: { i: '1' }
+    })
+    expect(body).toBe('i=1')
+  })
+
+  it('sends a fresh token after renewing on 401', async () => {
+    const tokens: string[] = []
+    agent
+      .get(ORIGIN)
+      .intercept({ path: '/edit-tag', method: 'POST' })
+      .reply(401, (opts) => {
+        tokens.push(new URLSearchParams(String(opts.body)).get('T') ?? '')
+        return 'Unauthorized!'
+      })
+    agent
+      .get(ORIGIN)
+      .intercept({ path: '/edit-tag', method: 'POST' })
+      .reply(200, (opts) => {
+        tokens.push(new URLSearchParams(String(opts.body)).get('T') ?? '')
+        return 'OK'
+      })
+    const auth = tokenStrategy()
+    await make({ auth }).request({ method: 'POST', path: '/edit-tag', form: {}, writeToken: true })
+    expect(auth.renewals).toBe(1)
+    expect(tokens).toEqual([`${WRITE_TOKEN}-1`, `${WRITE_TOKEN}-2`])
+  })
+
+  it('refuses writeToken with a JSON body, and a strategy without write fields', async () => {
+    const json = await caught(
+      make({ auth: tokenStrategy() }).request({
+        method: 'POST',
+        path: '/x',
+        json: {},
+        writeToken: true
+      })
+    )
+    expect(codeOf(json)).toEqual({ code: 'check-failed' })
+    const none = await caught(
+      make().request({ method: 'POST', path: '/x', form: {}, writeToken: true })
+    )
+    expect(codeOf(none)).toEqual({ code: 'sync-auth' })
+  })
+
+  it('a write-field failure is sync-auth with nothing of its error', async () => {
+    const auth: AuthStrategy = {
+      apply: () => {},
+      writeFields: async () => {
+        throw new Error(`boom ${SECRET}`)
+      },
+      onUnauthorized: async () => false
+    }
+    const error = await caught(
+      make({ auth }).request({ method: 'POST', path: '/x', form: {}, writeToken: true })
+    )
+    expect(codeOf(error)).toEqual({ code: 'sync-auth' })
+    expectNoSecret(error)
+  })
+
+  it('gives a strategy factory an unauthenticated send under the same origin and base path', async () => {
+    const seen: Array<{ path: string; authorization?: string; body: string }> = []
+    const base = `${ORIGIN}/api/greader.php`
+    agent
+      .get(ORIGIN)
+      .intercept({ path: '/api/greader.php/accounts/login', method: 'POST' })
+      .reply(200, (opts) => {
+        const h = headersOf(opts.headers)
+        seen.push({ path: opts.path, authorization: h.authorization, body: String(opts.body) })
+        return 'SID=x\nAuth=session-SECRET\n'
+      })
+    agent
+      .get(ORIGIN)
+      .intercept({ path: '/api/greader.php/rest/v0/user', method: 'GET' })
+      .reply(
+        200,
+        (opts) => {
+          seen.push({
+            path: opts.path,
+            authorization: headersOf(opts.headers).authorization,
+            body: ''
+          })
+          return { userId: '1' }
+        },
+        JSON_TYPE
+      )
+    let session = ''
+    const http = make({
+      origin: base,
+      auth: (send) => ({
+        async apply(headers) {
+          if (!session) {
+            const res = await send({
+              method: 'POST',
+              path: '/accounts/login',
+              form: { Email: USER, Passwd: SECRET }
+            })
+            session = /Auth=(.*)/.exec(String(res.body))?.[1] ?? ''
+          }
+          headers.authorization = `Session token=${session}`
+        },
+        onUnauthorized: async () => false
+      })
+    })
+    const res = await http.request(get('/rest/v0/user'))
+    expect(res.body).toEqual({ userId: '1' })
+    expect(seen[0].authorization).toBeUndefined()
+    expect(seen[0].body).toContain('Email=')
+    expect(seen[1].authorization).toBe('Session token=session-SECRET')
+  })
+
+  it('the unauthenticated send maps a 401 to sync-auth and keeps every rule', async () => {
+    agent.get(ORIGIN).intercept({ path: '/accounts/login', method: 'POST' }).reply(401, 'no')
+    let thrown: unknown
+    const http = make({
+      auth: (send) => ({
+        async apply() {
+          try {
+            await send({ method: 'POST', path: '/accounts/login', form: { Passwd: SECRET } })
+          } catch (e) {
+            thrown = e
+            throw e
+          }
+        },
+        onUnauthorized: async () => false
+      })
+    })
+    const error = await caught(http.request(get('/x')))
+    expect(codeOf(error)).toEqual({ code: 'sync-auth' })
+    expect(codeOf(thrown)).toEqual({ code: 'sync-auth' })
+    expectNoSecret(error)
+    let escaped: unknown
+    const leaving = make({
+      auth: (send) => ({
+        async apply() {
+          try {
+            await send({ method: 'GET', path: '//elsewhere.test/x' })
+          } catch (e) {
+            escaped = e
+          }
+        },
+        onUnauthorized: async () => false
+      })
+    })
+    agent.get(ORIGIN).intercept({ path: '/y', method: 'GET' }).reply(200, 'ok')
+    await leaving.request(get('/y'))
+    expect(codeOf(escaped)).toEqual({ code: 'not-web-address' })
+  })
 })

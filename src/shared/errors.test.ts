@@ -45,6 +45,7 @@ describe('ERROR_CODES', () => {
       'sync-rate-limit',
       'sync-server',
       'sync-bad-response',
+      'sync-not-found',
       'proxy-unreachable',
       'proxy-auth',
       'proxy-config'

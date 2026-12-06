@@ -3,8 +3,12 @@
 // service builds the adapter from here. This is the only list of adapters.
 import type { ProtocolId } from '../../../shared/sync/types'
 import { createFeedbinProvider } from './feedbin/adapter'
+import { createGreaderProvider } from './greader/adapter'
+import { createMinifluxProvider } from './miniflux/adapter'
 import type { SyncProvider } from './types'
 
 export const PROTOCOLS: Readonly<Record<ProtocolId, () => SyncProvider>> = Object.freeze({
-  feedbin: createFeedbinProvider
+  feedbin: createFeedbinProvider,
+  miniflux: () => createMinifluxProvider(),
+  greader: () => createGreaderProvider()
 })

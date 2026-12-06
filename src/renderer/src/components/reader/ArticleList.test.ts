@@ -15,6 +15,11 @@ import { useUiStore } from '@/stores/ui'
 import { useSettingsStore } from '@/stores/settings'
 import ArticleList from './ArticleList.vue'
 
+// These tests include a service with no adapter; Miniflux stands in as one.
+vi.mock('@shared/sync/services', async (importOriginal) =>
+  (await import('@/test/withoutAdapter')).withoutAdapter(await importOriginal(), 'miniflux')
+)
+
 beforeEach(async () => {
   // jsdom has no scrolling; the list scrolls to the top when its source changes.
   Element.prototype.scrollTo = (): void => {}

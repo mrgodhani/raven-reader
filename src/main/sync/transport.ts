@@ -18,7 +18,7 @@ import { isPrivateHost } from '../../shared/url'
 import { guardedLookup } from '../fetch'
 import { ProxyConfigError, proxyErrorCode } from '../proxy/errors'
 import { proxyRouter } from '../proxy/router'
-import type { AuthStrategy } from './auth/types'
+import type { AuthOption, AuthStrategy } from './auth/types'
 import type { SyncHttp, SyncRequest, SyncResponse } from './protocols/types'
 
 /** A failed sync request, as a code. `retryAfterMs` is set for `429` and `503`. */
@@ -39,7 +39,8 @@ export interface SyncTransportOptions {
    * `https://host/api/greader.php`). Request paths are joined under the base path.
    */
   origin: string
-  auth: AuthStrategy
+  /** The account's strategy, or a factory given an unauthenticated sender (to sign in with). */
+  auth: AuthOption
   /** For tests (undici `MockAgent`); the default connects through the guarded DNS lookup. */
   dispatcher?: Dispatcher
   /** The one host whose private or loopback addresses may be reached: the user's own server. */
@@ -312,7 +313,7 @@ interface Answer {
 }
 
 export function createSyncTransport(options: SyncTransportOptions): SyncHttp {
-  const { auth, signal: caller } = options
+  const { signal: caller } = options
   const now = options.now ?? Date.now
   const allowedHost = scopedPrivateHost(options.origin, options.allowPrivateHost)
   const parsed = parseOrigin(options.origin, options.requireHttps ?? true, allowedHost)
@@ -396,6 +397,48 @@ export function createSyncTransport(options: SyncTransportOptions): SyncHttp {
     }
   }
 
+  /** Maps a status that isn't success; returns the 304 or 2xx answer unchanged. */
+  function answerOf(answer: Answer): SyncResponse {
+    const { status } = answer
+    if (status === 304) return { status, headers: answer.headers, body: null, notModified: true }
+    if (status >= 200 && status < 300) {
+      const type = answer.headers['content-type'] ?? ''
+      return {
+        status,
+        headers: answer.headers,
+        body: parseBody(answer.bytes ?? Buffer.alloc(0), type),
+        notModified: false
+      }
+    }
+    if (status === 401 || status === 403) throw fail({ code: 'sync-auth' })
+    if (status === 429) {
+      throw fail({ code: 'sync-rate-limit' }, parseRetryAfter(answer.headers['retry-after'], now()))
+    }
+    if (status === 503) {
+      throw fail({ code: 'sync-server' }, parseRetryAfter(answer.headers['retry-after'], now()))
+    }
+    if (status >= 500 && status <= 599) throw fail({ code: 'sync-server' })
+    throw fail({ code: 'http', status })
+  }
+
+  /** The URL of a request; throws a code when the origin or the path can't be used. */
+  function target(req: SyncRequest): URL {
+    if ('code' in parsed) throw fail(parsed)
+    const url = urlFor(parsed, req)
+    if (!url) throw fail({ code: 'not-web-address' })
+    return url
+  }
+
+  /** A request with no credentials, for a strategy's own sign-in calls. */
+  async function send(req: SyncRequest): Promise<SyncResponse> {
+    const url = target(req)
+    const prepared = prepare({ ...req, writeToken: undefined })
+    if (!prepared) throw fail({ code: 'check-failed' })
+    return answerOf(await exchange(url, req.method, prepared.headers, prepared.body))
+  }
+
+  const auth: AuthStrategy = typeof options.auth === 'function' ? options.auth(send) : options.auth
+
   /** Asks the strategy to renew once; a coded failure of its own (say, offline) passes through. */
   async function renew(): Promise<boolean> {
     try {
@@ -413,55 +456,45 @@ export function createSyncTransport(options: SyncTransportOptions): SyncHttp {
       await auth.apply(headers)
     } catch (error) {
       if (error instanceof SyncHttpError) throw error
+      if (caller?.aborted) throw abortError()
       throw fail({ code: 'sync-auth' })
     }
     return headers
   }
 
+  /** The request with the strategy's write fields merged into its form, over the adapter's. */
+  async function withWriteFields(req: SyncRequest): Promise<SyncRequest> {
+    if (!req.writeToken) return req
+    if (req.json !== undefined) throw fail({ code: 'check-failed' })
+    if (!auth.writeFields) throw fail({ code: 'sync-auth' })
+    let fields: Record<string, string>
+    try {
+      fields = await auth.writeFields()
+    } catch (error) {
+      if (error instanceof SyncHttpError) throw error
+      if (caller?.aborted) throw abortError()
+      throw fail({ code: 'sync-auth' })
+    }
+    return { ...req, form: { ...(req.form ?? {}), ...fields } }
+  }
+
   const http: SyncHttp = {
     async request(req: SyncRequest): Promise<SyncResponse> {
-      if ('code' in parsed) throw fail(parsed)
-      const url = urlFor(parsed, req)
-      if (!url) throw fail({ code: 'not-web-address' })
-      const prepared = prepare(req)
-      if (!prepared) throw fail({ code: 'check-failed' })
+      const url = target(req)
+      if (!prepare({ ...req, writeToken: undefined })) throw fail({ code: 'check-failed' })
+      if (req.writeToken && req.json !== undefined) throw fail({ code: 'check-failed' })
 
       let renewed = false
       for (;;) {
+        const prepared = prepare(await withWriteFields(req))
+        if (!prepared) throw fail({ code: 'check-failed' })
         const headers = await credentials(prepared.headers)
         const answer = await exchange(url, req.method, headers, prepared.body)
-        const { status } = answer
-
-        if (status === 401 || status === 403) {
-          if (!renewed) {
-            renewed = true
-            if (await renew()) continue
-          }
-          throw fail({ code: 'sync-auth' })
+        if ((answer.status === 401 || answer.status === 403) && !renewed) {
+          renewed = true
+          if (await renew()) continue
         }
-        if (status === 304) {
-          return { status, headers: answer.headers, body: null, notModified: true }
-        }
-        if (status >= 200 && status < 300) {
-          const type = answer.headers['content-type'] ?? ''
-          return {
-            status,
-            headers: answer.headers,
-            body: parseBody(answer.bytes ?? Buffer.alloc(0), type),
-            notModified: false
-          }
-        }
-        if (status === 429) {
-          throw fail(
-            { code: 'sync-rate-limit' },
-            parseRetryAfter(answer.headers['retry-after'], now())
-          )
-        }
-        if (status === 503) {
-          throw fail({ code: 'sync-server' }, parseRetryAfter(answer.headers['retry-after'], now()))
-        }
-        if (status >= 500 && status <= 599) throw fail({ code: 'sync-server' })
-        throw fail({ code: 'http', status })
+        return answerOf(answer)
       }
     }
   }

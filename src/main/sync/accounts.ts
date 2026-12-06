@@ -4,6 +4,7 @@
 // imports.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { normaliseServerUrl } from '../../shared/sync/serverUrl'
 import { serviceOf } from '../../shared/sync/services'
 import { parseAccountRefs, type SyncAccountRef } from '../../shared/sync/types'
 import { isSafeExternalUrl } from '../../shared/url'
@@ -26,13 +27,23 @@ export function userServerUrl(raw: unknown): string | null {
 }
 
 /**
+ * A user server for a service: a plain web address (`userServerUrl`), with the endpoint paths a
+ * reader may paste taken off (`normaliseServerUrl`), so main talks to the address it saves.
+ */
+export function userServerUrlFor(service: SyncAccountRef['service'], raw: unknown): string | null {
+  const url = userServerUrl(raw)
+  return url === null ? null : normaliseServerUrl(service, url)
+}
+
+/**
  * One account, made safe to use: a fixed-server service always talks to its own origin, whatever
  * was saved or sent, and a user server must be a plain web address. Null when it can't be used.
  */
 export function cleanAccountRef(ref: SyncAccountRef): SyncAccountRef | null {
   if (!isAccountId(ref.id)) return null
   const { server } = serviceOf(ref.service)
-  const serverUrl = server.kind === 'fixed' ? server.origin : userServerUrl(ref.serverUrl)
+  const serverUrl =
+    server.kind === 'fixed' ? server.origin : userServerUrlFor(ref.service, ref.serverUrl)
   if (serverUrl === null) return null
   return { id: ref.id, service: ref.service, serverUrl, username: ref.username.trim() }
 }

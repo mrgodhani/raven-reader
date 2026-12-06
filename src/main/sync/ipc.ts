@@ -11,7 +11,7 @@ import {
   type AccountSyncStatus,
   type SyncAccountRef
 } from '../../shared/sync/types'
-import { cleanAccountRefs, isAccountId, userServerUrl } from './accounts'
+import { cleanAccountRefs, isAccountId, userServerUrlFor } from './accounts'
 import type { SyncService as SyncEngineService } from './service'
 
 const MAX_USERNAME = 500
@@ -82,7 +82,7 @@ export function createSyncHandlers(deps: SyncHandlerDeps): SyncHandlers {
       const serverUrl =
         descriptor.server.kind === 'fixed'
           ? descriptor.server.origin
-          : userServerUrl(input.serverUrl)
+          : userServerUrlFor(input.service, input.serverUrl)
       if (serverUrl === null) return failed({ code: 'not-web-address' })
       // Checked first, so the service isn't asked about a secret that couldn't be kept.
       if (deps.keychainUsable && !deps.keychainUsable()) {

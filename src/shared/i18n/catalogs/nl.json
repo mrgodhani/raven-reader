@@ -119,6 +119,7 @@
     "sync-rate-limit": "De dienst vroeg Raven om te vertragen. Raven probeert het later opnieuw.",
     "sync-server": "De dienst had een probleem aan zijn kant. Probeer het later opnieuw.",
     "sync-bad-response": "De dienst antwoordde met iets wat Raven niet begreep.",
+    "sync-not-found": "Raven vond de dienst niet op dat adres. Controleer het serveradres.",
     "proxy-unreachable": "Raven kon je proxy niet bereiken. Controleer het adres in de proxy-instellingen.",
     "proxy-auth": "Je proxy heeft de aanmelding geweigerd. Controleer de gebruikersnaam en het wachtwoord in de proxy-instellingen.",
     "proxy-config": "Je proxy-instellingen zijn onvolledig of worden niet ondersteund. Controleer ze en probeer het opnieuw."
@@ -459,6 +460,7 @@
       "removeConfirm": "Account verwijderen",
       "verifying": "Controleren…",
       "credentialsRejected": "{service} heeft deze gegevens niet geaccepteerd. Controleer ze en probeer het opnieuw.",
+      "freshrssApiHint": "API-toegang moet aanstaan in FreshRSS (Instellingen › Authenticatie), en dit wachtwoord is je API-wachtwoord.",
       "lastSynced": "Laatst gesynchroniseerd {time}",
       "neverSynced": "Nog niet gesynchroniseerd",
       "syncingNow": "Synchroniseren…",

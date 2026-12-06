@@ -777,3 +777,69 @@ describe('sync engine (ids that cannot be placed)', () => {
     expect(outcome).toMatchObject({ ok: true, unplaceable: ['ghost-1'] })
   })
 })
+
+describe('delta changes that carry their entry (port change P1)', () => {
+  const options: FakeProviderOptions = { stateMode: 'delta', deltaEntries: true, pageSize: 10 }
+
+  it('a first sync also brings every unread or starred entry the state names', async () => {
+    const db = memoryDb()
+    const account = seeded(false)
+    const outcome = await run(db, createFakeProvider(account, options))
+    expect(outcome.ok).toBe(true)
+    const ids = snapshotOf(db).articles.map((a) => a.id)
+    expect(ids.sort()).toEqual(expectedIds(account, 'snapshot'))
+    expectFlagsMatch(db, account)
+  })
+
+  it('an old entry starred on the service after the first sync arrives, starred', async () => {
+    const db = memoryDb()
+    const account = seeded(false)
+    const provider = createFakeProvider(account, options)
+    await run(db, provider)
+    const old = account
+      .entryList()
+      .find(
+        (e) =>
+          Date.parse(e.createdAt) < FROM.getTime() &&
+          account.isRead(e.remoteId) &&
+          !account.isStarred(e.remoteId)
+      )
+    expect(old).toBeDefined()
+    expect(articleRow(db, old!.remoteId)).toBeUndefined()
+    account.star([old!.remoteId])
+    const outcome = await run(db, provider)
+    expect(outcome).toMatchObject({ ok: true, changed: true })
+    expect(articleRow(db, old!.remoteId)).toMatchObject({ isRead: true, isFavourite: true })
+  })
+
+  it('an old entry whose change leaves it read and unstarred is not brought in', async () => {
+    const db = memoryDb()
+    const account = seeded(false)
+    const provider = createFakeProvider(account, options)
+    await run(db, provider)
+    const old = account
+      .entryList()
+      .find(
+        (e) =>
+          Date.parse(e.createdAt) < FROM.getTime() &&
+          account.isRead(e.remoteId) &&
+          !account.isStarred(e.remoteId)
+      )!
+    account.star([old.remoteId])
+    account.unstar([old.remoteId])
+    await run(db, provider)
+    expect(articleRow(db, old.remoteId)).toBeUndefined()
+  })
+
+  it('a change without an entry for an unknown id is still ignored', async () => {
+    const db = memoryDb()
+    const account = seeded(false)
+    const provider = createFakeProvider(account, { stateMode: 'delta', pageSize: 10 })
+    await run(db, provider)
+    const old = account.entryList().find((e) => Date.parse(e.createdAt) < FROM.getTime())!
+    account.markUnread([old.remoteId])
+    account.star([old.remoteId])
+    await run(db, provider)
+    expect(articleRow(db, old.remoteId)).toBeUndefined()
+  })
+})

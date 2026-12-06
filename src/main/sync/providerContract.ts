@@ -57,6 +57,17 @@ export interface ProviderHarness {
   pageSize: number
   /** Called after each test (close a MockAgent, …). */
   dispose?(): void | Promise<void>
+  /**
+   * Entry fields the protocol has no place for, so they can't come back as the account holds
+   * them (default: both carried). `summary` false: the protocol has no summary apart from the
+   * content. `duration` false: enclosures carry no duration.
+   */
+  carries?: { summary?: boolean; duration?: boolean }
+  /**
+   * The folder the service puts every feed that has none in (a default category). When set, a
+   * feed the account holds outside any folder is expected in this one.
+   */
+  defaultFolder?: string
 }
 
 export type MakeHarness = (account: MockAccount) => ProviderHarness | Promise<ProviderHarness>
@@ -122,34 +133,37 @@ function expectNoDuplicates(list: string[]): void {
   expect(list.length).toBe(new Set(list).size)
 }
 
+type Carries = NonNullable<ProviderHarness['carries']>
+
 /** The fields an adapter must carry through from the service, compared in neutral form. */
-function entryView(e: RemoteEntry | MockEntry): Record<string, unknown> {
+function entryView(e: RemoteEntry | MockEntry, carries: Carries = {}): Record<string, unknown> {
   const view: Record<string, unknown> = {
     remoteId: e.remoteId,
     remoteFeedId: e.remoteFeedId,
     title: e.title,
     url: e.url,
     contentHtml: e.contentHtml,
-    summary: e.summary,
     author: e.author,
     publishedAt: new Date(e.publishedAt).toISOString()
   }
+  if (carries.summary !== false) view.summary = e.summary
   if (e.enclosure) {
     view.enclosure = { url: e.enclosure.url, type: e.enclosure.type }
-    if (e.enclosure.durationSec !== undefined) {
+    if (carries.duration !== false && e.enclosure.durationSec !== undefined) {
       ;(view.enclosure as Record<string, unknown>).durationSec = e.enclosure.durationSec
     }
   }
   return view
 }
 
-function feedView(f: RemoteFeed, icons: boolean): Record<string, unknown> {
+function feedView(f: RemoteFeed, icons: boolean, defaultFolder?: string): Record<string, unknown> {
+  const names = f.folderNames.length === 0 && defaultFolder ? [defaultFolder] : f.folderNames
   const view: Record<string, unknown> = {
     remoteId: f.remoteId,
     title: f.title,
     feedUrl: f.feedUrl,
     siteUrl: f.siteUrl,
-    folderNames: sorted(new Set(f.folderNames))
+    folderNames: sorted(new Set(names))
   }
   if (icons) view.iconUrl = f.iconUrl ?? null
   return view
@@ -159,11 +173,15 @@ const byId = (a: Record<string, unknown>, b: Record<string, unknown>): number =>
   String(a.remoteId) < String(b.remoteId) ? -1 : String(a.remoteId) > String(b.remoteId) ? 1 : 0
 
 /** Every entry the provider returned matches the account, including inline state when present. */
-function expectEntriesMatch(account: MockAccount, list: RemoteEntry[]): void {
+function expectEntriesMatch(
+  account: MockAccount,
+  list: RemoteEntry[],
+  carries: Carries = {}
+): void {
   for (const entry of list) {
     const held = account.entries.get(entry.remoteId)
     expect(held, `entry ${entry.remoteId} is on the account`).toBeDefined()
-    expect(entryView(entry)).toEqual(entryView(held as MockEntry))
+    expect(entryView(entry, carries)).toEqual(entryView(held as MockEntry, carries))
     if (entry.state) {
       expect(entry.state).toEqual({
         read: account.isRead(entry.remoteId),
@@ -296,7 +314,7 @@ export function runProviderContract(name: string, makeHarness: MakeHarness): voi
 
     describe('structure', () => {
       it('returns the account’s feeds and their folders', async () => {
-        const { account, provider, ctx } = await setup()
+        const { account, h, provider, ctx } = await setup()
         const icons = provider.capabilities.icons
         const result = await provider.structure(ctx)
         expect(result).not.toBe('not-modified')
@@ -304,12 +322,14 @@ export function runProviderContract(name: string, makeHarness: MakeHarness): voi
         expect(result.feeds.map((f) => feedView(f, icons)).sort(byId)).toEqual(
           account
             .feedList()
-            .map((f) => feedView(f, icons))
+            .map((f) => feedView(f, icons, h.defaultFolder))
             .sort(byId)
         )
-        // The seeded account has folders, and feeds outside any folder.
+        // The seeded account has folders, and feeds outside any folder (or in the service's
+        // default one).
         expect(result.feeds.some((f) => f.folderNames.length > 0)).toBe(true)
-        expect(result.feeds.some((f) => f.folderNames.length === 0)).toBe(true)
+        if (!h.defaultFolder)
+          expect(result.feeds.some((f) => f.folderNames.length === 0)).toBe(true)
       })
 
       it('is not-modified when nothing changed, and complete again for empty validators', async (test) => {
@@ -344,7 +364,7 @@ export function runProviderContract(name: string, makeHarness: MakeHarness): voi
         expect(result.feeds.map((f) => feedView(f, icons)).sort(byId)).toEqual(
           account
             .feedList()
-            .map((f) => feedView(f, icons))
+            .map((f) => feedView(f, icons, h.defaultFolder))
             .sort(byId)
         )
         const names = new Set(result.feeds.flatMap((f) => f.folderNames))
@@ -363,7 +383,7 @@ export function runProviderContract(name: string, makeHarness: MakeHarness): voi
         for (const page of run.pages) expect(page.length).toBeLessThanOrEqual(h.pageSize)
         expectNoDuplicates(ids(run.entries))
         expect(sorted(ids(run.entries))).toEqual(sorted(account.entries.keys()))
-        expectEntriesMatch(account, run.entries)
+        expectEntriesMatch(account, run.entries, h.carries)
       })
 
       it('the last page’s cursor yields nothing new', async () => {
@@ -386,7 +406,7 @@ export function runProviderContract(name: string, makeHarness: MakeHarness): voi
         const next = await drain(provider, ctx, run.cursor, EPOCH)
         expectNoDuplicates(ids(next.entries))
         expect(sorted(ids(next.entries))).toEqual(sorted(ids(fresh)))
-        expectEntriesMatch(account, next.entries)
+        expectEntriesMatch(account, next.entries, h.carries)
         const after = await drain(provider, ctx, next.cursor, EPOCH)
         expect(after.entries).toEqual([])
       })
@@ -403,8 +423,8 @@ export function runProviderContract(name: string, makeHarness: MakeHarness): voi
         expect(sorted(all)).toEqual(sorted(account.entries.keys()))
       })
 
-      it('a first run starts at `from`: only entries created after it', async () => {
-        const { account, provider, ctx } = await setup()
+      it('a first run starts at `from`: every entry created after it, and older ones only when unread or starred', async () => {
+        const { account, h, provider, ctx } = await setup()
         const list = account.entryList()
         const k = Math.floor(list.length / 2)
         const from = new Date(
@@ -412,7 +432,19 @@ export function runProviderContract(name: string, makeHarness: MakeHarness): voi
         )
         const run = await drain(provider, ctx, null, from)
         expectNoDuplicates(ids(run.entries))
-        expect(sorted(ids(run.entries))).toEqual(sorted(ids(list.slice(k))))
+        const got = new Set(ids(run.entries))
+        for (const entry of list.slice(k))
+          expect(got.has(entry.remoteId), entry.remoteId).toBe(true)
+        // Decision 2 at the port: an older entry may come only when it is unread or starred.
+        for (const entry of list.slice(0, k)) {
+          if (got.has(entry.remoteId)) {
+            expect(
+              !account.isRead(entry.remoteId) || account.isStarred(entry.remoteId),
+              entry.remoteId
+            ).toBe(true)
+          }
+        }
+        expectEntriesMatch(account, run.entries, h.carries)
       })
     })
 
@@ -436,6 +468,14 @@ export function runProviderContract(name: string, makeHarness: MakeHarness): voi
           return state.token
         }
 
+        // A delta provider's entries carry their state, and `state(null)` is a baseline on top of
+        // them: the view starts from the entries, then takes the baseline's changes.
+        if (mode === 'delta') {
+          for (const entry of (await drain(provider, ctx, null, EPOCH)).entries) {
+            expect(entry.state, `entry ${entry.remoteId} carries its state`).toBeDefined()
+            if (entry.state) view.set(entry.remoteId, { ...entry.state })
+          }
+        }
         let token = await check(null)
 
         // One real change of each kind.
@@ -464,6 +504,34 @@ export function runProviderContract(name: string, makeHarness: MakeHarness): voi
       })
     })
 
+    describe('delta entries', () => {
+      it('a delta change for an entry outside the first window carries the entry', async (test) => {
+        const { account, h, provider, ctx } = await setup()
+        if (provider.capabilities.stateMode !== 'delta') test.skip()
+        const list = account.entryList()
+        const k = Math.floor(list.length / 2)
+        const from = new Date(
+          (Date.parse(list[k - 1].createdAt) + Date.parse(list[k].createdAt)) / 2
+        )
+        await drain(provider, ctx, null, from)
+        const baseline = await provider.state(ctx, null)
+        if (baseline.kind !== 'delta') return
+        const old = list.slice(0, k).find((e) => !account.isStarred(e.remoteId))
+        expect(old).toBeDefined()
+        account.markRead([old!.remoteId])
+        account.star([old!.remoteId])
+        const next = await provider.state(ctx, baseline.token)
+        if (next.kind !== 'delta') return
+        const changes = next.changes.filter((c) => c.remoteId === old!.remoteId)
+        expect(changes.length).toBeGreaterThan(0)
+        const carried = changes.find((c) => c.entry)?.entry
+        expect(carried).toBeDefined()
+        expectEntriesMatch(account, [carried!], h.carries)
+        const last = changes[changes.length - 1]
+        expect(last.starred ?? carried!.state?.starred).toBe(true)
+      })
+    })
+
     describe('entriesByIds', () => {
       it('returns exactly the requested entries, in batches the caller sizes', async (test) => {
         const { account, provider, h, ctx } = await setup()
@@ -476,7 +544,7 @@ export function runProviderContract(name: string, makeHarness: MakeHarness): voi
         }
         expectNoDuplicates(ids(got))
         expect(sorted(ids(got))).toEqual(sorted(wanted))
-        expectEntriesMatch(account, got)
+        expectEntriesMatch(account, got, h.carries)
 
         // An id the account no longer has is left out, not an error.
         const [gone, kept] = sample(account, 2)
@@ -520,7 +588,7 @@ export function runProviderContract(name: string, makeHarness: MakeHarness): voi
         }
       })
 
-      it('applies a mixed batch and reports ids the service no longer has as gone', async () => {
+      it('applies a mixed batch; an id the service no longer has is accepted or gone', async () => {
         const { account, provider, ctx } = await setup()
         const [toRead, toStar, vanished] = sample(account, 3)
         account.markUnread([toRead])
@@ -531,8 +599,15 @@ export function runProviderContract(name: string, makeHarness: MakeHarness): voi
           { remoteId: toStar, field: 'starred', value: true },
           { remoteId: vanished, field: 'read', value: true }
         ])
-        expect(new Set(result.accepted)).toEqual(new Set([toRead, toStar]))
-        expect(new Set(result.gone)).toEqual(new Set([vanished]))
+        expect(new Set(result.accepted.filter((id) => id !== vanished))).toEqual(
+          new Set([toRead, toStar])
+        )
+        expect(result.gone).not.toContain(toRead)
+        expect(result.gone).not.toContain(toStar)
+        // Many services ignore unknown ids: the vanished one is accepted or gone, never neither,
+        // and either way the engine drops its queued change.
+        expect(result.accepted.includes(vanished) || result.gone.includes(vanished)).toBe(true)
+        expect(result.accepted.includes(vanished) && result.gone.includes(vanished)).toBe(false)
         expect(account.isRead(toRead)).toBe(true)
         expect(account.isStarred(toStar)).toBe(true)
         expect(account.hasEntry(vanished)).toBe(false)

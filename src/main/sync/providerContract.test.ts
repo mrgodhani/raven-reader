@@ -15,10 +15,10 @@ runProviderContract('fake (snapshot, one folder)', (account) =>
   fakeHarness(account, { stateMode: 'snapshot', multiFolder: false })
 )
 runProviderContract('fake (delta, multi-folder)', (account) =>
-  fakeHarness(account, { stateMode: 'delta', multiFolder: true })
+  fakeHarness(account, { stateMode: 'delta', multiFolder: true, deltaEntries: true })
 )
 runProviderContract('fake (delta, one folder)', (account) =>
-  fakeHarness(account, { stateMode: 'delta', multiFolder: false })
+  fakeHarness(account, { stateMode: 'delta', multiFolder: false, deltaEntries: true })
 )
 
 describe('fakeProvider beyond the contract', () => {

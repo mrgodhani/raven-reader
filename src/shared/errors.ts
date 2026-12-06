@@ -61,6 +61,8 @@ export const ERROR_CODES = [
   'sync-server',
   /** The sync service answered with something Raven couldn't understand. */
   'sync-bad-response',
+  /** Nothing at the address speaks the service's protocol (a 404, or a page that isn't the API). */
+  'sync-not-found',
   /** The proxy the reader chose couldn't be reached (refused, reset or timed out). */
   'proxy-unreachable',
   /** The proxy refused the sign-in (a 407, or SOCKS5 authentication refused). */

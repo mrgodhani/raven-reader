@@ -126,6 +126,7 @@
     "sync-rate-limit": "Le service a demandé à Raven de ralentir. Raven réessaiera plus tard.",
     "sync-server": "Le service a rencontré un problème de son côté. Réessayez plus tard.",
     "sync-bad-response": "Le service a répondu par quelque chose que Raven n’a pas compris.",
+    "sync-not-found": "Raven n’a pas trouvé le service à cette adresse. Vérifiez l’adresse du serveur.",
     "proxy-unreachable": "Raven n’a pas pu joindre votre proxy. Vérifiez son adresse dans les réglages du proxy.",
     "proxy-auth": "Votre proxy a refusé l’identification. Vérifiez le nom d’utilisateur et le mot de passe dans les réglages du proxy.",
     "proxy-config": "Vos réglages de proxy sont incomplets ou non pris en charge. Vérifiez-les puis réessayez."
@@ -482,6 +483,7 @@
       "removeConfirm": "Supprimer le compte",
       "verifying": "Vérification…",
       "credentialsRejected": "{service} n’a pas accepté ces informations. Vérifiez-les et réessayez.",
+      "freshrssApiHint": "L’accès par API doit être activé dans FreshRSS (Configuration › Authentification), et ce mot de passe est votre mot de passe d’API.",
       "lastSynced": "Dernière synchronisation {time}",
       "neverSynced": "Pas encore synchronisé",
       "syncingNow": "Synchronisation…",

@@ -288,6 +288,31 @@ function dropUnpushable(db: Db, accountId: string, articleIds: string[]): void {
   })
 }
 
+/**
+ * The entries a delta answer carries that may come in: per entry the last value of each field
+ * (falling back to the entry's inline state), kept only when it leaves the entry unread or starred.
+ */
+function deltaEntries(
+  state: Extract<RemoteState, { kind: 'delta' }>
+): Array<{ entry: RemoteEntry; read: boolean; starred: boolean }> {
+  const latest = new Map<string, { entry?: RemoteEntry; read?: boolean; starred?: boolean }>()
+  for (const change of state.changes) {
+    const row = latest.get(change.remoteId) ?? {}
+    if (change.entry && change.entry.remoteId === change.remoteId) row.entry = change.entry
+    if (change.read !== undefined) row.read = change.read
+    if (change.starred !== undefined) row.starred = change.starred
+    latest.set(change.remoteId, row)
+  }
+  const out: Array<{ entry: RemoteEntry; read: boolean; starred: boolean }> = []
+  for (const row of latest.values()) {
+    if (!row.entry) continue
+    const read = row.read ?? row.entry.state?.read ?? false
+    const starred = row.starred ?? row.entry.state?.starred ?? false
+    if (!read || starred) out.push({ entry: row.entry, read, starred })
+  }
+  return out
+}
+
 export function createSyncEngine({ db, now = () => new Date() }: SyncEngineDeps): SyncEngine {
   return {
     async sync({ accountId, provider, http, signal, skipIds }) {
@@ -425,6 +450,30 @@ export function createSyncEngine({ db, now = () => new Date() }: SyncEngineDeps)
             })
             added += batchAdded
             if (batchAdded > 0) changed = true
+          }
+        }
+        // A delta change may carry its entry: one Raven lacks comes in when the change leaves it
+        // unread or starred (an old entry starred on the service after the first sync).
+        if (state.kind === 'delta') {
+          const carried = deltaEntries(state)
+          if (carried.length > 0) {
+            const flagsById = new Map(carried.map((c) => [c.entry.remoteId, c]))
+            const deltaAdded = db.transaction((tx) => {
+              const result = insertEntries(
+                tx,
+                accountId,
+                carried.map((c) => c.entry),
+                (e) => {
+                  const flags = flagsById.get(e.remoteId)
+                  return { read: flags?.read ?? false, favourite: flags?.starred ?? false }
+                },
+                stamp
+              )
+              updateKinds(tx, result.feedIds)
+              return result.added
+            })
+            added += deltaAdded
+            if (deltaAdded > 0) changed = true
           }
         }
         const flagsWritten = db.transaction((tx) => {

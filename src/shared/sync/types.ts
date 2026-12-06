@@ -3,7 +3,7 @@
 import type { CodedError } from '../errors'
 import type { SyncService } from '../types'
 
-export type ProtocolId = 'feedbin' // V1; 'miniflux' and 'greader' join with their modules
+export type ProtocolId = 'feedbin' | 'miniflux' | 'greader'
 
 export interface ProviderCapabilities {
   stateMode: 'snapshot' | 'delta'
@@ -50,7 +50,11 @@ export type RemoteState =
   | { kind: 'snapshot'; unread: Set<string>; starred: Set<string> }
   | {
       kind: 'delta'
-      changes: Array<{ remoteId: string; read?: boolean; starred?: boolean }>
+      /**
+       * Each change sets the fields it carries. `entry`, when present, is the whole entry: the
+       * engine inserts it when Raven doesn't hold it and the change leaves it unread or starred.
+       */
+      changes: Array<{ remoteId: string; read?: boolean; starred?: boolean; entry?: RemoteEntry }>
       token: string
     }
 

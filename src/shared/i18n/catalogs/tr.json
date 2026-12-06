@@ -119,6 +119,7 @@
     "sync-rate-limit": "Hizmet Raven’dan yavaşlamasını istedi. Raven daha sonra yeniden deneyecek.",
     "sync-server": "Hizmetin kendi tarafında bir sorun oluştu. Daha sonra yeniden deneyin.",
     "sync-bad-response": "Hizmet, Raven’ın anlamadığı bir yanıt verdi.",
+    "sync-not-found": "Raven bu adreste hizmeti bulamadı. Sunucu adresini kontrol edin.",
     "proxy-unreachable": "Raven proxy’nize ulaşamadı. Adresi proxy ayarlarından kontrol edin.",
     "proxy-auth": "Proxy’niz oturum açmayı reddetti. Kullanıcı adını ve parolayı proxy ayarlarından kontrol edin.",
     "proxy-config": "Proxy ayarlarınız eksik veya desteklenmiyor. Kontrol edip yeniden deneyin."
@@ -459,6 +460,7 @@
       "removeConfirm": "Hesabı kaldır",
       "verifying": "Denetleniyor…",
       "credentialsRejected": "{service} bu bilgileri kabul etmedi. Bilgileri denetleyip yeniden deneyin.",
+      "freshrssApiHint": "FreshRSS’te API erişimi açık olmalı (Ayarlar › Kimlik doğrulama) ve buradaki parola API parolanızdır.",
       "lastSynced": "Son eşzamanlama {time}",
       "neverSynced": "Henüz eşzamanlanmadı",
       "syncingNow": "Eşzamanlanıyor…",

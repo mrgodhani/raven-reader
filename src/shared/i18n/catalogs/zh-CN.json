@@ -112,6 +112,7 @@
     "sync-rate-limit": "服务要求 Raven 放慢速度。Raven 稍后会重试。",
     "sync-server": "服务端出现了问题。请稍后重试。",
     "sync-bad-response": "服务返回了 Raven 无法理解的内容。",
+    "sync-not-found": "Raven 在该地址找不到服务。请检查服务器地址。",
     "proxy-unreachable": "Raven 无法连接到你的代理。请在代理设置中检查其地址。",
     "proxy-auth": "你的代理拒绝了登录。请在代理设置中检查用户名和密码。",
     "proxy-config": "代理设置不完整或不受支持。请检查后重试。"
@@ -436,6 +437,7 @@
       "removeConfirm": "移除账户",
       "verifying": "正在检查…",
       "credentialsRejected": "{service}不接受这些信息。请检查后重试。",
+      "freshrssApiHint": "需要在 FreshRSS 中开启 API 访问（设置 › 认证），此处填写的是 API 密码。",
       "lastSynced": "上次同步 {time}",
       "neverSynced": "尚未同步",
       "syncingNow": "正在同步…",

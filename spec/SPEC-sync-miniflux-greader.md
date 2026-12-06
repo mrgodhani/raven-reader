@@ -1,6 +1,6 @@
 # Spec Delta: Miniflux and Google Reader API sync — V1
 
-Status: proposed (2026-12-06). Delta on `spec/SPEC-service-sync.md` (approved 2026-12-05, Feedbin shipped 2026-12-06). Everything not written here is inherited from it: the engine, outbox, transport rules, mapping, status and controls, bridge, error handling and boundaries.
+Status: built (2026-12-06), both modules on one branch and in one PR; the smoke checks against real servers are open (criterion 14). Where the build differs from what was proposed, the behaviour below says so, marked _As built_. Delta on `spec/SPEC-service-sync.md` (approved 2026-12-05, Feedbin shipped 2026-12-06). Everything not written here is inherited from it: the engine, outbox, transport rules, mapping, status and controls, bridge, error handling and boundaries.
 
 Modules (see `spec/capability-map.md`), built and shipped in this order, one PR each:
 
@@ -13,7 +13,7 @@ References, read 2026-12-06:
 
 - Miniflux: `miniflux/v2` `internal/api/README.md` (the endpoint reference, main branch) and `internal/storage/entry.go`.
 - FreshRSS: `p/api/greader.php` (edge branch) and the FreshRSS Google Reader API developer page.
-- Not yet read: FreshRSS's `Entry::toGReader` (the item JSON shape) and `FreshRSS_Search` (whether `ot` is inclusive). Plan task 0 reads both before any fixture is written (see Open questions).
+- Read by plan task 0 before any fixture was written: FreshRSS's `Entry::toGReader` (the item JSON shape) and its `ot` rule. The findings are in `tasks/plan-sync-miniflux-greader.md`.
 
 ## Objective
 
@@ -159,13 +159,14 @@ The header name moves from `service.ts` into the descriptor, so `X-Auth-Token` l
 15. **Descriptor (FreshRSS row):**
     - protocol `greader`
     - auth `{ kind: 'client-login' }`
-    - server `{ kind: 'user', basePath: '/api/greader.php' }`
+    - server `{ kind: 'user', basePath: '/api/greader.php', strip: ['/api', '/i'] }`
     - fields as today
     - `authHint` as in P5
 16. **Capabilities:** `stateMode: 'snapshot'`, `multiFolder: true`, `icons: true`, `structureWrite: []`, `maxPushBatch: 250`, `maxFetchByIds: 250`.
     - `multiFolder` is true because the protocol allows several labels per feed; FreshRSS always sends one, which the same code handles.
     - The batch sizes are chosen by us: FreshRSS sets no cap, and they keep each body well under the 20 MB limit.
 17. **`verify`:** sign in, then fetch the token. Each failure maps as in behaviours 7 and 2.
+    - _As built:_ sign in, then `GET /reader/api/0/user-info`. The token comes back in a response body, so fetching it from the adapter would break P2 (an adapter never sees a session or write token); the strategy fetches it only for a write. A sign-in or `user-info` answering `404`, or a `2xx` that isn't the protocol's shape, is `sync-not-found`.
 18. **`structure`:** `GET /reader/api/0/subscription/list?output=json`.
     - A feed's remote id is its `id` as sent (`feed/52`), an opaque string; `ids.ts` already escapes it.
     - Its folders are the `label` of each `categories` item whose id is a `user/-/label/…`.
@@ -175,6 +176,7 @@ The header name moves from `service.ts` into the descriptor, so `X-Auth-Token` l
     - The first run's `ot` is `from`. A later run's `ot` is the newest crawl time seen, floored to seconds.
     - Items whose crawl time is before `ot` are dropped by the adapter, because FreshRSS also matches `ot` against the modified date.
     - The cursor is `{ ot, c, newest }`, base64url JSON. It becomes `{ ot: newest }` once the stream ends: no `continuation` in the answer.
+    - _As built:_ the path is the full stream id, `stream/contents/user/-/state/com.google/reading-list`. The cursor is `{ ot, c, seen, newest }`, where `seen` and `newest` each hold a crawl time in milliseconds and the ids crawled at that millisecond: `seen` from the last finished run, `newest` for the run in progress. A later run's `ot` is `seen` floored to the second, and items `seen` already covers are dropped, so a run with nothing new returns nothing, even when items share the boundary second.
     - Old unread and starred items come through `state` and `entriesByIds`, which the engine already does for snapshot providers.
 20. **`state` (snapshot):** `GET /reader/api/0/stream/items/ids`, paged by `continuation` with `n=10000`:
     - `s=user/-/state/com.google/reading-list&xt=user/-/state/com.google/read` for the unread set
@@ -185,15 +187,16 @@ The header name moves from `service.ts` into the descriptor, so `X-Auth-Token` l
     - Item ids at the port are **decimal** strings, the form `items/ids` returns.
     - The long form `tag:google.com,2005:reader/item/<16 hex>` in `contents` is converted to decimal with `BigInt` as an unsigned 64-bit value.
     - Any other id shape is `sync-bad-response`.
-24. **Mapping** (shape to be confirmed by plan task 0):
+24. **Mapping** (shape confirmed by plan task 0):
     - The `alternate` or `canonical` href becomes `url`.
     - `summary.content` or `content.content` becomes `contentHtml`.
     - `published` (seconds) becomes `publishedAt`.
     - `crawlTimeMsec` is the crawl time used for paging.
     - `origin.streamId` becomes `remoteFeedId`.
-    - The first `enclosure` becomes `enclosure`.
+    - The first `enclosure` becomes `enclosure`. _As built:_ the first audio or video one, as for Miniflux, since FreshRSS also lists images there.
     - State is not read from `categories`: snapshot state is authoritative.
 25. **Budget:** a sync with nothing new costs at most five requests (subscriptions, one empty contents page, the two id lists, and the sign-in and token on a session's first sync).
+    - _As built:_ the five are the sign-in, subscriptions, one contents page and the two id lists. The token is fetched only when a sync pushes.
 
 ## Commands
 
@@ -311,6 +314,8 @@ async *entries(ctx, cursor, from) {
 - **Miniflux extras:** saving entries to integrations, sharing, reading progress, and `GET /v1/entries/ids` (main branch only, not in releases up to 2.3.6).
 
 ## Open questions
+
+When planning (2026-12-06), the defaults were taken without an answer; see the plan's Decisions. 1: https only in V1, and the question stays open for later. 2: done (plan task 0), and the shape matched apart from `summary.content`. 3: the smoke checks stay open. 4: a folder.
 
 1. **Plain http to a user's own server.** Self-hosted Miniflux and FreshRSS often run on a LAN over http.
    - Recommendation: allow `http://` only when the host is loopback, a private address or `.local`, which is the same scope as `allowPrivateHost`. Show one line in the form saying the connection isn't encrypted. Public hosts stay https only.

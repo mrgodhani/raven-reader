@@ -126,6 +126,7 @@
     "sync-rate-limit": "El servei ha demanat a Raven que vagi més a poc a poc. Raven ho tornarà a provar més tard.",
     "sync-server": "El servei ha tingut un problema pel seu cantó. Torna-ho a provar més tard.",
     "sync-bad-response": "El servei ha respost amb alguna cosa que Raven no ha entès.",
+    "sync-not-found": "Raven no ha trobat el servei en aquesta adreça. Comprova l’adreça del servidor.",
     "proxy-unreachable": "Raven no ha pogut connectar amb el servidor intermediari. Comproveu-ne l’adreça als paràmetres del proxy.",
     "proxy-auth": "El servidor intermediari ha rebutjat l’inici de sessió. Comproveu el nom d’usuari i la contrasenya als paràmetres del proxy.",
     "proxy-config": "Els paràmetres del proxy són incomplets o no es poden fer servir. Comproveu-los i torneu-ho a provar."
@@ -482,6 +483,7 @@
       "removeConfirm": "Eliminar el compte",
       "verifying": "Comprovant…",
       "credentialsRejected": "{service} no ha acceptat aquestes dades. Revisa-les i torna-ho a provar.",
+      "freshrssApiHint": "Cal activar l’accés per API a FreshRSS (Configuració › Autenticació), i aquesta contrasenya és la contrasenya de l’API.",
       "lastSynced": "Última sincronització {time}",
       "neverSynced": "Encara sense sincronitzar",
       "syncingNow": "Sincronitzant…",

@@ -6,6 +6,18 @@ import type { AccountSyncStatus, SyncAccountRef } from '../../shared/sync/types'
 import { createSyncHandlers, registerSyncIpc, type SyncHandlerDeps } from './ipc'
 import type { SyncService } from './service'
 
+// A row whose adapter hasn't shipped: FreshRSS stands in for one here, whatever the real table says.
+vi.mock('../../shared/sync/services', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../shared/sync/services')>()
+  const SERVICES = { ...actual.SERVICES, freshrss: { ...actual.SERVICES.freshrss, protocol: null } }
+  return {
+    ...actual,
+    SERVICES,
+    serviceOf: (id: keyof typeof SERVICES) => SERVICES[id],
+    isSyncable: (id: keyof typeof SERVICES) => SERVICES[id].protocol !== null
+  }
+})
+
 const SECRET = 'hunter2-very-secret'
 
 type VerifyResult = { ok: true } | { ok: false; error: CodedError }
@@ -91,6 +103,13 @@ const minifluxInput = {
   accountId: 'miniflux-m1x2',
   service: 'miniflux',
   serverUrl: ' https://reader.example.com ',
+  secret: SECRET
+}
+const unsupportedInput = {
+  accountId: 'freshrss-m1x2',
+  service: 'freshrss',
+  serverUrl: 'https://rss.example.com',
+  username: 'me',
   secret: SECRET
 }
 
@@ -208,8 +227,29 @@ describe('sync:verifyAndSave', () => {
 
   it('only stores the secret for a service without an adapter', async () => {
     const { h, calls, map } = setup()
-    expect(await h.verifyAndSave(minifluxInput)).toEqual({ ok: true })
+    expect(await h.verifyAndSave(unsupportedInput)).toEqual({ ok: true })
     expect(calls.verify).toBeUndefined()
+    expect(map.get('account.freshrss-m1x2')).toBe(SECRET)
+  })
+
+  it('verifies a user-server account at its normalised address', async () => {
+    const { h, calls, map } = setup()
+    const result = await h.verifyAndSave({
+      ...minifluxInput,
+      serverUrl: ' https://reader.example.com/miniflux/v1/ '
+    })
+    expect(result).toEqual({ ok: true })
+    expect(calls.verify).toEqual([
+      [
+        {
+          id: 'miniflux-m1x2',
+          service: 'miniflux',
+          serverUrl: 'https://reader.example.com/miniflux',
+          username: ''
+        },
+        SECRET
+      ]
+    ])
     expect(map.get('account.miniflux-m1x2')).toBe(SECRET)
   })
 

@@ -1,0 +1,36 @@
+[
+  {
+    "id": 42,
+    "user_id": 1,
+    "feed_url": "https://example.org/feed.xml",
+    "site_url": "https://example.org/",
+    "title": "Example Org",
+    "checked_at": "2026-12-01T09:00:00.000000-05:00",
+    "etag_header": "",
+    "last_modified_header": "",
+    "parsing_error_message": "",
+    "parsing_error_count": 0,
+    "scraper_rules": "",
+    "rewrite_rules": "",
+    "crawler": false,
+    "blocklist_rules": "",
+    "keeplist_rules": "",
+    "user_agent": "",
+    "username": "",
+    "password": "",
+    "disabled": false,
+    "ignore_http_cache": false,
+    "fetch_via_proxy": false,
+    "category": { "id": 3, "user_id": 1, "title": "Tech", "hide_globally": false },
+    "icon": { "feed_id": 42, "icon_id": 7, "external_icon_id": "c0ffee" }
+  },
+  {
+    "id": 9223372036854775807,
+    "user_id": 1,
+    "feed_url": "https://podcast.example.net/rss",
+    "site_url": "",
+    "title": "",
+    "category": { "id": 1, "user_id": 1, "title": "All", "hide_globally": false },
+    "icon": { "feed_id": 9223372036854775807, "icon_id": 0, "external_icon_id": "" }
+  }
+]

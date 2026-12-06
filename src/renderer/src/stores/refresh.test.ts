@@ -10,6 +10,11 @@ import { useRefreshStore } from './refresh'
 import { useSettingsStore } from './settings'
 import { useSyncStore } from './sync'
 
+// These tests include a service with no adapter; Miniflux stands in as one.
+vi.mock('@shared/sync/services', async (importOriginal) =>
+  (await import('@/test/withoutAdapter')).withoutAdapter(await importOriginal(), 'miniflux')
+)
+
 const idle = (over: Partial<RefreshStatus> = {}): RefreshStatus => ({
   phase: 'idle',
   done: 0,

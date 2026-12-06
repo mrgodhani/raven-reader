@@ -1,0 +1,32 @@
+{
+  "subscriptions": [
+    {
+      "id": "feed/52",
+      "title": "Example Org",
+      "categories": [{ "id": "user/-/label/Tech", "label": "Tech" }],
+      "url": "https://example.org/feed.xml",
+      "htmlUrl": "https://example.org/",
+      "iconUrl": "https://fresh.example.com/f.php?7b2a1c3d"
+    },
+    {
+      "id": "feed/7",
+      "title": "",
+      "categories": [],
+      "url": "https://podcast.example.net/rss",
+      "htmlUrl": "",
+      "iconUrl": ""
+    },
+    {
+      "id": "feed/9",
+      "title": "Two labels",
+      "categories": [
+        { "id": "user/-/label/News", "label": "News" },
+        { "id": "user/-/state/com.google/starred", "label": "starred" },
+        { "id": "user/-/label/日本語" }
+      ],
+      "url": "https://two.example.com/atom",
+      "htmlUrl": "https://two.example.com/",
+      "iconUrl": "/f.php?relative"
+    }
+  ]
+}

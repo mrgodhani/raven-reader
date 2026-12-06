@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   PUSH_DEBOUNCE_MS,
   type AccountSyncStatus,
+  type ProtocolId,
   type SyncAccountRef
 } from '../../shared/sync/types'
 import type { Db } from '../db/index'
@@ -145,7 +146,8 @@ function setup(
   const provider = routed(remotes)
   const service = createSyncService({
     db,
-    providers: { feedbin: () => provider },
+    // No Miniflux provider here: account M stands in as a service without an adapter.
+    providers: { feedbin: () => provider } as Record<ProtocolId, () => SyncProvider>,
     transportFor,
     readSecret,
     now: () => new Date(),
@@ -551,18 +553,17 @@ describe('defaultTransportFor', () => {
     expect(typeof http.request).toBe('function')
   })
 
-  it('refuses client-login, which is not supported yet', () => {
-    expect(() =>
-      defaultTransportFor(
-        {
-          id: 'freshrss-e5',
-          service: 'freshrss',
-          serverUrl: 'https://fresh.example.test',
-          username: 'me'
-        },
-        SECRET,
-        new AbortController().signal
-      )
-    ).toThrow()
+  it('builds a client-login transport for a user server, signing in only when asked', () => {
+    const http = defaultTransportFor(
+      {
+        id: 'freshrss-e5',
+        service: 'freshrss',
+        serverUrl: 'https://fresh.example.test',
+        username: 'me'
+      },
+      SECRET,
+      new AbortController().signal
+    )
+    expect(typeof http.request).toBe('function')
   })
 })

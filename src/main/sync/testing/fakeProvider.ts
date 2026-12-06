@@ -27,6 +27,8 @@ import type { MockAccount, MockEntry } from './mockAccount'
 
 export interface FakeProviderOptions {
   stateMode: 'snapshot' | 'delta'
+  /** Delta mode only: each change carries its whole entry, as a service with full rows does. */
+  deltaEntries?: boolean
   /** Default true. When false, a feed is reported in its first folder only. */
   multiFolder?: boolean
   /** Default true. When false, feeds come without icons. */
@@ -250,7 +252,17 @@ export function createFakeProvider(
               starred: account.isStarred(e.remoteId)
             }))
           : account.changesSince(Number(decode(token, 'token').seq))
-      return { kind: 'delta', changes, token: encode({ k: 'token', seq: account.seq }) }
+      const withEntries = options.deltaEntries
+        ? changes.map((change) => {
+            const entry = account.entries.get(change.remoteId)
+            return entry ? { ...change, entry: toEntry(entry) } : change
+          })
+        : changes
+      return {
+        kind: 'delta',
+        changes: withEntries,
+        token: encode({ k: 'token', seq: account.seq })
+      }
     },
 
     async push(ctx, changes: StateChange[]) {

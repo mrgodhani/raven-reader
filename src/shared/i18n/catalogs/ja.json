@@ -112,6 +112,7 @@
     "sync-rate-limit": "サービスからRavenに速度を落とすよう求められました。Ravenは後でもう一度試します。",
     "sync-server": "サービス側で問題が発生しました。しばらくしてからもう一度お試しください。",
     "sync-bad-response": "サービスがRavenに理解できない応答を返しました。",
+    "sync-not-found": "そのアドレスにサービスが見つかりませんでした。サーバーのアドレスを確認してください。",
     "proxy-unreachable": "Ravenはプロキシに接続できませんでした。プロキシ設定でアドレスを確認してください。",
     "proxy-auth": "プロキシがサインインを拒否しました。プロキシ設定でユーザー名とパスワードを確認してください。",
     "proxy-config": "プロキシ設定が不完全か、対応していません。確認してからもう一度お試しください。"
@@ -436,6 +437,7 @@
       "removeConfirm": "アカウントを削除",
       "verifying": "確認中…",
       "credentialsRejected": "{service}がこの情報を受け付けませんでした。内容を確認して、もう一度お試しください。",
+      "freshrssApiHint": "FreshRSS で API アクセスを有効にしてください（設定 › 認証）。ここに入力するのは API パスワードです。",
       "lastSynced": "最終同期 {time}",
       "neverSynced": "未同期",
       "syncingNow": "同期中…",

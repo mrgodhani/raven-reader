@@ -20,6 +20,11 @@ export interface SyncRequest {
   form?: Record<string, string | string[]>
   /** Extra headers; credentials are added by the transport's auth strategy, not here. */
   headers?: Record<string, string>
+  /**
+   * A write that needs the account's write token: the auth strategy's write fields are merged
+   * into `form`, so the adapter never sees the token. Needs a form body (or none).
+   */
+  writeToken?: boolean
 }
 
 export interface SyncResponse {

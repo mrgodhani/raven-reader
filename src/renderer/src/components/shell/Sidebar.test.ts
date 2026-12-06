@@ -15,6 +15,11 @@ import { useSyncStore } from '@/stores/sync'
 import { useUiStore } from '@/stores/ui'
 import Sidebar from './Sidebar.vue'
 
+// These tests include a service with no adapter; Miniflux stands in as one.
+vi.mock('@shared/sync/services', async (importOriginal) =>
+  (await import('@/test/withoutAdapter')).withoutAdapter(await importOriginal(), 'miniflux')
+)
+
 let backend: Awaited<ReturnType<typeof sampleLibraryBackend>>
 
 beforeEach(async () => {

@@ -1,0 +1,44 @@
+{
+  "id": "user/-/state/com.google/reading-list",
+  "updated": 1764979200,
+  "items": [
+    {
+      "id": "tag:google.com,2005:reader/item/0006453d3e426240",
+      "crawlTimeMsec": "1764979200123",
+      "timestampUsec": "1764979200123456",
+      "published": 1764975600,
+      "title": "Hello from FreshRSS",
+      "canonical": [{ "href": "https://example.org/hello" }],
+      "alternate": [{ "href": "https://example.org/hello" }],
+      "categories": [
+        "user/-/state/com.google/reading-list",
+        "user/-/label/Tech",
+        "user/-/state/com.google/read"
+      ],
+      "origin": {
+        "streamId": "feed/52",
+        "htmlUrl": "https://example.org/",
+        "title": "Example Org"
+      },
+      "summary": { "content": "<p>Body</p>" },
+      "author": "Ada"
+    },
+    {
+      "id": "tag:google.com,2005:reader/item/ffffffffffffffff",
+      "crawlTimeMsec": "1764979260000",
+      "timestampUsec": "1764979260000000",
+      "published": 0,
+      "title": "",
+      "canonical": [{ "href": "https://podcast.example.net/ep/1" }],
+      "alternate": [{ "href": "https://podcast.example.net/ep/1" }],
+      "categories": ["user/-/state/com.google/reading-list", "user/-/state/com.google/starred"],
+      "origin": { "streamId": "feed/7", "htmlUrl": "", "title": "" },
+      "summary": { "content": "" },
+      "enclosure": [
+        { "href": "https://podcast.example.net/cover.jpg", "type": "image/jpeg" },
+        { "href": "https://podcast.example.net/ep/1.mp3", "type": "audio/mpeg", "length": 1234 }
+      ]
+    }
+  ],
+  "continuation": "1764979260000000"
+}

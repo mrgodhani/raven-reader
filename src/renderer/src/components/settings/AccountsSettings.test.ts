@@ -48,13 +48,15 @@ const setStatus = (s: Partial<AccountSyncStatus> & { accountId: string }): void 
 // A service with no adapter, to check what the form shows for one.
 vi.mock('@shared/sync/services', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@shared/sync/services')>()
+  // Miniflux stands in as a service with no adapter; testsvc as a fixed-origin one.
   const SERVICES = {
     ...actual.SERVICES,
+    miniflux: { ...actual.SERVICES.miniflux, protocol: null },
     testsvc: {
       id: 'testsvc',
       name: 'Testsvc',
       protocol: null,
-      auth: 'basic',
+      auth: { kind: 'basic' },
       server: { kind: 'fixed', origin: 'https://api.testsvc.example' },
       fields: {
         blurb: 'settings.accounts.blurbMiniflux',
@@ -280,6 +282,62 @@ describe('AccountsSettings', () => {
     w.unmount()
   })
 
+  it('saves the server address as the service is reached, without an endpoint path pasted on', async () => {
+    const w = mountPage()
+    await addMiniflux(w, ' https://home.example.com/miniflux/v1/ ')
+    expect(sync.verifyAndSave).toHaveBeenCalledWith(
+      expect.objectContaining({ serverUrl: 'https://home.example.com/miniflux' })
+    )
+    expect(useSettingsStore().state.accounts[0].serverUrl).toBe('https://home.example.com/miniflux')
+    w.unmount()
+  })
+
+  it('says under the server address, not the key, when nothing at that address is the service', async () => {
+    sync.verifyAndSave.mockResolvedValueOnce({ ok: false, error: { code: 'sync-not-found' } })
+    const w = mountPage()
+    await addMiniflux(w, 'home.example.com')
+    const server = w.get('#sync-server')
+    expect(server.attributes('aria-invalid')).toBe('true')
+    expect(document.getElementById(server.attributes('aria-describedby')!)?.textContent).toContain(
+      'couldn’t find the service at that address'
+    )
+    expect(w.get('#sync-secret').attributes('aria-invalid')).not.toBe('true')
+    expect(useSettingsStore().state.accounts).toEqual([])
+    w.unmount()
+  })
+
+  it('adds the service’s own hint when it refuses the sign-in, and only then', async () => {
+    sync.verifyAndSave.mockResolvedValue({ ok: false, error: { code: 'sync-auth' } })
+    const w = mountPage()
+    await w.get('[data-action="add-account"]').trigger('click')
+    await w.findAll('[role="radio"]')[1].trigger('click') // FreshRSS: has a hint
+    await flushPromises()
+    await w.get('#sync-server').setValue('fresh.example.com/i/')
+    await w.get('#sync-user').setValue('reader')
+    await w.get('#sync-secret').setValue('pw')
+    await w.get('[data-add-account-form]').trigger('submit')
+    await flushPromises()
+    expect(sync.verifyAndSave).toHaveBeenCalledWith(
+      expect.objectContaining({ service: 'freshrss', serverUrl: 'https://fresh.example.com' })
+    )
+    const secret = w.get('#sync-secret')
+    const described = secret.attributes('aria-describedby')!.split(' ')
+    const text = described.map((id) => document.getElementById(id)?.textContent ?? '').join(' ')
+    expect(text).toContain('FreshRSS didn’t accept these details')
+    expect(text).toContain('API access must be turned on in FreshRSS')
+
+    // Miniflux has no hint: the refusal alone.
+    await w.findAll('[role="radio"]')[0].trigger('click')
+    await flushPromises()
+    await w.get('#sync-server').setValue('home.example.com')
+    await w.get('#sync-secret').setValue('k')
+    await w.get('[data-add-account-form]').trigger('submit')
+    await flushPromises()
+    expect(w.get('[data-add-account-form]').text()).toContain('Miniflux didn’t accept')
+    expect(w.get('[data-add-account-form]').text()).not.toContain('API access')
+    w.unmount()
+  })
+
   it('says Saving…, not Checking…, for a service without an adapter, which checks nothing', async () => {
     let finish!: (v: unknown) => void
     sync.verifyAndSave.mockReturnValueOnce(new Promise((r) => (finish = r)))
@@ -386,6 +444,29 @@ describe('AccountsSettings', () => {
     await w.get('[data-sign-in-form]').trigger('submit')
     await flushPromises()
     expect(w.get('[data-sign-in-form]').text()).toContain('Feedbin didn’t accept these details')
+    w.unmount()
+  })
+
+  it('adds the service’s hint when signing in again is refused', async () => {
+    useSettingsStore().state.accounts.push({
+      id: 'freshrss-1',
+      service: 'freshrss',
+      serverUrl: 'https://fresh.example.com',
+      username: 'reader',
+      hasSecret: true,
+      addedAt: '2026-11-29T10:00:00Z'
+    })
+    setStatus({ accountId: 'freshrss-1', phase: 'needs-sign-in' })
+    sync.verifyAndSave.mockResolvedValueOnce({ ok: false, error: { code: 'sync-auth' } })
+    const w = mountPage()
+    await w.get('[data-account-row="freshrss-1"]').trigger('click')
+    await w.get('[data-action="sign-in-again"]').trigger('click')
+    await w.get('#signin-secret').setValue('bad')
+    await w.get('[data-sign-in-form]').trigger('submit')
+    await flushPromises()
+    const form = w.get('[data-sign-in-form]').text()
+    expect(form).toContain('FreshRSS didn’t accept these details')
+    expect(form).toContain('API access must be turned on in FreshRSS')
     w.unmount()
   })
 

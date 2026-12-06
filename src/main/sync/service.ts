@@ -33,8 +33,9 @@ import {
 import type { Db } from '../db/index'
 import { pendingCount, readSyncState } from '../db/sync'
 import { basicAuth } from './auth/basic'
+import { clientLoginAuth } from './auth/clientLogin'
 import { tokenHeaderAuth } from './auth/tokenHeader'
-import type { AuthStrategy } from './auth/types'
+import type { AuthOption } from './auth/types'
 import { createSyncEngine, type SyncOutcome } from './engine'
 import type { SyncHttp, SyncProvider } from './protocols/types'
 import { createSyncTransport, SyncHttpError } from './transport'
@@ -72,9 +73,6 @@ export interface SyncService {
   stop(): void
 }
 
-/** The header a token-header service reads its API token from. */
-const TOKEN_HEADER = 'X-Auth-Token'
-
 /**
  * The production transport: the descriptor's origin (its fixed origin, or the user's server plus
  * the descriptor's base path), https only, private addresses allowed only for the user's own
@@ -86,16 +84,18 @@ export function defaultTransportFor(
   signal: AbortSignal
 ): SyncHttp {
   const descriptor = SERVICES[ref.service]
-  let auth: AuthStrategy
-  switch (descriptor.auth) {
+  let auth: AuthOption
+  switch (descriptor.auth.kind) {
     case 'basic':
       auth = basicAuth(ref.username, secret)
       break
     case 'token-header':
-      auth = tokenHeaderAuth(TOKEN_HEADER, secret)
+      auth = tokenHeaderAuth(descriptor.auth.header, secret)
       break
     case 'client-login':
-      throw new Error('client-login sign-in is not supported yet')
+      // Signs in through the transport's own unauthenticated sender, on the first request.
+      auth = (send) => clientLoginAuth(ref.username, secret, send)
+      break
   }
   const { server } = descriptor
   if (server.kind === 'fixed') {
