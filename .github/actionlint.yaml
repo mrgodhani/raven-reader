@@ -1,0 +1,5 @@
+# actionlint 1.7.7 predates some GitHub-hosted runner labels and would report them as unknown.
+# These are hosted runners, not self-hosted ones; the list only silences the label check.
+self-hosted-runner:
+  labels:
+    - macos-15-intel
