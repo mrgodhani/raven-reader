@@ -122,7 +122,10 @@
     "sync-not-found": "Raven couldn’t find the service at that address. Check the server address.",
     "proxy-unreachable": "Raven couldn’t reach your proxy. Check its address in your proxy settings.",
     "proxy-auth": "Your proxy refused the sign-in. Check the username and password in your proxy settings.",
-    "proxy-config": "Your proxy settings are incomplete or not supported. Check them and try again."
+    "proxy-config": "Your proxy settings are incomplete or not supported. Check them and try again.",
+    "update-signature": "The update didn’t pass its security check, so Raven didn’t install it.",
+    "update-disk": "Raven couldn’t save the update. Check that there’s free disk space and that Raven can write to the folder it’s installed in.",
+    "update-failed": "Something went wrong with the update. Try again later."
   },
   "shell": {
     "sidebar": {

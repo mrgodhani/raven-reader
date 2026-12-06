@@ -129,7 +129,10 @@
     "sync-not-found": "Raven no ha trobat el servei en aquesta adreça. Comprova l’adreça del servidor.",
     "proxy-unreachable": "Raven no ha pogut connectar amb el servidor intermediari. Comproveu-ne l’adreça als paràmetres del proxy.",
     "proxy-auth": "El servidor intermediari ha rebutjat l’inici de sessió. Comproveu el nom d’usuari i la contrasenya als paràmetres del proxy.",
-    "proxy-config": "Els paràmetres del proxy són incomplets o no es poden fer servir. Comproveu-los i torneu-ho a provar."
+    "proxy-config": "Els paràmetres del proxy són incomplets o no es poden fer servir. Comproveu-los i torneu-ho a provar.",
+    "update-signature": "L’actualització no ha superat la comprovació de seguretat, així que Raven no l’ha instal·lat.",
+    "update-disk": "Raven no ha pogut desar l’actualització. Comproveu que hi hagi espai lliure al disc i que Raven pugui escriure a la carpeta on està instal·lat.",
+    "update-failed": "Alguna cosa ha fallat amb l’actualització. Torneu-ho a provar més tard."
   },
   "shell": {
     "sidebar": {

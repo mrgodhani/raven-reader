@@ -122,7 +122,10 @@
     "sync-not-found": "Raven vond de dienst niet op dat adres. Controleer het serveradres.",
     "proxy-unreachable": "Raven kon je proxy niet bereiken. Controleer het adres in de proxy-instellingen.",
     "proxy-auth": "Je proxy heeft de aanmelding geweigerd. Controleer de gebruikersnaam en het wachtwoord in de proxy-instellingen.",
-    "proxy-config": "Je proxy-instellingen zijn onvolledig of worden niet ondersteund. Controleer ze en probeer het opnieuw."
+    "proxy-config": "Je proxy-instellingen zijn onvolledig of worden niet ondersteund. Controleer ze en probeer het opnieuw.",
+    "update-signature": "De update heeft de beveiligingscontrole niet doorstaan, dus Raven heeft hem niet geïnstalleerd.",
+    "update-disk": "Raven kon de update niet opslaan. Controleer of er schijfruimte vrij is en of Raven mag schrijven in de map waarin het geïnstalleerd is.",
+    "update-failed": "Er ging iets mis met de update. Probeer het later opnieuw."
   },
   "shell": {
     "sidebar": {

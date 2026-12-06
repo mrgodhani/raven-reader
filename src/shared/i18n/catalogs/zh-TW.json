@@ -115,7 +115,10 @@
     "sync-not-found": "Raven 在該位址找不到服務。請檢查伺服器位址。",
     "proxy-unreachable": "Raven 無法連線到你的代理伺服器。請在代理伺服器設定中檢查其位址。",
     "proxy-auth": "你的代理伺服器拒絕了登入。請在代理伺服器設定中檢查使用者名稱與密碼。",
-    "proxy-config": "代理伺服器設定不完整或不受支援。請檢查後再試一次。"
+    "proxy-config": "代理伺服器設定不完整或不受支援。請檢查後再試一次。",
+    "update-signature": "更新未通過安全性檢查，因此 Raven 沒有安裝它。",
+    "update-disk": "Raven 無法儲存更新。請檢查磁碟是否有可用空間，以及 Raven 能否寫入其安裝所在的資料夾。",
+    "update-failed": "更新時發生問題。請稍後再試一次。"
   },
   "shell": {
     "sidebar": {

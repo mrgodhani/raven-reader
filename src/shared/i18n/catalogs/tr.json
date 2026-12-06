@@ -122,7 +122,10 @@
     "sync-not-found": "Raven bu adreste hizmeti bulamadı. Sunucu adresini kontrol edin.",
     "proxy-unreachable": "Raven proxy’nize ulaşamadı. Adresi proxy ayarlarından kontrol edin.",
     "proxy-auth": "Proxy’niz oturum açmayı reddetti. Kullanıcı adını ve parolayı proxy ayarlarından kontrol edin.",
-    "proxy-config": "Proxy ayarlarınız eksik veya desteklenmiyor. Kontrol edip yeniden deneyin."
+    "proxy-config": "Proxy ayarlarınız eksik veya desteklenmiyor. Kontrol edip yeniden deneyin.",
+    "update-signature": "Güncelleme güvenlik denetiminden geçemedi, bu yüzden Raven onu yüklemedi.",
+    "update-disk": "Raven güncellemeyi kaydedemedi. Diskte boş alan olduğunu ve Raven’ın yüklü olduğu klasöre yazabildiğini kontrol edin.",
+    "update-failed": "Güncellemede bir sorun oluştu. Daha sonra yeniden deneyin."
   },
   "shell": {
     "sidebar": {

@@ -122,7 +122,10 @@
     "sync-not-found": "Raven hat den Dienst unter dieser Adresse nicht gefunden. Prüfe die Serveradresse.",
     "proxy-unreachable": "Raven konnte Ihren Proxy nicht erreichen. Prüfen Sie die Adresse in den Proxy-Einstellungen.",
     "proxy-auth": "Ihr Proxy hat die Anmeldung abgelehnt. Prüfen Sie Benutzername und Passwort in den Proxy-Einstellungen.",
-    "proxy-config": "Ihre Proxy-Einstellungen sind unvollständig oder werden nicht unterstützt. Prüfen Sie sie und versuchen Sie es erneut."
+    "proxy-config": "Ihre Proxy-Einstellungen sind unvollständig oder werden nicht unterstützt. Prüfen Sie sie und versuchen Sie es erneut.",
+    "update-signature": "Das Update hat die Sicherheitsprüfung nicht bestanden, daher hat Raven es nicht installiert.",
+    "update-disk": "Raven konnte das Update nicht speichern. Prüfen Sie, ob genug Speicherplatz frei ist und Raven in den Ordner schreiben darf, in dem es installiert ist.",
+    "update-failed": "Beim Update ist etwas schiefgegangen. Versuchen Sie es später erneut."
   },
   "shell": {
     "sidebar": {

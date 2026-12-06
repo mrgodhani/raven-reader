@@ -129,7 +129,10 @@
     "sync-not-found": "Raven non ha trovato il servizio a questo indirizzo. Controlla l’indirizzo del server.",
     "proxy-unreachable": "Raven non è riuscito a raggiungere il tuo proxy. Controlla l’indirizzo nelle impostazioni del proxy.",
     "proxy-auth": "Il tuo proxy ha rifiutato l’accesso. Controlla nome utente e password nelle impostazioni del proxy.",
-    "proxy-config": "Le impostazioni del proxy sono incomplete o non supportate. Controllale e riprova."
+    "proxy-config": "Le impostazioni del proxy sono incomplete o non supportate. Controllale e riprova.",
+    "update-signature": "L’aggiornamento non ha superato il controllo di sicurezza, quindi Raven non l’ha installato.",
+    "update-disk": "Raven non è riuscito a salvare l’aggiornamento. Controlla che ci sia spazio libero sul disco e che Raven possa scrivere nella cartella in cui è installato.",
+    "update-failed": "Qualcosa è andato storto con l’aggiornamento. Riprova più tardi."
   },
   "shell": {
     "sidebar": {
