@@ -1,0 +1,17 @@
+CREATE TABLE articles (
+  id TEXT PRIMARY KEY,
+  feed_id TEXT NOT NULL REFERENCES feeds(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  published_at INTEGER NOT NULL,
+  is_read INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX articles_feed_published ON articles (feed_id, published_at DESC);
+
+SELECT f.title, COUNT(a.id) AS unread
+FROM feeds f
+LEFT JOIN articles a ON a.feed_id = f.id AND a.is_read = 0
+WHERE f.folder_id IS NULL
+GROUP BY f.id
+ORDER BY unread DESC
+LIMIT 10;

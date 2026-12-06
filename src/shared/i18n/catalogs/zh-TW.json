@@ -1,0 +1,793 @@
+{
+  "language": {
+    "title": "語言",
+    "description": "選單、按鈕和訊息。文章仍以原文語言顯示。",
+    "system": "跟隨系統（{language}）"
+  },
+  "time": {
+    "justNow": "剛剛",
+    "minutesAgo": {
+      "other": "{count} 分鐘前"
+    },
+    "hoursAgo": {
+      "other": "{count} 小時前"
+    },
+    "daysAgo": {
+      "other": "{count} 天前"
+    }
+  },
+  "list": {
+    "unreadCount": {
+      "other": "{count} 篇未讀"
+    },
+    "markAllRead": "全部標示為已讀",
+    "label": "文章",
+    "fallbackFolder": "資料夾",
+    "fallbackFeed": "訂閱源",
+    "showLabel": "顯示",
+    "unreadFilter": "未讀",
+    "allFilter": "全部",
+    "searchPlaceholder": "搜尋文章",
+    "searchLabel": "搜尋文章",
+    "clearSearch": "清除搜尋",
+    "markedRead": {
+      "other": "已將 {count} 篇文章標示為已讀"
+    },
+    "undo": "復原",
+    "linkCopied": "已拷貝連結",
+    "copyFailed": "無法拷貝連結",
+    "copyFailedDescription": "剪貼簿存取遭到拒絕。",
+    "loadingMore": "正在載入更多…",
+    "readingMinutes": {
+      "other": "{count} 分鐘"
+    },
+    "menu": {
+      "markUnread": "標示為未讀",
+      "markRead": "標示為已讀",
+      "addFavourite": "加入收藏",
+      "removeFavourite": "取消收藏",
+      "openInBrowser": "在瀏覽器中開啟",
+      "copyLink": "拷貝連結"
+    },
+    "row": {
+      "unread": "未讀。",
+      "favourite": "已收藏。",
+      "label": "{status}{title}。{feed}，{time}"
+    },
+    "display": {
+      "label": "顯示選項",
+      "heading": "在列表中顯示",
+      "summary": "摘要",
+      "thumbnail": "縮圖",
+      "feed": "訂閱源名稱和圖示",
+      "readingTime": "閱讀時間",
+      "more": "更多選項請見 設定 › 外觀"
+    },
+    "empty": {
+      "notConnectedTitle": "{name} 尚未連線",
+      "notConnectedBody": "Raven 已儲存此帳號。同步連線後，你在 {host} 上追蹤的訂閱源會顯示在這裡。",
+      "openLocal": "開啟本機",
+      "searchTitle": "沒有符合「{query}」的文章",
+      "searchBody": "搜尋範圍包括標題、摘要和訂閱源名稱。",
+      "caughtUpTitle": "你已全部讀完",
+      "caughtUpBody": "{title} 中沒有未讀內容。",
+      "showAll": "顯示所有文章",
+      "nothingTitle": "這裡還沒有內容",
+      "nothingFavourites": "閱讀時為文章加上星號，即可保存在這裡。",
+      "nothingSource": "此來源的文章送達後會顯示在這裡。",
+      "syncFirstTitle": "{name}尚未同步",
+      "syncFirstBody": "首次同步後，{host}的文章會顯示在這裡。"
+    },
+    "catchUp": {
+      "other": "回顧 {count} 篇未讀"
+    }
+  },
+  "errors": {
+    "timeout": "網站回應時間過長。",
+    "too-many-redirects": "網站重新導向次數過多。",
+    "private-network": "只有在你親自輸入時，Raven 才會擷取你區域網路上的位址。",
+    "not-web-address": "這個位址不是網址。",
+    "no-feed-address": "沒有訂閱源位址。",
+    "http": "網站回傳了 HTTP 狀態碼 {status}。",
+    "not-a-feed": "這個位址不是訂閱源。",
+    "network": "無法連線到網站。",
+    "check-failed": "檢查失敗。",
+    "needs-desktop": "需要桌面應用程式才能擷取內容。",
+    "save-failed": "Raven 無法儲存在此訂閱源找到的內容。",
+    "no-article": "Raven 在該頁面上找不到文章。",
+    "not-a-page": "該位址不是網頁。",
+    "too-large": "該頁面太大，無法載入。",
+    "ai-off": "AI 已在設定中關閉。",
+    "ai-no-key": "尚未為此服務供應商儲存 API 金鑰。",
+    "ai-auth": "服務供應商未接受你的 API 金鑰。",
+    "ai-quota": "你在服務供應商的帳號額度已用完，或已超出支出上限。",
+    "ai-rate-limit": "服務供應商收到來自你的金鑰的要求過多。請稍候片刻後再試。",
+    "ai-overloaded": "服務供應商目前忙碌中。請稍後再試。",
+    "ai-too-long": "內容長度超出模型可讀取的範圍。",
+    "ai-refused": "服務供應商拒絕回答此內容。",
+    "ai-model-unavailable": "你的金鑰無法使用此模型。",
+    "ai-empty": "模型結束時沒有寫出任何內容。長時間推理的模型可能需要更大的額度。",
+    "keychain-unavailable": "系統鑰匙圈無法使用，因此 Raven 無法安全地儲存金鑰。",
+    "sync-auth": "服務未接受登入資訊。",
+    "sync-rate-limit": "服務要求 Raven 放慢速度。Raven 稍後會重試。",
+    "sync-server": "服務端發生問題。請稍後再試。",
+    "sync-bad-response": "服務回應了 Raven 無法理解的內容。",
+    "sync-not-found": "Raven 在該位址找不到服務。請檢查伺服器位址。",
+    "proxy-unreachable": "Raven 無法連線到你的代理伺服器。請在代理伺服器設定中檢查其位址。",
+    "proxy-auth": "你的代理伺服器拒絕了登入。請在代理伺服器設定中檢查使用者名稱與密碼。",
+    "proxy-config": "代理伺服器設定不完整或不受支援。請檢查後再試一次。"
+  },
+  "shell": {
+    "sidebar": {
+      "sourcesLabel": "來源",
+      "libraryLabel": "資料庫",
+      "allArticles": "所有文章",
+      "today": "今天",
+      "favourites": "收藏",
+      "folders": "資料夾",
+      "unfiled": "未分類",
+      "addFeed": "新增訂閱源",
+      "addFeedNeedsSync": "新增訂閱源到 {account} 需要同步，但同步尚未連線",
+      "newFolder": "新增資料夾",
+      "expandFolder": "展開「{name}」",
+      "collapseFolder": "收合「{name}」",
+      "folderOptions": "「{name}」的選項",
+      "markAllRead": "全部標示為已讀",
+      "rename": "重新命名…",
+      "deleteFolder": "刪除資料夾…",
+      "markedRead": "已將「{name}」標示為已讀",
+      "undo": "復原",
+      "deleted": "已刪除「{name}」",
+      "deletedDescription": "其中的訂閱源現在未分類。",
+      "deleteTitle": "刪除「{name}」？",
+      "deleteDescription": "資料夾將被移除。其中的訂閱源仍保持訂閱，並移至「未分類」。",
+      "deleteConfirm": "刪除資料夾",
+      "importingInto": "正在匯入到「本機」",
+      "importingFeeds": "正在匯入訂閱源",
+      "importProgress": "{status} · {done} / {total}",
+      "sampleLibrary": "範例資料庫",
+      "yourLibrary": "你的資料庫",
+      "paused": "已暫停",
+      "refreshScheduleSaved": "重新整理排程已儲存：{schedule}",
+      "settings": "設定",
+      "refreshFeeds": "重新整理訂閱源",
+      "refreshing": "正在重新整理訂閱源",
+      "updatedAgo": "{ago}更新",
+      "refreshFailed": {
+        "other": "{count} 個訂閱源無法檢查"
+      },
+      "refreshManual": "{library} · 手動重新整理",
+      "refreshNever": "{library} · 尚未重新整理",
+      "refreshSyncAccount": "同步帳號暫不支援重新整理",
+      "syncing": "{account} · 正在同步…",
+      "synced": "{account} · {time}已同步",
+      "syncNever": "{account} · 尚未同步",
+      "syncFailed": "無法同步{account}。{problem}",
+      "syncSignIn": "{account}需要重新登入。",
+      "syncUnsupported": "{account} · 暫不支援同步{service}",
+      "syncAccount": "同步{account}",
+      "syncSettings": "帳號設定",
+      "addFeedOnService": "請在{service}上向{account}新增訂閱源。"
+    },
+    "accounts": {
+      "local": "本機",
+      "onThisComputer": "在這台電腦上",
+      "switchLabel": "{name} 帳號。切換帳號",
+      "unread": {
+        "other": "{count} 篇未讀"
+      },
+      "addAccount": "新增帳號…",
+      "manageAccounts": "管理帳號…",
+      "needsSignIn": "需要登入"
+    },
+    "resizeSidebar": "調整側邊欄大小",
+    "resizeList": "調整文章列表大小"
+  },
+  "settings": {
+    "nav": {
+      "title": "設定",
+      "backToReading": "返回閱讀",
+      "feeds": "訂閱源與資料夾",
+      "import": "匯入與匯出",
+      "accounts": "帳號",
+      "refresh": "重新整理排程",
+      "appearance": "外觀",
+      "proxy": "代理伺服器",
+      "ai": "AI"
+    },
+    "feeds": {
+      "description": "{feeds}，位於 {folders}中。選取多個即可一起移動或刪除。",
+      "folderCount": {
+        "other": "{count} 個資料夾"
+      },
+      "account": "帳號",
+      "filterLabel": "篩選訂閱源",
+      "filterPlaceholder": "依名稱或位址篩選",
+      "showFolder": "顯示資料夾",
+      "allFolders": "所有資料夾",
+      "cantReach": "無法連線",
+      "bulkActions": "批次操作",
+      "selected": "已選取 {count} 項",
+      "moveTo": "移動到…",
+      "moveToFolder": "移動到資料夾",
+      "export": "匯出…",
+      "delete": "刪除…",
+      "deleteFolder": "刪除",
+      "clearSelection": "清除選取",
+      "selectAll": "選取所有訂閱源",
+      "columnFeed": "訂閱源",
+      "columnStatus": "狀態",
+      "selectFeed": "選取 {title}",
+      "ok": "正常",
+      "rowActions": "{title}的操作",
+      "edit": "編輯…",
+      "moved": {
+        "other": "已將 {count} 個訂閱源移到「{folder}」"
+      },
+      "deleted": {
+        "other": "已刪除 {count} 個訂閱源"
+      },
+      "deleteTitle": {
+        "other": "刪除 {count} 個訂閱源？"
+      },
+      "deleteDescription": {
+        "other": "你將不再追蹤這 {count} 個訂閱源，它們的文章（包括收藏）會從這台電腦上移除。"
+      },
+      "deleteFeed": "刪除訂閱源",
+      "deleteFeeds": {
+        "other": "刪除 {count} 個訂閱源"
+      },
+      "noMatch": "沒有符合此篩選條件的訂閱源。",
+      "notConnected": "{name}尚未連線。同步連線後，它的訂閱源會顯示在這裡。",
+      "noFeeds": "你還沒有訂閱任何訂閱源。新增一個即可開始。",
+      "foldersDescription": "刪除資料夾不會取消訂閱：其中的訂閱源會移到「未分類」。",
+      "noFolders": "還沒有資料夾。",
+      "managedOnService": "此帳號的訂閱和資料夾在{service}上管理。",
+      "openService": "開啟{service}"
+    },
+    "export": {
+      "title": "匯出為 OPML",
+      "description": "標準的 OPML 2.0 檔案，任何訂閱閱讀器都能匯入。",
+      "groupLabel": "匯出內容",
+      "everything": "全部",
+      "chooseFolders": "選擇資料夾",
+      "exportButton": {
+        "other": "匯出 {count} 個訂閱源…"
+      },
+      "exported": {
+        "other": "已匯出 {count} 個訂閱源"
+      },
+      "showInFinder": "在 Finder 中顯示",
+      "showInFolder": "在資料夾中顯示",
+      "saveFailed": "無法儲存檔案",
+      "saveFailedHint": "請選擇其他資料夾，然後再試一次。"
+    },
+    "import": {
+      "description": "透過 OPML 從其他閱讀器遷入訂閱，或把訂閱帶走。",
+      "importTitle": "從 OPML 匯入",
+      "importDescription": "Feedly、Inoreader、NetNewsWire、Miniflux 等大多數閱讀器都能匯出 OPML。資料夾依名稱比對，缺少的會自動建立。",
+      "importDescriptionSync": "Feedly、Inoreader、NetNewsWire、Miniflux 等大多數閱讀器都能匯出 OPML。資料夾依名稱比對，缺少的會自動建立。匯入的訂閱源會加入「本機」帳號。",
+      "drop": "將 OPML 檔案拖放到此處",
+      "chooseFile": "選擇檔案…",
+      "fileHint": "{opml} 或 {xml}，最大 5 MB",
+      "errors": {
+        "tooLarge": "該檔案超過 5 MB，對 OPML 匯出來說太大了。",
+        "unreadable": "Raven 無法讀取該檔案。",
+        "empty": "在 {name} 中找不到訂閱源。",
+        "notOpml": "{name} 不是 OPML 檔案。請從你的其他閱讀器將訂閱匯出為 OPML，然後再試一次。"
+      },
+      "fileSummary": "{feeds}，位於 {folders}中",
+      "chooseDifferent": "選擇其他檔案",
+      "countNew": "{count} 個新增",
+      "countFollowing": "{count} 個已訂閱",
+      "countInvalid": "{count} 個無法匯入",
+      "countDuplicates": {
+        "other": "已合併 {count} 個重複項目"
+      },
+      "feedsInFile": "檔案中的訂閱源",
+      "importGroup": "匯入「{name}」中的全部內容",
+      "noFolder": "無資料夾",
+      "existingFolder": "現有資料夾",
+      "importEntry": "匯入 {title}",
+      "localNetwork": "區域網路",
+      "localNetworkTip": "此位址位於你自己的網路中。只有勾選後，Raven 才會匯入。",
+      "invalidSummary": {
+        "other": "{count} 個項目無法匯入"
+      },
+      "importButton": {
+        "other": "匯入 {count} 個訂閱源"
+      },
+      "checking": "已檢查 {done}/{total}",
+      "failedCount": "{count} 個失敗",
+      "stopChecking": "停止檢查",
+      "progressLabel": "正在檢查匯入的訂閱源",
+      "progressNote": "這些訂閱源已在你的資料庫中。Raven 檢查時，你可以繼續閱讀。",
+      "addedSummary": "已新增 {feeds} · 已匯入 {articles}",
+      "articleCount": {
+        "other": "{count} 篇文章"
+      },
+      "stoppedEarly": "檢查已提前停止。所有選取的訂閱源都已加入；尚未檢查的會在下次重新整理時補齊。",
+      "failuresTitle": {
+        "other": "{count} 個訂閱源無法連線"
+      },
+      "andMore": "以及另外 {count} 個",
+      "showFailing": "顯示無法連線的訂閱源",
+      "importAnother": "匯入另一個檔案",
+      "toastImported": "已匯入 {feeds}",
+      "toastFailed": "{count} 個無法連線",
+      "announceStart": {
+        "other": "正在匯入 {count} 個訂閱源。"
+      },
+      "announceHalf": "已檢查 {done}/{total} 個訂閱源。",
+      "announceStopped": "匯入已停止。",
+      "announceFailed": "匯入完成。{count} 個無法連線。",
+      "announceDone": "匯入完成。"
+    },
+    "header": {
+      "notice": "這裡的所有內容都會儲存。"
+    },
+    "refresh": {
+      "description": "Raven 多久檢查一次你的訂閱源是否有新文章。同步帳號暫不重新整理。",
+      "onInterval": "依間隔",
+      "interval": "間隔",
+      "custom": "自訂排程",
+      "cronSyntax": "cron 語法",
+      "cronLabel": "cron 運算式",
+      "cronFields": "欄位：分鐘、小時、日、月、星期。",
+      "exampleDaily": "每天 07:00",
+      "exampleWeekdays": "平日的 07:00、13:00 和 19:00",
+      "manually": "手動",
+      "manuallyHint": "僅在你按下重新整理時",
+      "current": "目前排程：{#value}{schedule}{/value}",
+      "keepRunning": "關閉視窗後繼續重新整理",
+      "keepRunningHint": "Raven 會留在選單列或系統匣中，並依排程檢查你的訂閱源。若要停止，請從它的選單中結束。"
+    },
+    "proxy": {
+      "description": "讓 Raven 的請求經由代理伺服器，例如在工作網路中：訂閱來源、同步帳號、AI、背景更新，以及文章中的圖片與媒體。在瀏覽器中開啟文章不受影響。",
+      "noneLabel": "不使用代理伺服器",
+      "noneHint": "直接連線",
+      "systemLabel": "使用系統代理伺服器",
+      "systemHint": "依照電腦的網路設定",
+      "manualLabel": "手動代理伺服器",
+      "manualHint": "自行輸入詳細資料",
+      "detailsLegend": "手動代理伺服器詳細資料",
+      "protocol": "通訊協定",
+      "host": "主機",
+      "port": "連接埠",
+      "username": "使用者名稱",
+      "usernameOptional": "使用者名稱{#note}（選填）{/note}",
+      "password": "密碼",
+      "savedInKeychain": "已儲存到鑰匙圈",
+      "remove": "移除",
+      "save": "儲存",
+      "bypass": "以下位址不使用代理伺服器",
+      "bypassHint": "以逗號分隔的主機，例如 localhost, *.internal.example。",
+      "hostEmpty": "請輸入代理伺服器的主機名稱或 IP 位址。",
+      "hostInvalid": "請使用 proxy.example.com 這樣的主機名稱，不要加 http://。",
+      "portRange": "連接埠範圍為 1 到 65535。",
+      "noSecureStorage": "這裡無法使用安全儲存空間。請以桌面 App 開啟 Raven 來儲存密碼。",
+      "keychainUnavailable": "無法安全地儲存密碼：系統鑰匙圈無法使用。",
+      "passwordSaved": "代理伺服器密碼已儲存到你的鑰匙圈",
+      "passwordRemoved": "代理伺服器密碼已移除",
+      "socksMedia": "圖片與媒體無法使用 SOCKS5 密碼，因此設定密碼期間不會載入。",
+      "needsDesktop": "代理伺服器設定需要桌面應用程式。在這裡不會生效。"
+    },
+    "appearance": {
+      "description": "變更會立即生效，並在你下次開啟 Raven 時保留。",
+      "theme": "主題",
+      "themeSystem": "跟隨系統",
+      "themeSystemHint": "跟隨你的電腦",
+      "themeLight": "淺色",
+      "themeLightHint": "一律淺色",
+      "themeDark": "深色",
+      "themeDarkHint": "午夜黑",
+      "articleList": "文章列表",
+      "articleListDescription": "選擇每一列顯示的內容。",
+      "summaryHint": "標題下方顯示文章的兩行內容",
+      "thumbnailHint": "文章的圖片（如果有）",
+      "feedHint": "文章來自哪個訂閱源",
+      "readingTimeHint": "閱讀分鐘數，或節目長度",
+      "preview": "預覽",
+      "reading": "閱讀",
+      "readingDescription": "文章的預設字級。你也可以在閱讀器工具列中變更。"
+    },
+    "accounts": {
+      "description": "「本機」把你的資料庫儲存在這台電腦上。你還可以新增 Miniflux、FreshRSS 或 Feedbin 帳號；每個帳號都有自己的訂閱源和資料夾。",
+      "add": "新增帳號",
+      "notConnected": "尚未連線",
+      "addTitle": "新增帳號",
+      "addDescription": "選擇你的服務，然後輸入其設定頁面中的詳細資料。你可以新增任意數量的帳號，也可以新增同一服務的多個帳號。",
+      "service": "服務",
+      "blurbMiniflux": "自行代管。使用 API 金鑰連線。",
+      "blurbFreshrss": "自行代管。使用 Google Reader API。",
+      "blurbFeedbin": "託管在 feedbin.com 的服務。",
+      "apiKey": "API 金鑰",
+      "apiPassword": "API 密碼",
+      "email": "電子郵件",
+      "enterApiKey": "請輸入你的 API 金鑰。",
+      "enterApiPassword": "請輸入你的 API 密碼。",
+      "enterPassword": "請輸入你的密碼。",
+      "enterUsername": "請輸入你的使用者名稱。",
+      "enterEmail": "請輸入你的電子郵件位址。",
+      "enterServer": "請輸入伺服器位址，例如 reader.example.com。",
+      "duplicate": "這個帳號已經在 Raven 中。",
+      "noSecureStorage": "這裡無法使用安全儲存空間。請以桌面 App 開啟 Raven 來儲存憑證。",
+      "keychainUnavailable": "無法安全地儲存：系統鑰匙圈無法使用。",
+      "saveFailed": "無法儲存此帳號。請再試一次。",
+      "serverAddress": "伺服器位址",
+      "nameOptional": "名稱{#note}（選填）{/note}",
+      "nameHint": "顯示在帳號切換器中。當你新增多個{service}帳號時很有用。",
+      "saving": "正在儲存…",
+      "added": "已新增 {name}",
+      "addedDescription": "它的憑證已加密儲存在系統鑰匙圈中。",
+      "keyDeleteFailed": "無法刪除已儲存的金鑰",
+      "keyDeleteFailedHint": "帳號已移除，但它的金鑰可能仍留在鑰匙圈中。",
+      "removed": "已移除 {name}",
+      "localDescription": "你在 Raven 中訂閱的訂閱源。只儲存在這台電腦上，絕不會傳送到別處。「本機」一直都在，所以沒有同步帳號 Raven 也能使用。",
+      "syncDescription": "你的{service}帳號。Raven 已儲存它，但同步尚未連線，所以不會從 {host} 下載任何內容，它的資料庫維持為空。",
+      "stored": "儲存位置",
+      "feeds": "訂閱源",
+      "server": "伺服器",
+      "keychain": "已加密儲存在系統鑰匙圈中",
+      "missingSecret": "遺失。請移除此帳號並重新新增。",
+      "openInReader": "在閱讀器中開啟",
+      "removeAccount": "移除帳號…",
+      "removeTitle": "移除 {name}？",
+      "removeDescription": "Raven 會忘記此帳號，從鑰匙圈中刪除它的金鑰，並從這台電腦上移除它的資料庫。{host} 上不會有任何變化。",
+      "removeConfirm": "移除帳號",
+      "verifying": "正在檢查…",
+      "credentialsRejected": "{service}不接受這些資訊。請檢查後再試一次。",
+      "freshrssApiHint": "需要在 FreshRSS 中開啟 API 存取（設定 › 驗證），此處填寫的是 API 密碼。",
+      "lastSynced": "上次同步 {time}",
+      "neverSynced": "尚未同步",
+      "syncingNow": "正在同步…",
+      "syncFailed": "上次同步未完成。{problem}",
+      "pendingChanges": {
+        "other": "有 {count} 項變更等待傳送"
+      },
+      "syncNow": "立即同步",
+      "signInAgain": "重新登入",
+      "signInTitle": "重新登入{name}",
+      "signInDescription": "請輸入目前的{service}資訊。Raven 會先向{host}核對，再儲存。",
+      "needsSignIn": "{service}不再接受已儲存的資訊。請重新登入以繼續同步。",
+      "syncUnavailable": "暫不支援同步{service}。",
+      "syncingDescription": "你的{service}帳號。Raven 會在這台電腦上保留它的資料庫副本，並把你讀過和加星號的內容傳回{host}。",
+      "removePending": {
+        "other": "{count} 項尚未傳送的變更將被捨棄。"
+      }
+    },
+    "ai": {
+      "title": "AI",
+      "description": "由你選擇的模型，使用你自己的金鑰撰寫摘要與回顧。",
+      "notice": "AI 請求會遵循你的代理伺服器設定。",
+      "enable": {
+        "label": "使用 AI 功能",
+        "sent": "Raven 會傳送你要摘要或回顧的文章標題與內文。",
+        "where": "它們會直接傳送給你選擇的服務供應商，使用你的金鑰，並依該供應商的條款處理。不會經過 Raven。",
+        "when": "在你按下「摘要」或「回顧」，或測試連線之前，不會傳送任何內容。",
+        "caveat": "部分服務供應商的免費方案可能會使用你傳送的內容來改進其模型。請查看供應商的條款。"
+      },
+      "provider": {
+        "title": "服務供應商",
+        "blurb": {
+          "anthropic": "Anthropic 的 Claude 模型",
+          "gemini": "Google 的 Gemini 模型",
+          "openai": "OpenAI 的 GPT 模型",
+          "openrouter": "一把金鑰使用眾多實驗室的模型"
+        },
+        "keySaved": "金鑰已儲存"
+      },
+      "key": {
+        "title": "API 金鑰",
+        "label": "{provider} API 金鑰",
+        "save": "儲存金鑰",
+        "checking": "正在檢查…",
+        "getKey": "前往 {provider} 取得金鑰",
+        "rejected": "{provider} 不接受此金鑰。",
+        "saved": "已儲存在系統鑰匙圈中",
+        "replace": "取代金鑰…",
+        "remove": "移除金鑰…",
+        "removeTitle": "要移除 {provider} 金鑰嗎？",
+        "removeBody": "金鑰會從這台電腦的鑰匙圈中刪除。在你到 {provider} 撤銷之前，它仍然有效。",
+        "removeConfirm": "移除金鑰"
+      },
+      "model": {
+        "title": "模型",
+        "placeholder": "選擇模型",
+        "search": "搜尋模型",
+        "loading": "正在載入模型…",
+        "empty": "此金鑰沒有可用的文字模型。",
+        "noMatch": "沒有符合「{query}」的模型",
+        "suggested": "建議",
+        "context": "上下文 {tokens}",
+        "gone": "{model} 已無法使用",
+        "refresh": "重新整理清單"
+      },
+      "test": {
+        "button": "測試連線",
+        "testing": "正在測試…",
+        "ok": "{model} 在 {time} 內回應"
+      },
+      "language": {
+        "title": "AI 寫作語言",
+        "interface": "你的介面語言（{language}）",
+        "article": "每篇文章本身的語言"
+      },
+      "desktopOnly": "AI 需要桌面版應用程式，因為金鑰儲存在系統鑰匙圈中。"
+    }
+  },
+  "reader": {
+    "label": "閱讀器",
+    "empty": {
+      "title": "選擇一篇文章開始閱讀",
+      "unread": {
+        "other": "資料庫中共有 {count} 篇未讀。"
+      },
+      "caughtUp": "你已讀完所有文章。",
+      "awaitingSync": "{name} 中尚無可讀內容",
+      "catchUpAll": {
+        "other": "回顧全部 {count} 篇未讀"
+      },
+      "catchUpSource": {
+        "other": "回顧 {source} 中的 {count} 篇未讀"
+      }
+    },
+    "toolbar": {
+      "label": "文章",
+      "textSize": "文字大小",
+      "textSizeGlyph": "Aa",
+      "sizeValue": "{size} px",
+      "smaller": "縮小文字",
+      "larger": "放大文字",
+      "resetSize": "還原為 {size} px",
+      "bionic": "{#b}仿生閱讀{/b}",
+      "bionicTip": "以仿生閱讀模式閱讀本文",
+      "fullArticle": "全文",
+      "share": "分享",
+      "emailLink": "以電子郵件傳送連結",
+      "more": "更多…",
+      "moreActions": "更多動作"
+    },
+    "toast": {
+      "openFailed": "無法開啟此連結",
+      "openFailedHint": "只有網址可以在瀏覽器中開啟。"
+    },
+    "article": {
+      "minRead": {
+        "other": "{count} 分鐘閱讀"
+      },
+      "refreshFailed": "上次重新整理失敗。{reason}",
+      "checkFeedSettings": "檢查訂閱源設定",
+      "fetching": "正在取得全文",
+      "fullFailed": "無法取得全文。{reason}",
+      "tryAgain": "重試",
+      "readOn": "在 {host} 繼續閱讀",
+      "copyCode": "拷貝程式碼",
+      "copied": "已拷貝",
+      "codeScrollable": "可捲動的程式碼區塊"
+    },
+    "player": {
+      "back": "倒退 15 秒",
+      "forward": "快轉 30 秒",
+      "play": "播放 {title}",
+      "pause": "暫停 {title}",
+      "speed": "播放速度 {rate}×",
+      "speedValue": "{rate}×",
+      "position": "播放位置",
+      "audioError": "無法播放此單集。請檢查網路連線後再試一次。",
+      "videoError": "無法播放此影片。請開啟文章，在網站上觀看。"
+    }
+  },
+  "catchUp": {
+    "label": "回顧",
+    "title": "回顧：{source}",
+    "articles": {
+      "other": "{count} 篇文章"
+    },
+    "capped": "涵蓋 {total} 篇未讀中最新的 {sent} 篇",
+    "newer": {
+      "other": "另有 {count} 篇更新的未讀文章不在這次回顧中"
+    },
+    "reading": {
+      "other": "正在閱讀 {count} 篇文章…"
+    },
+    "stop": "停止",
+    "stopped": "已停止",
+    "copy": "拷貝",
+    "copied": "已拷貝回顧",
+    "again": "重新回顧",
+    "failed": "無法產生回顧。{reason}",
+    "openSettings": "開啟 AI 設定",
+    "notCovered": "未涵蓋",
+    "noCitations": "模型沒有把任何要點連結到文章。",
+    "markRead": {
+      "other": "將已涵蓋的 {count} 篇標示為已讀"
+    },
+    "more": "+{count}",
+    "moreLabel": {
+      "other": "再顯示 {count} 篇文章"
+    },
+    "back": "返回回顧",
+    "truncated": "模型空間不足，這次回顧提前結束。",
+    "ready": "回顧已就緒",
+    "nothingUnread": "這裡已沒有未讀內容。",
+    "missingArticle": "這篇文章已不在資料庫中"
+  },
+  "dialogs": {
+    "cancel": "取消",
+    "close": "關閉",
+    "name": "名稱",
+    "folder": {
+      "label": "資料夾",
+      "newTitle": "新增資料夾",
+      "renameTitle": "重新命名資料夾",
+      "newDescription": "將你一起閱讀的訂閱源歸在一起。",
+      "renameDescription": "此資料夾中的訂閱源維持原樣。",
+      "placeholder": "例如：設計",
+      "create": "建立資料夾",
+      "rename": "重新命名",
+      "created": "已建立「{name}」",
+      "renamed": "已重新命名為「{name}」",
+      "emptyName": "請為資料夾取個名稱。",
+      "duplicateName": "你已經有同名的資料夾。"
+    },
+    "editFeed": {
+      "title": "編輯訂閱源",
+      "description": "可以重新命名、修改位址，或移到其他資料夾。",
+      "address": "訂閱源位址",
+      "save": "儲存變更",
+      "updated": "訂閱源已更新",
+      "emptyName": "請為訂閱源取個名稱。",
+      "duplicate": "另一個訂閱源已在使用此位址。",
+      "invalidUrl": "請輸入有效的網址，例如 example.com/feed。"
+    },
+    "addFeed": {
+      "title": "新增訂閱源",
+      "chooseTitle": "選擇訂閱源",
+      "subscribeTitle": "要訂閱此訂閱源嗎？",
+      "description": "貼上網站或訂閱源的網址。Raven 會找出它提供的所有訂閱源，包括 Podcast 和 YouTube 頻道。",
+      "foundOne": "在 {host} 上找到",
+      "foundMany": {
+        "other": "在 {host} 上找到 {count} 個訂閱源"
+      },
+      "addressLabel": "網站或訂閱源網址",
+      "find": "尋找訂閱源",
+      "finding": "正在尋找…",
+      "findingLabel": "正在 {host} 上尋找訂閱源",
+      "checking": "正在檢查 {host} 上的訂閱源…",
+      "errors": {
+        "invalidUrl": "請輸入網站或訂閱源的網址，例如 vox.com。",
+        "unreachable": "無法連線到 {host}。請檢查網址與網路連線。",
+        "refused": "{host} 拒絕了 Raven（{detail}）。",
+        "siteError": "{host} 回傳了錯誤（{detail}）。",
+        "timeout": "在 {host} 上尋找訂閱源花了太久時間。",
+        "timeoutHint": "網站可能暫時較慢。請再試一次，或貼上訂閱源本身的網址。",
+        "noFeeds": "在 {host} 上找不到訂閱源。",
+        "noFeedsHint": "如果你知道訂閱源本身的網址，請改為貼上它。它通常以 /feed 或 /rss 結尾。",
+        "pasteFeed": "請改為貼上訂閱源本身的網址。它通常以 /feed 或 /rss 結尾。"
+      },
+      "kind": {
+        "podcast": "Podcast",
+        "youtube": "YouTube 頻道",
+        "video": "影片訂閱源"
+      },
+      "items": {
+        "other": "{count} 項"
+      },
+      "updated": "更新於{ago}",
+      "feedFound": "已找到訂閱源",
+      "feedsFound": "已找到訂閱源",
+      "subscribeTo": "訂閱 {title}",
+      "followingBadge": "已訂閱",
+      "latest": "最新：{#title}{title}{/title}",
+      "addTo": "加入到",
+      "newFolderName": "新資料夾名稱",
+      "createFolder": "建立",
+      "differentAddress": "換一個網址",
+      "subscribe": "訂閱",
+      "alreadyFollowing": "已訂閱",
+      "subscribeCount": {
+        "other": "訂閱 {count} 個訂閱源"
+      },
+      "feedCount": {
+        "other": "{count} 個訂閱源"
+      },
+      "following": "已訂閱 {name}",
+      "imported": {
+        "other": "已匯入 {count} 篇文章。"
+      }
+    }
+  },
+  "cron": {
+    "shape": "請使用五個欄位：分鐘 小時 日 月 星期。",
+    "fields": {
+      "minute": "分鐘",
+      "hour": "小時",
+      "day": "日",
+      "month": "月",
+      "weekday": "星期"
+    },
+    "range": "{field}必須介於 {min} 和 {max} 之間。",
+    "syntax": "{field}的「{value}」不是有效的 cron 語法。",
+    "everyMinutes": {
+      "other": "每 {count} 分鐘"
+    },
+    "everyHour": "每小時",
+    "daily": "每天一次",
+    "everyHours": {
+      "other": "每 {count} 小時"
+    },
+    "manual": "僅手動重新整理",
+    "custom": "自訂排程（{cron}）"
+  },
+  "notices": {
+    "save": {
+      "tooLargeTitle": "你的資料庫太大，無法儲存",
+      "tooLargeDescription": "你現在所做的變更在結束後不會保留。請移除你不再閱讀的訂閱源來騰出空間。",
+      "failedTitle": "無法儲存你的變更",
+      "failedDescription": "最近的變更在結束後可能不會保留。"
+    },
+    "articles": {
+      "loadFailedTitle": "無法載入你的文章",
+      "loadFailedDescription": "請稍後再試。你的資料庫本身不受影響。"
+    },
+    "library": {
+      "corruptTitle": "你的資料庫檔案已損毀",
+      "corruptDescription": "Raven Reader 把損毀的檔案保留在 {path}，並建立了一個空的新資料庫。",
+      "corruptUnsavedDescription": "Raven Reader 把損毀的檔案保留在 {path}，但無法建立新的資料庫檔案。你看到的是一個空資料庫，現在所做的變更在結束後不會保留。",
+      "lockedTitle": "你的資料庫正在使用中",
+      "lockedDescription": "可能是 Raven Reader 的另一個副本開啟了它。你看到的是一個空資料庫，現在所做的變更在結束後不會保留。",
+      "unavailableTitle": "無法開啟你的資料庫",
+      "unavailableDescription": "Raven Reader 無法讀取或寫入它的資料庫檔案，所以你看到的是一個空資料庫，現在所做的變更在結束後不會保留。請檢查它所在的資料夾是否可寫入。",
+      "wrongProfileTitle": "這個資料庫檔案屬於另一個設定檔",
+      "wrongProfileDescription": "你看到的是一個空資料庫，現在所做的變更在結束後不會保留。"
+    }
+  },
+  "menu": {
+    "about": "關於 {name}",
+    "services": "服務",
+    "hide": "隱藏 {name}",
+    "hideOthers": "隱藏其他",
+    "showAll": "顯示全部",
+    "quit": "結束 {name}",
+    "file": "檔案",
+    "edit": "編輯",
+    "undo": "還原",
+    "redo": "重做",
+    "cut": "剪下",
+    "copy": "拷貝",
+    "paste": "貼上",
+    "pasteAndMatchStyle": "貼上並符合樣式",
+    "delete": "刪除",
+    "selectAll": "全選",
+    "speech": "語音",
+    "startSpeaking": "開始朗讀",
+    "stopSpeaking": "停止朗讀",
+    "view": "顯示方式",
+    "actualSize": "實際大小",
+    "zoomIn": "放大",
+    "zoomOut": "縮小",
+    "toggleFullScreen": "切換全螢幕",
+    "window": "視窗",
+    "minimize": "最小化",
+    "zoom": "縮放",
+    "close": "關閉",
+    "bringAllToFront": "全部移至最前"
+  },
+  "files": {
+    "importTitle": "匯入 OPML",
+    "exportTitle": "匯出為 OPML",
+    "allFiles": "所有檔案",
+    "exportName": "Raven Reader 訂閱 {date}.opml"
+  },
+  "startup": {
+    "errorTitle": "Raven Reader 無法啟動",
+    "errorBody": "無法設定它的資料庫。重新安裝 App 可能會解決此問題。"
+  },
+  "tray": {
+    "open": "開啟 Raven",
+    "refreshNow": "立即重新整理",
+    "quit": "結束",
+    "background": "Raven 仍在執行，以重新整理你的訂閱源。請從其圖示選單中結束。"
+  }
+}

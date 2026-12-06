@@ -1,0 +1,10 @@
+{
+  "models": [
+    { "name": "models/gemma-4", "supportedGenerationMethods": ["generateContent"] },
+    {
+      "name": "models/imagen-9",
+      "displayName": "Imagen 9",
+      "supportedGenerationMethods": ["predict"]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+Station        Arrives   Departs   Platform
+-------------  --------  --------  --------
+London         --        09:30     4
+Reading        09:55     09:57     7
+Swindon        10:22     10:24     2
+Bristol        10:51     --        11
+
+Times are local. Trains may be shortened at weekends.

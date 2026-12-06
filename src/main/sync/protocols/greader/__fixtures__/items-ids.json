@@ -1,0 +1,7 @@
+{
+  "itemRefs": [
+    { "id": "1764979200123456", "directStreamIds": [], "timestampUsec": "1764979200123456" },
+    { "id": "18446744073709551615", "directStreamIds": [], "timestampUsec": "1764979260000000" }
+  ],
+  "continuation": "18446744073709551615"
+}

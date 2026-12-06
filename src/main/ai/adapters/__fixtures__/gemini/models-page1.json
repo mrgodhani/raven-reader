@@ -1,0 +1,55 @@
+{
+  "models": [
+    {
+      "name": "models/gemini-3-pro",
+      "displayName": "Gemini 3 Pro",
+      "inputTokenLimit": 1048576,
+      "outputTokenLimit": 65536,
+      "supportedGenerationMethods": ["generateContent", "countTokens"]
+    },
+    {
+      "name": "models/gemini-3-flash",
+      "displayName": "Gemini 3 Flash",
+      "inputTokenLimit": 1048576,
+      "outputTokenLimit": 65536,
+      "supportedGenerationMethods": ["generateContent", "countTokens"]
+    },
+    {
+      "name": "models/gemini-3-flash-lite",
+      "displayName": "Gemini 3 Flash-Lite",
+      "inputTokenLimit": 1048576,
+      "supportedGenerationMethods": ["generateContent"]
+    },
+    {
+      "name": "models/text-embedding-9",
+      "displayName": "Text Embedding 9",
+      "inputTokenLimit": 2048,
+      "supportedGenerationMethods": ["embedContent"]
+    },
+    {
+      "name": "models/gemini-3-flash-image",
+      "displayName": "Gemini 3 Flash Image",
+      "inputTokenLimit": 65536,
+      "supportedGenerationMethods": ["generateContent"]
+    },
+    {
+      "name": "models/gemini-3-flash-native-audio",
+      "displayName": "Gemini 3 Native Audio",
+      "inputTokenLimit": 131072,
+      "supportedGenerationMethods": ["generateContent"]
+    },
+    {
+      "name": "models/gemini-3-flash-preview-tts",
+      "displayName": "Gemini 3 TTS",
+      "inputTokenLimit": 8192,
+      "supportedGenerationMethods": ["generateContent"]
+    },
+    {
+      "name": "models/gemini-3-flash-live",
+      "displayName": "Gemini 3 Live",
+      "inputTokenLimit": 131072,
+      "supportedGenerationMethods": ["bidiGenerateContent"]
+    }
+  ],
+  "nextPageToken": "page-2-token"
+}

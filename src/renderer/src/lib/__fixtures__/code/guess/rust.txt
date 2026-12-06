@@ -1,0 +1,26 @@
+use std::collections::HashMap;
+
+#[derive(Debug, Clone)]
+pub struct Entry {
+    pub title: String,
+    pub words: usize,
+}
+
+impl Entry {
+    pub fn new(title: &str) -> Self {
+        Self { title: title.to_owned(), words: 0 }
+    }
+}
+
+fn count(entries: &[Entry]) -> HashMap<&str, usize> {
+    let mut map = HashMap::new();
+    for e in entries.iter() {
+        *map.entry(e.title.as_str()).or_insert(0) += e.words;
+    }
+    map
+}
+
+fn main() {
+    let entries = vec![Entry::new("hello")];
+    println!("{:?}", count(&entries));
+}

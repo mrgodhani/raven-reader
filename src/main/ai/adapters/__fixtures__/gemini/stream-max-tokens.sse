@@ -1,0 +1,4 @@
+data: {"candidates":[{"content":{"parts":[{"text":"Cut of"}],"role":"model"},"index":0}]}
+
+data: {"candidates":[{"content":{"parts":[{"text":"f"}],"role":"model"},"finishReason":"MAX_TOKENS","index":0}]}
+

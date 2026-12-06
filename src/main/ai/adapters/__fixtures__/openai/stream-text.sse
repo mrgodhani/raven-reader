@@ -1,0 +1,18 @@
+event: response.created
+data: {"type":"response.created","response":{"id":"resp_1","status":"in_progress"},"sequence_number":0}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_1","output_index":0,"content_index":0,"delta":"Hello","sequence_number":4}
+
+event: response.reasoning_summary_text.delta
+data: {"type":"response.reasoning_summary_text.delta","delta":"hidden","sequence_number":5}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_1","output_index":0,"content_index":0,"delta":", wörld!","sequence_number":6}
+
+event: response.output_text.done
+data: {"type":"response.output_text.done","text":"Hello, wörld!","sequence_number":7}
+
+event: response.completed
+data: {"type":"response.completed","response":{"id":"resp_1","status":"completed"},"sequence_number":9}
+

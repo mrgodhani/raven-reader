@@ -1,0 +1,20 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+
+class FeedController extends Controller
+{
+    public function index(Request $request)
+    {
+        $limit = $request->input('limit', 20);
+        $feeds = Feed::orderBy('title')->take($limit)->get();
+
+        foreach ($feeds as $feed) {
+            echo $feed->title . "\n";
+        }
+
+        return response()->json(['feeds' => $feeds]);
+    }
+}

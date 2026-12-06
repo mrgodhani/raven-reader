@@ -1,0 +1,793 @@
+{
+  "language": {
+    "title": "言語",
+    "description": "メニュー、ボタン、メッセージ。記事は書かれた言語のまま表示されます。",
+    "system": "システム（{language}）"
+  },
+  "time": {
+    "justNow": "たった今",
+    "minutesAgo": {
+      "other": "{count}分前"
+    },
+    "hoursAgo": {
+      "other": "{count}時間前"
+    },
+    "daysAgo": {
+      "other": "{count}日前"
+    }
+  },
+  "list": {
+    "unreadCount": {
+      "other": "未読{count}件"
+    },
+    "markAllRead": "すべてを既読にする",
+    "label": "記事",
+    "fallbackFolder": "フォルダ",
+    "fallbackFeed": "フィード",
+    "showLabel": "表示",
+    "unreadFilter": "未読",
+    "allFilter": "すべて",
+    "searchPlaceholder": "記事を検索",
+    "searchLabel": "記事を検索",
+    "clearSearch": "検索をクリア",
+    "markedRead": {
+      "other": "{count}件の記事を既読にしました"
+    },
+    "undo": "元に戻す",
+    "linkCopied": "リンクをコピーしました",
+    "copyFailed": "リンクをコピーできませんでした",
+    "copyFailedDescription": "クリップボードへのアクセスが拒否されました。",
+    "loadingMore": "さらに読み込み中…",
+    "readingMinutes": {
+      "other": "{count}分"
+    },
+    "menu": {
+      "markUnread": "未読にする",
+      "markRead": "既読にする",
+      "addFavourite": "お気に入りに追加",
+      "removeFavourite": "お気に入りから削除",
+      "openInBrowser": "ブラウザで開く",
+      "copyLink": "リンクをコピー"
+    },
+    "row": {
+      "unread": "未読。",
+      "favourite": "お気に入り。",
+      "label": "{status}{title}。{feed}、{time}"
+    },
+    "display": {
+      "label": "表示オプション",
+      "heading": "リストに表示",
+      "summary": "概要",
+      "thumbnail": "サムネイル",
+      "feed": "フィード名とアイコン",
+      "readingTime": "読む時間",
+      "more": "詳しくは 設定 › 外観"
+    },
+    "empty": {
+      "notConnectedTitle": "{name} はまだ接続されていません",
+      "notConnectedBody": "Raven はこのアカウントを保存しました。同期が接続されると、{host} でフォローしているフィードがここに表示されます。",
+      "openLocal": "ローカルを開く",
+      "searchTitle": "「{query}」に一致する記事はありません",
+      "searchBody": "検索の対象は、タイトル、概要、フィード名です。",
+      "caughtUpTitle": "すべて読み終えました",
+      "caughtUpBody": "{title} に未読はありません。",
+      "showAll": "すべての記事を表示",
+      "nothingTitle": "まだ何もありません",
+      "nothingFavourites": "読んでいる記事にスターを付けると、ここに保存されます。",
+      "nothingSource": "このソースの記事は、届き次第ここに表示されます。",
+      "syncFirstTitle": "{name}はまだ同期されていません",
+      "syncFirstBody": "{host}の記事は、最初の同期のあとにここに表示されます。"
+    },
+    "catchUp": {
+      "other": "未読{count}件をまとめ読み"
+    }
+  },
+  "errors": {
+    "timeout": "サイトの応答に時間がかかりすぎました。",
+    "too-many-redirects": "サイトのリダイレクトが多すぎます。",
+    "private-network": "Raven がローカルネットワーク上のアドレスを取得するのは、自分で入力した場合のみです。",
+    "not-web-address": "このアドレスは Web アドレスではありません。",
+    "no-feed-address": "フィードのアドレスがありません。",
+    "http": "サイトから HTTP {status} が返されました。",
+    "not-a-feed": "このアドレスはフィードではありません。",
+    "network": "サイトに接続できませんでした。",
+    "check-failed": "確認に失敗しました。",
+    "needs-desktop": "取得にはデスクトップアプリが必要です。",
+    "save-failed": "Raven はこのフィードで見つかった内容を保存できませんでした。",
+    "no-article": "Raven はそのページで記事を見つけられませんでした。",
+    "not-a-page": "そのアドレスはウェブページではありません。",
+    "too-large": "そのページは大きすぎて読み込めません。",
+    "ai-off": "AIは設定でオフになっています。",
+    "ai-no-key": "このプロバイダのAPIキーは保存されていません。",
+    "ai-auth": "プロバイダがAPIキーを受け付けませんでした。",
+    "ai-quota": "プロバイダのアカウントの残高がなくなったか、利用上限を超えています。",
+    "ai-rate-limit": "お使いのキーからのリクエストが多すぎます。少し待ってからもう一度お試しください。",
+    "ai-overloaded": "プロバイダはただいま混み合っています。しばらくしてからもう一度お試しください。",
+    "ai-too-long": "モデルが読み取れる長さを超えています。",
+    "ai-refused": "プロバイダがこの回答を断りました。",
+    "ai-model-unavailable": "このモデルはお使いのキーでは利用できません。",
+    "ai-empty": "モデルは何も書かずに終了しました。長く推論するモデルでは、より大きな上限が必要な場合があります。",
+    "keychain-unavailable": "システムのキーチェーンが利用できないため、Ravenはキーを安全に保存できません。",
+    "sync-auth": "サービスがサインイン情報を受け付けませんでした。",
+    "sync-rate-limit": "サービスからRavenに速度を落とすよう求められました。Ravenは後でもう一度試します。",
+    "sync-server": "サービス側で問題が発生しました。しばらくしてからもう一度お試しください。",
+    "sync-bad-response": "サービスがRavenに理解できない応答を返しました。",
+    "sync-not-found": "そのアドレスにサービスが見つかりませんでした。サーバーのアドレスを確認してください。",
+    "proxy-unreachable": "Ravenはプロキシに接続できませんでした。プロキシ設定でアドレスを確認してください。",
+    "proxy-auth": "プロキシがサインインを拒否しました。プロキシ設定でユーザー名とパスワードを確認してください。",
+    "proxy-config": "プロキシ設定が不完全か、対応していません。確認してからもう一度お試しください。"
+  },
+  "shell": {
+    "sidebar": {
+      "sourcesLabel": "ソース",
+      "libraryLabel": "ライブラリ",
+      "allArticles": "すべての記事",
+      "today": "今日",
+      "favourites": "お気に入り",
+      "folders": "フォルダ",
+      "unfiled": "未分類",
+      "addFeed": "フィードを追加",
+      "addFeedNeedsSync": "{account} にフィードを追加するには同期が必要ですが、まだ接続されていません",
+      "newFolder": "新規フォルダ",
+      "expandFolder": "「{name}」を展開",
+      "collapseFolder": "「{name}」を折りたたむ",
+      "folderOptions": "「{name}」のオプション",
+      "markAllRead": "すべてを既読にする",
+      "rename": "名前を変更…",
+      "deleteFolder": "フォルダを削除…",
+      "markedRead": "「{name}」を既読にしました",
+      "undo": "元に戻す",
+      "deleted": "「{name}」を削除しました",
+      "deletedDescription": "フォルダ内のフィードは未分類になりました。",
+      "deleteTitle": "「{name}」を削除しますか？",
+      "deleteDescription": "フォルダが削除されます。フォルダ内のフィードは購読したまま、未分類に移動します。",
+      "deleteConfirm": "フォルダを削除",
+      "importingInto": "ローカルにインポート中",
+      "importingFeeds": "フィードをインポート中",
+      "importProgress": "{status} · {total}件中{done}件",
+      "sampleLibrary": "サンプルライブラリ",
+      "yourLibrary": "自分のライブラリ",
+      "paused": "一時停止中",
+      "refreshScheduleSaved": "更新スケジュールを保存しました：{schedule}",
+      "settings": "設定",
+      "refreshFeeds": "フィードを更新",
+      "refreshing": "フィードを更新中",
+      "updatedAgo": "{ago}に更新",
+      "refreshFailed": {
+        "other": "{count}件のフィードを確認できませんでした"
+      },
+      "refreshManual": "{library} · 手動更新",
+      "refreshNever": "{library} · 未更新",
+      "refreshSyncAccount": "同期アカウントの更新にはまだ対応していません",
+      "syncing": "{account} · 同期中…",
+      "synced": "{account} · {time}に同期",
+      "syncNever": "{account} · 未同期",
+      "syncFailed": "{account}を同期できませんでした。{problem}",
+      "syncSignIn": "{account}は再度サインインが必要です。",
+      "syncUnsupported": "{account} · {service}の同期にはまだ対応していません",
+      "syncAccount": "{account}を同期",
+      "syncSettings": "アカウント設定",
+      "addFeedOnService": "{account}へのフィード追加は{service}で行ってください。"
+    },
+    "accounts": {
+      "local": "ローカル",
+      "onThisComputer": "このコンピュータ上",
+      "switchLabel": "{name} アカウント。アカウントを切り替える",
+      "unread": {
+        "other": "未読{count}件"
+      },
+      "addAccount": "アカウントを追加…",
+      "manageAccounts": "アカウントを管理…",
+      "needsSignIn": "サインインが必要"
+    },
+    "resizeSidebar": "サイドバーのサイズを変更",
+    "resizeList": "記事リストのサイズを変更"
+  },
+  "settings": {
+    "nav": {
+      "title": "設定",
+      "backToReading": "閲覧に戻る",
+      "feeds": "フィードとフォルダ",
+      "import": "インポートとエクスポート",
+      "accounts": "アカウント",
+      "refresh": "更新スケジュール",
+      "appearance": "外観",
+      "proxy": "プロキシ",
+      "ai": "AI"
+    },
+    "feeds": {
+      "description": "{feeds}（{folders}）。複数を選択すると、まとめて移動または削除できます。",
+      "folderCount": {
+        "other": "{count}個のフォルダ"
+      },
+      "account": "アカウント",
+      "filterLabel": "フィードを絞り込む",
+      "filterPlaceholder": "名前またはアドレスで絞り込み",
+      "showFolder": "表示するフォルダ",
+      "allFolders": "すべてのフォルダ",
+      "cantReach": "接続できません",
+      "bulkActions": "一括操作",
+      "selected": "{count}件を選択中",
+      "moveTo": "移動先…",
+      "moveToFolder": "フォルダへ移動",
+      "export": "エクスポート…",
+      "delete": "削除…",
+      "deleteFolder": "削除",
+      "clearSelection": "選択を解除",
+      "selectAll": "すべてのフィードを選択",
+      "columnFeed": "フィード",
+      "columnStatus": "状態",
+      "selectFeed": "{title}を選択",
+      "ok": "正常",
+      "rowActions": "{title}の操作",
+      "edit": "編集…",
+      "moved": {
+        "other": "{count}件のフィードを「{folder}」に移動しました"
+      },
+      "deleted": {
+        "other": "{count}件のフィードを削除しました"
+      },
+      "deleteTitle": {
+        "other": "{count}件のフィードを削除しますか？"
+      },
+      "deleteDescription": {
+        "other": "{count}件のフィードの購読を解除し、お気に入りを含む記事をこのコンピュータから削除します。"
+      },
+      "deleteFeed": "フィードを削除",
+      "deleteFeeds": {
+        "other": "{count}件のフィードを削除"
+      },
+      "noMatch": "この絞り込みに一致するフィードはありません。",
+      "notConnected": "{name}はまだ接続されていません。同期が接続されると、フィードがここに表示されます。",
+      "noFeeds": "まだフィードを購読していません。追加して始めましょう。",
+      "foldersDescription": "フォルダを削除しても購読は解除されません。フォルダ内のフィードは未分類に移動します。",
+      "noFolders": "フォルダはまだありません。",
+      "managedOnService": "このアカウントの購読とフォルダは{service}で管理されています。",
+      "openService": "{service}を開く"
+    },
+    "export": {
+      "title": "OPMLにエクスポート",
+      "description": "どのフィードリーダーでもインポートできる標準のOPML 2.0ファイルです。",
+      "groupLabel": "エクスポートする内容",
+      "everything": "すべて",
+      "chooseFolders": "フォルダを選択",
+      "exportButton": {
+        "other": "{count}件のフィードをエクスポート…"
+      },
+      "exported": {
+        "other": "{count}件のフィードをエクスポートしました"
+      },
+      "showInFinder": "Finderで表示",
+      "showInFolder": "フォルダで表示",
+      "saveFailed": "ファイルを保存できませんでした",
+      "saveFailedHint": "別のフォルダを選んで、もう一度お試しください。"
+    },
+    "import": {
+      "description": "OPMLを使って、ほかのリーダーから購読を移したり、購読を持ち出したりできます。",
+      "importTitle": "OPMLからインポート",
+      "importDescription": "Feedly、Inoreader、NetNewsWire、Minifluxなど、ほとんどのリーダーがOPMLをエクスポートできます。フォルダは名前で照合し、ないものは作成します。",
+      "importDescriptionSync": "Feedly、Inoreader、NetNewsWire、Minifluxなど、ほとんどのリーダーがOPMLをエクスポートできます。フォルダは名前で照合し、ないものは作成します。インポートしたフィードはローカルに追加されます。",
+      "drop": "OPMLファイルをここにドロップ",
+      "chooseFile": "ファイルを選択…",
+      "fileHint": "{opml}または{xml}、5 MBまで",
+      "errors": {
+        "tooLarge": "このファイルは5 MBを超えており、OPMLのエクスポートとしては大きすぎます。",
+        "unreadable": "Ravenはこのファイルを読み込めませんでした。",
+        "empty": "{name}にフィードが見つかりませんでした。",
+        "notOpml": "{name}はOPMLファイルではありません。ほかのリーダーから購読をOPMLでエクスポートして、もう一度お試しください。"
+      },
+      "fileSummary": "{feeds}（{folders}）",
+      "chooseDifferent": "別のファイルを選択",
+      "countNew": "新規{count}件",
+      "countFollowing": "購読済み{count}件",
+      "countInvalid": "インポート不可{count}件",
+      "countDuplicates": {
+        "other": "重複{count}件を統合"
+      },
+      "feedsInFile": "ファイル内のフィード",
+      "importGroup": "{name}のすべてをインポート",
+      "noFolder": "フォルダなし",
+      "existingFolder": "既存のフォルダ",
+      "importEntry": "{title}をインポート",
+      "localNetwork": "ローカルネットワーク",
+      "localNetworkTip": "このアドレスはお使いのネットワーク内にあります。Ravenはチェックを入れた場合にのみインポートします。",
+      "invalidSummary": {
+        "other": "{count}件のエントリはインポートできません"
+      },
+      "importButton": {
+        "other": "{count}件のフィードをインポート"
+      },
+      "checking": "{total}件中{done}件を確認済み",
+      "failedCount": "失敗{count}件",
+      "stopChecking": "確認を停止",
+      "progressLabel": "インポートしたフィードを確認中",
+      "progressNote": "フィードはすでにライブラリに入っています。Ravenが確認している間も、読み続けられます。",
+      "addedSummary": "{feeds}を追加・{articles}をインポートしました",
+      "articleCount": {
+        "other": "{count}件の記事"
+      },
+      "stoppedEarly": "確認を途中で停止しました。選択したフィードはすべて追加されました。未確認のフィードは、次の更新で記事が入ります。",
+      "failuresTitle": {
+        "other": "{count}件のフィードに接続できませんでした"
+      },
+      "andMore": "ほか{count}件",
+      "showFailing": "接続できないフィードを表示",
+      "importAnother": "別のファイルをインポート",
+      "toastImported": "{feeds}をインポートしました",
+      "toastFailed": "{count}件に接続できません",
+      "announceStart": {
+        "other": "{count}件のフィードをインポートしています。"
+      },
+      "announceHalf": "{total}件中{done}件のフィードを確認しました。",
+      "announceStopped": "インポートを停止しました。",
+      "announceFailed": "インポートが完了しました。{count}件に接続できません。",
+      "announceDone": "インポートが完了しました。"
+    },
+    "header": {
+      "notice": "ここでの内容はすべて保存されます。"
+    },
+    "refresh": {
+      "description": "Ravenがフィードに新しい記事がないか確認する頻度です。同期アカウントはまだ更新されません。",
+      "onInterval": "一定間隔",
+      "interval": "間隔",
+      "custom": "カスタムスケジュール",
+      "cronSyntax": "cron形式",
+      "cronLabel": "cron式",
+      "cronFields": "フィールド: 分、時、日、月、曜日。",
+      "exampleDaily": "毎日07:00",
+      "exampleWeekdays": "平日の07:00、13:00、19:00",
+      "manually": "手動",
+      "manuallyHint": "更新を押したときだけ",
+      "current": "現在のスケジュール: {#value}{schedule}{/value}",
+      "keepRunning": "ウインドウを閉じても更新を続ける",
+      "keepRunningHint": "Ravenはメニューバーまたはシステムトレイに残り、スケジュールに沿ってフィードを確認します。止めるには、そのメニューから終了してください。"
+    },
+    "proxy": {
+      "description": "社内ネットワークなどで、Ravenのリクエストをプロキシ経由にします。対象は、フィード、同期アカウント、AI、バックグラウンド更新、記事内の画像とメディアです。ブラウザーで記事を開く動作は変わりません。",
+      "noneLabel": "プロキシなし",
+      "noneHint": "直接接続します",
+      "systemLabel": "システムのプロキシを使用",
+      "systemHint": "コンピュータのネットワーク設定に従います",
+      "manualLabel": "手動プロキシ",
+      "manualHint": "詳細を自分で入力します",
+      "detailsLegend": "手動プロキシの詳細",
+      "protocol": "プロトコル",
+      "host": "ホスト",
+      "port": "ポート",
+      "username": "ユーザ名",
+      "usernameOptional": "ユーザ名{#note}（任意）{/note}",
+      "password": "パスワード",
+      "savedInKeychain": "キーチェーンに保存済み",
+      "remove": "削除",
+      "save": "保存",
+      "bypass": "プロキシを使用しない対象",
+      "bypassHint": "ホストをカンマ区切りで入力します（例: localhost, *.internal.example）。",
+      "hostEmpty": "プロキシのホスト名またはIPアドレスを入力してください。",
+      "hostInvalid": "http://を付けずに、proxy.example.comのようなホスト名を入力してください。",
+      "portRange": "ポート番号は1〜65535です。",
+      "noSecureStorage": "ここではセキュアストレージを利用できません。パスワードを保存するには、Ravenをデスクトップアプリとして開いてください。",
+      "keychainUnavailable": "パスワードを安全に保存できませんでした。システムのキーチェーンが利用できません。",
+      "passwordSaved": "プロキシのパスワードをキーチェーンに保存しました",
+      "passwordRemoved": "プロキシのパスワードを削除しました",
+      "socksMedia": "画像とメディアはSOCKS5のパスワードを使えないため、設定中は読み込まれません。",
+      "needsDesktop": "プロキシ設定にはデスクトップアプリが必要です。ここでは反映されません。"
+    },
+    "appearance": {
+      "description": "変更はすぐに反映され、次にRavenを開いたときも保たれます。",
+      "theme": "テーマ",
+      "themeSystem": "システム",
+      "themeSystemHint": "コンピュータの設定に合わせます",
+      "themeLight": "ライト",
+      "themeLightHint": "常にライト",
+      "themeDark": "ダーク",
+      "themeDarkHint": "真夜中の黒",
+      "articleList": "記事リスト",
+      "articleListDescription": "各行に表示する内容を選びます。",
+      "summaryHint": "タイトルの下に記事の2行を表示",
+      "thumbnailHint": "記事に画像がある場合はその画像",
+      "feedHint": "記事の取得元のフィード",
+      "readingTimeHint": "読了時間（分）またはエピソードの長さ",
+      "preview": "プレビュー",
+      "reading": "読書",
+      "readingDescription": "記事の標準の文字サイズです。リーダーのツールバーからも変更できます。"
+    },
+    "accounts": {
+      "description": "ローカルはライブラリをこのコンピュータに保存します。Miniflux、FreshRSS、Feedbinのアカウントも追加できます。それぞれが独自のフィードとフォルダを持ちます。",
+      "add": "アカウントを追加",
+      "notConnected": "未接続",
+      "addTitle": "アカウントを追加",
+      "addDescription": "サービスを選び、その設定ページにある詳細を入力します。使っている数だけアカウントを追加でき、同じサービスのアカウントを複数追加することもできます。",
+      "service": "サービス",
+      "blurbMiniflux": "セルフホスト。APIキーで接続します。",
+      "blurbFreshrss": "セルフホスト。Google Reader APIを使用します。",
+      "blurbFeedbin": "feedbin.comのホスティングサービス。",
+      "apiKey": "APIキー",
+      "apiPassword": "APIパスワード",
+      "email": "メールアドレス",
+      "enterApiKey": "APIキーを入力してください。",
+      "enterApiPassword": "APIパスワードを入力してください。",
+      "enterPassword": "パスワードを入力してください。",
+      "enterUsername": "ユーザ名を入力してください。",
+      "enterEmail": "メールアドレスを入力してください。",
+      "enterServer": "サーバのアドレスを入力してください（例: reader.example.com）。",
+      "duplicate": "このアカウントはすでにRavenにあります。",
+      "noSecureStorage": "ここではセキュアストレージを利用できません。認証情報を保存するには、Ravenをデスクトップアプリとして開いてください。",
+      "keychainUnavailable": "安全に保存できませんでした。システムのキーチェーンが利用できません。",
+      "saveFailed": "このアカウントを保存できませんでした。もう一度お試しください。",
+      "serverAddress": "サーバのアドレス",
+      "nameOptional": "名前{#note}（任意）{/note}",
+      "nameHint": "アカウントの切り替えに表示されます。{service}のアカウントを複数追加するときに便利です。",
+      "saving": "保存中…",
+      "added": "{name}を追加しました",
+      "addedDescription": "認証情報はシステムのキーチェーンに暗号化して保存されます。",
+      "keyDeleteFailed": "保存されたキーを削除できませんでした",
+      "keyDeleteFailedHint": "アカウントは削除されましたが、キーがキーチェーンに残っている可能性があります。",
+      "removed": "{name}を削除しました",
+      "localDescription": "Ravenで購読しているフィードです。このコンピュータにだけ保存され、どこにも送信されません。ローカルは常にあるため、同期アカウントがなくてもRavenを使えます。",
+      "syncDescription": "{service}のアカウントです。Ravenは保存しましたが、同期はまだ接続されていないため、{host}からは何もダウンロードされず、ライブラリは空のままです。",
+      "stored": "保存場所",
+      "feeds": "フィード",
+      "server": "サーバ",
+      "keychain": "システムのキーチェーンに暗号化して保存",
+      "missingSecret": "ありません。このアカウントを削除して、もう一度追加してください。",
+      "openInReader": "リーダーで開く",
+      "removeAccount": "アカウントを削除…",
+      "removeTitle": "{name}を削除しますか？",
+      "removeDescription": "Ravenはこのアカウントを忘れ、キーチェーンからそのキーを削除し、このコンピュータからそのライブラリを取り除きます。{host}側は何も変わりません。",
+      "removeConfirm": "アカウントを削除",
+      "verifying": "確認中…",
+      "credentialsRejected": "{service}がこの情報を受け付けませんでした。内容を確認して、もう一度お試しください。",
+      "freshrssApiHint": "FreshRSS で API アクセスを有効にしてください（設定 › 認証）。ここに入力するのは API パスワードです。",
+      "lastSynced": "最終同期 {time}",
+      "neverSynced": "未同期",
+      "syncingNow": "同期中…",
+      "syncFailed": "前回の同期は完了しませんでした。{problem}",
+      "pendingChanges": {
+        "other": "送信待ちの変更が{count}件あります"
+      },
+      "syncNow": "今すぐ同期",
+      "signInAgain": "もう一度サインイン",
+      "signInTitle": "{name}に再度サインイン",
+      "signInDescription": "現在の{service}の情報を入力してください。Ravenは保存する前に{host}で確認します。",
+      "needsSignIn": "{service}が保存された情報を受け付けなくなりました。同期を続けるには、もう一度サインインしてください。",
+      "syncUnavailable": "{service}の同期にはまだ対応していません。",
+      "syncingDescription": "{service}のアカウントです。Ravenはそのライブラリのコピーをこのコンピュータに保持し、読んだ記事やスターを付けた記事を{host}に送り返します。",
+      "removePending": {
+        "other": "未送信の変更{count}件は破棄されます。"
+      }
+    },
+    "ai": {
+      "title": "AI",
+      "description": "ご自身のキーで、お好みのモデルが書く要約とまとめ読み。",
+      "notice": "AIのリクエストはプロキシ設定に従います。",
+      "enable": {
+        "label": "AI機能を使う",
+        "sent": "要約やまとめ読みをする記事のタイトルと本文を、Ravenが送信します。",
+        "where": "選んだプロバイダに、あなたのキーでそのプロバイダの規約に従って直接送られます。Ravenを経由するものはありません。",
+        "when": "「要約」や「まとめ読み」を押すか、接続をテストするまで、何も送信されません。",
+        "caveat": "プロバイダによっては、無料プランで送信した内容がモデルの改善に使われることがあります。プロバイダの規約をご確認ください。"
+      },
+      "provider": {
+        "title": "プロバイダ",
+        "blurb": {
+          "anthropic": "Anthropicの Claudeモデル",
+          "gemini": "Googleの Geminiモデル",
+          "openai": "OpenAIの GPTモデル",
+          "openrouter": "多くの研究所のモデルを1つのキーで"
+        },
+        "keySaved": "キー保存済み"
+      },
+      "key": {
+        "title": "APIキー",
+        "label": "{provider}のAPIキー",
+        "save": "キーを保存",
+        "checking": "確認中…",
+        "getKey": "{provider}でキーを取得",
+        "rejected": "{provider}はこのキーを受け付けませんでした。",
+        "saved": "システムのキーチェーンに保存済み",
+        "replace": "キーを置き換える…",
+        "remove": "キーを削除…",
+        "removeTitle": "{provider}のキーを削除しますか?",
+        "removeBody": "このコンピュータのキーチェーンからキーを削除します。{provider}側で無効にするまで、キー自体は引き続き使えます。",
+        "removeConfirm": "キーを削除"
+      },
+      "model": {
+        "title": "モデル",
+        "placeholder": "モデルを選択",
+        "search": "モデルを検索",
+        "loading": "モデルを読み込み中…",
+        "empty": "このキーで使えるテキストモデルはありません。",
+        "noMatch": "「{query}」に一致するモデルはありません",
+        "suggested": "おすすめ",
+        "context": "コンテキスト {tokens}",
+        "gone": "{model}は利用できなくなりました",
+        "refresh": "一覧を更新"
+      },
+      "test": {
+        "button": "接続をテスト",
+        "testing": "テスト中…",
+        "ok": "{model}が{time}で応答しました"
+      },
+      "language": {
+        "title": "AIが書く言語",
+        "interface": "インターフェースの言語({language})",
+        "article": "各記事の言語"
+      },
+      "desktopOnly": "キーはシステムのキーチェーンに保管されるため、AIにはデスクトップアプリが必要です。"
+    }
+  },
+  "reader": {
+    "label": "リーダー",
+    "empty": {
+      "title": "読む記事を選んでください",
+      "unread": {
+        "other": "ライブラリに未読が{count}件あります。"
+      },
+      "caughtUp": "すべて読み終えました。",
+      "awaitingSync": "{name} にはまだ読む記事がありません",
+      "catchUpAll": {
+        "other": "未読{count}件すべてをまとめ読み"
+      },
+      "catchUpSource": {
+        "other": "{source}の未読{count}件をまとめ読み"
+      }
+    },
+    "toolbar": {
+      "label": "記事",
+      "textSize": "文字サイズ",
+      "textSizeGlyph": "Aa",
+      "sizeValue": "{size} px",
+      "smaller": "文字を小さく",
+      "larger": "文字を大きく",
+      "resetSize": "{size} px に戻す",
+      "bionic": "{#b}バイオニック{/b}",
+      "bionicTip": "この記事をバイオニックリーディングで読む",
+      "fullArticle": "全文",
+      "share": "共有",
+      "emailLink": "リンクをメールで送信",
+      "more": "その他…",
+      "moreActions": "その他の操作"
+    },
+    "toast": {
+      "openFailed": "このリンクを開けませんでした",
+      "openFailedHint": "ブラウザで開けるのはウェブアドレスだけです。"
+    },
+    "article": {
+      "minRead": {
+        "other": "読了目安{count}分"
+      },
+      "refreshFailed": "前回の更新に失敗しました。{reason}",
+      "checkFeedSettings": "フィードの設定を確認",
+      "fetching": "全文を取得しています",
+      "fullFailed": "全文を取得できませんでした。{reason}",
+      "tryAgain": "もう一度試す",
+      "readOn": "{host} で続きを読む",
+      "copyCode": "コードをコピー",
+      "copied": "コピーしました",
+      "codeScrollable": "スクロールできるコードブロック"
+    },
+    "player": {
+      "back": "15秒戻る",
+      "forward": "30秒進む",
+      "play": "{title} を再生",
+      "pause": "{title} を一時停止",
+      "speed": "再生速度 {rate}×",
+      "speedValue": "{rate}×",
+      "position": "再生位置",
+      "audioError": "このエピソードを再生できませんでした。接続を確認して、もう一度お試しください。",
+      "videoError": "この動画を再生できませんでした。記事を開いて、サイトで視聴してください。"
+    }
+  },
+  "catchUp": {
+    "label": "まとめ読み",
+    "title": "まとめ読み：{source}",
+    "articles": {
+      "other": "記事{count}件"
+    },
+    "capped": "未読{total}件のうち、新しい{sent}件が対象",
+    "newer": {
+      "other": "より新しい未読{count}件は、このまとめ読みに含まれていません"
+    },
+    "reading": {
+      "other": "記事{count}件を読んでいます…"
+    },
+    "stop": "停止",
+    "stopped": "停止しました",
+    "copy": "コピー",
+    "copied": "まとめ読みをコピーしました",
+    "again": "もう一度まとめ読み",
+    "failed": "まとめ読みを作成できませんでした。{reason}",
+    "openSettings": "AI設定を開く",
+    "notCovered": "対象外",
+    "noCitations": "モデルはどの要点も記事にリンクしませんでした。",
+    "markRead": {
+      "other": "対象の{count}件を既読にする"
+    },
+    "more": "+{count}",
+    "moreLabel": {
+      "other": "さらに記事{count}件を表示"
+    },
+    "back": "まとめ読みに戻る",
+    "truncated": "モデルの容量が足りなくなったため、このまとめ読みは途中で止まりました。",
+    "ready": "まとめ読みの準備ができました",
+    "nothingUnread": "ここに未読はもうありません。",
+    "missingArticle": "この記事はライブラリにありません"
+  },
+  "dialogs": {
+    "cancel": "キャンセル",
+    "close": "閉じる",
+    "name": "名前",
+    "folder": {
+      "label": "フォルダ",
+      "newTitle": "新規フォルダ",
+      "renameTitle": "フォルダ名を変更",
+      "newDescription": "一緒に読むフィードをまとめます。",
+      "renameDescription": "このフォルダ内のフィードは、そのまま残ります。",
+      "placeholder": "例: デザイン",
+      "create": "フォルダを作成",
+      "rename": "名前を変更",
+      "created": "「{name}」を作成しました",
+      "renamed": "「{name}」に名前を変更しました",
+      "emptyName": "フォルダに名前を付けてください。",
+      "duplicateName": "同じ名前のフォルダがすでにあります。"
+    },
+    "editFeed": {
+      "title": "フィードを編集",
+      "description": "名前やアドレスを変更したり、別のフォルダに移したりできます。",
+      "address": "フィードのアドレス",
+      "save": "変更を保存",
+      "updated": "フィードを更新しました",
+      "emptyName": "フィードに名前を付けてください。",
+      "duplicate": "別のフィードがすでにこのアドレスを使っています。",
+      "invalidUrl": "有効なWebアドレスを入力してください（例: example.com/feed）。"
+    },
+    "addFeed": {
+      "title": "フィードを追加",
+      "chooseTitle": "フィードを選択",
+      "subscribeTitle": "このフィードを購読しますか？",
+      "description": "サイトまたはフィードのアドレスを貼り付けてください。Ravenは、ポッドキャストやYouTubeチャンネルを含め、提供されているすべてのフィードを見つけます。",
+      "foundOne": "{host}で見つかりました",
+      "foundMany": {
+        "other": "{host}で{count}件のフィードが見つかりました"
+      },
+      "addressLabel": "サイトまたはフィードのアドレス",
+      "find": "フィードを探す",
+      "finding": "検索中…",
+      "findingLabel": "{host}のフィードを検索中",
+      "checking": "{host}のフィードを確認中…",
+      "errors": {
+        "invalidUrl": "サイトまたはフィードのアドレスを入力してください（例: vox.com）。",
+        "unreachable": "{host}に接続できませんでした。アドレスと接続を確認してください。",
+        "refused": "{host}がRavenを拒否しました（{detail}）。",
+        "siteError": "{host}がエラーを返しました（{detail}）。",
+        "timeout": "{host}でのフィード検索に時間がかかりすぎました。",
+        "timeoutHint": "サイトが混み合っている可能性があります。もう一度試すか、フィード自体のアドレスを貼り付けてください。",
+        "noFeeds": "{host}ではフィードが見つかりませんでした。",
+        "noFeedsHint": "フィード自体のアドレスがわかる場合は、代わりにそれを貼り付けてください。多くは /feed または /rss で終わります。",
+        "pasteFeed": "代わりにフィード自体のアドレスを貼り付けてください。多くは /feed または /rss で終わります。"
+      },
+      "kind": {
+        "podcast": "ポッドキャスト",
+        "youtube": "YouTubeチャンネル",
+        "video": "動画フィード"
+      },
+      "items": {
+        "other": "{count}件"
+      },
+      "updated": "{ago}に更新",
+      "feedFound": "フィードが見つかりました",
+      "feedsFound": "フィードが見つかりました",
+      "subscribeTo": "{title}を購読",
+      "followingBadge": "購読中",
+      "latest": "最新: {#title}{title}{/title}",
+      "addTo": "追加先",
+      "newFolderName": "新規フォルダの名前",
+      "createFolder": "作成",
+      "differentAddress": "別のアドレス",
+      "subscribe": "購読する",
+      "alreadyFollowing": "購読済み",
+      "subscribeCount": {
+        "other": "{count}件のフィードを購読"
+      },
+      "feedCount": {
+        "other": "{count}件のフィード"
+      },
+      "following": "{name}を購読しました",
+      "imported": {
+        "other": "{count}件の記事をインポートしました。"
+      }
+    }
+  },
+  "cron": {
+    "shape": "5つのフィールドを指定してください: 分 時 日 月 曜日。",
+    "fields": {
+      "minute": "分",
+      "hour": "時",
+      "day": "日",
+      "month": "月",
+      "weekday": "曜日"
+    },
+    "range": "{field}は{min}から{max}の間で指定してください。",
+    "syntax": "{field}の「{value}」は有効なcron形式ではありません。",
+    "everyMinutes": {
+      "other": "{count}分ごと"
+    },
+    "everyHour": "1時間ごと",
+    "daily": "1日1回",
+    "everyHours": {
+      "other": "{count}時間ごと"
+    },
+    "manual": "手動更新のみ",
+    "custom": "カスタムスケジュール（{cron}）"
+  },
+  "notices": {
+    "save": {
+      "tooLargeTitle": "ライブラリが大きすぎて保存できません",
+      "tooLargeDescription": "今行った変更は、終了すると保持されません。読まなくなったフィードを削除して、空きを作ってください。",
+      "failedTitle": "変更を保存できませんでした",
+      "failedDescription": "最近の変更は、終了すると保持されない可能性があります。"
+    },
+    "articles": {
+      "loadFailedTitle": "記事を読み込めませんでした",
+      "loadFailedDescription": "しばらくしてから、もう一度お試しください。ライブラリ自体には影響ありません。"
+    },
+    "library": {
+      "corruptTitle": "ライブラリファイルが破損していました",
+      "corruptDescription": "Raven Readerは破損したファイルを{path}に保管し、空の新しいライブラリを開始しました。",
+      "corruptUnsavedDescription": "Raven Readerは破損したファイルを{path}に保管しましたが、新しいライブラリファイルを作成できませんでした。空のライブラリが表示されており、今行った変更は終了すると保持されません。",
+      "lockedTitle": "ライブラリは使用中です",
+      "lockedDescription": "Raven Readerの別のコピーが開いている可能性があります。空のライブラリが表示されており、今行った変更は終了すると保持されません。",
+      "unavailableTitle": "ライブラリを開けませんでした",
+      "unavailableDescription": "Raven Readerはライブラリファイルを読み書きできないため、空のライブラリが表示されており、今行った変更は終了すると保持されません。フォルダに書き込めることを確認してください。",
+      "wrongProfileTitle": "このライブラリファイルは別のプロファイルのものです",
+      "wrongProfileDescription": "空のライブラリが表示されており、今行った変更は終了すると保持されません。"
+    }
+  },
+  "menu": {
+    "about": "{name}について",
+    "services": "サービス",
+    "hide": "{name}を隠す",
+    "hideOthers": "ほかを隠す",
+    "showAll": "すべてを表示",
+    "quit": "{name}を終了",
+    "file": "ファイル",
+    "edit": "編集",
+    "undo": "取り消す",
+    "redo": "やり直す",
+    "cut": "切り取り",
+    "copy": "コピー",
+    "paste": "ペースト",
+    "pasteAndMatchStyle": "ペーストしてスタイルを合わせる",
+    "delete": "削除",
+    "selectAll": "すべてを選択",
+    "speech": "スピーチ",
+    "startSpeaking": "読み上げを開始",
+    "stopSpeaking": "読み上げを停止",
+    "view": "表示",
+    "actualSize": "実際のサイズ",
+    "zoomIn": "拡大",
+    "zoomOut": "縮小",
+    "toggleFullScreen": "フルスクリーンを切り替える",
+    "window": "ウインドウ",
+    "minimize": "しまう",
+    "zoom": "拡大/縮小",
+    "close": "閉じる",
+    "bringAllToFront": "すべてを手前に移動"
+  },
+  "files": {
+    "importTitle": "OPMLをインポート",
+    "exportTitle": "OPMLにエクスポート",
+    "allFiles": "すべてのファイル",
+    "exportName": "Raven Readerの購読 {date}.opml"
+  },
+  "startup": {
+    "errorTitle": "Raven Readerを起動できません",
+    "errorBody": "ライブラリを設定できませんでした。アプリを再インストールすると解決する場合があります。"
+  },
+  "tray": {
+    "open": "Ravenを開く",
+    "refreshNow": "今すぐ更新",
+    "quit": "終了",
+    "background": "Ravenはフィードを更新するために実行を続けています。終了するには、アイコンのメニューから終了してください。"
+  }
+}

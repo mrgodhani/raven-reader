@@ -1,0 +1,15 @@
+module Main where
+
+import qualified Data.Map as Map
+
+data Shape = Circle Double | Square Double
+  deriving (Show, Eq)
+
+area :: Shape -> Double
+area (Circle r) = pi * r * r
+area (Square s) = s * s
+
+main :: IO ()
+main = do
+  let shapes = [Circle 1, Square 2]
+  mapM_ (print . area) shapes

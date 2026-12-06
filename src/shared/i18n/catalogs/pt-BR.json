@@ -1,0 +1,875 @@
+{
+  "language": {
+    "title": "Idioma",
+    "description": "Menus, botões e mensagens. Os artigos permanecem no idioma em que foram escritos.",
+    "system": "Sistema ({language})"
+  },
+  "time": {
+    "justNow": "agora mesmo",
+    "minutesAgo": {
+      "one": "há {count} min",
+      "many": "há {count} min",
+      "other": "há {count} min"
+    },
+    "hoursAgo": {
+      "one": "há {count} h",
+      "many": "há {count} h",
+      "other": "há {count} h"
+    },
+    "daysAgo": {
+      "one": "há {count} dia",
+      "many": "há {count} dias",
+      "other": "há {count} dias"
+    }
+  },
+  "list": {
+    "unreadCount": {
+      "one": "{count} não lido",
+      "many": "{count} não lidos",
+      "other": "{count} não lidos"
+    },
+    "markAllRead": "Marcar todos como lidos",
+    "label": "Artigos",
+    "fallbackFolder": "Pasta",
+    "fallbackFeed": "Feed",
+    "showLabel": "Mostrar",
+    "unreadFilter": "Não lidos",
+    "allFilter": "Todos",
+    "searchPlaceholder": "Buscar artigos",
+    "searchLabel": "Buscar artigos",
+    "clearSearch": "Limpar a busca",
+    "markedRead": {
+      "one": "{count} artigo marcado como lido",
+      "many": "{count} de artigos marcados como lidos",
+      "other": "{count} artigos marcados como lidos"
+    },
+    "undo": "Desfazer",
+    "linkCopied": "Link copiado",
+    "copyFailed": "Não foi possível copiar o link",
+    "copyFailedDescription": "O acesso à área de transferência foi recusado.",
+    "loadingMore": "Carregando mais…",
+    "readingMinutes": {
+      "one": "{count} min",
+      "many": "{count} min",
+      "other": "{count} min"
+    },
+    "menu": {
+      "markUnread": "Marcar como não lido",
+      "markRead": "Marcar como lido",
+      "addFavourite": "Adicionar aos favoritos",
+      "removeFavourite": "Remover dos favoritos",
+      "openInBrowser": "Abrir no navegador",
+      "copyLink": "Copiar link"
+    },
+    "row": {
+      "unread": "Não lido.",
+      "favourite": "Favorito.",
+      "label": "{status}{title}. {feed}, {time}"
+    },
+    "display": {
+      "label": "Opções de exibição",
+      "heading": "Mostrar na lista",
+      "summary": "Resumo",
+      "thumbnail": "Miniatura",
+      "feed": "Nome e ícone do feed",
+      "readingTime": "Tempo de leitura",
+      "more": "Mais em Configurações › Aparência"
+    },
+    "empty": {
+      "notConnectedTitle": "A conta {name} ainda não está conectada",
+      "notConnectedBody": "O Raven salvou esta conta. Quando a sincronização estiver conectada, os feeds que você segue em {host} aparecerão aqui.",
+      "openLocal": "Abrir Local",
+      "searchTitle": "Nenhum artigo corresponde a “{query}”",
+      "searchBody": "A busca olha títulos, resumos e nomes de feeds.",
+      "caughtUpTitle": "Você está em dia",
+      "caughtUpBody": "Nada não lido em {title}.",
+      "showAll": "Mostrar todos os artigos",
+      "nothingTitle": "Nada aqui ainda",
+      "nothingFavourites": "Marque um artigo com uma estrela durante a leitura para mantê-lo aqui.",
+      "nothingSource": "Os artigos desta fonte aparecerão aqui quando chegarem.",
+      "syncFirstTitle": "{name} ainda não foi sincronizado",
+      "syncFirstBody": "Os artigos de {host} aparecem aqui depois da primeira sincronização."
+    },
+    "catchUp": {
+      "one": "Atualizar com {count} não lido",
+      "many": "Atualizar com {count} não lidos",
+      "other": "Atualizar com {count} não lidos"
+    }
+  },
+  "errors": {
+    "timeout": "O site demorou demais para responder.",
+    "too-many-redirects": "O site redirecionou vezes demais.",
+    "private-network": "O Raven só acessa endereços da sua rede local quando você mesmo os digita.",
+    "not-web-address": "O endereço não é um endereço web.",
+    "no-feed-address": "Não há endereço de feed.",
+    "http": "O site respondeu com o código HTTP {status}.",
+    "not-a-feed": "Este endereço não é um feed.",
+    "network": "Não foi possível acessar o site.",
+    "check-failed": "A verificação falhou.",
+    "needs-desktop": "Para buscar conteúdo, é preciso o aplicativo para desktop.",
+    "save-failed": "O Raven não conseguiu salvar o que encontrou neste feed.",
+    "no-article": "O Raven não encontrou nenhum artigo nessa página.",
+    "not-a-page": "Esse endereço não é uma página da web.",
+    "too-large": "Essa página é grande demais para ser carregada.",
+    "ai-off": "A IA está desativada nas configurações.",
+    "ai-no-key": "Nenhuma chave de API está salva para este provedor.",
+    "ai-auth": "O provedor não aceitou sua chave de API.",
+    "ai-quota": "Sua conta no provedor está sem crédito ou acima do limite de gastos.",
+    "ai-rate-limit": "O provedor está recebendo requisições demais com a sua chave. Aguarde um instante e tente de novo.",
+    "ai-overloaded": "O provedor está ocupado agora. Tente de novo em instantes.",
+    "ai-too-long": "Isto é mais longo do que o modelo consegue ler.",
+    "ai-refused": "O provedor recusou-se a responder a isto.",
+    "ai-model-unavailable": "Este modelo não está disponível com a sua chave.",
+    "ai-empty": "O modelo terminou sem escrever nada. Um modelo que raciocina por muito tempo pode precisar de um orçamento maior.",
+    "keychain-unavailable": "O chaveiro do sistema não está disponível, então o Raven não pode guardar a chave com segurança.",
+    "sync-auth": "O serviço não aceitou os dados de login.",
+    "sync-rate-limit": "O serviço pediu ao Raven que fosse mais devagar. O Raven tentará de novo mais tarde.",
+    "sync-server": "O serviço teve um problema do lado dele. Tente novamente mais tarde.",
+    "sync-bad-response": "O serviço respondeu com algo que o Raven não entendeu.",
+    "sync-not-found": "O Raven não encontrou o serviço nesse endereço. Confira o endereço do servidor.",
+    "proxy-unreachable": "O Raven não conseguiu alcançar seu proxy. Confira o endereço nos ajustes do proxy.",
+    "proxy-auth": "Seu proxy recusou o login. Confira o usuário e a senha nos ajustes do proxy.",
+    "proxy-config": "Os ajustes do proxy estão incompletos ou não são compatíveis. Confira-os e tente de novo."
+  },
+  "shell": {
+    "sidebar": {
+      "sourcesLabel": "Fontes",
+      "libraryLabel": "Biblioteca",
+      "allArticles": "Todos os artigos",
+      "today": "Hoje",
+      "favourites": "Favoritos",
+      "folders": "Pastas",
+      "unfiled": "Sem pasta",
+      "addFeed": "Adicionar feed",
+      "addFeedNeedsSync": "Adicionar feeds à conta {account} requer sincronização, que ainda não está conectada",
+      "newFolder": "Nova pasta",
+      "expandFolder": "Expandir a pasta {name}",
+      "collapseFolder": "Recolher a pasta {name}",
+      "folderOptions": "Opções da pasta {name}",
+      "markAllRead": "Marcar todos como lidos",
+      "rename": "Renomear…",
+      "deleteFolder": "Excluir pasta…",
+      "markedRead": "Marcado como lido: {name}",
+      "undo": "Desfazer",
+      "deleted": "Excluído: {name}",
+      "deletedDescription": "Os feeds dela agora estão sem pasta.",
+      "deleteTitle": "Excluir {name}?",
+      "deleteDescription": "A pasta será removida. Os feeds dela continuam inscritos e passam para Sem pasta.",
+      "deleteConfirm": "Excluir pasta",
+      "importingInto": "Importando para Local",
+      "importingFeeds": "Importando feeds",
+      "importProgress": "{status} · {done} de {total}",
+      "sampleLibrary": "Biblioteca de exemplo",
+      "yourLibrary": "Sua biblioteca",
+      "paused": "Em pausa",
+      "refreshScheduleSaved": "Agenda de atualização salva: {schedule}",
+      "settings": "Configurações",
+      "refreshFeeds": "Atualizar feeds",
+      "refreshing": "Atualizando feeds",
+      "updatedAgo": "Atualizado {ago}",
+      "refreshFailed": {
+        "one": "Não foi possível verificar {count} feed",
+        "many": "Não foi possível verificar {count} de feeds",
+        "other": "Não foi possível verificar {count} feeds"
+      },
+      "refreshManual": "{library} · atualização manual",
+      "refreshNever": "{library} · ainda não atualizado",
+      "refreshSyncAccount": "A atualização ainda não está disponível para contas de sincronização",
+      "syncing": "{account} · sincronizando…",
+      "synced": "{account} · sincronizado {time}",
+      "syncNever": "{account} · ainda não sincronizado",
+      "syncFailed": "Não foi possível sincronizar {account}. {problem}",
+      "syncSignIn": "{account} precisa que você entre de novo.",
+      "syncUnsupported": "{account} · a sincronização ainda não está disponível para {service}",
+      "syncAccount": "Sincronizar {account}",
+      "syncSettings": "Configurações da conta",
+      "addFeedOnService": "Adicione feeds a {account} em {service}."
+    },
+    "accounts": {
+      "local": "Local",
+      "onThisComputer": "Neste computador",
+      "switchLabel": "Conta {name}. Trocar de conta",
+      "unread": {
+        "one": "{count} não lido",
+        "many": "{count} não lidos",
+        "other": "{count} não lidos"
+      },
+      "addAccount": "Adicionar conta…",
+      "manageAccounts": "Gerenciar contas…",
+      "needsSignIn": "Precisa entrar de novo"
+    },
+    "resizeSidebar": "Redimensionar a barra lateral",
+    "resizeList": "Redimensionar a lista de artigos"
+  },
+  "settings": {
+    "nav": {
+      "title": "Configurações",
+      "backToReading": "Voltar à leitura",
+      "feeds": "Feeds e pastas",
+      "import": "Importar e exportar",
+      "accounts": "Contas",
+      "refresh": "Agenda de atualização",
+      "appearance": "Aparência",
+      "proxy": "Proxy",
+      "ai": "IA"
+    },
+    "feeds": {
+      "description": "{feeds} em {folders}. Selecione vários para movê-los ou excluí-los juntos.",
+      "folderCount": {
+        "one": "{count} pasta",
+        "many": "{count} de pastas",
+        "other": "{count} pastas"
+      },
+      "account": "Conta",
+      "filterLabel": "Filtrar feeds",
+      "filterPlaceholder": "Filtrar por nome ou endereço",
+      "showFolder": "Mostrar pasta",
+      "allFolders": "Todas as pastas",
+      "cantReach": "Inacessível",
+      "bulkActions": "Ações em lote",
+      "selected": "{count} selecionados",
+      "moveTo": "Mover para…",
+      "moveToFolder": "Mover para a pasta",
+      "export": "Exportar…",
+      "delete": "Excluir…",
+      "deleteFolder": "Excluir",
+      "clearSelection": "Limpar seleção",
+      "selectAll": "Selecionar todos os feeds",
+      "columnFeed": "Feed",
+      "columnStatus": "Status",
+      "selectFeed": "Selecionar {title}",
+      "ok": "OK",
+      "rowActions": "Ações de {title}",
+      "edit": "Editar…",
+      "moved": {
+        "one": "{count} feed movido para {folder}",
+        "many": "{count} de feeds movidos para {folder}",
+        "other": "{count} feeds movidos para {folder}"
+      },
+      "deleted": {
+        "one": "{count} feed excluído",
+        "many": "{count} de feeds excluídos",
+        "other": "{count} feeds excluídos"
+      },
+      "deleteTitle": {
+        "one": "Excluir {count} feed?",
+        "many": "Excluir {count} de feeds?",
+        "other": "Excluir {count} feeds?"
+      },
+      "deleteDescription": {
+        "one": "Você deixará de seguir {count} feed, e os artigos dele, favoritos incluídos, serão removidos deste computador.",
+        "many": "Você deixará de seguir {count} de feeds, e os artigos deles, favoritos incluídos, serão removidos deste computador.",
+        "other": "Você deixará de seguir {count} feeds, e os artigos deles, favoritos incluídos, serão removidos deste computador."
+      },
+      "deleteFeed": "Excluir feed",
+      "deleteFeeds": {
+        "one": "Excluir {count} feed",
+        "many": "Excluir {count} de feeds",
+        "other": "Excluir {count} feeds"
+      },
+      "noMatch": "Nenhum feed corresponde a este filtro.",
+      "notConnected": "{name} ainda não está conectada. Os feeds dela aparecem aqui quando a sincronização for conectada.",
+      "noFeeds": "Você ainda não segue nenhum feed. Adicione um para começar.",
+      "foldersDescription": "Excluir uma pasta nunca cancela suas inscrições: os feeds dela passam para Sem pasta.",
+      "noFolders": "Ainda não há pastas.",
+      "managedOnService": "As assinaturas e pastas desta conta são gerenciadas em {service}.",
+      "openService": "Abrir {service}"
+    },
+    "export": {
+      "title": "Exportar para OPML",
+      "description": "Um arquivo OPML 2.0 padrão que qualquer leitor de feeds consegue importar.",
+      "groupLabel": "O que exportar",
+      "everything": "Tudo",
+      "chooseFolders": "Escolher pastas",
+      "exportButton": {
+        "one": "Exportar {count} feed…",
+        "many": "Exportar {count} de feeds…",
+        "other": "Exportar {count} feeds…"
+      },
+      "exported": {
+        "one": "{count} feed exportado",
+        "many": "{count} de feeds exportados",
+        "other": "{count} feeds exportados"
+      },
+      "showInFinder": "Mostrar no Finder",
+      "showInFolder": "Mostrar na pasta",
+      "saveFailed": "Não foi possível salvar o arquivo",
+      "saveFailedHint": "Escolha outra pasta e tente novamente."
+    },
+    "import": {
+      "description": "Traga suas inscrições de outro leitor, ou leve-as com você, usando OPML.",
+      "importTitle": "Importar de OPML",
+      "importDescription": "Feedly, Inoreader, NetNewsWire, Miniflux e a maioria dos leitores exportam OPML. As pastas são associadas pelo nome e as que faltam são criadas.",
+      "importDescriptionSync": "Feedly, Inoreader, NetNewsWire, Miniflux e a maioria dos leitores exportam OPML. As pastas são associadas pelo nome e as que faltam são criadas. Os feeds importados são adicionados a Local.",
+      "drop": "Solte um arquivo OPML aqui",
+      "chooseFile": "Escolher arquivo…",
+      "fileHint": "{opml} ou {xml}, até 5 MB",
+      "errors": {
+        "tooLarge": "Esse arquivo tem mais de 5 MB, grande demais para uma exportação OPML.",
+        "unreadable": "O Raven não conseguiu ler esse arquivo.",
+        "empty": "Nenhum feed encontrado em {name}.",
+        "notOpml": "{name} não é um arquivo OPML. Exporte suas inscrições como OPML do seu outro leitor e tente novamente."
+      },
+      "fileSummary": "{feeds} em {folders}",
+      "chooseDifferent": "Escolher outro arquivo",
+      "countNew": "{count} novos",
+      "countFollowing": "{count} já seguidos",
+      "countInvalid": "{count} não podem ser importados",
+      "countDuplicates": {
+        "one": "{count} duplicado mesclado",
+        "many": "{count} de duplicados mesclados",
+        "other": "{count} duplicados mesclados"
+      },
+      "feedsInFile": "Feeds do arquivo",
+      "importGroup": "Importar tudo de {name}",
+      "noFolder": "Sem pasta",
+      "existingFolder": "Pasta existente",
+      "importEntry": "Importar {title}",
+      "localNetwork": "Rede local",
+      "localNetworkTip": "Este endereço está na sua própria rede. O Raven só o importa se você marcá-lo.",
+      "invalidSummary": {
+        "one": "{count} entrada não pode ser importada",
+        "many": "{count} de entradas não podem ser importadas",
+        "other": "{count} entradas não podem ser importadas"
+      },
+      "importButton": {
+        "one": "Importar {count} feed",
+        "many": "Importar {count} de feeds",
+        "other": "Importar {count} feeds"
+      },
+      "checking": "{done} de {total} verificados",
+      "failedCount": "{count} com falha",
+      "stopChecking": "Parar a verificação",
+      "progressLabel": "Verificando os feeds importados",
+      "progressNote": "Os feeds já estão na sua biblioteca. Você pode continuar lendo enquanto o Raven os verifica.",
+      "addedSummary": "Adicionados: {feeds} · importados: {articles}",
+      "articleCount": {
+        "one": "{count} artigo",
+        "many": "{count} de artigos",
+        "other": "{count} artigos"
+      },
+      "stoppedEarly": "A verificação parou antes do fim. Todos os feeds escolhidos foram adicionados; os não verificados serão preenchidos na próxima atualização.",
+      "failuresTitle": {
+        "one": "{count} feed inacessível",
+        "many": "{count} de feeds inacessíveis",
+        "other": "{count} feeds inacessíveis"
+      },
+      "andMore": "e mais {count}",
+      "showFailing": "Mostrar feeds com falha",
+      "importAnother": "Importar outro arquivo",
+      "toastImported": "Importados: {feeds}",
+      "toastFailed": "{count} inacessíveis",
+      "announceStart": {
+        "one": "Importando {count} feed.",
+        "many": "Importando {count} de feeds.",
+        "other": "Importando {count} feeds."
+      },
+      "announceHalf": "{done} de {total} feeds verificados.",
+      "announceStopped": "Importação interrompida.",
+      "announceFailed": "Importação concluída. {count} inacessíveis.",
+      "announceDone": "Importação concluída."
+    },
+    "header": {
+      "notice": "Tudo aqui é salvo."
+    },
+    "refresh": {
+      "description": "Com que frequência o Raven verifica se há artigos novos nos seus feeds. As contas de sincronização ainda não são atualizadas.",
+      "onInterval": "Em um intervalo",
+      "interval": "Intervalo",
+      "custom": "Agendamento personalizado",
+      "cronSyntax": "sintaxe cron",
+      "cronLabel": "Expressão cron",
+      "cronFields": "Campos: minuto, hora, dia do mês, mês, dia da semana.",
+      "exampleDaily": "Todos os dias às 07:00",
+      "exampleWeekdays": "Em dias úteis às 07:00, 13:00 e 19:00",
+      "manually": "Manualmente",
+      "manuallyHint": "Só quando você pressionar atualizar",
+      "current": "Agendamento atual: {#value}{schedule}{/value}",
+      "keepRunning": "Continuar atualizando com a janela fechada",
+      "keepRunningHint": "O Raven fica na barra de menus ou na bandeja do sistema e verifica seus feeds conforme o agendamento. Saia pelo menu dele para parar."
+    },
+    "proxy": {
+      "description": "Envie as solicitações do Raven por um proxy, por exemplo em uma rede de trabalho: feeds, contas de sincronização, IA, atualização em segundo plano e as imagens e mídias dos artigos. Abrir artigos no seu navegador não é afetado.",
+      "noneLabel": "Sem proxy",
+      "noneHint": "Conectar diretamente",
+      "systemLabel": "Usar o proxy do sistema",
+      "systemHint": "O que as configurações de rede do computador indicarem",
+      "manualLabel": "Proxy manual",
+      "manualHint": "Informe os detalhes você mesmo",
+      "detailsLegend": "Detalhes do proxy manual",
+      "protocol": "Protocolo",
+      "host": "Host",
+      "port": "Porta",
+      "username": "Nome de usuário",
+      "usernameOptional": "Nome de usuário {#note}(opcional){/note}",
+      "password": "Senha",
+      "savedInKeychain": "Salva no chaveiro",
+      "remove": "Remover",
+      "save": "Salvar",
+      "bypass": "Não usar o proxy para",
+      "bypassHint": "Hosts separados por vírgulas, como localhost, *.internal.example.",
+      "hostEmpty": "Informe o nome do host ou o endereço IP do proxy.",
+      "hostInvalid": "Use um nome de host como proxy.example.com, sem http://.",
+      "portRange": "As portas vão de 1 a 65535.",
+      "noSecureStorage": "O armazenamento seguro não está disponível aqui. Abra o Raven como aplicativo para desktop para salvar uma senha.",
+      "keychainUnavailable": "Não foi possível salvar a senha com segurança: o chaveiro do seu sistema não está disponível.",
+      "passwordSaved": "Senha do proxy salva no seu chaveiro",
+      "passwordRemoved": "Senha do proxy removida",
+      "socksMedia": "Imagens e mídias não podem usar uma senha SOCKS5, então não são carregadas enquanto houver uma definida.",
+      "needsDesktop": "Os ajustes do proxy exigem o app para computador. Aqui eles não têm efeito."
+    },
+    "appearance": {
+      "description": "As alterações valem na hora e são lembradas na próxima vez que você abrir o Raven.",
+      "theme": "Tema",
+      "themeSystem": "Sistema",
+      "themeSystemHint": "Acompanha o seu computador",
+      "themeLight": "Claro",
+      "themeLightHint": "Sempre claro",
+      "themeDark": "Escuro",
+      "themeDarkHint": "Preto meia-noite",
+      "articleList": "Lista de artigos",
+      "articleListDescription": "Escolha o que cada linha mostra.",
+      "summaryHint": "Duas linhas do artigo abaixo do título",
+      "thumbnailHint": "A imagem do artigo, quando ele tem uma",
+      "feedHint": "De qual feed o artigo veio",
+      "readingTimeHint": "Minutos de leitura ou duração do episódio",
+      "preview": "Pré-visualização",
+      "reading": "Leitura",
+      "readingDescription": "Tamanho padrão do texto dos artigos. Você também pode mudá-lo na barra de ferramentas do leitor."
+    },
+    "accounts": {
+      "description": "Local guarda sua biblioteca neste computador. Adicione também contas do Miniflux, FreshRSS ou Feedbin; cada uma tem seus próprios feeds e pastas.",
+      "add": "Adicionar conta",
+      "notConnected": "Ainda não conectada",
+      "addTitle": "Adicionar uma conta",
+      "addDescription": "Escolha o serviço e informe os detalhes da página de configurações dele. Você pode adicionar quantas contas usar, inclusive mais de uma do mesmo serviço.",
+      "service": "Serviço",
+      "blurbMiniflux": "Hospedagem própria. Conecta com uma chave de API.",
+      "blurbFreshrss": "Hospedagem própria. Usa a API do Google Reader.",
+      "blurbFeedbin": "Serviço hospedado em feedbin.com.",
+      "apiKey": "Chave de API",
+      "apiPassword": "Senha de API",
+      "email": "E-mail",
+      "enterApiKey": "Informe sua chave de API.",
+      "enterApiPassword": "Informe sua senha de API.",
+      "enterPassword": "Informe sua senha.",
+      "enterUsername": "Informe seu nome de usuário.",
+      "enterEmail": "Informe seu e-mail.",
+      "enterServer": "Informe o endereço do seu servidor, como reader.example.com.",
+      "duplicate": "Esta conta já está no Raven.",
+      "noSecureStorage": "O armazenamento seguro não está disponível aqui. Abra o Raven como aplicativo para desktop para salvar credenciais.",
+      "keychainUnavailable": "Não foi possível salvar com segurança: o chaveiro do seu sistema não está disponível.",
+      "saveFailed": "Não foi possível salvar esta conta. Tente novamente.",
+      "serverAddress": "Endereço do servidor",
+      "nameOptional": "Nome {#note}(opcional){/note}",
+      "nameHint": "Aparece no seletor de contas. Útil quando você adiciona mais de uma conta do {service}.",
+      "saving": "Salvando…",
+      "added": "{name} adicionada",
+      "addedDescription": "As credenciais ficam criptografadas no chaveiro do seu sistema.",
+      "keyDeleteFailed": "Não foi possível excluir a chave salva",
+      "keyDeleteFailedHint": "A conta foi removida, mas a chave dela ainda pode estar no seu chaveiro.",
+      "removed": "{name} removida",
+      "localDescription": "Os feeds em que você se inscreve no Raven. Guardados só neste computador e nunca enviados a lugar nenhum. Local está sempre aqui, então o Raven funciona sem nenhuma conta de sincronização.",
+      "syncDescription": "Sua conta do {service}. O Raven a salvou, mas a sincronização ainda não está conectada, então nada é baixado de {host} e a biblioteca dela continua vazia.",
+      "stored": "Armazenamento",
+      "feeds": "Feeds",
+      "server": "Servidor",
+      "keychain": "Criptografada no chaveiro do seu sistema",
+      "missingSecret": "Ausente. Remova esta conta e adicione-a de novo.",
+      "openInReader": "Abrir no leitor",
+      "removeAccount": "Remover conta…",
+      "removeTitle": "Remover {name}?",
+      "removeDescription": "O Raven esquece esta conta, exclui a chave dela do seu chaveiro e remove a biblioteca dela deste computador. Nada muda em {host}.",
+      "removeConfirm": "Remover conta",
+      "verifying": "Verificando…",
+      "credentialsRejected": "{service} não aceitou estes dados. Confira-os e tente de novo.",
+      "freshrssApiHint": "O acesso por API precisa estar ativado no FreshRSS (Configurações › Autenticação), e esta senha é a sua senha de API.",
+      "lastSynced": "Última sincronização {time}",
+      "neverSynced": "Ainda não sincronizado",
+      "syncingNow": "Sincronizando…",
+      "syncFailed": "A última sincronização não terminou. {problem}",
+      "pendingChanges": {
+        "one": "{count} alteração aguardando envio",
+        "many": "{count} alterações aguardando envio",
+        "other": "{count} alterações aguardando envio"
+      },
+      "syncNow": "Sincronizar agora",
+      "signInAgain": "Entrar de novo",
+      "signInTitle": "Entrar de novo em {name}",
+      "signInDescription": "Informe seus dados atuais de {service}. O Raven os confere com {host} antes de salvá-los.",
+      "needsSignIn": "{service} parou de aceitar os dados salvos. Entre de novo para continuar sincronizando.",
+      "syncUnavailable": "A sincronização ainda não está disponível para {service}.",
+      "syncingDescription": "Sua conta {service}. O Raven mantém uma cópia da biblioteca dela neste computador e envia de volta a {host} o que você lê e marca com estrela.",
+      "removePending": {
+        "one": "{count} alteração que ainda não foi enviada será descartada.",
+        "many": "{count} alterações que ainda não foram enviadas serão descartadas.",
+        "other": "{count} alterações que ainda não foram enviadas serão descartadas."
+      }
+    },
+    "ai": {
+      "title": "IA",
+      "description": "Resumos e atualizações escritos por um modelo que você escolhe, com a sua própria chave.",
+      "notice": "As solicitações de IA seguem os ajustes do seu proxy.",
+      "enable": {
+        "label": "Usar recursos de IA",
+        "sent": "O Raven envia os títulos e o texto dos artigos que você resume ou dos quais quer uma atualização.",
+        "where": "Eles vão direto ao provedor que você escolher, com a sua chave e sob os termos desse provedor. Nada passa pelo Raven.",
+        "when": "Nada é enviado até você tocar em Resumir ou Atualizar, ou testar a conexão.",
+        "caveat": "Os planos gratuitos de alguns provedores podem usar o que você envia para melhorar seus modelos. Confira os termos do seu provedor."
+      },
+      "provider": {
+        "title": "Provedor",
+        "blurb": {
+          "anthropic": "Modelos Claude da Anthropic",
+          "gemini": "Modelos Gemini do Google",
+          "openai": "Modelos GPT da OpenAI",
+          "openrouter": "Modelos de vários laboratórios com uma só chave"
+        },
+        "keySaved": "Chave salva"
+      },
+      "key": {
+        "title": "Chave de API",
+        "label": "Chave de API do {provider}",
+        "save": "Salvar chave",
+        "checking": "Verificando…",
+        "getKey": "Pegar uma chave no {provider}",
+        "rejected": "O {provider} não aceitou esta chave.",
+        "saved": "Salva no chaveiro do sistema",
+        "replace": "Substituir chave…",
+        "remove": "Remover chave…",
+        "removeTitle": "Remover a chave do {provider}?",
+        "removeBody": "A chave é apagada do chaveiro deste computador. Ela continua valendo no {provider} até você revogá-la lá.",
+        "removeConfirm": "Remover chave"
+      },
+      "model": {
+        "title": "Modelo",
+        "placeholder": "Escolha um modelo",
+        "search": "Buscar modelos",
+        "loading": "Carregando modelos…",
+        "empty": "Esta chave não tem modelos de texto disponíveis.",
+        "noMatch": "Nenhum modelo corresponde a “{query}”",
+        "suggested": "Sugerido",
+        "context": "{tokens} de contexto",
+        "gone": "{model} não está mais disponível",
+        "refresh": "Atualizar lista"
+      },
+      "test": {
+        "button": "Testar conexão",
+        "testing": "Testando…",
+        "ok": "{model} respondeu em {time}"
+      },
+      "language": {
+        "title": "Idioma dos textos de IA",
+        "interface": "O idioma da sua interface ({language})",
+        "article": "O idioma de cada artigo"
+      },
+      "desktopOnly": "A IA precisa do app para computador, porque as chaves ficam no chaveiro do sistema."
+    }
+  },
+  "reader": {
+    "label": "Leitor",
+    "empty": {
+      "title": "Escolha um artigo para começar a ler",
+      "unread": {
+        "one": "{count} não lido em toda a sua biblioteca.",
+        "many": "{count} não lidos em toda a sua biblioteca.",
+        "other": "{count} não lidos em toda a sua biblioteca."
+      },
+      "caughtUp": "Você está em dia.",
+      "awaitingSync": "Nada para ler na conta {name} ainda",
+      "catchUpAll": {
+        "one": "Atualizar com {count} não lido",
+        "many": "Atualizar com todos os {count} não lidos",
+        "other": "Atualizar com todos os {count} não lidos"
+      },
+      "catchUpSource": {
+        "one": "Atualizar com {count} não lido em {source}",
+        "many": "Atualizar com {count} não lidos em {source}",
+        "other": "Atualizar com {count} não lidos em {source}"
+      }
+    },
+    "toolbar": {
+      "label": "Artigo",
+      "textSize": "Tamanho do texto",
+      "textSizeGlyph": "Aa",
+      "sizeValue": "{size} px",
+      "smaller": "Texto menor",
+      "larger": "Texto maior",
+      "resetSize": "Redefinir para {size} px",
+      "bionic": "{#b}Bi{/b}ônica",
+      "bionicTip": "Leitura biônica para este artigo",
+      "fullArticle": "Artigo completo",
+      "share": "Compartilhar",
+      "emailLink": "Link por e-mail",
+      "more": "Mais…",
+      "moreActions": "Mais ações"
+    },
+    "toast": {
+      "openFailed": "Não foi possível abrir este link",
+      "openFailedHint": "Só endereços web podem ser abertos no navegador."
+    },
+    "article": {
+      "minRead": {
+        "one": "{count} min de leitura",
+        "many": "{count} min de leitura",
+        "other": "{count} min de leitura"
+      },
+      "refreshFailed": "A última atualização falhou. {reason}",
+      "checkFeedSettings": "Verificar as configurações do feed",
+      "fetching": "Buscando o artigo completo",
+      "fullFailed": "Não foi possível buscar o artigo completo. {reason}",
+      "tryAgain": "Tentar de novo",
+      "readOn": "Ler em {host}",
+      "copyCode": "Copiar código",
+      "copied": "Copiado",
+      "codeScrollable": "Bloco de código rolável"
+    },
+    "player": {
+      "back": "Voltar 15 segundos",
+      "forward": "Avançar 30 segundos",
+      "play": "Reproduzir {title}",
+      "pause": "Pausar {title}",
+      "speed": "Velocidade de reprodução {rate}×",
+      "speedValue": "{rate}×",
+      "position": "Posição da reprodução",
+      "audioError": "Não foi possível reproduzir este episódio. Verifique a conexão e tente novamente.",
+      "videoError": "Não foi possível reproduzir este vídeo. Abra o artigo para assisti-lo no site."
+    }
+  },
+  "catchUp": {
+    "label": "Atualização",
+    "title": "Atualização: {source}",
+    "articles": {
+      "one": "{count} artigo",
+      "many": "{count} de artigos",
+      "other": "{count} artigos"
+    },
+    "capped": "Cobre os {sent} mais recentes de {total} não lidos",
+    "newer": {
+      "one": "{count} artigo não lido mais recente não está nesta atualização",
+      "many": "{count} de artigos não lidos mais recentes não estão nesta atualização",
+      "other": "{count} artigos não lidos mais recentes não estão nesta atualização"
+    },
+    "reading": {
+      "one": "Lendo {count} artigo…",
+      "many": "Lendo {count} de artigos…",
+      "other": "Lendo {count} artigos…"
+    },
+    "stop": "Parar",
+    "stopped": "Parado",
+    "copy": "Copiar",
+    "copied": "Atualização copiada",
+    "again": "Atualizar de novo",
+    "failed": "Não foi possível escrever a atualização. {reason}",
+    "openSettings": "Abrir configurações de IA",
+    "notCovered": "Não cobertos",
+    "noCitations": "O modelo não vinculou nenhum ponto a artigos.",
+    "markRead": {
+      "one": "Marcar {count} artigo coberto como lido",
+      "many": "Marcar {count} de artigos cobertos como lidos",
+      "other": "Marcar {count} artigos cobertos como lidos"
+    },
+    "more": "+{count}",
+    "moreLabel": {
+      "one": "Mostrar mais {count} artigo",
+      "many": "Mostrar mais {count} de artigos",
+      "other": "Mostrar mais {count} artigos"
+    },
+    "back": "Voltar à atualização",
+    "truncated": "Esta atualização parou no meio porque o modelo ficou sem espaço.",
+    "ready": "Atualização pronta",
+    "nothingUnread": "Não há mais nada não lido aqui.",
+    "missingArticle": "Este artigo não está mais na sua biblioteca"
+  },
+  "dialogs": {
+    "cancel": "Cancelar",
+    "close": "Fechar",
+    "name": "Nome",
+    "folder": {
+      "label": "Pasta",
+      "newTitle": "Nova pasta",
+      "renameTitle": "Renomear pasta",
+      "newDescription": "Agrupe os feeds que você lê juntos.",
+      "renameDescription": "Os feeds desta pasta continuam onde estão.",
+      "placeholder": "p. ex., Design",
+      "create": "Criar pasta",
+      "rename": "Renomear",
+      "created": "{name} criada",
+      "renamed": "Renomeada para {name}",
+      "emptyName": "Dê um nome à pasta.",
+      "duplicateName": "Você já tem uma pasta com esse nome."
+    },
+    "editFeed": {
+      "title": "Editar feed",
+      "description": "Renomeie, mude o endereço ou coloque em outra pasta.",
+      "address": "Endereço do feed",
+      "save": "Salvar alterações",
+      "updated": "Feed atualizado",
+      "emptyName": "Dê um nome ao feed.",
+      "duplicate": "Outro feed já usa este endereço.",
+      "invalidUrl": "Informe um endereço web válido, como example.com/feed."
+    },
+    "addFeed": {
+      "title": "Adicionar um feed",
+      "chooseTitle": "Escolher feeds",
+      "subscribeTitle": "Inscrever-se neste feed?",
+      "description": "Cole o endereço de um site ou de um feed. O Raven encontra todos os feeds que ele oferece, incluindo podcasts e canais do YouTube.",
+      "foundOne": "Encontrado em {host}",
+      "foundMany": {
+        "one": "{count} feed encontrado em {host}",
+        "many": "{count} de feeds encontrados em {host}",
+        "other": "{count} feeds encontrados em {host}"
+      },
+      "addressLabel": "Endereço do site ou do feed",
+      "find": "Encontrar feeds",
+      "finding": "Procurando…",
+      "findingLabel": "Procurando feeds em {host}",
+      "checking": "Procurando feeds em {host}…",
+      "errors": {
+        "invalidUrl": "Informe o endereço de um site ou de um feed, como vox.com.",
+        "unreachable": "Não foi possível acessar {host}. Verifique o endereço e sua conexão.",
+        "refused": "{host} recusou o Raven ({detail}).",
+        "siteError": "{host} respondeu com um erro ({detail}).",
+        "timeout": "A busca de feeds em {host} demorou demais.",
+        "timeoutHint": "O site pode estar lento agora. Tente de novo ou cole o endereço do próprio feed.",
+        "noFeeds": "Nenhum feed encontrado em {host}.",
+        "noFeedsHint": "Se você souber o endereço do próprio feed, cole-o no lugar. Ele costuma terminar em /feed ou /rss.",
+        "pasteFeed": "Cole o endereço do próprio feed. Ele costuma terminar em /feed ou /rss."
+      },
+      "kind": {
+        "podcast": "Podcast",
+        "youtube": "Canal do YouTube",
+        "video": "Feed de vídeo"
+      },
+      "items": {
+        "one": "{count} item",
+        "many": "{count} de itens",
+        "other": "{count} itens"
+      },
+      "updated": "Atualizado {ago}",
+      "feedFound": "Feed encontrado",
+      "feedsFound": "Feeds encontrados",
+      "subscribeTo": "Inscrever-se em {title}",
+      "followingBadge": "Inscrito",
+      "latest": "Mais recente: {#title}{title}{/title}",
+      "addTo": "Adicionar a",
+      "newFolderName": "Nome da nova pasta",
+      "createFolder": "Criar",
+      "differentAddress": "Outro endereço",
+      "subscribe": "Inscrever-se",
+      "alreadyFollowing": "Você já segue",
+      "subscribeCount": {
+        "one": "Inscrever-se em {count} feed",
+        "many": "Inscrever-se em {count} de feeds",
+        "other": "Inscrever-se em {count} feeds"
+      },
+      "feedCount": {
+        "one": "{count} feed",
+        "many": "{count} de feeds",
+        "other": "{count} feeds"
+      },
+      "following": "Você agora segue {name}",
+      "imported": {
+        "one": "{count} artigo importado.",
+        "many": "{count} de artigos importados.",
+        "other": "{count} artigos importados."
+      }
+    }
+  },
+  "cron": {
+    "shape": "Use cinco campos: minuto hora dia mês dia da semana.",
+    "fields": {
+      "minute": "Minuto",
+      "hour": "Hora",
+      "day": "Dia",
+      "month": "Mês",
+      "weekday": "Dia da semana"
+    },
+    "range": "{field} deve estar entre {min} e {max}.",
+    "syntax": "{field} “{value}” não é uma sintaxe cron válida.",
+    "everyMinutes": {
+      "one": "A cada {count} minuto",
+      "many": "A cada {count} de minutos",
+      "other": "A cada {count} minutos"
+    },
+    "everyHour": "A cada hora",
+    "daily": "Uma vez por dia",
+    "everyHours": {
+      "one": "A cada {count} hora",
+      "many": "A cada {count} de horas",
+      "other": "A cada {count} horas"
+    },
+    "manual": "Somente atualização manual",
+    "custom": "Agendamento personalizado ({cron})"
+  },
+  "notices": {
+    "save": {
+      "tooLargeTitle": "Sua biblioteca é grande demais para ser salva",
+      "tooLargeDescription": "As alterações feitas agora não serão mantidas depois que você sair. Remova feeds que você não lê mais para abrir espaço.",
+      "failedTitle": "Não foi possível salvar suas alterações",
+      "failedDescription": "As alterações recentes podem não ser mantidas depois que você sair."
+    },
+    "articles": {
+      "loadFailedTitle": "Não foi possível carregar seus artigos",
+      "loadFailedDescription": "Tente novamente em instantes. A biblioteca em si não foi afetada."
+    },
+    "library": {
+      "corruptTitle": "O arquivo da sua biblioteca estava danificado",
+      "corruptDescription": "O Raven Reader guardou o arquivo danificado em {path} e iniciou uma biblioteca nova e vazia.",
+      "corruptUnsavedDescription": "O Raven Reader guardou o arquivo danificado em {path}, mas não conseguiu criar um novo arquivo de biblioteca. Você está vendo uma biblioteca vazia, e as alterações feitas agora não serão mantidas depois que você sair.",
+      "lockedTitle": "Sua biblioteca está em uso",
+      "lockedDescription": "Outra cópia do Raven Reader pode estar com ela aberta. Você está vendo uma biblioteca vazia, e as alterações feitas agora não serão mantidas depois que você sair.",
+      "unavailableTitle": "Não foi possível abrir sua biblioteca",
+      "unavailableDescription": "O Raven Reader não consegue ler nem gravar o arquivo da biblioteca, então você está vendo uma biblioteca vazia, e as alterações feitas agora não serão mantidas depois que você sair. Verifique se a pasta dele permite gravação.",
+      "wrongProfileTitle": "Este arquivo de biblioteca pertence a outro perfil",
+      "wrongProfileDescription": "Você está vendo uma biblioteca vazia, e as alterações feitas agora não serão mantidas depois que você sair."
+    }
+  },
+  "menu": {
+    "about": "Sobre o {name}",
+    "services": "Serviços",
+    "hide": "Ocultar {name}",
+    "hideOthers": "Ocultar outros",
+    "showAll": "Mostrar tudo",
+    "quit": "Sair do {name}",
+    "file": "Arquivo",
+    "edit": "Editar",
+    "undo": "Desfazer",
+    "redo": "Refazer",
+    "cut": "Recortar",
+    "copy": "Copiar",
+    "paste": "Colar",
+    "pasteAndMatchStyle": "Colar e combinar o estilo",
+    "delete": "Excluir",
+    "selectAll": "Selecionar tudo",
+    "speech": "Fala",
+    "startSpeaking": "Começar a falar",
+    "stopSpeaking": "Parar de falar",
+    "view": "Visualizar",
+    "actualSize": "Tamanho real",
+    "zoomIn": "Ampliar",
+    "zoomOut": "Reduzir",
+    "toggleFullScreen": "Alternar tela inteira",
+    "window": "Janela",
+    "minimize": "Minimizar",
+    "zoom": "Zoom",
+    "close": "Fechar",
+    "bringAllToFront": "Trazer tudo para a frente"
+  },
+  "files": {
+    "importTitle": "Importar OPML",
+    "exportTitle": "Exportar para OPML",
+    "allFiles": "Todos os arquivos",
+    "exportName": "Inscrições do Raven Reader {date}.opml"
+  },
+  "startup": {
+    "errorTitle": "O Raven Reader não consegue iniciar",
+    "errorBody": "Não foi possível configurar a biblioteca dele. Reinstalar o app pode resolver isso."
+  },
+  "tray": {
+    "open": "Abrir o Raven",
+    "refreshNow": "Atualizar agora",
+    "quit": "Sair",
+    "background": "O Raven continua em execução para atualizar seus feeds. Saia pelo menu do ícone dele."
+  }
+}

@@ -1,0 +1,6 @@
+[
+  { "id": 4, "feed_id": 47, "name": "Tech" },
+  { "id": 5, "feed_id": 47, "name": "Apple" },
+  { "id": 6, "feed_id": 2201, "name": "Podcasts" },
+  { "id": 7, "feed_id": 9999, "name": "Orphan" }
+]

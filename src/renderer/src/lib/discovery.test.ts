@@ -1,0 +1,417 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { FetchOptions, FetchResult } from '@shared/types'
+import { discoverFeeds } from './discovery'
+import { ATOM, PODCAST, RSS, YOUTUBE } from './__fixtures__/feeds'
+
+const VOX_HTML = `<!doctype html><html><head>
+<title>Vox - Understand the News</title>
+<meta property="og:site_name" content="Vox">
+<link rel="icon" href="/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="alternate" type="application/rss+xml" title="Vox - All" href="/rss/index.xml">
+<link rel="alternate" type="application/atom+xml" title="Vox - Politics" href="https://site.example/rss/politics/index.xml">
+<link rel="alternate" type="application/rss+xml" title="Broken" href="/broken.xml">
+<link rel="alternate" type="application/rss+xml" title="Vox - All again" href="/rss/index.xml">
+</head><body></body></html>`
+
+function respond(
+  body: string,
+  contentType = 'text/html',
+  url?: string
+): (u: string) => FetchResult {
+  return (u) => ({ ok: true, status: 200, url: url ?? u, contentType, body })
+}
+
+function fetcher(routes: Record<string, string | ((u: string) => FetchResult)>) {
+  return vi.fn(async (url: string): Promise<FetchResult> => {
+    const route = routes[url]
+    if (!route) return { ok: false, status: 404, url, contentType: '', body: '' }
+    return typeof route === 'string' ? respond(route, 'application/xml')(url) : route(url)
+  })
+}
+
+describe('discoverFeeds', () => {
+  it('rejects input that is not a web address', async () => {
+    expect(await discoverFeeds('not a url', fetcher({}))).toEqual({
+      ok: false,
+      error: 'invalid-url'
+    })
+  })
+
+  it('finds, checks and de-duplicates the feeds a site advertises, in page order', async () => {
+    const fetchText = fetcher({
+      'https://site.example/': respond(VOX_HTML),
+      'https://site.example/rss/index.xml': RSS,
+      'https://site.example/rss/politics/index.xml': ATOM,
+      'https://site.example/broken.xml': respond('<html>Not a feed</html>')
+    })
+    const result = await discoverFeeds('site.example', fetchText)
+    if (!result.ok) throw new Error(result.error)
+    expect(result.site).toEqual({
+      url: 'https://site.example/',
+      title: 'Vox',
+      iconUrl: 'https://site.example/apple-touch-icon.png'
+    })
+    expect(result.feeds.map((f) => [f.url, f.title, f.format, f.itemCount])).toEqual([
+      ['https://site.example/rss/index.xml', 'Example News', 'rss', 2],
+      ['https://site.example/rss/politics/index.xml', 'Atom Blog', 'atom', 1]
+    ])
+    expect(result.feeds[0].lastUpdated).toBe('2026-11-28T09:00:00.000Z')
+  })
+
+  it('accepts a feed address directly', async () => {
+    const fetchText = fetcher({ 'https://news.example/feed': RSS })
+    const result = await discoverFeeds('https://news.example/feed', fetchText)
+    if (!result.ok) throw new Error(result.error)
+    expect(result.feeds).toHaveLength(1)
+    expect(result.feeds[0]).toMatchObject({
+      url: 'https://news.example/feed',
+      title: 'Example News'
+    })
+    expect(result.site.iconUrl).toBe('https://news.example/favicon.ico')
+  })
+
+  it('tries the usual feed paths when the page advertises none', async () => {
+    const fetchText = fetcher({
+      'https://quiet.example/': respond('<html><head><title>Quiet</title></head></html>'),
+      'https://quiet.example/feed': PODCAST
+    })
+    const result = await discoverFeeds('quiet.example', fetchText)
+    if (!result.ok) throw new Error(result.error)
+    expect(result.feeds.map((f) => f.url)).toEqual(['https://quiet.example/feed'])
+    expect(result.feeds[0].kind).toBe('podcast')
+  })
+
+  it('recognises YouTube channels as video feeds', async () => {
+    const page = `<html><head><title>Blender - YouTube</title>
+      <link rel="alternate" type="application/rss+xml" title="RSS" href="https://www.youtube.com/feeds/videos.xml?channel_id=UCSMOQeBJ2RAnuFungnQOxLg"></head></html>`
+    const fetchText = fetcher({
+      'https://www.youtube.com/@BlenderOfficial': respond(page),
+      'https://www.youtube.com/feeds/videos.xml?channel_id=UCSMOQeBJ2RAnuFungnQOxLg': YOUTUBE
+    })
+    const result = await discoverFeeds('https://www.youtube.com/@BlenderOfficial', fetchText)
+    if (!result.ok) throw new Error(result.error)
+    expect(result.feeds[0]).toMatchObject({ title: 'Blender', kind: 'video' })
+  })
+
+  it('reports an unreachable site with its status', async () => {
+    const down = vi.fn(async (url: string): Promise<FetchResult> => ({
+      ok: false,
+      status: 0,
+      url,
+      contentType: '',
+      body: '',
+      error: { code: 'timeout' }
+    }))
+    expect(await discoverFeeds('nowhere.example', down)).toEqual({
+      ok: false,
+      error: 'unreachable',
+      cause: { code: 'timeout' }
+    })
+    expect(await discoverFeeds('gone.example', fetcher({}))).toEqual({
+      ok: false,
+      error: 'site-error',
+      detail: 'HTTP 404'
+    })
+  })
+
+  it('says so when a reachable site has no feeds', async () => {
+    const fetchText = fetcher({
+      'https://plain.example/': respond('<html><head><title>Plain</title></head></html>')
+    })
+    expect(await discoverFeeds('plain.example', fetchText)).toEqual({
+      ok: false,
+      error: 'no-feeds'
+    })
+  })
+
+  it('skips feeds a public page advertises on local-network hosts', async () => {
+    const page = `<html><head><title>Sly</title>
+      <link rel="alternate" type="application/rss+xml" href="http://192.168.1.5/admin.xml">
+      <link rel="alternate" type="application/rss+xml" href="/feed.xml"></head></html>`
+    const fetchText = fetcher({
+      'https://sly.example/': respond(page),
+      'https://sly.example/feed.xml': RSS
+    })
+    const result = await discoverFeeds('sly.example', fetchText)
+    if (!result.ok) throw new Error(result.error)
+    expect(result.feeds.map((f) => f.url)).toEqual(['https://sly.example/feed.xml'])
+    expect(fetchText.mock.calls.map((c) => c[0])).not.toContain('http://192.168.1.5/admin.xml')
+  })
+
+  it('still finds feeds at the usual paths when the homepage turns Raven away', async () => {
+    const fetchText = fetcher({
+      'https://guarded.example/': () => ({
+        ok: false,
+        status: 403,
+        url: 'https://guarded.example/',
+        contentType: 'text/html',
+        body: ''
+      }),
+      'https://guarded.example/rss': RSS
+    })
+    const result = await discoverFeeds('guarded.example', fetchText)
+    if (!result.ok) throw new Error(result.error)
+    expect(result.feeds.map((f) => f.url)).toEqual(['https://guarded.example/rss'])
+  })
+
+  it('reports a refusal, not an outage, when the site answers but blocks everything', async () => {
+    const fetchText = fetcher({
+      'https://guarded.example/': () => ({
+        ok: false,
+        status: 403,
+        url: 'https://guarded.example/',
+        contentType: 'text/html',
+        body: ''
+      })
+    })
+    expect(await discoverFeeds('guarded.example', fetchText)).toEqual({
+      ok: false,
+      error: 'refused',
+      detail: 'HTTP 403'
+    })
+  })
+
+  it('gives up after its overall deadline', async () => {
+    const never = vi.fn(() => new Promise<FetchResult>(() => {}))
+    expect(await discoverFeeds('slow.example', never, { deadlineMs: 30 })).toEqual({
+      ok: false,
+      error: 'timeout'
+    })
+  })
+})
+
+const refused = (url: string): FetchResult => ({
+  ok: false,
+  status: 0,
+  url,
+  contentType: '',
+  body: '',
+  error: { code: 'network' }
+})
+
+const allowances = (f: ReturnType<typeof fetcher>): (boolean | undefined)[] =>
+  f.mock.calls.map((c) => (c as unknown as [string, FetchOptions?])[1]?.allowPrivate)
+
+const asked = (f: ReturnType<typeof fetcher>): string[] => f.mock.calls.map((c) => c[0])
+
+describe('discoverFeeds: scheme', () => {
+  it('falls back to http when https cannot connect and no scheme was typed', async () => {
+    const fetchText = fetcher({
+      'https://old.example/': refused,
+      'http://old.example/': respond(
+        '<html><head><title>Old</title><link rel="alternate" type="application/rss+xml" href="/feed.xml"></head></html>'
+      ),
+      'http://old.example/feed.xml': RSS
+    })
+    const result = await discoverFeeds('old.example', fetchText)
+    if (!result.ok) throw new Error(result.error)
+    expect(result.feeds.map((f) => f.url)).toEqual(['http://old.example/feed.xml'])
+  })
+
+  it('falls back to https when an explicit http address cannot connect', async () => {
+    const fetchText = fetcher({
+      'http://new.example/feed': refused,
+      'https://new.example/feed': RSS
+    })
+    const result = await discoverFeeds('http://new.example/feed', fetchText)
+    if (!result.ok) throw new Error(result.error)
+    expect(result.feeds.map((f) => f.url)).toEqual(['https://new.example/feed'])
+    expect(asked(fetchText)).toEqual(['http://new.example/feed', 'https://new.example/feed'])
+  })
+
+  it('does not retry another scheme when the site answered with an error status', async () => {
+    const fetchText = fetcher({})
+    await discoverFeeds('gone.example', fetchText)
+    expect(asked(fetchText).some((u) => u.startsWith('http://gone.example'))).toBe(false)
+  })
+
+  it('says unreachable only when both schemes fail to connect', async () => {
+    const fetchText = fetcher({ 'https://dead.example/': refused, 'http://dead.example/': refused })
+    expect(await discoverFeeds('dead.example', fetchText)).toEqual({
+      ok: false,
+      error: 'unreachable',
+      cause: { code: 'network' }
+    })
+  })
+
+  it('says why, as a code, when the fetch gave no reason or broke', async () => {
+    const silent = vi.fn(async (url: string): Promise<FetchResult> => ({
+      ...refused(url),
+      error: undefined
+    }))
+    expect(await discoverFeeds('quiet.example', silent)).toEqual({
+      ok: false,
+      error: 'unreachable',
+      cause: { code: 'network' }
+    })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const broken = vi.fn(async (): Promise<FetchResult> => {
+      throw new Error('An object could not be cloned.')
+    })
+    expect(await discoverFeeds('broken.example', broken)).toEqual({
+      ok: false,
+      error: 'unreachable',
+      cause: { code: 'check-failed' }
+    })
+    expect(warn).toHaveBeenCalled()
+    warn.mockRestore()
+  })
+
+  it('accepts feed:// and feed:https:// addresses', async () => {
+    for (const input of ['feed://news.example/feed', 'feed:https://news.example/feed']) {
+      const fetchText = fetcher({ 'https://news.example/feed': RSS })
+      const result = await discoverFeeds(input, fetchText)
+      if (!result.ok) throw new Error(result.error)
+      expect(result.feeds[0].url).toBe('https://news.example/feed')
+    }
+  })
+
+  it('allows the local network only for the host that was typed, on both schemes', async () => {
+    const lan = fetcher({ 'https://nas.local:8080/rss': refused, 'http://nas.local:8080/rss': RSS })
+    const result = await discoverFeeds('nas.local:8080/rss', lan)
+    if (!result.ok) throw new Error(result.error)
+    expect(allowances(lan).every((a) => a === true)).toBe(true)
+
+    const pub = fetcher({ 'https://pub.example/': refused, 'http://pub.example/': refused })
+    await discoverFeeds('pub.example', pub)
+    expect(pub.mock.calls.length).toBe(2)
+    expect(allowances(pub).every((a) => a === false)).toBe(true)
+  })
+
+  it('lists one feed once when its address differs only by scheme, www or a trailing slash', async () => {
+    const page = `<html><head><title>Twins</title>
+      <link rel="alternate" type="application/rss+xml" href="http://twins.example/feed">
+      <link rel="alternate" type="application/rss+xml" href="https://www.twins.example/feed/"></head></html>`
+    const fetchText = fetcher({
+      'https://twins.example/': respond(page),
+      'http://twins.example/feed': RSS,
+      'https://www.twins.example/feed/': RSS
+    })
+    const result = await discoverFeeds('twins.example', fetchText)
+    if (!result.ok) throw new Error(result.error)
+    expect(result.feeds.map((f) => f.url)).toEqual(['https://www.twins.example/feed/'])
+  })
+})
+
+describe('discoverFeeds: candidates', () => {
+  it('accepts application/xml links and feed-looking anchors, offering only what parses', async () => {
+    const page = `<html><head><title>Links</title>
+      <link rel="alternate" type="application/xml" href="/a.xml"></head><body>
+      <a href="/podcast.rss">Podcast</a>
+      <a href="/subscribe">RSS</a>
+      <a href="/about">About us</a>
+      <a href="/dead.atom">Atom</a></body></html>`
+    const fetchText = fetcher({
+      'https://links.example/': respond(page),
+      'https://links.example/a.xml': RSS,
+      'https://links.example/podcast.rss': PODCAST,
+      'https://links.example/subscribe': ATOM
+    })
+    const result = await discoverFeeds('links.example', fetchText)
+    if (!result.ok) throw new Error(result.error)
+    expect(result.feeds.map((f) => f.url)).toEqual([
+      'https://links.example/a.xml',
+      'https://links.example/podcast.rss',
+      'https://links.example/subscribe'
+    ])
+    expect(asked(fetchText)).not.toContain('https://links.example/about')
+  })
+
+  it('still tries the usual paths when the only candidates turn out not to be feeds', async () => {
+    const page = `<html><head><title>Blog</title></head><body><a href="/newsletter">Subscribe</a></body></html>`
+    const fetchText = fetcher({
+      'https://blog.example/': respond(page),
+      'https://blog.example/newsletter': respond('<html>Sign up</html>'),
+      'https://blog.example/feed': RSS
+    })
+    const result = await discoverFeeds('blog.example', fetchText)
+    if (!result.ok) throw new Error(result.error)
+    expect(result.feeds.map((f) => f.url)).toEqual(['https://blog.example/feed'])
+    expect(asked(fetchText).filter((u) => u.endsWith('/newsletter'))).toHaveLength(1)
+  })
+
+  it('never fetches an anchor that points at the local network from a public page', async () => {
+    const page = `<html><head><title>X</title></head><body><a href="http://10.0.0.2/feed.xml">RSS</a></body></html>`
+    const fetchText = fetcher({ 'https://x.example/': respond(page) })
+    await discoverFeeds('x.example', fetchText)
+    expect(asked(fetchText)).not.toContain('http://10.0.0.2/feed.xml')
+  })
+
+  it('resolves a YouTube channel address straight to its feed without loading the page', async () => {
+    const id = 'UCSMOQeBJ2RAnuFungnQOxLg'
+    const fetchText = fetcher({
+      [`https://www.youtube.com/feeds/videos.xml?channel_id=${id}`]: YOUTUBE
+    })
+    const result = await discoverFeeds(`https://www.youtube.com/channel/${id}/videos`, fetchText)
+    if (!result.ok) throw new Error(result.error)
+    expect(result.feeds[0]).toMatchObject({
+      url: `https://www.youtube.com/feeds/videos.xml?channel_id=${id}`,
+      kind: 'video'
+    })
+    expect(asked(fetchText)).toEqual([`https://www.youtube.com/feeds/videos.xml?channel_id=${id}`])
+  })
+})
+
+describe('discoverFeeds: Apple Podcasts', () => {
+  const lookup = 'https://itunes.apple.com/lookup?id=1200361736&entity=podcast'
+  const link = 'https://podcasts.apple.com/us/podcast/the-daily/id1200361736'
+  const found = (feedUrl: unknown): ((u: string) => FetchResult) =>
+    respond(
+      JSON.stringify({
+        resultCount: 1,
+        results: [{ feedUrl, artworkUrl100: 'https://img.example/art.jpg' }]
+      }),
+      'application/json'
+    )
+
+  it('finds the show’s own feed through the iTunes lookup', async () => {
+    const fetchText = fetcher({
+      [lookup]: found('https://pod.example/feed.xml'),
+      'https://pod.example/feed.xml': PODCAST
+    })
+    const result = await discoverFeeds(`${link}?i=1000123`, fetchText)
+    if (!result.ok) throw new Error(result.error)
+    expect(result.feeds[0]).toMatchObject({
+      url: 'https://pod.example/feed.xml',
+      kind: 'podcast',
+      iconUrl: 'https://img.example/art.jpg'
+    })
+    expect(asked(fetchText)).toEqual([lookup, 'https://pod.example/feed.xml'])
+  })
+
+  it('works for any storefront and for links with no show name', async () => {
+    const fetchText = fetcher({
+      [lookup]: found('https://pod.example/feed.xml'),
+      'https://pod.example/feed.xml': PODCAST
+    })
+    const result = await discoverFeeds('podcasts.apple.com/gb/podcast/id1200361736', fetchText)
+    expect(result.ok).toBe(true)
+  })
+
+  it('falls back to the page when the lookup has no usable feed address', async () => {
+    for (const feedUrl of [undefined, 'javascript:alert(1)', 5]) {
+      const fetchText = fetcher({
+        [lookup]: found(feedUrl),
+        [link]: respond(
+          '<html><head><title>The Daily</title><link rel="alternate" type="application/rss+xml" href="https://pod.example/feed.xml"></head></html>'
+        ),
+        'https://pod.example/feed.xml': PODCAST
+      })
+      const result = await discoverFeeds(link, fetchText)
+      if (!result.ok) throw new Error(result.error)
+      expect(result.feeds[0].url).toBe('https://pod.example/feed.xml')
+    }
+  })
+
+  it('falls back to the page when the lookup fails', async () => {
+    const fetchText = fetcher({ [link]: respond('<html><head><title>Daily</title></head></html>') })
+    expect(await discoverFeeds(link, fetchText)).toEqual({ ok: false, error: 'no-feeds' })
+  })
+
+  it('does not call the lookup for other podcast hosts', async () => {
+    const fetchText = fetcher({})
+    await discoverFeeds('https://overcast.example/id1200361736', fetchText)
+    expect(asked(fetchText).some((u) => u.includes('itunes.apple.com'))).toBe(false)
+  })
+})

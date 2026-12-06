@@ -1,0 +1,258 @@
+// @vitest-environment node
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
+import { tmpdir } from 'os'
+import { join } from 'path'
+import { afterEach, describe, expect, it } from 'vitest'
+import { closeDb, openDb, type Db } from './index'
+
+const dirs: string[] = []
+const open: Db[] = []
+afterEach(() => {
+  for (const db of open.splice(0)) if (db.$client.open) closeDb(db)
+  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true })
+})
+const tempFile = (): string => {
+  const dir = mkdtempSync(join(tmpdir(), 'raven-db-'))
+  dirs.push(dir)
+  return join(dir, 'raven.db')
+}
+const track = (db: Db): Db => {
+  open.push(db)
+  return db
+}
+const names = (db: Db, type: string): string[] =>
+  (
+    db.$client.prepare('select name from sqlite_master where type = ? order by name').all(type) as {
+      name: string
+    }[]
+  ).map((r) => r.name)
+
+describe('openDb', () => {
+  it('creates the file with the library tables, indexes and search table', () => {
+    const db = track(openDb(tempFile()))
+    expect(names(db, 'table')).toEqual(
+      expect.arrayContaining(['articles', 'articles_fts', 'feeds', 'folders', 'meta'])
+    )
+    expect(names(db, 'index')).toEqual(
+      expect.arrayContaining([
+        'articles_recent',
+        'articles_feed_recent',
+        'articles_unread_recent',
+        'articles_favourite_recent',
+        'feeds_url_local',
+        'feeds_url_account'
+      ])
+    )
+    expect(names(db, 'trigger')).toEqual(
+      expect.arrayContaining(['articles_fts_insert', 'articles_fts_delete', 'articles_fts_update'])
+    )
+  })
+
+  it('turns on WAL and foreign keys', () => {
+    const db = track(openDb(tempFile()))
+    expect(db.$client.pragma('journal_mode', { simple: true })).toBe('wal')
+    expect(db.$client.pragma('foreign_keys', { simple: true })).toBe(1)
+  })
+
+  it('applies migrations once: reopening keeps data and changes nothing', () => {
+    const file = tempFile()
+    const first = openDb(file)
+    first.$client.prepare("insert into folders (id, name) values ('a', 'A')").run()
+    closeDb(first)
+    const second = track(openDb(file))
+    expect(second.$client.prepare('select count(*) as n from folders').get()).toEqual({ n: 1 })
+    expect(second.$client.prepare('select count(*) as n from __drizzle_migrations').get()).toEqual({
+      n: 5
+    })
+  })
+
+  it('keeps the search index in step with inserts, edits and deletes', () => {
+    const db = track(openDb(tempFile()))
+    const c = db.$client
+    c.exec(`insert into feeds (id,title,url,site_url,color,kind,status)
+            values ('f','F','https://f/x','https://f','#000','article','ok');
+            insert into articles (id,feed_id,title,url,published_at,summary,content_html,reading_minutes)
+            values ('a','f','Café culture','https://f/a','2026-01-01T00:00:00.000Z','about tea','<p>x</p>',1)`)
+    const hit = (q: string): number =>
+      (
+        c
+          .prepare('select count(*) as n from articles_fts where articles_fts match ?')
+          .get(`"${q}"`) as {
+          n: number
+        }
+      ).n
+    expect(hit('cafe')).toBe(1)
+    c.prepare("update articles set title = 'Quiet week' where id = 'a'").run()
+    expect(hit('cafe')).toBe(0)
+    expect(hit('quiet')).toBe(1)
+    c.prepare("delete from feeds where id = 'f'").run() // cascades to the article
+    expect(hit('quiet')).toBe(0)
+  })
+
+  it('does not index article bodies', () => {
+    const db = track(openDb(tempFile()))
+    const c = db.$client
+    c.exec(`insert into feeds (id,title,url,site_url,color,kind,status)
+            values ('f','F','https://f/x','https://f','#000','article','ok');
+            insert into articles (id,feed_id,title,url,published_at,summary,content_html,reading_minutes)
+            values ('a','f','T','https://f/a','2026-01-01T00:00:00.000Z','s','<p>zebrafish</p>',1)`)
+    expect(
+      c.prepare('select count(*) as n from articles_fts where articles_fts match \'"zebra"\'').get()
+    ).toEqual({ n: 0 })
+  })
+
+  it('does not leave the file open when it is not a database', () => {
+    const file = tempFile()
+    writeFileSync(file, 'this is not a database'.repeat(50))
+    expect(() => openDb(file)).toThrow()
+  })
+})
+
+describe('feed check columns (migration 0002)', () => {
+  it('adds etag, last_modified and last_checked_at, empty for feeds that already exist', () => {
+    const file = tempFile()
+    const db = track(openDb(file))
+    const columns = (
+      db.$client.prepare('pragma table_info(feeds)').all() as { name: string }[]
+    ).map((c) => c.name)
+    expect(columns).toEqual(expect.arrayContaining(['etag', 'last_modified', 'last_checked_at']))
+    db.$client
+      .prepare(
+        "insert into feeds (id, title, url, site_url, color, kind, status) values ('f', 'F', 'https://a.test/feed', 'https://a.test', '#000', 'article', 'ok')"
+      )
+      .run()
+    const row = db.$client.prepare('select etag, last_modified, last_checked_at from feeds').get()
+    expect(row).toEqual({ etag: null, last_modified: null, last_checked_at: null })
+  })
+})
+
+describe('catch-up digest table (migration 0003)', () => {
+  it('creates ai_digests with its columns, primary key and created_at index', () => {
+    const db = track(openDb(tempFile()))
+    const columns = db.$client.prepare('pragma table_info(ai_digests)').all() as {
+      name: string
+      type: string
+      notnull: number
+      dflt_value: string | null
+      pk: number
+    }[]
+    expect(columns.map((c) => [c.name, c.type.toLowerCase(), c.notnull, c.pk])).toEqual([
+      ['key', 'text', 1, 1],
+      ['account_id', 'text', 1, 0],
+      ['text', 'text', 1, 0],
+      ['items_json', 'text', 1, 0],
+      ['model', 'text', 1, 0],
+      ['provider', 'text', 1, 0],
+      ['language', 'text', 1, 0],
+      ['sent', 'integer', 1, 0],
+      ['total', 'integer', 1, 0],
+      ['truncated', 'integer', 1, 0],
+      ['created_at', 'text', 1, 0]
+    ])
+    expect(columns.find((c) => c.name === 'truncated')?.dflt_value).toBe('false')
+    const indexed = db.$client.prepare("pragma index_info('ai_digests_created')").all() as {
+      name: string
+    }[]
+    expect(indexed.map((i) => i.name)).toEqual(['created_at'])
+  })
+
+  it('migrates a database that is at 0002, keeping its articles untouched', () => {
+    // Build the 0002 state from a copy of the migrations folder cut off after 0002.
+    const dir = mkdtempSync(join(tmpdir(), 'raven-mig-'))
+    dirs.push(dir)
+    mkdirSync(join(dir, 'meta'))
+    for (const f of ['0000_init.sql', '0001_articles_fts.sql', '0002_dear_maggott.sql'])
+      cpSync(join('drizzle', f), join(dir, f))
+    const journal = JSON.parse(readFileSync(join('drizzle', 'meta', '_journal.json'), 'utf8')) as {
+      entries: unknown[]
+    }
+    journal.entries = journal.entries.slice(0, 3)
+    writeFileSync(join(dir, 'meta', '_journal.json'), JSON.stringify(journal))
+
+    const file = tempFile()
+    const old = openDb(file, { migrationsFolder: dir })
+    expect(names(old, 'table')).not.toContain('ai_digests')
+    old.$client.exec(`insert into feeds (id,title,url,site_url,color,kind,status)
+            values ('f','F','https://f/x','https://f','#000','article','ok');
+            insert into articles (id,feed_id,title,url,published_at,summary,content_html,reading_minutes)
+            values ('a','f','Kept','https://f/a','2026-01-01T00:00:00.000Z','s','<p>x</p>',1)`)
+    closeDb(old)
+
+    const db = track(openDb(file))
+    expect(names(db, 'table')).toContain('ai_digests')
+    expect(db.$client.prepare('select id, title from articles').all()).toEqual([
+      { id: 'a', title: 'Kept' }
+    ])
+    expect(db.$client.prepare('select count(*) as n from ai_digests').get()).toEqual({ n: 0 })
+  })
+})
+
+describe('sync tables (migration 0004)', () => {
+  type Col = { name: string; type: string; notnull: number; dflt_value: string | null; pk: number }
+  const cols = (db: Db, table: string): [string, string, number, string | null, number][] =>
+    (db.$client.prepare(`pragma table_info(${table})`).all() as Col[]).map((c) => [
+      c.name,
+      c.type.toLowerCase(),
+      c.notnull,
+      c.dflt_value,
+      c.pk
+    ])
+
+  it('creates sync_state keyed by account_id', () => {
+    const db = track(openDb(tempFile()))
+    expect(cols(db, 'sync_state')).toEqual([
+      ['account_id', 'text', 1, null, 1],
+      ['cursor', 'text', 0, null, 0],
+      ['state_token', 'text', 0, null, 0],
+      ['validators_json', 'text', 1, "'{}'", 0],
+      ['last_sync_at', 'text', 0, null, 0],
+      ['last_error', 'text', 0, null, 0],
+      ['retry_after', 'text', 0, null, 0]
+    ])
+  })
+
+  it('creates sync_outbox with a composite key, an account index and no foreign keys', () => {
+    const db = track(openDb(tempFile()))
+    expect(cols(db, 'sync_outbox')).toEqual([
+      ['account_id', 'text', 1, null, 1],
+      ['article_id', 'text', 1, null, 2],
+      ['field', 'text', 1, null, 3],
+      ['value', 'integer', 1, null, 0],
+      ['queued_at', 'text', 1, null, 0]
+    ])
+    expect(db.$client.prepare('pragma foreign_key_list(sync_outbox)').all()).toEqual([])
+    const indexed = db.$client.prepare("pragma index_info('sync_outbox_account')").all() as {
+      name: string
+    }[]
+    expect(indexed.map((i) => i.name)).toEqual(['account_id'])
+  })
+
+  it('migrates a database that is at 0003, keeping its articles untouched', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'raven-mig-'))
+    dirs.push(dir)
+    mkdirSync(join(dir, 'meta'))
+    const journal = JSON.parse(readFileSync(join('drizzle', 'meta', '_journal.json'), 'utf8')) as {
+      entries: { tag: string }[]
+    }
+    journal.entries = journal.entries.slice(0, 4)
+    for (const e of journal.entries)
+      cpSync(join('drizzle', `${e.tag}.sql`), join(dir, `${e.tag}.sql`))
+    writeFileSync(join(dir, 'meta', '_journal.json'), JSON.stringify(journal))
+
+    const file = tempFile()
+    const old = openDb(file, { migrationsFolder: dir })
+    expect(names(old, 'table')).not.toContain('sync_state')
+    old.$client.exec(`insert into feeds (id,title,url,site_url,color,kind,status)
+            values ('f','F','https://f/x','https://f','#000','article','ok');
+            insert into articles (id,feed_id,title,url,published_at,summary,content_html,reading_minutes)
+            values ('a','f','Kept','https://f/a','2026-01-01T00:00:00.000Z','s','<p>x</p>',1)`)
+    closeDb(old)
+
+    const db = track(openDb(file))
+    expect(names(db, 'table')).toEqual(expect.arrayContaining(['sync_state', 'sync_outbox']))
+    expect(db.$client.prepare('select id, title from articles').all()).toEqual([
+      { id: 'a', title: 'Kept' }
+    ])
+    expect(db.$client.prepare('select count(*) as n from sync_outbox').get()).toEqual({ n: 0 })
+  })
+})

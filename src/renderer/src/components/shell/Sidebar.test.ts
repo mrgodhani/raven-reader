@@ -1,0 +1,400 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AccountSyncStatus } from '@shared/sync/types'
+import type { Feed, SyncAccount } from '@shared/types'
+import { createMemoryLibrary } from '@/lib/libraryBackend'
+import { createMemoryBackend } from '@/lib/persist'
+import { sampleLibraryBackend } from '@/lib/sampleBackend'
+import { emptyLibrary } from '@/stores/defaults'
+import { useLibraryStore } from '@/stores/library'
+import { useOpmlImportStore } from '@/stores/opmlImport'
+import { useRefreshStore } from '@/stores/refresh'
+import { useSettingsStore } from '@/stores/settings'
+import { useSyncStore } from '@/stores/sync'
+import { useUiStore } from '@/stores/ui'
+import Sidebar from './Sidebar.vue'
+
+// These tests include a service with no adapter; Miniflux stands in as one.
+vi.mock('@shared/sync/services', async (importOriginal) =>
+  (await import('@/test/withoutAdapter')).withoutAdapter(await importOriginal(), 'miniflux')
+)
+
+let backend: Awaited<ReturnType<typeof sampleLibraryBackend>>
+
+beforeEach(async () => {
+  setActivePinia(createPinia())
+  await useSettingsStore().init(createMemoryBackend())
+  backend = await sampleLibraryBackend()
+  await useLibraryStore().init(backend)
+})
+
+const mountSidebar = () => mount(Sidebar, { global: { stubs: { teleport: true } } })
+
+describe('Sidebar', () => {
+  it('opens the Settings page from the labelled button at its foot', async () => {
+    const w = mountSidebar()
+    await w.get('button[data-action="open-settings"]').trigger('click')
+    expect(useUiStore().view).toBe('settings')
+  })
+
+  it('lists folders and their feeds with unread counts', () => {
+    const w = mountSidebar()
+    const library = useLibraryStore()
+    for (const folder of library.lib.folders) expect(w.text()).toContain(folder.name)
+    expect(w.text()).toContain(library.lib.feeds[0].title)
+  })
+
+  it('switches the article list source when a feed is chosen', async () => {
+    const w = mountSidebar()
+    const feed = useLibraryStore().lib.feeds[0]
+    await w.get(`[data-feed-id="${feed.id}"]`).trigger('click')
+    expect(useUiStore().source).toEqual({ kind: 'feed', id: feed.id })
+  })
+
+  it('keeps a failing feed’s unread count beside its warning', () => {
+    const w = mountSidebar()
+    const failing = useLibraryStore().lib.feeds.find((f) => f.status === 'error')!
+    expect(w.get(`[data-feed-id="${failing.id}"]`).text()).toMatch(/\d/)
+  })
+
+  it('counts only unread favourites, like every other count in the sidebar', async () => {
+    const library = useLibraryStore()
+    const favourites = (
+      await backend.page({
+        account: 'local',
+        source: { kind: 'favourites' },
+        unreadOnly: false,
+        limit: 200
+      })
+    ).items
+    const favourite = favourites[0]
+    library.setRead(favourite.id, true)
+    await library.settled()
+    const unreadFavourites = favourites.filter((a) => !a.read && a.id !== favourite.id).length
+    const w = mountSidebar()
+    const row = w.findAll('button').find((b) => b.text().startsWith('Favourites'))!
+    expect(row.text()).toBe(unreadFavourites ? `Favourites${unreadFavourites}` : 'Favourites')
+  })
+
+  describe('refresh status and button', () => {
+    const ago = (ms: number): string => new Date(Date.now() - ms).toISOString()
+    const failing = (n: number): void => {
+      const library = useLibraryStore()
+      library.lib = {
+        ...library.lib,
+        feeds: library.lib.feeds.map((f, i) => ({
+          ...f,
+          status: i < n ? ('error' as const) : ('ok' as const)
+        }))
+      }
+    }
+    const status = (w: ReturnType<typeof mountSidebar>): string =>
+      w.get('[data-sync-status]').text()
+
+    it('says it has not refreshed yet, and never promises a schedule it is not running', () => {
+      failing(0)
+      const text = status(mountSidebar())
+      expect(text).toBe('Sample library · not refreshed yet')
+      expect(text).not.toMatch(/every|not connected/i)
+    })
+
+    it('says manual refresh when the reader chose manual and nothing has run', () => {
+      failing(0)
+      useSettingsStore().state.refresh.mode = 'manual'
+      expect(status(mountSidebar())).toBe('Sample library · manual refresh')
+    })
+
+    it('shows progress while a run is going, announced politely', async () => {
+      failing(0)
+      const refresh = useRefreshStore()
+      refresh.status = { phase: 'running', done: 3, total: 12, failed: 0, lastRunAt: null }
+      const w = mountSidebar()
+      expect(status(w)).toBe('Refreshing feeds · 3 of 12')
+      expect(w.get('[data-action="refresh"]').attributes('aria-busy')).toBe('true')
+      expect(w.find('[data-action="refresh"] svg').classes()).toContain('animate-spin')
+    })
+
+    it('shows when it last updated, once a run has finished', () => {
+      failing(0)
+      useRefreshStore().status = {
+        phase: 'idle',
+        done: 4,
+        total: 4,
+        failed: 0,
+        lastRunAt: ago(5 * 60_000)
+      }
+      expect(status(mountSidebar())).toBe('Updated 5 min ago')
+    })
+
+    it('counts the feeds that could not be checked and opens them in Settings', async () => {
+      failing(2)
+      useRefreshStore().status = {
+        phase: 'idle',
+        done: 4,
+        total: 4,
+        failed: 2,
+        lastRunAt: ago(60_000)
+      }
+      const w = mountSidebar()
+      expect(status(w)).toBe('Updated 1 min ago · 2 feeds couldn’t be checked')
+      await w.get('[data-action="show-failing"]').trigger('click')
+      const ui = useUiStore()
+      expect(ui.view).toBe('settings')
+      expect(ui.settingsSection).toBe('feeds')
+      expect(ui.feedsFilter).toBe('failing')
+    })
+
+    it('uses the singular for one feed', () => {
+      failing(1)
+      expect(status(mountSidebar())).toContain('1 feed couldn’t be checked')
+    })
+
+    it('Refresh feeds is enabled for Local and asks for a refresh when pressed', async () => {
+      const refresh = useRefreshStore()
+      const now = vi.fn(async () => {})
+      await refresh.init({
+        now,
+        status: async () => ({ phase: 'idle', done: 0, total: 0, failed: 0, lastRunAt: null }),
+        onStatus: () => () => {},
+        setPrefs: async () => {}
+      })
+      const w = mountSidebar()
+      const button = w.get('[data-action="refresh"]')
+      expect(button.attributes('disabled')).toBeUndefined()
+      expect(button.attributes('aria-label')).toBe('Refresh feeds')
+      await button.trigger('click')
+      expect(now).toHaveBeenCalledTimes(1)
+    })
+
+    it('Refresh feeds is disabled in a sync account whose service has no adapter', async () => {
+      const settings = useSettingsStore()
+      settings.state.accounts.push(work)
+      settings.state.account = 'miniflux-1'
+      const w = mountSidebar()
+      await flushPromises()
+      expect(w.get('[data-action="refresh"]').attributes('disabled')).toBeDefined()
+    })
+  })
+
+  it('calls the library the sample library only when it holds sample feeds', async () => {
+    expect(mountSidebar().get('[data-sync-status]').text()).toMatch(/^Sample library/)
+
+    setActivePinia(createPinia())
+    await useSettingsStore().init(createMemoryBackend())
+    await useLibraryStore().init(
+      await createMemoryLibrary({
+        storage: createMemoryBackend(),
+        seed: () => emptyLibrary(),
+        debounceMs: 0
+      })
+    )
+    // A real library that is still empty is the reader's own.
+    expect(mountSidebar().get('[data-sync-status]').text()).toMatch(/^Your library/)
+  })
+
+  it('turns the status into a way back to a running import, and announces it', async () => {
+    const importer = useOpmlImportStore()
+    importer.phase = 'importing'
+    importer.progress = { done: 3, total: 12, failed: 0 }
+    importer.announcement = 'Importing 12 feeds.'
+    const w = mountSidebar()
+    await w.vm.$nextTick()
+    const back = w.get('button[data-action="show-import"]')
+    expect(back.text()).toContain('Importing feeds · 3 of 12')
+    await back.trigger('click')
+    expect(useUiStore().view).toBe('settings')
+    expect(useUiStore().settingsSection).toBe('import')
+    expect(w.get('[aria-live="polite"]').text()).toBe('Importing 12 feeds.')
+  })
+})
+
+const work: SyncAccount = {
+  id: 'miniflux-1',
+  service: 'miniflux',
+  name: 'Work',
+  serverUrl: 'https://reader.example.com',
+  username: '',
+  hasSecret: true,
+  addedAt: '2026-11-29T10:00:00Z'
+}
+
+describe('Sidebar failing feeds', () => {
+  /** What the reader sees: the bidi isolates around filled-in values are invisible. */
+  const visible = (text: string | undefined): string => (text ?? '').replace(/[\u2068\u2069]/g, '')
+  const setFeed = (over: Partial<Feed>): string => {
+    const library = useLibraryStore()
+    const target = library.lib.feeds.find((f) => f.status === 'ok')!
+    library.lib = {
+      ...library.lib,
+      feeds: library.lib.feeds.map((f) => (f.id === target.id ? { ...f, ...over } : f))
+    }
+    return target.id
+  }
+  const warning = (w: ReturnType<typeof mountSidebar>, feedId: string): string | undefined =>
+    w.get(`[data-feed-id="${feedId}"] [aria-label]`).attributes('aria-label')
+
+  it('says in words why a feed is failing', () => {
+    const id = setFeed({ status: 'error', lastError: 'http:404' })
+    expect(visible(warning(mountSidebar(), id))).toBe('The site answered with HTTP 404.')
+  })
+
+  it('shows an error stored as a sentence, from before codes, as it is', () => {
+    const legacy = 'Couldn’t reach example.com: the server timed out after 30 seconds.'
+    const id = setFeed({ status: 'error', lastError: legacy })
+    expect(warning(mountSidebar(), id)).toBe(legacy)
+  })
+
+  it('still says Paused for a paused feed', () => {
+    const id = setFeed({ status: 'paused' })
+    expect(warning(mountSidebar(), id)).toBe('Paused')
+  })
+
+  it('gives the sample library’s failing feed a reason in words', () => {
+    const failing = useLibraryStore().lib.feeds.find((f) => f.status === 'error')!
+    expect(warning(mountSidebar(), failing.id)).toBe('The site took too long to respond.')
+  })
+})
+
+describe('Sidebar accounts', () => {
+  it('keeps the plain Raven name while Local is the only account', () => {
+    const w = mountSidebar()
+    expect(w.find('[data-account-switcher]').exists()).toBe(false)
+    expect(w.text()).toContain('Raven')
+  })
+
+  it('switches accounts from the top of the sidebar', async () => {
+    useSettingsStore().state.accounts.push(work)
+    const ui = useUiStore()
+    ui.selectSource({ kind: 'folder', id: useLibraryStore().lib.folders[0].id })
+    const w = mount(Sidebar, { attachTo: document.body })
+    await flushPromises()
+    const trigger = w.get('[data-account-switcher]')
+    expect(trigger.text()).toContain('Local')
+    await trigger.trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    const local = document.querySelector<HTMLElement>('[data-account-option="local"]')!
+    expect(local.getAttribute('role')).toBe('menuitemradio')
+    expect(local.getAttribute('aria-checked')).toBe('true')
+    expect(local.textContent).toMatch(/\d+ unread/)
+    const item = document.querySelector<HTMLElement>('[data-account-option="miniflux-1"]')!
+    expect(item.textContent).toContain('Work')
+    expect(item.getAttribute('aria-checked')).toBe('false')
+    item.click()
+    await flushPromises()
+    expect(useSettingsStore().state.account).toBe('miniflux-1')
+    expect(ui.source).toEqual({ kind: 'all' })
+    expect(w.get('[data-account-switcher]').text()).toContain('Work')
+    // An unconnected account is never contacted, not even for its favicon.
+    expect(w.get('[data-account-switcher]').find('img').exists()).toBe(false)
+    w.unmount()
+    document.body.innerHTML = ''
+  })
+
+  it('says what the open account is doing, and keeps feeds from being added where sync is off', async () => {
+    const settings = useSettingsStore()
+    settings.state.accounts.push(work)
+    settings.state.account = 'miniflux-1'
+    const w = mountSidebar()
+    await flushPromises()
+    expect(w.get('[data-sync-status]').text()).toBe('Work · sync isn’t available for Miniflux yet')
+    const add = w.get('[data-action="add-feed"]')
+    expect(add.attributes('aria-disabled')).toBe('true')
+    await add.trigger('click')
+    expect(useUiStore().addFeedOpen).toBe(false)
+    expect(w.text()).not.toContain('Folders')
+  })
+
+  it('says an import is going to Local while a sync account is open', async () => {
+    const settings = useSettingsStore()
+    settings.state.accounts.push(work)
+    settings.state.account = 'miniflux-1'
+    const importer = useOpmlImportStore()
+    importer.phase = 'importing'
+    importer.progress = { done: 0, total: 3, failed: 0 }
+    const w = mountSidebar()
+    await flushPromises()
+    expect(w.get('[data-action="show-import"]').text()).toContain('Importing into Local · 0 of 3')
+  })
+})
+
+describe('Sidebar sync account foot', () => {
+  const feedbin: SyncAccount = {
+    id: 'feedbin-1',
+    service: 'feedbin',
+    name: 'Feedbin',
+    serverUrl: 'https://api.feedbin.com',
+    username: 'a@example.com',
+    hasSecret: true,
+    addedAt: '2026-11-29T10:00:00Z'
+  }
+  const open = async (
+    status?: Partial<AccountSyncStatus>
+  ): Promise<ReturnType<typeof mountSidebar>> => {
+    const settings = useSettingsStore()
+    settings.state.accounts.push(feedbin)
+    settings.state.account = 'feedbin-1'
+    if (status) {
+      useSyncStore().statuses = {
+        'feedbin-1': {
+          accountId: 'feedbin-1',
+          phase: 'idle',
+          lastSyncAt: null,
+          error: null,
+          pending: 0,
+          ...status
+        }
+      }
+    }
+    const w = mountSidebar()
+    await flushPromises()
+    return w
+  }
+  const foot = (w: ReturnType<typeof mountSidebar>): string => w.get('[data-sync-status]').text()
+
+  it('says it has not synced yet before the first sync', async () => {
+    expect(foot(await open())).toBe('Feedbin · not synced yet')
+  })
+
+  it('shows syncing, and a spinning Refresh', async () => {
+    const w = await open({ phase: 'syncing' })
+    expect(foot(w)).toBe('Feedbin · syncing…')
+    expect(w.get('[data-action="refresh"]').attributes('aria-busy')).toBe('true')
+  })
+
+  it('shows when it last synced', async () => {
+    const w = await open({
+      phase: 'synced',
+      lastSyncAt: new Date(Date.now() - 5 * 60_000).toISOString()
+    })
+    expect(foot(w)).toBe('Feedbin · synced 5 min ago')
+  })
+
+  it('names the problem when a sync failed and links to the account settings', async () => {
+    const w = await open({ phase: 'failed', error: { code: 'timeout' } })
+    expect(foot(w)).toContain('Couldn’t sync Feedbin. The site took too long to respond.')
+    await w.get('[data-action="sync-settings"]').trigger('click')
+    expect(useUiStore().view).toBe('settings')
+    expect(useUiStore().settingsSection).toBe('sync')
+  })
+
+  it('asks to sign in again, with the same link', async () => {
+    const w = await open({ phase: 'needs-sign-in' })
+    expect(foot(w)).toContain('Feedbin needs you to sign in again.')
+    expect(w.find('[data-action="sync-settings"]').exists()).toBe(true)
+  })
+
+  it('syncs the account from Refresh, and keeps Add feed Local-only with the right hint', async () => {
+    const w = await open()
+    const syncNow = vi.spyOn(useSyncStore(), 'syncNow').mockResolvedValue()
+    const button = w.get('[data-action="refresh"]')
+    expect(button.attributes('disabled')).toBeUndefined()
+    expect(button.attributes('aria-label')).toBe('Sync Feedbin')
+    await button.trigger('click')
+    expect(syncNow).toHaveBeenCalledWith('feedbin-1')
+    const add = w.get('[data-action="add-feed"]')
+    expect(add.attributes('aria-disabled')).toBe('true')
+    await add.trigger('click')
+    expect(useUiStore().addFeedOpen).toBe(false)
+  })
+})

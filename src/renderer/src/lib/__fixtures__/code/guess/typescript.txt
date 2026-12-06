@@ -1,0 +1,22 @@
+interface Article {
+  id: string
+  title: string
+  publishedAt: number
+  read?: boolean
+}
+
+type Page<T> = { items: T[]; next: string | null }
+
+export async function loadPage(cursor: string | null): Promise<Page<Article>> {
+  const response = await fetch(`/articles?cursor=${cursor ?? ''}`)
+  const body = (await response.json()) as Page<Article>
+  return body
+}
+
+export class Reader implements Disposable {
+  private readonly seen = new Set<string>()
+  constructor(private readonly limit: number) {}
+  markRead(article: Article): void {
+    this.seen.add(article.id)
+  }
+}

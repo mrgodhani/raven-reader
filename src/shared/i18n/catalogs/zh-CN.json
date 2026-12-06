@@ -1,0 +1,793 @@
+{
+  "language": {
+    "title": "语言",
+    "description": "菜单、按钮和消息。文章仍以原文语言显示。",
+    "system": "跟随系统（{language}）"
+  },
+  "time": {
+    "justNow": "刚刚",
+    "minutesAgo": {
+      "other": "{count} 分钟前"
+    },
+    "hoursAgo": {
+      "other": "{count} 小时前"
+    },
+    "daysAgo": {
+      "other": "{count} 天前"
+    }
+  },
+  "list": {
+    "unreadCount": {
+      "other": "{count} 篇未读"
+    },
+    "markAllRead": "全部标为已读",
+    "label": "文章",
+    "fallbackFolder": "文件夹",
+    "fallbackFeed": "订阅源",
+    "showLabel": "显示",
+    "unreadFilter": "未读",
+    "allFilter": "全部",
+    "searchPlaceholder": "搜索文章",
+    "searchLabel": "搜索文章",
+    "clearSearch": "清除搜索",
+    "markedRead": {
+      "other": "已将 {count} 篇文章标为已读"
+    },
+    "undo": "撤销",
+    "linkCopied": "链接已复制",
+    "copyFailed": "无法复制链接",
+    "copyFailedDescription": "剪贴板访问被拒绝。",
+    "loadingMore": "正在加载更多…",
+    "readingMinutes": {
+      "other": "{count} 分钟"
+    },
+    "menu": {
+      "markUnread": "标为未读",
+      "markRead": "标为已读",
+      "addFavourite": "添加到收藏",
+      "removeFavourite": "取消收藏",
+      "openInBrowser": "在浏览器中打开",
+      "copyLink": "复制链接"
+    },
+    "row": {
+      "unread": "未读。",
+      "favourite": "已收藏。",
+      "label": "{status}{title}。{feed}，{time}"
+    },
+    "display": {
+      "label": "显示选项",
+      "heading": "在列表中显示",
+      "summary": "摘要",
+      "thumbnail": "缩略图",
+      "feed": "订阅源名称和图标",
+      "readingTime": "阅读时间",
+      "more": "更多选项在 设置 › 外观"
+    },
+    "empty": {
+      "notConnectedTitle": "{name} 尚未连接",
+      "notConnectedBody": "Raven 已保存此账户。同步连接后，你在 {host} 上关注的订阅源会显示在这里。",
+      "openLocal": "打开本地",
+      "searchTitle": "没有与“{query}”匹配的文章",
+      "searchBody": "搜索范围包括标题、摘要和订阅源名称。",
+      "caughtUpTitle": "你已全部读完",
+      "caughtUpBody": "{title} 中没有未读内容。",
+      "showAll": "显示所有文章",
+      "nothingTitle": "这里还没有内容",
+      "nothingFavourites": "阅读时为文章加星标，即可保存在这里。",
+      "nothingSource": "此来源的文章送达后会显示在这里。",
+      "syncFirstTitle": "{name}尚未同步",
+      "syncFirstBody": "首次同步后，{host}的文章会显示在这里。"
+    },
+    "catchUp": {
+      "other": "回顾 {count} 篇未读"
+    }
+  },
+  "errors": {
+    "timeout": "网站响应时间过长。",
+    "too-many-redirects": "网站重定向次数过多。",
+    "private-network": "只有当你亲自输入时，Raven 才会获取你本地网络上的地址。",
+    "not-web-address": "该地址不是网址。",
+    "no-feed-address": "没有订阅源地址。",
+    "http": "网站返回了 HTTP 状态码 {status}。",
+    "not-a-feed": "该地址不是订阅源。",
+    "network": "无法连接到网站。",
+    "check-failed": "检查失败。",
+    "needs-desktop": "获取内容需要桌面应用。",
+    "save-failed": "Raven 无法保存在此订阅源中找到的内容。",
+    "no-article": "Raven 在该页面上没有找到文章。",
+    "not-a-page": "该地址不是网页。",
+    "too-large": "该页面太大，无法加载。",
+    "ai-off": "AI 在设置中已关闭。",
+    "ai-no-key": "尚未为此服务商保存 API 密钥。",
+    "ai-auth": "服务商未接受你的 API 密钥。",
+    "ai-quota": "你在服务商处的账户额度已用完，或已超出消费上限。",
+    "ai-rate-limit": "服务商收到来自你的密钥的请求过多。请稍等片刻后重试。",
+    "ai-overloaded": "服务商目前繁忙。请稍后重试。",
+    "ai-too-long": "内容长度超出了模型可读取的范围。",
+    "ai-refused": "服务商拒绝回答此内容。",
+    "ai-model-unavailable": "你的密钥无法使用此模型。",
+    "ai-empty": "模型结束时没有写出任何内容。长时间推理的模型可能需要更大的额度。",
+    "keychain-unavailable": "系统钥匙串不可用，因此 Raven 无法安全地保存密钥。",
+    "sync-auth": "服务未接受登录信息。",
+    "sync-rate-limit": "服务要求 Raven 放慢速度。Raven 稍后会重试。",
+    "sync-server": "服务端出现了问题。请稍后重试。",
+    "sync-bad-response": "服务返回了 Raven 无法理解的内容。",
+    "sync-not-found": "Raven 在该地址找不到服务。请检查服务器地址。",
+    "proxy-unreachable": "Raven 无法连接到你的代理。请在代理设置中检查其地址。",
+    "proxy-auth": "你的代理拒绝了登录。请在代理设置中检查用户名和密码。",
+    "proxy-config": "代理设置不完整或不受支持。请检查后重试。"
+  },
+  "shell": {
+    "sidebar": {
+      "sourcesLabel": "来源",
+      "libraryLabel": "资料库",
+      "allArticles": "所有文章",
+      "today": "今天",
+      "favourites": "收藏",
+      "folders": "文件夹",
+      "unfiled": "未分类",
+      "addFeed": "添加订阅源",
+      "addFeedNeedsSync": "向 {account} 添加订阅源需要同步，但同步尚未连接",
+      "newFolder": "新建文件夹",
+      "expandFolder": "展开“{name}”",
+      "collapseFolder": "折叠“{name}”",
+      "folderOptions": "“{name}”的选项",
+      "markAllRead": "全部标为已读",
+      "rename": "重命名…",
+      "deleteFolder": "删除文件夹…",
+      "markedRead": "已将“{name}”标为已读",
+      "undo": "撤销",
+      "deleted": "已删除“{name}”",
+      "deletedDescription": "其中的订阅源现在未分类。",
+      "deleteTitle": "删除“{name}”？",
+      "deleteDescription": "文件夹将被移除。其中的订阅源保持订阅，并移至“未分类”。",
+      "deleteConfirm": "删除文件夹",
+      "importingInto": "正在导入到“本地”",
+      "importingFeeds": "正在导入订阅源",
+      "importProgress": "{status} · {done} / {total}",
+      "sampleLibrary": "示例资料库",
+      "yourLibrary": "你的资料库",
+      "paused": "已暂停",
+      "refreshScheduleSaved": "刷新计划已保存：{schedule}",
+      "settings": "设置",
+      "refreshFeeds": "刷新订阅源",
+      "refreshing": "正在刷新订阅源",
+      "updatedAgo": "{ago}更新",
+      "refreshFailed": {
+        "other": "{count} 个订阅源无法检查"
+      },
+      "refreshManual": "{library} · 手动刷新",
+      "refreshNever": "{library} · 尚未刷新",
+      "refreshSyncAccount": "同步账户暂不支持刷新",
+      "syncing": "{account} · 正在同步…",
+      "synced": "{account} · {time}已同步",
+      "syncNever": "{account} · 尚未同步",
+      "syncFailed": "无法同步{account}。{problem}",
+      "syncSignIn": "{account}需要重新登录。",
+      "syncUnsupported": "{account} · 暂不支持同步{service}",
+      "syncAccount": "同步{account}",
+      "syncSettings": "账户设置",
+      "addFeedOnService": "请在{service}上向{account}添加订阅源。"
+    },
+    "accounts": {
+      "local": "本地",
+      "onThisComputer": "在这台电脑上",
+      "switchLabel": "{name} 账户。切换账户",
+      "unread": {
+        "other": "{count} 篇未读"
+      },
+      "addAccount": "添加账户…",
+      "manageAccounts": "管理账户…",
+      "needsSignIn": "需要登录"
+    },
+    "resizeSidebar": "调整侧边栏大小",
+    "resizeList": "调整文章列表大小"
+  },
+  "settings": {
+    "nav": {
+      "title": "设置",
+      "backToReading": "返回阅读",
+      "feeds": "订阅源和文件夹",
+      "import": "导入和导出",
+      "accounts": "账户",
+      "refresh": "刷新计划",
+      "appearance": "外观",
+      "proxy": "代理",
+      "ai": "AI"
+    },
+    "feeds": {
+      "description": "{feeds}，位于 {folders}中。选择多个即可一起移动或删除。",
+      "folderCount": {
+        "other": "{count} 个文件夹"
+      },
+      "account": "账户",
+      "filterLabel": "筛选订阅源",
+      "filterPlaceholder": "按名称或地址筛选",
+      "showFolder": "显示文件夹",
+      "allFolders": "所有文件夹",
+      "cantReach": "无法连接",
+      "bulkActions": "批量操作",
+      "selected": "已选 {count} 项",
+      "moveTo": "移动到…",
+      "moveToFolder": "移动到文件夹",
+      "export": "导出…",
+      "delete": "删除…",
+      "deleteFolder": "删除",
+      "clearSelection": "清除选择",
+      "selectAll": "选择所有订阅源",
+      "columnFeed": "订阅源",
+      "columnStatus": "状态",
+      "selectFeed": "选择 {title}",
+      "ok": "正常",
+      "rowActions": "{title}的操作",
+      "edit": "编辑…",
+      "moved": {
+        "other": "已将 {count} 个订阅源移到“{folder}”"
+      },
+      "deleted": {
+        "other": "已删除 {count} 个订阅源"
+      },
+      "deleteTitle": {
+        "other": "删除 {count} 个订阅源？"
+      },
+      "deleteDescription": {
+        "other": "你将不再关注这 {count} 个订阅源，它们的文章（包括收藏）会从这台电脑上移除。"
+      },
+      "deleteFeed": "删除订阅源",
+      "deleteFeeds": {
+        "other": "删除 {count} 个订阅源"
+      },
+      "noMatch": "没有符合此筛选条件的订阅源。",
+      "notConnected": "{name}尚未连接。同步连接后，它的订阅源会显示在这里。",
+      "noFeeds": "你还没有订阅任何订阅源。添加一个即可开始。",
+      "foldersDescription": "删除文件夹不会取消订阅：其中的订阅源会移到“未分类”。",
+      "noFolders": "还没有文件夹。",
+      "managedOnService": "此账户的订阅和文件夹在{service}上管理。",
+      "openService": "打开{service}"
+    },
+    "export": {
+      "title": "导出为 OPML",
+      "description": "标准的 OPML 2.0 文件，任何订阅阅读器都能导入。",
+      "groupLabel": "导出内容",
+      "everything": "全部",
+      "chooseFolders": "选择文件夹",
+      "exportButton": {
+        "other": "导出 {count} 个订阅源…"
+      },
+      "exported": {
+        "other": "已导出 {count} 个订阅源"
+      },
+      "showInFinder": "在访达中显示",
+      "showInFolder": "在文件夹中显示",
+      "saveFailed": "无法保存文件",
+      "saveFailedHint": "请选择其他文件夹，然后重试。"
+    },
+    "import": {
+      "description": "通过 OPML 从其他阅读器迁入订阅，或把订阅带走。",
+      "importTitle": "从 OPML 导入",
+      "importDescription": "Feedly、Inoreader、NetNewsWire、Miniflux 等大多数阅读器都能导出 OPML。文件夹按名称匹配，缺少的会自动创建。",
+      "importDescriptionSync": "Feedly、Inoreader、NetNewsWire、Miniflux 等大多数阅读器都能导出 OPML。文件夹按名称匹配，缺少的会自动创建。导入的订阅源会添加到“本地”账户。",
+      "drop": "将 OPML 文件拖放到此处",
+      "chooseFile": "选择文件…",
+      "fileHint": "{opml} 或 {xml}，最大 5 MB",
+      "errors": {
+        "tooLarge": "该文件超过 5 MB，对 OPML 导出来说太大了。",
+        "unreadable": "Raven 无法读取该文件。",
+        "empty": "在 {name} 中没有找到订阅源。",
+        "notOpml": "{name} 不是 OPML 文件。请从你的其他阅读器将订阅导出为 OPML，然后重试。"
+      },
+      "fileSummary": "{feeds}，位于 {folders}中",
+      "chooseDifferent": "选择其他文件",
+      "countNew": "{count} 个新增",
+      "countFollowing": "{count} 个已订阅",
+      "countInvalid": "{count} 个无法导入",
+      "countDuplicates": {
+        "other": "已合并 {count} 个重复项"
+      },
+      "feedsInFile": "文件中的订阅源",
+      "importGroup": "导入“{name}”中的全部内容",
+      "noFolder": "无文件夹",
+      "existingFolder": "现有文件夹",
+      "importEntry": "导入 {title}",
+      "localNetwork": "本地网络",
+      "localNetworkTip": "此地址位于你自己的网络中。只有勾选后，Raven 才会导入。",
+      "invalidSummary": {
+        "other": "{count} 个条目无法导入"
+      },
+      "importButton": {
+        "other": "导入 {count} 个订阅源"
+      },
+      "checking": "已检查 {done}/{total}",
+      "failedCount": "{count} 个失败",
+      "stopChecking": "停止检查",
+      "progressLabel": "正在检查导入的订阅源",
+      "progressNote": "这些订阅源已在你的资料库中。Raven 检查时，你可以继续阅读。",
+      "addedSummary": "已添加 {feeds} · 已导入 {articles}",
+      "articleCount": {
+        "other": "{count} 篇文章"
+      },
+      "stoppedEarly": "检查已提前停止。所有选中的订阅源都已添加；尚未检查的将在下次刷新时补全。",
+      "failuresTitle": {
+        "other": "{count} 个订阅源无法连接"
+      },
+      "andMore": "以及另外 {count} 个",
+      "showFailing": "显示无法连接的订阅源",
+      "importAnother": "导入另一个文件",
+      "toastImported": "已导入 {feeds}",
+      "toastFailed": "{count} 个无法连接",
+      "announceStart": {
+        "other": "正在导入 {count} 个订阅源。"
+      },
+      "announceHalf": "已检查 {done}/{total} 个订阅源。",
+      "announceStopped": "导入已停止。",
+      "announceFailed": "导入完成。{count} 个无法连接。",
+      "announceDone": "导入完成。"
+    },
+    "header": {
+      "notice": "这里的所有内容都会保存。"
+    },
+    "refresh": {
+      "description": "Raven 多久检查一次你的订阅源是否有新文章。同步账户暂不刷新。",
+      "onInterval": "按间隔",
+      "interval": "间隔",
+      "custom": "自定义计划",
+      "cronSyntax": "cron 语法",
+      "cronLabel": "cron 表达式",
+      "cronFields": "字段：分钟、小时、日、月、星期。",
+      "exampleDaily": "每天 07:00",
+      "exampleWeekdays": "工作日的 07:00、13:00 和 19:00",
+      "manually": "手动",
+      "manuallyHint": "仅在你点击刷新时",
+      "current": "当前计划：{#value}{schedule}{/value}",
+      "keepRunning": "关闭窗口后继续刷新",
+      "keepRunningHint": "Raven 会留在菜单栏或系统托盘中，并按计划检查你的订阅源。要停止，请从它的菜单中退出。"
+    },
+    "proxy": {
+      "description": "让 Raven 的请求通过代理，例如在工作网络中：订阅源、同步账户、AI、后台刷新，以及文章中的图片和媒体。在浏览器中打开文章不受影响。",
+      "noneLabel": "不使用代理",
+      "noneHint": "直接连接",
+      "systemLabel": "使用系统代理",
+      "systemHint": "遵循电脑的网络设置",
+      "manualLabel": "手动代理",
+      "manualHint": "自己填写详细信息",
+      "detailsLegend": "手动代理详细信息",
+      "protocol": "协议",
+      "host": "主机",
+      "port": "端口",
+      "username": "用户名",
+      "usernameOptional": "用户名{#note}（可选）{/note}",
+      "password": "密码",
+      "savedInKeychain": "已保存到钥匙串",
+      "remove": "移除",
+      "save": "保存",
+      "bypass": "以下地址不使用代理",
+      "bypassHint": "用逗号分隔的主机，例如 localhost, *.internal.example。",
+      "hostEmpty": "请输入代理的主机名或 IP 地址。",
+      "hostInvalid": "请使用 proxy.example.com 这样的主机名，不要带 http://。",
+      "portRange": "端口范围为 1 到 65535。",
+      "noSecureStorage": "此处无法使用安全存储。请以桌面应用打开 Raven 来保存密码。",
+      "keychainUnavailable": "无法安全地保存密码：系统钥匙串不可用。",
+      "passwordSaved": "代理密码已保存到你的钥匙串",
+      "passwordRemoved": "代理密码已移除",
+      "socksMedia": "图片和媒体无法使用 SOCKS5 密码，因此设置密码期间不会加载。",
+      "needsDesktop": "代理设置需要桌面应用。在这里不起作用。"
+    },
+    "appearance": {
+      "description": "更改会立即生效，并在你下次打开 Raven 时保留。",
+      "theme": "主题",
+      "themeSystem": "跟随系统",
+      "themeSystemHint": "跟随你的电脑",
+      "themeLight": "浅色",
+      "themeLightHint": "始终浅色",
+      "themeDark": "深色",
+      "themeDarkHint": "午夜黑",
+      "articleList": "文章列表",
+      "articleListDescription": "选择每一行显示的内容。",
+      "summaryHint": "标题下方显示文章的两行内容",
+      "thumbnailHint": "文章的图片（如果有）",
+      "feedHint": "文章来自哪个订阅源",
+      "readingTimeHint": "阅读分钟数，或节目时长",
+      "preview": "预览",
+      "reading": "阅读",
+      "readingDescription": "文章的默认字号。你也可以在阅读器工具栏中更改。"
+    },
+    "accounts": {
+      "description": "“本地”把你的资料库保存在这台电脑上。你还可以添加 Miniflux、FreshRSS 或 Feedbin 账户；每个账户都有自己的订阅源和文件夹。",
+      "add": "添加账户",
+      "notConnected": "尚未连接",
+      "addTitle": "添加账户",
+      "addDescription": "选择你的服务，然后填写其设置页面中的详细信息。你可以添加任意数量的账户，也可以添加同一服务的多个账户。",
+      "service": "服务",
+      "blurbMiniflux": "自托管。使用 API 密钥连接。",
+      "blurbFreshrss": "自托管。使用 Google Reader API。",
+      "blurbFeedbin": "托管在 feedbin.com 的服务。",
+      "apiKey": "API 密钥",
+      "apiPassword": "API 密码",
+      "email": "电子邮件",
+      "enterApiKey": "请输入你的 API 密钥。",
+      "enterApiPassword": "请输入你的 API 密码。",
+      "enterPassword": "请输入你的密码。",
+      "enterUsername": "请输入你的用户名。",
+      "enterEmail": "请输入你的电子邮件地址。",
+      "enterServer": "请输入服务器地址，例如 reader.example.com。",
+      "duplicate": "这个账户已经在 Raven 中。",
+      "noSecureStorage": "此处无法使用安全存储。请以桌面应用打开 Raven 来保存凭据。",
+      "keychainUnavailable": "无法安全地保存：系统钥匙串不可用。",
+      "saveFailed": "无法保存此账户。请重试。",
+      "serverAddress": "服务器地址",
+      "nameOptional": "名称{#note}（可选）{/note}",
+      "nameHint": "显示在账户切换器中。当你添加多个{service}账户时很有用。",
+      "saving": "正在保存…",
+      "added": "已添加 {name}",
+      "addedDescription": "它的凭据已加密保存在系统钥匙串中。",
+      "keyDeleteFailed": "无法删除已保存的密钥",
+      "keyDeleteFailedHint": "账户已移除，但它的密钥可能仍留在钥匙串中。",
+      "removed": "已移除 {name}",
+      "localDescription": "你在 Raven 中订阅的订阅源。只保存在这台电脑上，绝不会发送到别处。“本地”始终存在，所以没有同步账户 Raven 也能使用。",
+      "syncDescription": "你的{service}账户。Raven 已保存它，但同步尚未连接，所以不会从 {host} 下载任何内容，它的资料库保持为空。",
+      "stored": "存储位置",
+      "feeds": "订阅源",
+      "server": "服务器",
+      "keychain": "已加密保存在系统钥匙串中",
+      "missingSecret": "缺失。请移除此账户并重新添加。",
+      "openInReader": "在阅读器中打开",
+      "removeAccount": "移除账户…",
+      "removeTitle": "移除 {name}？",
+      "removeDescription": "Raven 会忘记此账户，从钥匙串中删除它的密钥，并从这台电脑上移除它的资料库。{host} 上不会有任何变化。",
+      "removeConfirm": "移除账户",
+      "verifying": "正在检查…",
+      "credentialsRejected": "{service}不接受这些信息。请检查后重试。",
+      "freshrssApiHint": "需要在 FreshRSS 中开启 API 访问（设置 › 认证），此处填写的是 API 密码。",
+      "lastSynced": "上次同步 {time}",
+      "neverSynced": "尚未同步",
+      "syncingNow": "正在同步…",
+      "syncFailed": "上次同步未完成。{problem}",
+      "pendingChanges": {
+        "other": "有 {count} 项更改等待发送"
+      },
+      "syncNow": "立即同步",
+      "signInAgain": "重新登录",
+      "signInTitle": "重新登录{name}",
+      "signInDescription": "请输入当前的{service}信息。Raven 会先向{host}核对，再保存。",
+      "needsSignIn": "{service}不再接受已保存的信息。请重新登录以继续同步。",
+      "syncUnavailable": "暂不支持同步{service}。",
+      "syncingDescription": "你的{service}账户。Raven 会在这台电脑上保留它的资料库副本，并把你读过和加星标的内容发回{host}。",
+      "removePending": {
+        "other": "{count} 项尚未发送的更改将被丢弃。"
+      }
+    },
+    "ai": {
+      "title": "AI",
+      "description": "由你选择的模型使用你自己的密钥撰写摘要和回顾。",
+      "notice": "AI 请求会遵循你的代理设置。",
+      "enable": {
+        "label": "使用 AI 功能",
+        "sent": "Raven 会发送你要摘要或回顾的文章的标题和正文。",
+        "where": "它们会直接发送给你选择的服务商，使用你的密钥，并遵循该服务商的条款。不会经过 Raven。",
+        "when": "在你点按“摘要”或“回顾”，或测试连接之前，不会发送任何内容。",
+        "caveat": "部分服务商的免费套餐可能会用你发送的内容改进其模型。请查看服务商的条款。"
+      },
+      "provider": {
+        "title": "服务商",
+        "blurb": {
+          "anthropic": "Anthropic 的 Claude 模型",
+          "gemini": "Google 的 Gemini 模型",
+          "openai": "OpenAI 的 GPT 模型",
+          "openrouter": "一个密钥使用众多实验室的模型"
+        },
+        "keySaved": "密钥已保存"
+      },
+      "key": {
+        "title": "API 密钥",
+        "label": "{provider} API 密钥",
+        "save": "保存密钥",
+        "checking": "正在检查…",
+        "getKey": "前往 {provider} 获取密钥",
+        "rejected": "{provider} 不接受此密钥。",
+        "saved": "已保存在系统钥匙串中",
+        "replace": "替换密钥…",
+        "remove": "移除密钥…",
+        "removeTitle": "移除 {provider} 密钥？",
+        "removeBody": "密钥会从这台电脑的钥匙串中删除。在你到 {provider} 撤销之前，它仍然有效。",
+        "removeConfirm": "移除密钥"
+      },
+      "model": {
+        "title": "模型",
+        "placeholder": "选择模型",
+        "search": "搜索模型",
+        "loading": "正在加载模型…",
+        "empty": "此密钥没有可用的文本模型。",
+        "noMatch": "没有与“{query}”匹配的模型",
+        "suggested": "推荐",
+        "context": "上下文 {tokens}",
+        "gone": "{model} 已不可用",
+        "refresh": "刷新列表"
+      },
+      "test": {
+        "button": "测试连接",
+        "testing": "正在测试…",
+        "ok": "{model} 在 {time} 内作出了响应"
+      },
+      "language": {
+        "title": "AI 写作语言",
+        "interface": "你的界面语言（{language}）",
+        "article": "每篇文章自身的语言"
+      },
+      "desktopOnly": "AI 需要桌面应用，因为密钥保存在系统钥匙串中。"
+    }
+  },
+  "reader": {
+    "label": "阅读器",
+    "empty": {
+      "title": "选择一篇文章开始阅读",
+      "unread": {
+        "other": "资料库中共有 {count} 篇未读。"
+      },
+      "caughtUp": "你已读完全部文章。",
+      "awaitingSync": "{name} 中暂无可读内容",
+      "catchUpAll": {
+        "other": "回顾全部 {count} 篇未读"
+      },
+      "catchUpSource": {
+        "other": "回顾 {source} 中的 {count} 篇未读"
+      }
+    },
+    "toolbar": {
+      "label": "文章",
+      "textSize": "文字大小",
+      "textSizeGlyph": "Aa",
+      "sizeValue": "{size} px",
+      "smaller": "缩小文字",
+      "larger": "放大文字",
+      "resetSize": "恢复为 {size} px",
+      "bionic": "{#b}仿生阅读{/b}",
+      "bionicTip": "以仿生阅读模式阅读本文",
+      "fullArticle": "全文",
+      "share": "分享",
+      "emailLink": "邮件发送链接",
+      "more": "更多…",
+      "moreActions": "更多操作"
+    },
+    "toast": {
+      "openFailed": "无法打开此链接",
+      "openFailedHint": "只有网页地址可以在浏览器中打开。"
+    },
+    "article": {
+      "minRead": {
+        "other": "{count} 分钟阅读"
+      },
+      "refreshFailed": "上次刷新失败。{reason}",
+      "checkFeedSettings": "检查订阅源设置",
+      "fetching": "正在获取全文",
+      "fullFailed": "无法获取全文。{reason}",
+      "tryAgain": "重试",
+      "readOn": "在 {host} 继续阅读",
+      "copyCode": "复制代码",
+      "copied": "已复制",
+      "codeScrollable": "可滚动的代码块"
+    },
+    "player": {
+      "back": "后退 15 秒",
+      "forward": "快进 30 秒",
+      "play": "播放 {title}",
+      "pause": "暂停 {title}",
+      "speed": "播放速度 {rate}×",
+      "speedValue": "{rate}×",
+      "position": "播放位置",
+      "audioError": "无法播放此单集。请检查网络连接后重试。",
+      "videoError": "无法播放此视频。请打开文章，在网站上观看。"
+    }
+  },
+  "catchUp": {
+    "label": "回顾",
+    "title": "回顾：{source}",
+    "articles": {
+      "other": "{count} 篇文章"
+    },
+    "capped": "涵盖 {total} 篇未读中最新的 {sent} 篇",
+    "newer": {
+      "other": "另有 {count} 篇更新的未读文章不在此次回顾中"
+    },
+    "reading": {
+      "other": "正在阅读 {count} 篇文章…"
+    },
+    "stop": "停止",
+    "stopped": "已停止",
+    "copy": "拷贝",
+    "copied": "已拷贝回顾",
+    "again": "重新回顾",
+    "failed": "无法生成回顾。{reason}",
+    "openSettings": "打开 AI 设置",
+    "notCovered": "未涵盖",
+    "noCitations": "模型没有把任何要点链接到文章。",
+    "markRead": {
+      "other": "将已涵盖的 {count} 篇标为已读"
+    },
+    "more": "+{count}",
+    "moreLabel": {
+      "other": "再显示 {count} 篇文章"
+    },
+    "back": "返回回顾",
+    "truncated": "模型空间不足，此次回顾提前结束。",
+    "ready": "回顾已就绪",
+    "nothingUnread": "这里已没有未读内容。",
+    "missingArticle": "此文章已不在资料库中"
+  },
+  "dialogs": {
+    "cancel": "取消",
+    "close": "关闭",
+    "name": "名称",
+    "folder": {
+      "label": "文件夹",
+      "newTitle": "新建文件夹",
+      "renameTitle": "重命名文件夹",
+      "newDescription": "把你一起阅读的订阅源归到一起。",
+      "renameDescription": "此文件夹中的订阅源保持原样。",
+      "placeholder": "例如：设计",
+      "create": "创建文件夹",
+      "rename": "重命名",
+      "created": "已创建“{name}”",
+      "renamed": "已重命名为“{name}”",
+      "emptyName": "请给文件夹起个名称。",
+      "duplicateName": "你已经有同名的文件夹。"
+    },
+    "editFeed": {
+      "title": "编辑订阅源",
+      "description": "可以重命名、修改地址，或移到其他文件夹。",
+      "address": "订阅源地址",
+      "save": "保存更改",
+      "updated": "订阅源已更新",
+      "emptyName": "请给订阅源起个名称。",
+      "duplicate": "另一个订阅源已在使用此地址。",
+      "invalidUrl": "请输入有效的网址，例如 example.com/feed。"
+    },
+    "addFeed": {
+      "title": "添加订阅源",
+      "chooseTitle": "选择订阅源",
+      "subscribeTitle": "订阅此订阅源？",
+      "description": "粘贴网站或订阅源的地址。Raven 会找出它提供的所有订阅源，包括播客和 YouTube 频道。",
+      "foundOne": "在 {host} 上找到",
+      "foundMany": {
+        "other": "在 {host} 上找到 {count} 个订阅源"
+      },
+      "addressLabel": "网站或订阅源地址",
+      "find": "查找订阅源",
+      "finding": "正在查找…",
+      "findingLabel": "正在 {host} 上查找订阅源",
+      "checking": "正在检查 {host} 上的订阅源…",
+      "errors": {
+        "invalidUrl": "请输入网站或订阅源的地址，例如 vox.com。",
+        "unreachable": "无法连接到 {host}。请检查地址和网络连接。",
+        "refused": "{host} 拒绝了 Raven（{detail}）。",
+        "siteError": "{host} 返回了错误（{detail}）。",
+        "timeout": "在 {host} 上查找订阅源用时过长。",
+        "timeoutHint": "网站可能暂时较慢。请重试，或粘贴订阅源本身的地址。",
+        "noFeeds": "在 {host} 上没有找到订阅源。",
+        "noFeedsHint": "如果你知道订阅源本身的地址，请改为粘贴它。它通常以 /feed 或 /rss 结尾。",
+        "pasteFeed": "请改为粘贴订阅源本身的地址。它通常以 /feed 或 /rss 结尾。"
+      },
+      "kind": {
+        "podcast": "播客",
+        "youtube": "YouTube 频道",
+        "video": "视频订阅源"
+      },
+      "items": {
+        "other": "{count} 项"
+      },
+      "updated": "更新于{ago}",
+      "feedFound": "已找到订阅源",
+      "feedsFound": "已找到订阅源",
+      "subscribeTo": "订阅 {title}",
+      "followingBadge": "已订阅",
+      "latest": "最新：{#title}{title}{/title}",
+      "addTo": "添加到",
+      "newFolderName": "新文件夹名称",
+      "createFolder": "创建",
+      "differentAddress": "换一个地址",
+      "subscribe": "订阅",
+      "alreadyFollowing": "已订阅",
+      "subscribeCount": {
+        "other": "订阅 {count} 个订阅源"
+      },
+      "feedCount": {
+        "other": "{count} 个订阅源"
+      },
+      "following": "已订阅 {name}",
+      "imported": {
+        "other": "已导入 {count} 篇文章。"
+      }
+    }
+  },
+  "cron": {
+    "shape": "请使用五个字段：分钟 小时 日 月 星期。",
+    "fields": {
+      "minute": "分钟",
+      "hour": "小时",
+      "day": "日",
+      "month": "月",
+      "weekday": "星期"
+    },
+    "range": "{field}必须介于 {min} 和 {max} 之间。",
+    "syntax": "{field}的“{value}”不是有效的 cron 语法。",
+    "everyMinutes": {
+      "other": "每 {count} 分钟"
+    },
+    "everyHour": "每小时",
+    "daily": "每天一次",
+    "everyHours": {
+      "other": "每 {count} 小时"
+    },
+    "manual": "仅手动刷新",
+    "custom": "自定义计划（{cron}）"
+  },
+  "notices": {
+    "save": {
+      "tooLargeTitle": "你的资料库太大，无法保存",
+      "tooLargeDescription": "你现在所做的更改在退出后不会保留。请移除你不再阅读的订阅源来腾出空间。",
+      "failedTitle": "无法保存你的更改",
+      "failedDescription": "最近的更改在退出后可能不会保留。"
+    },
+    "articles": {
+      "loadFailedTitle": "无法加载你的文章",
+      "loadFailedDescription": "请稍后重试。你的资料库本身不受影响。"
+    },
+    "library": {
+      "corruptTitle": "你的资料库文件已损坏",
+      "corruptDescription": "Raven Reader 把损坏的文件保留在 {path}，并新建了一个空资料库。",
+      "corruptUnsavedDescription": "Raven Reader 把损坏的文件保留在 {path}，但无法新建资料库文件。你看到的是一个空资料库，现在所做的更改在退出后不会保留。",
+      "lockedTitle": "你的资料库正在使用中",
+      "lockedDescription": "可能是 Raven Reader 的另一个副本打开了它。你看到的是一个空资料库，现在所做的更改在退出后不会保留。",
+      "unavailableTitle": "无法打开你的资料库",
+      "unavailableDescription": "Raven Reader 无法读取或写入它的资料库文件，所以你看到的是一个空资料库，现在所做的更改在退出后不会保留。请检查它所在的文件夹是否可写。",
+      "wrongProfileTitle": "这个资料库文件属于另一个配置文件",
+      "wrongProfileDescription": "你看到的是一个空资料库，现在所做的更改在退出后不会保留。"
+    }
+  },
+  "menu": {
+    "about": "关于 {name}",
+    "services": "服务",
+    "hide": "隐藏 {name}",
+    "hideOthers": "隐藏其他",
+    "showAll": "全部显示",
+    "quit": "退出 {name}",
+    "file": "文件",
+    "edit": "编辑",
+    "undo": "撤销",
+    "redo": "重做",
+    "cut": "剪切",
+    "copy": "拷贝",
+    "paste": "粘贴",
+    "pasteAndMatchStyle": "粘贴并匹配样式",
+    "delete": "删除",
+    "selectAll": "全选",
+    "speech": "语音",
+    "startSpeaking": "开始朗读",
+    "stopSpeaking": "停止朗读",
+    "view": "显示",
+    "actualSize": "实际大小",
+    "zoomIn": "放大",
+    "zoomOut": "缩小",
+    "toggleFullScreen": "切换全屏",
+    "window": "窗口",
+    "minimize": "最小化",
+    "zoom": "缩放",
+    "close": "关闭",
+    "bringAllToFront": "前置全部窗口"
+  },
+  "files": {
+    "importTitle": "导入 OPML",
+    "exportTitle": "导出为 OPML",
+    "allFiles": "所有文件",
+    "exportName": "Raven Reader 订阅 {date}.opml"
+  },
+  "startup": {
+    "errorTitle": "Raven Reader 无法启动",
+    "errorBody": "无法设置它的资料库。重新安装应用可能会解决此问题。"
+  },
+  "tray": {
+    "open": "打开 Raven",
+    "refreshNow": "立即刷新",
+    "quit": "退出",
+    "background": "Raven 仍在运行，以刷新你的订阅源。请从其图标菜单中退出。"
+  }
+}

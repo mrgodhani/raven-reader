@@ -1,0 +1,236 @@
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Article } from '@shared/types'
+import { setSessionLanguage } from '@/composables/useI18n'
+import { createMemoryBackend } from '@/lib/persist'
+import { sampleLibraryBackend } from '@/lib/sampleBackend'
+import { useLibraryStore } from '@/stores/library'
+import { useSettingsStore } from '@/stores/settings'
+import { useFullArticleStore } from '@/stores/fullArticle'
+import ReaderToolbar from './ReaderToolbar.vue'
+
+const { toast } = vi.hoisted(() => ({
+  toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() })
+}))
+vi.mock('vue-sonner', () => ({ toast }))
+vi.mock('@/lib/fullArticle', () => ({ fetchFullArticle: () => new Promise(() => {}) }))
+
+let article: Article
+let mediaArticle: Article
+const openExternal = vi.fn().mockResolvedValue(true)
+
+const mounted: VueWrapper[] = []
+let observed: (() => void) | undefined
+class FakeResizeObserver {
+  constructor(callback: () => void) {
+    observed = callback
+  }
+  observe = vi.fn()
+  unobserve = vi.fn()
+  disconnect = vi.fn()
+}
+
+beforeEach(async () => {
+  observed = undefined
+  vi.stubGlobal('ResizeObserver', FakeResizeObserver)
+  setActivePinia(createPinia())
+  ;(window as unknown as { api: unknown }).api = {
+    platform: 'linux',
+    openExternal,
+    share: vi.fn().mockResolvedValue('unsupported'),
+    store: createMemoryBackend(),
+    secrets: { set: vi.fn(), has: vi.fn(), delete: vi.fn() }
+  }
+  await useSettingsStore().init(createMemoryBackend())
+  const library = useLibraryStore()
+  const backend = await sampleLibraryBackend()
+  await library.init(backend)
+  const rows = (
+    await backend.page({ account: 'local', source: { kind: 'all' }, unreadOnly: false, limit: 200 })
+  ).items
+  article = (await library.getArticle(rows[0].id))!
+  mediaArticle = (await library.getArticle(rows.find((a) => a.media)!.id))!
+  openExternal.mockClear()
+})
+
+afterEach(async () => {
+  for (const w of mounted.splice(0)) w.unmount()
+  vi.unstubAllGlobals()
+  document.body.innerHTML = ''
+  await setSessionLanguage('en')
+})
+
+/**
+ * jsdom has no layout, so stand in for it: the content is as wide as what is rendered right now
+ * (labels, icons, the overflow button) plus a bump for a longer language, and the bar is `room` wide.
+ */
+function stubLayout(w: VueWrapper, room: { value: number }, extra = () => 0): void {
+  const el = w.element as HTMLElement
+  Object.defineProperty(el, 'clientWidth', { configurable: true, get: () => room.value })
+  Object.defineProperty(el, 'scrollWidth', {
+    configurable: true,
+    get: () => {
+      const open = el.querySelector('[data-action="open-original"]')
+      const more = el.querySelector('[data-action="more-actions"]')
+      const base = more ? 400 : open && open.textContent?.trim() ? 600 : 500
+      return Math.max(base + extra(), room.value)
+    }
+  })
+}
+
+async function mountFitted(
+  room: { value: number },
+  props: { article: Article } = { article },
+  extra = () => 0
+): Promise<VueWrapper> {
+  const w = mount(ReaderToolbar, {
+    props,
+    attachTo: document.body
+  })
+  mounted.push(w)
+  stubLayout(w, room, extra)
+  observed?.()
+  await flushPromises()
+  return w
+}
+
+const labelled = (w: VueWrapper, action: string) => w.find(`[data-action="${action}"]`)
+
+describe('ReaderToolbar fits its own width', () => {
+  it('keeps the full labels while they fit', async () => {
+    const w = await mountFitted({ value: 700 })
+    expect(labelled(w, 'open-original').text()).toBe('Open in browser')
+    expect(labelled(w, 'full-article').text()).toBe('Full article')
+    expect(w.find('[data-action="more-actions"]').exists()).toBe(false)
+  })
+
+  it('drops the labels to icon-only buttons that keep their names and tooltips', async () => {
+    const w = await mountFitted({ value: 550 })
+    for (const action of ['full-article', 'open-original']) {
+      const b = labelled(w, action)
+      expect(b.text()).toBe('')
+      expect(b.classes()).toContain('size-8')
+      expect(b.attributes('data-state')).toBe('closed')
+    }
+    expect(labelled(w, 'full-article').attributes('aria-label')).toBe('Full article')
+    expect(labelled(w, 'open-original').attributes('aria-label')).toBe('Open in browser')
+    const share = w.get('button[aria-label="Share"]')
+    expect(share.text()).toBe('')
+    expect(share.classes()).toContain('size-8')
+    expect(w.find('[data-action="more-actions"]').exists()).toBe(false)
+    expect(w.find('button[data-action="favourite"]').exists()).toBe(true)
+    expect(w.get('button[data-action="bionic"]').text()).toContain('Bionic')
+  })
+
+  it('moves Full article and Open in browser into a More actions menu when icons are not enough', async () => {
+    const w = await mountFitted({ value: 450 })
+    expect(labelled(w, 'open-original').exists()).toBe(false)
+    expect(labelled(w, 'full-article').exists()).toBe(false)
+    expect(w.find('button[aria-label="Share"]').exists()).toBe(true)
+    const more = w.get('[data-action="more-actions"]')
+    expect(more.attributes('aria-label')).toBe('More actions')
+    expect(more.classes()).toContain('size-8')
+  })
+
+  async function openMenu(w: VueWrapper): Promise<void> {
+    await w.get('[data-action="more-actions"]').trigger('click')
+    await flushPromises()
+  }
+  const item = (action: string) =>
+    document.querySelector<HTMLElement>(`[role^="menuitem"][data-action="${action}"]`)
+
+  it('offers both actions in the menu and runs them like the buttons', async () => {
+    const w = await mountFitted({ value: 450 })
+    await openMenu(w)
+    expect(item('full-article')?.textContent).toContain('Full article')
+    expect(item('open-original')?.textContent).toContain('Open in browser')
+    item('open-original')!.click()
+    await flushPromises()
+    expect(openExternal).toHaveBeenCalledWith(article.url)
+  })
+
+  it('runs the full-article toggle from the menu', async () => {
+    const w = await mountFitted({ value: 450 })
+    await openMenu(w)
+    item('full-article')!.click()
+    await flushPromises()
+    // The same toggle the button runs: an article with saved text switches to feed text.
+    const store = useFullArticleStore()
+    const started = store.stateFor(article.id) === 'loading'
+    expect(started || !store.showingFull(article)).toBe(true)
+    expect(item('full-article')).toBeNull()
+  })
+
+  it('shows Full article in the menu as a checkbox item with its on state', async () => {
+    const w = await mountFitted(
+      { value: 450 },
+      { article: { ...article, fullContentHtml: undefined } }
+    )
+    await openMenu(w)
+    expect(item('full-article')!.getAttribute('role')).toBe('menuitemcheckbox')
+    expect(item('full-article')!.getAttribute('aria-checked')).toBe('false')
+    expect(item('full-article')!.getAttribute('aria-busy')).toBe('false')
+    item('full-article')!.click()
+    await flushPromises()
+    await openMenu(w)
+    // The fetch never settles here, so the item reads busy while it is still off.
+    expect(item('full-article')!.getAttribute('aria-busy')).toBe('true')
+    expect(item('full-article')!.getAttribute('aria-checked')).toBe('false')
+  })
+
+  it('reads on when the article already has full text', async () => {
+    const w = await mountFitted(
+      { value: 450 },
+      { article: { ...article, fullContentHtml: '<p>Saved</p>' } }
+    )
+    await openMenu(w)
+    expect(item('full-article')!.getAttribute('aria-checked')).toBe('true')
+  })
+
+  it('has no Full article in the menu of a podcast or video', async () => {
+    const w = await mountFitted({ value: 450 }, { article: mediaArticle })
+    await openMenu(w)
+    expect(item('open-original')).not.toBeNull()
+    expect(item('full-article')).toBeNull()
+  })
+
+  it('returns to the full labels when the bar widens again', async () => {
+    const room = { value: 450 }
+    const w = await mountFitted(room)
+    expect(w.find('[data-action="more-actions"]').exists()).toBe(true)
+    room.value = 700
+    observed?.()
+    await flushPromises()
+    expect(w.find('[data-action="more-actions"]').exists()).toBe(false)
+    expect(labelled(w, 'open-original').text()).toBe('Open in browser')
+  })
+
+  it('re-fits when the language changes to longer labels', async () => {
+    const room = { value: 650 }
+    const w = await mountFitted(room, { article }, () =>
+      document.documentElement.lang === 'de' ? 120 : 0
+    )
+    expect(labelled(w, 'open-original').text()).toBe('Open in browser')
+    await setSessionLanguage('de')
+    await flushPromises()
+    expect(labelled(w, 'open-original').text()).toBe('')
+    expect(labelled(w, 'open-original').attributes('aria-label')).toBe('Im Browser öffnen')
+  })
+
+  it('re-fits when the article changes', async () => {
+    const room = { value: 550 }
+    const w = await mountFitted(room)
+    expect(labelled(w, 'open-original').text()).toBe('')
+    room.value = 700
+    await w.setProps({ article: mediaArticle })
+    await flushPromises()
+    expect(labelled(w, 'open-original').text()).toBe('Open in browser')
+  })
+
+  it('keeps the toolbar hooks', async () => {
+    const w = await mountFitted({ value: 700 })
+    expect(w.find('[role="toolbar"]').exists()).toBe(true)
+    expect(labelled(w, 'full-article').attributes('aria-pressed')).toBe('false')
+  })
+})

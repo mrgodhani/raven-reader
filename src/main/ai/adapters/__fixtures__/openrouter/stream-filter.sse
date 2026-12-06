@@ -1,0 +1,4 @@
+data: {"id":"gen-1","choices":[{"index":0,"delta":{"content":"Begin"},"finish_reason":null}]}
+
+data: {"id":"gen-1","choices":[{"index":0,"delta":{"content":""},"finish_reason":"content_filter"}]}
+

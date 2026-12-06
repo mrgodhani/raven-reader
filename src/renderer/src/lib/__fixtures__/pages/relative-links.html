@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Notes on relative addresses — Example Blog</title>
+  </head>
+  <body>
+    <article>
+      <h1>Notes on relative addresses</h1>
+      <p>
+        A page can point at other pages in several ways. A link to
+        <a href="../about.html">the about page</a> climbs one directory, a link to
+        <a href="/archive/">the archive</a> starts from the root of the site, and a link to
+        <a href="sibling.html">a sibling page</a> stays in the same directory as this one.
+      </p>
+      <p>
+        Some links leave the scheme to the browser, like this one to
+        <a href="//cdn.example.net/files/guide.pdf">a guide on a CDN</a>, and some only jump within
+        the page, like this one to <a href="#later">a later section</a>. Absolute links such as
+        <a href="https://other.example.org/page">another site</a> are left exactly as they are.
+      </p>
+      <p>
+        <img src="images/diagram.png" srcset="images/diagram.png 1x, images/diagram@2x.png 2x" alt="A diagram of a path" />
+      </p>
+      <h2 id="later">A later section</h2>
+      <p>
+        Every one of these addresses has to be resolved against the address the page was finally
+        served from, after any redirects, or the reader would follow them to the wrong place.
+      </p>
+    </article>
+  </body>
+</html>

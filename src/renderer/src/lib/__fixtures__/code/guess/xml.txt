@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>My feed reader</title>
+    <link rel="alternate" type="application/rss+xml" href="/feed.xml">
+  </head>
+  <body>
+    <header class="site-header">
+      <nav><a href="/">Home</a> <a href="/about">About</a></nav>
+    </header>
+    <main id="content">
+      <article>
+        <h1>Hello</h1>
+        <p>First post.</p>
+      </article>
+    </main>
+  </body>
+</html>

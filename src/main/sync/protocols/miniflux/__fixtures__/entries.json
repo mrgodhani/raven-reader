@@ -1,0 +1,85 @@
+{
+  "total": 3,
+  "entries": [
+    {
+      "id": 888,
+      "user_id": 1,
+      "feed_id": 42,
+      "status": "unread",
+      "hash": "29f99e4074cdacca1766f47697d03c66070ef6a14770a1fd5a867483c207a1bb",
+      "title": "Miniflux 2.2 released",
+      "url": "https://example.org/posts/miniflux-2-2",
+      "comments_url": "",
+      "published_at": "2026-11-30T14:02:11-05:00",
+      "created_at": "2026-11-30T19:05:00.881234Z",
+      "changed_at": "2026-11-30T19:05:00.881234Z",
+      "content": "<p>Release notes.</p>",
+      "author": "Frédéric",
+      "share_code": "",
+      "starred": true,
+      "reading_time": 2,
+      "enclosures": null,
+      "tags": [],
+      "feed": { "id": 42, "title": "Example Org", "category": { "id": 3, "title": "Tech" } }
+    },
+    {
+      "id": 9223372036854775806,
+      "user_id": 1,
+      "feed_id": 9223372036854775807,
+      "status": "read",
+      "hash": "a",
+      "title": "",
+      "url": "https://podcast.example.net/ep/12",
+      "comments_url": "",
+      "published_at": "2026-11-29T23:30:00.5+09:00",
+      "created_at": "2026-11-29T15:00:00Z",
+      "changed_at": "2026-12-01T08:00:01.999999-05:00",
+      "content": "",
+      "author": "",
+      "share_code": "",
+      "starred": false,
+      "reading_time": 0,
+      "enclosures": [
+        {
+          "id": 1,
+          "user_id": 1,
+          "entry_id": 9223372036854775806,
+          "url": "https://podcast.example.net/ep/12.jpg",
+          "mime_type": "image/jpeg",
+          "size": 1,
+          "media_progression": 0
+        },
+        {
+          "id": 2,
+          "user_id": 1,
+          "entry_id": 9223372036854775806,
+          "url": "https://podcast.example.net/ep/12.mp3",
+          "mime_type": "audio/mpeg",
+          "size": 31337,
+          "media_progression": 120
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": 7,
+      "user_id": 1,
+      "feed_id": 42,
+      "status": "removed",
+      "hash": "b",
+      "title": "Old",
+      "url": "https://example.org/old",
+      "comments_url": "",
+      "published_at": "0001-01-01T00:00:00Z",
+      "created_at": "2026-01-01T00:00:00Z",
+      "changed_at": "2026-01-02T00:00:00Z",
+      "content": "<p>Old.</p>",
+      "author": "",
+      "share_code": "",
+      "starred": false,
+      "reading_time": 1,
+      "enclosures": [],
+      "tags": []
+    }
+  ]
+}

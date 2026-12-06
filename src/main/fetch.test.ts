@@ -1,0 +1,567 @@
+// @vitest-environment node
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import type { ProxyPrefs } from '../shared/types'
+import { fetchText, guardedLookup } from './fetch'
+import { createProxyRouter, useProxyRouter } from './proxy/router'
+import { closedPort, startHttpProxy, startOrigin } from './proxy/testing/servers'
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+const quietWarnings = (): ReturnType<typeof vi.spyOn> =>
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+function stubResponse(
+  body: string,
+  init: { status?: number; url?: string; contentType?: string } = {}
+) {
+  return new Response(body, {
+    status: init.status ?? 200,
+    headers: { 'content-type': init.contentType ?? 'text/html; charset=utf-8' }
+  })
+}
+
+describe('fetchText', () => {
+  it('refuses anything that is not an http(s) address, without fetching', async () => {
+    const fetchImpl = vi.fn()
+    for (const url of ['file:///etc/passwd', 'javascript:alert(1)', 'ftp://x.example', 'nope']) {
+      expect(await fetchText(url, { fetchImpl })).toMatchObject({
+        ok: false,
+        status: 0,
+        error: { code: 'not-web-address' }
+      })
+    }
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
+
+  it('returns the body, status, content type and final address', async () => {
+    const res = stubResponse('<rss/>', { contentType: 'application/rss+xml' })
+    Object.defineProperty(res, 'url', { value: 'https://site.example/feed/' })
+    const fetchImpl = vi.fn().mockResolvedValue(res)
+    const result = await fetchText('https://site.example/feed', { fetchImpl })
+    expect(result).toEqual({
+      ok: true,
+      status: 200,
+      url: 'https://site.example/feed/',
+      contentType: 'application/rss+xml',
+      body: '<rss/>'
+    })
+    const [, init] = fetchImpl.mock.calls[0]
+    expect(init.redirect).toBe('manual')
+    expect(init.headers['User-Agent']).toMatch(/RavenReader/)
+  })
+
+  it('asks for HTML first when it expects a page, and for a feed otherwise', async () => {
+    const fetchImpl = vi.fn().mockImplementation(async () => stubResponse('<p>x</p>'))
+    await fetchText('https://site.example/post', { fetchImpl, expect: 'page' })
+    await fetchText('https://site.example/feed', { fetchImpl })
+    await fetchText('https://site.example/feed', { fetchImpl, expect: 'feed' })
+    const accept = fetchImpl.mock.calls.map(([, init]) => init.headers.Accept as string)
+    expect(accept[0]).toMatch(/^text\/html, application\/xhtml\+xml/)
+    expect(accept[0]).not.toMatch(/rss/)
+    expect(accept[1]).toMatch(/^application\/rss\+xml/)
+    expect(accept[2]).toBe(accept[1])
+  })
+
+  describe('decoding a page', () => {
+    const bytes = (...values: number[]): Uint8Array => Uint8Array.from(values)
+    const page = (head: string, tail: Uint8Array, contentType: string): Response => {
+      const prefix = new TextEncoder().encode(head)
+      const all = new Uint8Array(prefix.length + tail.length)
+      all.set(prefix)
+      all.set(tail, prefix.length)
+      return new Response(all, { headers: { 'content-type': contentType } })
+    }
+    const run = async (res: Response) =>
+      (
+        await fetchText('https://site.example/p', {
+          fetchImpl: vi.fn().mockResolvedValue(res),
+          expect: 'page'
+        })
+      ).body
+
+    it('uses the HTTP charset first', async () => {
+      // 0xE9 is é in windows-1252.
+      const res = page(
+        '<meta charset="utf-8"><p>caf',
+        bytes(0xe9, 0x3c, 0x2f, 0x70, 0x3e),
+        'text/html; charset=windows-1252'
+      )
+      expect(await run(res)).toContain('café')
+    })
+
+    it('reads <meta charset> from the first bytes when the header has none', async () => {
+      const res = page(
+        '<html><head><meta charset="windows-1252"></head><p>caf',
+        bytes(0xe9),
+        'text/html'
+      )
+      expect(await run(res)).toContain('café')
+    })
+
+    it('reads http-equiv Content-Type, here shift_jis', async () => {
+      // "日本語" in Shift_JIS.
+      const res = page(
+        '<head><meta http-equiv="Content-Type" content="text/html; charset=Shift_JIS"></head><p>',
+        bytes(0x93, 0xfa, 0x96, 0x7b, 0x8c, 0xea),
+        'text/html'
+      )
+      expect(await run(res)).toContain('日本語')
+    })
+
+    it('falls back to UTF-8, and to UTF-8 for an unknown label', async () => {
+      const utf8 = new Response('<p>日本語</p>', { headers: { 'content-type': 'text/html' } })
+      expect(await run(utf8)).toContain('日本語')
+      const odd = new Response('<meta charset="nonsense"><p>é</p>', {
+        headers: { 'content-type': 'text/html' }
+      })
+      expect(await run(odd)).toContain('é')
+    })
+
+    it('does not sniff the body for a feed', async () => {
+      const res = page(
+        '<?xml version="1.0"?><meta charset="windows-1252">',
+        bytes(0xe9),
+        'application/xml'
+      )
+      const result = await fetchText('https://site.example/f', {
+        fetchImpl: vi.fn().mockResolvedValue(res)
+      })
+      expect(result.body).not.toContain('café')
+      expect(result.body).toContain('\ufffd')
+    })
+  })
+
+  describe('conditional requests', () => {
+    it('sends If-None-Match and If-Modified-Since, and returns the validators it gets back', async () => {
+      const res = new Response('<rss/>', {
+        status: 200,
+        headers: {
+          'content-type': 'application/rss+xml',
+          etag: '"abc"',
+          'last-modified': 'Tue, 01 Dec 2026 10:00:00 GMT'
+        }
+      })
+      const fetchImpl = vi.fn().mockResolvedValue(res)
+      const result = await fetchText('https://site.example/feed', {
+        fetchImpl,
+        ifNoneMatch: '"old"',
+        ifModifiedSince: 'Mon, 30 Nov 2026 10:00:00 GMT'
+      })
+      const [, init] = fetchImpl.mock.calls[0]
+      expect(init.headers['If-None-Match']).toBe('"old"')
+      expect(init.headers['If-Modified-Since']).toBe('Mon, 30 Nov 2026 10:00:00 GMT')
+      expect(result).toMatchObject({
+        ok: true,
+        etag: '"abc"',
+        lastModified: 'Tue, 01 Dec 2026 10:00:00 GMT'
+      })
+    })
+
+    it('sends neither header when it was given nothing', async () => {
+      const fetchImpl = vi.fn().mockResolvedValue(stubResponse('<rss/>'))
+      await fetchText('https://site.example/feed', { fetchImpl })
+      const [, init] = fetchImpl.mock.calls[0]
+      expect(init.headers).not.toHaveProperty('If-None-Match')
+      expect(init.headers).not.toHaveProperty('If-Modified-Since')
+    })
+
+    it('reports a 304 as a good result with no body', async () => {
+      const fetchImpl = vi
+        .fn()
+        .mockResolvedValue(new Response(null, { status: 304, headers: { etag: '"abc"' } }))
+      const result = await fetchText('https://site.example/feed', {
+        fetchImpl,
+        ifNoneMatch: '"abc"'
+      })
+      expect(result).toMatchObject({
+        ok: true,
+        status: 304,
+        notModified: true,
+        body: '',
+        etag: '"abc"'
+      })
+    })
+
+    it('drops header values that could split a request', async () => {
+      const fetchImpl = vi.fn().mockResolvedValue(stubResponse('<rss/>'))
+      await fetchText('https://site.example/feed', {
+        fetchImpl,
+        ifNoneMatch: '"a"\r\nX-Evil: 1'
+      })
+      const [, init] = fetchImpl.mock.calls[0]
+      expect(init.headers).not.toHaveProperty('If-None-Match')
+    })
+
+    it('does not send the validators to a different origin after a redirect', async () => {
+      const fetchImpl = vi
+        .fn()
+        .mockResolvedValueOnce(
+          new Response(null, { status: 302, headers: { location: 'https://other.example/feed' } })
+        )
+        .mockResolvedValueOnce(stubResponse('<rss/>'))
+      await fetchText('https://site.example/feed', { fetchImpl, ifNoneMatch: '"abc"' })
+      expect(fetchImpl.mock.calls[0][1].headers['If-None-Match']).toBe('"abc"')
+      expect(fetchImpl.mock.calls[1][1].headers).not.toHaveProperty('If-None-Match')
+    })
+  })
+
+  it('reports HTTP errors as not ok, keeping the status', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(stubResponse('missing', { status: 404 }))
+    expect(await fetchText('https://site.example/x', { fetchImpl })).toMatchObject({
+      ok: false,
+      status: 404
+    })
+  })
+
+  it('stops reading at the size limit', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(stubResponse('a'.repeat(5000)))
+    const result = await fetchText('https://site.example/', { fetchImpl, maxBytes: 1000 })
+    expect(result.body.length).toBe(1000)
+    expect(result.truncated).toBe(true)
+  })
+
+  it('turns network failures and timeouts into codes', async () => {
+    quietWarnings()
+    const fetchImpl = vi.fn().mockRejectedValue(new TypeError('fetch failed'))
+    expect(await fetchText('https://site.example/', { fetchImpl })).toMatchObject({
+      ok: false,
+      status: 0,
+      error: { code: 'network' }
+    })
+    for (const name of ['TimeoutError', 'AbortError']) {
+      const slow = vi
+        .fn()
+        .mockRejectedValue(Object.assign(new Error('The operation was aborted'), { name }))
+      expect(await fetchText('https://site.example/', { fetchImpl: slow })).toMatchObject({
+        ok: false,
+        error: { code: 'timeout' }
+      })
+    }
+  })
+
+  it('maps any low-level failure to network, even one with no message', async () => {
+    quietWarnings()
+    const dns = Object.assign(new TypeError('fetch failed'), {
+      cause: Object.assign(new Error('getaddrinfo ENOTFOUND site.example'), { code: 'ENOTFOUND' })
+    })
+    for (const thrown of [dns, new Error(''), 'a string', undefined]) {
+      const fetchImpl = vi.fn().mockRejectedValue(thrown)
+      const result = await fetchText('https://site.example/', { fetchImpl })
+      expect(result.error, String(thrown)).toEqual({ code: 'network' })
+    }
+  })
+
+  it('logs the raw failure once, without the address’s credentials, path or query', async () => {
+    const warn = quietWarnings()
+    const address = 'https://me:hunter2@site.example/private/feed?token=s3cret'
+    const failures: [unknown, string][] = [
+      [
+        Object.assign(new TypeError('fetch failed'), {
+          cause: Object.assign(new Error('connect ECONNREFUSED 203.0.113.9:443'), {
+            code: 'ECONNREFUSED'
+          })
+        }),
+        'ECONNREFUSED'
+      ],
+      // fetch refuses credentials in a URL with a message that quotes the whole URL.
+      [
+        new TypeError(
+          `Request cannot be constructed from a URL that includes credentials: ${address}`
+        ),
+        'credentials'
+      ]
+    ]
+    for (const [thrown, raw] of failures) {
+      warn.mockClear()
+      await fetchText(address, { fetchImpl: vi.fn().mockRejectedValue(thrown) })
+      expect(warn).toHaveBeenCalledTimes(1)
+      const logged = warn.mock.calls[0].map(String).join(' ')
+      expect(logged).toContain(raw)
+      expect(logged).toContain('site.example')
+      for (const secret of ['hunter2', 'me:', 's3cret', 'token', '/private']) {
+        expect(logged, raw).not.toContain(secret)
+      }
+    }
+  })
+
+  it('keeps known failures out of the log', async () => {
+    const warn = quietWarnings()
+    const slow = vi
+      .fn()
+      .mockRejectedValue(Object.assign(new Error('aborted'), { name: 'TimeoutError' }))
+    await fetchText('https://site.example/', { fetchImpl: slow })
+    await fetchText('ftp://site.example/', { fetchImpl: slow })
+    await fetchText('http://10.0.0.1/', { fetchImpl: slow })
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('reports a connection refused by the private-network guard as private-network', async () => {
+    const warn = quietWarnings()
+    const refused = Object.assign(new Error('refused'), { code: 'RAVEN_PRIVATE' })
+    const fetchImpl = vi
+      .fn()
+      .mockRejectedValue(Object.assign(new TypeError('fetch failed'), { cause: refused }))
+    expect(await fetchText('https://evil.example/', { fetchImpl })).toMatchObject({
+      ok: false,
+      error: { code: 'private-network' }
+    })
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('leaves the error out of an HTTP error status, which carries its own status', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(stubResponse('down', { status: 503 }))
+    const result = await fetchText('https://site.example/', { fetchImpl })
+    expect(result).toMatchObject({ ok: false, status: 503 })
+    expect(result).not.toHaveProperty('error')
+  })
+
+  it('refuses local-network addresses unless the reader typed one', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(stubResponse('<rss/>'))
+    expect(await fetchText('http://192.168.1.20/feed', { fetchImpl })).toMatchObject({
+      ok: false,
+      error: { code: 'private-network' }
+    })
+    expect(fetchImpl).not.toHaveBeenCalled()
+    expect(
+      await fetchText('http://192.168.1.20/feed', { fetchImpl, allowPrivate: true })
+    ).toMatchObject({ ok: true })
+  })
+
+  it('follows redirects one hop at a time and stops at a local-network hop', async () => {
+    const redirect = (location: string): Response =>
+      new Response(null, { status: 302, headers: { location } })
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(redirect('https://www.site.example/feed'))
+      .mockResolvedValueOnce(stubResponse('<rss/>', { contentType: 'application/rss+xml' }))
+    const ok = await fetchText('https://site.example/feed', { fetchImpl })
+    expect(ok).toMatchObject({ ok: true, url: 'https://www.site.example/feed', body: '<rss/>' })
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
+
+    const sneaky = vi.fn().mockResolvedValueOnce(redirect('http://127.0.0.1:8080/admin'))
+    expect(await fetchText('https://site.example/feed', { fetchImpl: sneaky })).toMatchObject({
+      ok: false,
+      error: { code: 'private-network' }
+    })
+    expect(sneaky).toHaveBeenCalledTimes(1)
+  })
+
+  it('gives up after too many redirects', async () => {
+    const loop = vi.fn(
+      async () =>
+        new Response(null, { status: 301, headers: { location: 'https://site.example/a' } })
+    )
+    expect(await fetchText('https://site.example/a', { fetchImpl: loop })).toMatchObject({
+      ok: false,
+      error: { code: 'too-many-redirects' }
+    })
+  })
+})
+
+describe('guardedLookup', () => {
+  type Resolved = { address: string; family: number }[]
+  const resolver =
+    (addresses: Resolved) =>
+    (_host: string, _opts: unknown, cb: (err: Error | null, all: Resolved) => void): void =>
+      cb(null, addresses)
+
+  it('refuses a public name that resolves into the local network', async () => {
+    const lookup = guardedLookup(null, resolver([{ address: '127.0.0.1', family: 4 }]))
+    const err = await new Promise<NodeJS.ErrnoException | null>((resolve) =>
+      lookup('evil.example', {}, (e) => resolve(e))
+    )
+    expect(err?.code).toBe('RAVEN_PRIVATE')
+  })
+
+  it('refuses when any resolved address is private', async () => {
+    const lookup = guardedLookup(
+      null,
+      resolver([
+        { address: '93.184.216.34', family: 4 },
+        { address: '10.0.0.5', family: 4 }
+      ])
+    )
+    const err = await new Promise<NodeJS.ErrnoException | null>((resolve) =>
+      lookup('mixed.example', {}, (e) => resolve(e))
+    )
+    expect(err?.code).toBe('RAVEN_PRIVATE')
+  })
+
+  it('passes public addresses through, in either callback shape', async () => {
+    const lookup = guardedLookup(null, resolver([{ address: '93.184.216.34', family: 4 }]))
+    const single = await new Promise<unknown[]>((resolve) =>
+      lookup('site.example', {}, (...args) => resolve(args))
+    )
+    expect(single).toEqual([null, '93.184.216.34', 4])
+    const all = await new Promise<unknown[]>((resolve) =>
+      lookup('site.example', { all: true }, (...args) => resolve(args))
+    )
+    expect(all).toEqual([null, [{ address: '93.184.216.34', family: 4 }]])
+  })
+
+  it('allows the local network when the reader typed such an address', async () => {
+    const lookup = guardedLookup('nas.example', resolver([{ address: '192.168.1.20', family: 4 }]))
+    const args = await new Promise<unknown[]>((resolve) =>
+      lookup('nas.example', {}, (...a) => resolve(a))
+    )
+    expect(args).toEqual([null, '192.168.1.20', 4])
+  })
+})
+describe('private access stays with the address the reader gave', () => {
+  it('lets a typed local host through but not a redirect to another local host', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(null, { status: 302, headers: { location: 'http://10.0.0.9/admin' } })
+      )
+    expect(
+      await fetchText('http://192.168.1.20/feed', { fetchImpl, allowPrivate: true })
+    ).toMatchObject({
+      ok: false,
+      error: { code: 'private-network' }
+    })
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+  })
+
+  it('allows a private resolution only for the named host', async () => {
+    const lookup = guardedLookup('nas.example', (_h, _o, cb) =>
+      cb(null, [{ address: '192.168.1.20', family: 4 }])
+    )
+    const err = await new Promise<NodeJS.ErrnoException | null>((resolve) =>
+      lookup('other.example', {}, (e) => resolve(e))
+    )
+    expect(err?.code).toBe('RAVEN_PRIVATE')
+  })
+})
+
+describe('fetchText through a proxy', () => {
+  const cleanup: (() => Promise<void>)[] = []
+  afterEach(async () => {
+    useProxyRouter(null)
+    for (const c of cleanup.splice(0)) await c()
+  })
+
+  const prefs = (over: Partial<ProxyPrefs>): ProxyPrefs => ({
+    mode: 'manual',
+    protocol: 'http',
+    host: '127.0.0.1',
+    port: 1,
+    username: '',
+    hasPassword: false,
+    bypass: 'localhost, 127.0.0.1',
+    ...over
+  })
+  function install(p: ProxyPrefs, password?: string): void {
+    const router = createProxyRouter({
+      getPassword: async () => password,
+      resolveSystem: async () => 'DIRECT'
+    })
+    router.setPrefs(p)
+    useProxyRouter(router)
+    cleanup.push(() => router.close())
+  }
+  const track = <T extends { close(): Promise<void> }>(s: T): T => {
+    cleanup.push(s.close)
+    return s
+  }
+
+  it('reaches a host only the proxy can resolve, and the proxy sees the address', async () => {
+    const origin = track(await startOrigin('<rss/>'))
+    const proxy = track(await startHttpProxy(origin.port))
+    install(prefs({ port: proxy.port }))
+    const result = await fetchText(`http://feeds.example.test:${origin.port}/feed`)
+    expect(result).toMatchObject({ ok: true, status: 200, body: '<rss/>' })
+    expect(proxy.seen.connects).toEqual([`feeds.example.test:${origin.port}`])
+  })
+
+  it('still refuses a local-network address by name, and the proxy sees nothing', async () => {
+    const proxy = track(await startHttpProxy(1))
+    install(prefs({ port: proxy.port }))
+    const result = await fetchText('http://192.168.1.5/feed')
+    expect(result).toMatchObject({ ok: false, error: { code: 'private-network' } })
+    expect(proxy.seen.connects).toEqual([])
+  })
+
+  it('connects directly for a typed local-network address, never through the proxy', async () => {
+    const origin = track(await startOrigin('direct'))
+    const proxy = track(await startHttpProxy(origin.port))
+    install(prefs({ port: proxy.port, bypass: '' }))
+    const result = await fetchText(`http://127.0.0.1:${origin.port}/feed`, { allowPrivate: true })
+    expect(result).toMatchObject({ ok: true, body: 'direct' })
+    expect(proxy.seen.connects).toEqual([])
+  })
+
+  it('never asks the router about the address the reader typed, even a non-loopback one', async () => {
+    const router = createProxyRouter({
+      getPassword: async () => undefined,
+      resolveSystem: async () => 'DIRECT'
+    })
+    router.setPrefs(prefs({ port: 9, bypass: '' }))
+    const choose = vi.spyOn(router, 'choose')
+    useProxyRouter(router)
+    cleanup.push(() => router.close())
+    quietWarnings()
+    await fetchText('http://192.168.1.5:9/feed', { allowPrivate: true, timeoutMs: 500 })
+    expect(choose).not.toHaveBeenCalled()
+  })
+
+  it('gives proxy-unreachable for a closed proxy and proxy-auth for a refusal, never going direct', async () => {
+    const origin = track(await startOrigin())
+    install(prefs({ port: await closedPort() }))
+    expect(await fetchText(`http://feeds.example.test:${origin.port}/f`)).toMatchObject({
+      ok: false,
+      error: { code: 'proxy-unreachable' }
+    })
+    const proxy = track(await startHttpProxy(origin.port, { username: 'u', password: 'right' }))
+    install(prefs({ port: proxy.port, username: 'u', hasPassword: true }), 'wrong-secret')
+    const warn = quietWarnings()
+    const refused = await fetchText(`http://feeds.example.test:${origin.port}/f`)
+    expect(refused).toMatchObject({ ok: false, error: { code: 'proxy-auth' } })
+    expect(JSON.stringify([refused, warn.mock.calls])).not.toContain('wrong-secret')
+    expect(origin.seen.requests).toBe(0)
+  })
+
+  it('gives proxy-config for an unusable manual proxy', async () => {
+    install(prefs({ host: '' }))
+    expect(await fetchText('https://feeds.example.test/f')).toMatchObject({
+      ok: false,
+      error: { code: 'proxy-config' }
+    })
+  })
+
+  it('chooses again at every redirect hop', async () => {
+    // The proxy forwards to a site that bounces to a host on the bypass list.
+    const site = track(await startRedirector('http://direct.test:9/next'))
+    const proxy = track(await startHttpProxy(site.port))
+    const router = createProxyRouter({
+      getPassword: async () => undefined,
+      resolveSystem: async () => 'DIRECT'
+    })
+    router.setPrefs(prefs({ port: proxy.port, bypass: 'direct.test' }))
+    const choose = vi.spyOn(router, 'choose')
+    useProxyRouter(router)
+    cleanup.push(() => router.close())
+    quietWarnings()
+    await fetchText(`http://a.example.test:${site.port}/start`)
+    const hosts = choose.mock.calls.map((call) => new URL(call[0]).hostname)
+    expect(hosts).toEqual(['a.example.test', 'direct.test'])
+    // Only the first hop went through the proxy.
+    expect(proxy.seen.connects).toEqual([`a.example.test:${site.port}`])
+  })
+})
+
+/** A server whose every answer is a redirect, standing in for a site that bounces to another host. */
+async function startRedirector(to: string): Promise<{ port: number; close(): Promise<void> }> {
+  const server = createServer((_req, res) => {
+    res.writeHead(302, { location: to }).end()
+  })
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()))
+  return {
+    port: (server.address() as AddressInfo).port,
+    close: () => new Promise((resolve) => server.close(() => resolve()))
+  }
+}

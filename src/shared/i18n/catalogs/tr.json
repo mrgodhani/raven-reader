@@ -1,0 +1,834 @@
+{
+  "language": {
+    "title": "Dil",
+    "description": "Menüler, düğmeler ve iletiler. Makaleler yazıldıkları dilde kalır.",
+    "system": "Sistem ({language})"
+  },
+  "time": {
+    "justNow": "az önce",
+    "minutesAgo": {
+      "one": "{count} dk önce",
+      "other": "{count} dk önce"
+    },
+    "hoursAgo": {
+      "one": "{count} sa önce",
+      "other": "{count} sa önce"
+    },
+    "daysAgo": {
+      "one": "{count} gün önce",
+      "other": "{count} gün önce"
+    }
+  },
+  "list": {
+    "unreadCount": {
+      "one": "{count} okunmamış",
+      "other": "{count} okunmamış"
+    },
+    "markAllRead": "Tümünü okundu olarak işaretle",
+    "label": "Makaleler",
+    "fallbackFolder": "Klasör",
+    "fallbackFeed": "Besleme",
+    "showLabel": "Göster",
+    "unreadFilter": "Okunmamış",
+    "allFilter": "Tümü",
+    "searchPlaceholder": "Makale ara",
+    "searchLabel": "Makale ara",
+    "clearSearch": "Aramayı temizle",
+    "markedRead": {
+      "one": "{count} makale okundu olarak işaretlendi",
+      "other": "{count} makale okundu olarak işaretlendi"
+    },
+    "undo": "Geri al",
+    "linkCopied": "Bağlantı kopyalandı",
+    "copyFailed": "Bağlantı kopyalanamadı",
+    "copyFailedDescription": "Panoya erişim reddedildi.",
+    "loadingMore": "Daha fazlası yükleniyor…",
+    "readingMinutes": {
+      "one": "{count} dk",
+      "other": "{count} dk"
+    },
+    "menu": {
+      "markUnread": "Okunmamış olarak işaretle",
+      "markRead": "Okundu olarak işaretle",
+      "addFavourite": "Favorilere ekle",
+      "removeFavourite": "Favorilerden çıkar",
+      "openInBrowser": "Tarayıcıda aç",
+      "copyLink": "Bağlantıyı kopyala"
+    },
+    "row": {
+      "unread": "Okunmamış.",
+      "favourite": "Favori.",
+      "label": "{status}{title}. {feed}, {time}"
+    },
+    "display": {
+      "label": "Görüntüleme seçenekleri",
+      "heading": "Listede göster",
+      "summary": "Özet",
+      "thumbnail": "Küçük resim",
+      "feed": "Besleme adı ve simgesi",
+      "readingTime": "Okuma süresi",
+      "more": "Ayarlar › Görünüm bölümünde daha fazlası"
+    },
+    "empty": {
+      "notConnectedTitle": "{name} henüz bağlı değil",
+      "notConnectedBody": "Raven bu hesabı kaydetti. Eşzamanlama bağlandığında {host} üzerinde takip ettiğiniz beslemeler burada görünür.",
+      "openLocal": "Yerel hesabı aç",
+      "searchTitle": "“{query}” ile eşleşen makale yok",
+      "searchBody": "Arama başlıklara, özetlere ve besleme adlarına bakar.",
+      "caughtUpTitle": "Hepsini okudunuz",
+      "caughtUpBody": "Okunmamış öğe yok: {title}.",
+      "showAll": "Tüm makaleleri göster",
+      "nothingTitle": "Burada henüz bir şey yok",
+      "nothingFavourites": "Okurken bir makaleyi yıldızlayın, burada saklansın.",
+      "nothingSource": "Bu kaynaktan gelen makaleler ulaştığında burada görünür.",
+      "syncFirstTitle": "{name} henüz eşzamanlanmadı",
+      "syncFirstBody": "{host} makaleleri ilk eşzamanlamadan sonra burada görünür."
+    },
+    "catchUp": {
+      "one": "{count} okunmamış makaleyi toparla",
+      "other": "{count} okunmamış makaleyi toparla"
+    }
+  },
+  "errors": {
+    "timeout": "Site yanıt vermekte çok gecikti.",
+    "too-many-redirects": "Site çok fazla kez yönlendirdi.",
+    "private-network": "Raven, yerel ağınızdaki adresleri yalnızca siz kendiniz yazdığınızda getirir.",
+    "not-web-address": "Adres bir web adresi değil.",
+    "no-feed-address": "Besleme adresi yok.",
+    "http": "Site HTTP {status} koduyla yanıt verdi.",
+    "not-a-feed": "Bu adres bir besleme değil.",
+    "network": "Siteye ulaşılamadı.",
+    "check-failed": "Denetim başarısız oldu.",
+    "needs-desktop": "İçerik almak için masaüstü uygulaması gerekir.",
+    "save-failed": "Raven bu besleme için bulduklarını kaydedemedi.",
+    "no-article": "Raven bu sayfada bir makale bulamadı.",
+    "not-a-page": "Bu adres bir web sayfası değil.",
+    "too-large": "Bu sayfa yüklenemeyecek kadar büyük.",
+    "ai-off": "Yapay zekâ Ayarlar’da kapalı.",
+    "ai-no-key": "Bu sağlayıcı için kayıtlı bir API anahtarı yok.",
+    "ai-auth": "Sağlayıcı API anahtarınızı kabul etmedi.",
+    "ai-quota": "Sağlayıcıdaki hesabınızın kredisi bitti veya harcama sınırı aşıldı.",
+    "ai-rate-limit": "Sağlayıcı anahtarınızdan çok fazla istek alıyor. Biraz bekleyip yeniden deneyin.",
+    "ai-overloaded": "Sağlayıcı şu anda meşgul. Birazdan yeniden deneyin.",
+    "ai-too-long": "Bu, modelin okuyabileceğinden daha uzun.",
+    "ai-refused": "Sağlayıcı buna yanıt vermeyi reddetti.",
+    "ai-model-unavailable": "Bu model anahtarınızla kullanılamıyor.",
+    "ai-empty": "Model hiçbir şey yazmadan bitirdi. Uzun uzun akıl yürüten bir model daha büyük bir bütçeye ihtiyaç duyabilir.",
+    "keychain-unavailable": "Sistem anahtar zinciriniz kullanılamıyor, bu yüzden Raven anahtarı güvenle saklayamıyor.",
+    "sync-auth": "Hizmet oturum açma bilgilerini kabul etmedi.",
+    "sync-rate-limit": "Hizmet Raven’dan yavaşlamasını istedi. Raven daha sonra yeniden deneyecek.",
+    "sync-server": "Hizmetin kendi tarafında bir sorun oluştu. Daha sonra yeniden deneyin.",
+    "sync-bad-response": "Hizmet, Raven’ın anlamadığı bir yanıt verdi.",
+    "sync-not-found": "Raven bu adreste hizmeti bulamadı. Sunucu adresini kontrol edin.",
+    "proxy-unreachable": "Raven proxy’nize ulaşamadı. Adresi proxy ayarlarından kontrol edin.",
+    "proxy-auth": "Proxy’niz oturum açmayı reddetti. Kullanıcı adını ve parolayı proxy ayarlarından kontrol edin.",
+    "proxy-config": "Proxy ayarlarınız eksik veya desteklenmiyor. Kontrol edip yeniden deneyin."
+  },
+  "shell": {
+    "sidebar": {
+      "sourcesLabel": "Kaynaklar",
+      "libraryLabel": "Kitaplık",
+      "allArticles": "Tüm makaleler",
+      "today": "Bugün",
+      "favourites": "Favoriler",
+      "folders": "Klasörler",
+      "unfiled": "Klasörsüz",
+      "addFeed": "Besleme ekle",
+      "addFeedNeedsSync": "{account} hesabına besleme eklemek için eşzamanlama gerekir, ancak henüz bağlı değil",
+      "newFolder": "Yeni klasör",
+      "expandFolder": "{name} klasörünü genişlet",
+      "collapseFolder": "{name} klasörünü daralt",
+      "folderOptions": "{name} klasörü seçenekleri",
+      "markAllRead": "Tümünü okundu olarak işaretle",
+      "rename": "Yeniden adlandır…",
+      "deleteFolder": "Klasörü sil…",
+      "markedRead": "{name} okundu olarak işaretlendi",
+      "undo": "Geri al",
+      "deleted": "{name} silindi",
+      "deletedDescription": "Beslemeleri artık klasörsüz.",
+      "deleteTitle": "{name} klasörü silinsin mi?",
+      "deleteDescription": "Klasör kaldırılır. Beslemelerine abonelik sürer ve Klasörsüz bölümüne taşınır.",
+      "deleteConfirm": "Klasörü sil",
+      "importingInto": "Yerel hesaba içe aktarılıyor",
+      "importingFeeds": "Beslemeler içe aktarılıyor",
+      "importProgress": "{status} · {done} / {total}",
+      "sampleLibrary": "Örnek kitaplık",
+      "yourLibrary": "Kitaplığınız",
+      "paused": "Duraklatıldı",
+      "refreshScheduleSaved": "Yenileme zamanlaması kaydedildi: {schedule}",
+      "settings": "Ayarlar",
+      "refreshFeeds": "Beslemeleri yenile",
+      "refreshing": "Beslemeler yenileniyor",
+      "updatedAgo": "Yenilendi: {ago}",
+      "refreshFailed": {
+        "one": "{count} besleme denetlenemedi",
+        "other": "{count} besleme denetlenemedi"
+      },
+      "refreshManual": "{library} · elle yenileme",
+      "refreshNever": "{library} · henüz yenilenmedi",
+      "refreshSyncAccount": "Yenileme, eşzamanlama hesapları için henüz kullanılamıyor",
+      "syncing": "{account} · eşzamanlanıyor…",
+      "synced": "{account} · eşzamanlandı {time}",
+      "syncNever": "{account} · henüz eşzamanlanmadı",
+      "syncFailed": "{account} eşzamanlanamadı. {problem}",
+      "syncSignIn": "{account} için yeniden oturum açmanız gerekiyor.",
+      "syncUnsupported": "{account} · eşzamanlama {service} için henüz kullanılamıyor",
+      "syncAccount": "{account} hesabını eşzamanla",
+      "syncSettings": "Hesap ayarları",
+      "addFeedOnService": "{account} hesabına beslemeleri {service} üzerinde ekleyin."
+    },
+    "accounts": {
+      "local": "Yerel",
+      "onThisComputer": "Bu bilgisayarda",
+      "switchLabel": "{name} hesabı. Hesap değiştir",
+      "unread": {
+        "one": "{count} okunmamış",
+        "other": "{count} okunmamış"
+      },
+      "addAccount": "Hesap ekle…",
+      "manageAccounts": "Hesapları yönet…",
+      "needsSignIn": "Oturum açılmalı"
+    },
+    "resizeSidebar": "Kenar çubuğunu yeniden boyutlandır",
+    "resizeList": "Makale listesini yeniden boyutlandır"
+  },
+  "settings": {
+    "nav": {
+      "title": "Ayarlar",
+      "backToReading": "Okumaya dön",
+      "feeds": "Beslemeler ve klasörler",
+      "import": "İçe ve dışa aktarma",
+      "accounts": "Hesaplar",
+      "refresh": "Yenileme zamanlaması",
+      "appearance": "Görünüm",
+      "proxy": "Proxy",
+      "ai": "Yapay zekâ"
+    },
+    "feeds": {
+      "description": "{feeds}, {folders} içinde. Birlikte taşımak veya silmek için birden fazlasını seçin.",
+      "folderCount": {
+        "one": "{count} klasör",
+        "other": "{count} klasör"
+      },
+      "account": "Hesap",
+      "filterLabel": "Beslemeleri süz",
+      "filterPlaceholder": "Ada veya adrese göre süz",
+      "showFolder": "Klasörü göster",
+      "allFolders": "Tüm klasörler",
+      "cantReach": "Ulaşılamıyor",
+      "bulkActions": "Toplu işlemler",
+      "selected": "{count} seçili",
+      "moveTo": "Şuraya taşı…",
+      "moveToFolder": "Klasöre taşı",
+      "export": "Dışa aktar…",
+      "delete": "Sil…",
+      "deleteFolder": "Sil",
+      "clearSelection": "Seçimi temizle",
+      "selectAll": "Tüm beslemeleri seç",
+      "columnFeed": "Besleme",
+      "columnStatus": "Durum",
+      "selectFeed": "{title} beslemesini seç",
+      "ok": "Tamam",
+      "rowActions": "{title} işlemleri",
+      "edit": "Düzenle…",
+      "moved": {
+        "one": "{count} besleme {folder} klasörüne taşındı",
+        "other": "{count} besleme {folder} klasörüne taşındı"
+      },
+      "deleted": {
+        "one": "{count} besleme silindi",
+        "other": "{count} besleme silindi"
+      },
+      "deleteTitle": {
+        "one": "{count} besleme silinsin mi?",
+        "other": "{count} besleme silinsin mi?"
+      },
+      "deleteDescription": {
+        "one": "{count} beslemeyi takip etmeyi bırakırsınız; makaleleri, favoriler dahil, bu bilgisayardan kaldırılır.",
+        "other": "{count} beslemeyi takip etmeyi bırakırsınız; makaleleri, favoriler dahil, bu bilgisayardan kaldırılır."
+      },
+      "deleteFeed": "Beslemeyi sil",
+      "deleteFeeds": {
+        "one": "{count} beslemeyi sil",
+        "other": "{count} beslemeyi sil"
+      },
+      "noMatch": "Bu süzgece uyan besleme yok.",
+      "notConnected": "{name} henüz bağlı değil. Eşzamanlama bağlandığında beslemeleri burada görünür.",
+      "noFeeds": "Henüz hiçbir beslemeyi takip etmiyorsunuz. Başlamak için bir tane ekleyin.",
+      "foldersDescription": "Bir klasörü silmek aboneliğinizi asla bitirmez: beslemeleri Klasörsüz bölümüne taşınır.",
+      "noFolders": "Henüz klasör yok.",
+      "managedOnService": "Bu hesabın abonelikleri ve klasörleri {service} üzerinde yönetilir.",
+      "openService": "{service} hizmetini aç"
+    },
+    "export": {
+      "title": "OPML olarak dışa aktar",
+      "description": "Her besleme okuyucunun içe aktarabildiği standart bir OPML 2.0 dosyası.",
+      "groupLabel": "Neyin dışa aktarılacağı",
+      "everything": "Her şey",
+      "chooseFolders": "Klasör seç",
+      "exportButton": {
+        "one": "{count} beslemeyi dışa aktar…",
+        "other": "{count} beslemeyi dışa aktar…"
+      },
+      "exported": {
+        "one": "{count} besleme dışa aktarıldı",
+        "other": "{count} besleme dışa aktarıldı"
+      },
+      "showInFinder": "Finder’da göster",
+      "showInFolder": "Klasörde göster",
+      "saveFailed": "Dosya kaydedilemedi",
+      "saveFailedHint": "Başka bir klasör seçip yeniden deneyin."
+    },
+    "import": {
+      "description": "Aboneliklerinizi başka bir okuyucudan getirin ya da OPML ile yanınızda götürün.",
+      "importTitle": "OPML’den içe aktar",
+      "importDescription": "Feedly, Inoreader, NetNewsWire, Miniflux ve çoğu okuyucu OPML dışa aktarır. Klasörler ada göre eşleştirilir, eksik olanlar oluşturulur.",
+      "importDescriptionSync": "Feedly, Inoreader, NetNewsWire, Miniflux ve çoğu okuyucu OPML dışa aktarır. Klasörler ada göre eşleştirilir, eksik olanlar oluşturulur. İçe aktarılan beslemeler Yerel hesaba eklenir.",
+      "drop": "Bir OPML dosyasını buraya bırakın",
+      "chooseFile": "Dosya seç…",
+      "fileHint": "{opml} veya {xml}, en fazla 5 MB",
+      "errors": {
+        "tooLarge": "Bu dosya 5 MB’tan büyük, bir OPML dışa aktarımı için çok büyük.",
+        "unreadable": "Raven bu dosyayı okuyamadı.",
+        "empty": "{name} içinde besleme bulunamadı.",
+        "notOpml": "{name} bir OPML dosyası değil. Aboneliklerinizi diğer okuyucunuzdan OPML olarak dışa aktarıp yeniden deneyin."
+      },
+      "fileSummary": "{feeds}, {folders} içinde",
+      "chooseDifferent": "Başka bir dosya seç",
+      "countNew": "{count} yeni",
+      "countFollowing": "{count} zaten takipte",
+      "countInvalid": "{count} içe aktarılamıyor",
+      "countDuplicates": {
+        "one": "{count} yineleme birleştirildi",
+        "other": "{count} yineleme birleştirildi"
+      },
+      "feedsInFile": "Dosyadaki beslemeler",
+      "importGroup": "{name} içindekilerin tümünü içe aktar",
+      "noFolder": "Klasörsüz",
+      "existingFolder": "Var olan klasör",
+      "importEntry": "{title} beslemesini içe aktar",
+      "localNetwork": "Yerel ağ",
+      "localNetworkTip": "Bu adres kendi ağınızda. Raven bunu yalnızca işaretlerseniz içe aktarır.",
+      "invalidSummary": {
+        "one": "{count} kayıt içe aktarılamıyor",
+        "other": "{count} kayıt içe aktarılamıyor"
+      },
+      "importButton": {
+        "one": "{count} beslemeyi içe aktar",
+        "other": "{count} beslemeyi içe aktar"
+      },
+      "checking": "{done} / {total} denetlendi",
+      "failedCount": "{count} başarısız",
+      "stopChecking": "Denetimi durdur",
+      "progressLabel": "İçe aktarılan beslemeler denetleniyor",
+      "progressNote": "Beslemeler zaten kitaplığınızda. Raven onları denetlerken okumaya devam edebilirsiniz.",
+      "addedSummary": "{feeds} eklendi · {articles} içe aktarıldı",
+      "articleCount": {
+        "one": "{count} makale",
+        "other": "{count} makale"
+      },
+      "stoppedEarly": "Denetim erken durduruldu. Seçilen tüm beslemeler eklendi; denetlenmeyenler bir sonraki yenilemede dolacak.",
+      "failuresTitle": {
+        "one": "{count} besleme ulaşılamadı",
+        "other": "{count} besleme ulaşılamadı"
+      },
+      "andMore": "ve {count} tane daha",
+      "showFailing": "Başarısız beslemeleri göster",
+      "importAnother": "Başka bir dosya içe aktar",
+      "toastImported": "{feeds} içe aktarıldı",
+      "toastFailed": "{count} ulaşılamıyor",
+      "announceStart": {
+        "one": "{count} besleme içe aktarılıyor.",
+        "other": "{count} besleme içe aktarılıyor."
+      },
+      "announceHalf": "{total} beslemeden {done} tanesi denetlendi.",
+      "announceStopped": "İçe aktarma durduruldu.",
+      "announceFailed": "İçe aktarma bitti. {count} ulaşılamıyor.",
+      "announceDone": "İçe aktarma bitti."
+    },
+    "header": {
+      "notice": "Buradaki her şey kaydedilir."
+    },
+    "refresh": {
+      "description": "Raven’ın beslemelerinizde yeni makale olup olmadığını ne sıklıkla denetlediği. Eşzamanlama hesapları henüz yenilenmiyor.",
+      "onInterval": "Belirli aralıklarla",
+      "interval": "Aralık",
+      "custom": "Özel zamanlama",
+      "cronSyntax": "cron sözdizimi",
+      "cronLabel": "Cron ifadesi",
+      "cronFields": "Alanlar: dakika, saat, ayın günü, ay, haftanın günü.",
+      "exampleDaily": "Her gün 07:00’de",
+      "exampleWeekdays": "Hafta içi 07:00, 13:00 ve 19:00’da",
+      "manually": "Elle",
+      "manuallyHint": "Yalnızca yenile’ye bastığınızda",
+      "current": "Geçerli zamanlama: {#value}{schedule}{/value}",
+      "keepRunning": "Pencere kapalıyken yenilemeye devam et",
+      "keepRunningHint": "Raven menü çubuğunda veya sistem tepsisinde kalır ve beslemelerinizi zamanlamaya göre denetler. Durdurmak için menüsünden çıkın."
+    },
+    "proxy": {
+      "description": "Raven’ın isteklerini bir proxy üzerinden geçirin, örneğin iş ağında: akışlar, eşitleme hesapları, yapay zekâ, arka planda yenileme ile makalelerdeki görseller ve medya. Makaleleri tarayıcınızda açmak bundan etkilenmez.",
+      "noneLabel": "Proxy yok",
+      "noneHint": "Doğrudan bağlan",
+      "systemLabel": "Sistem proxy’sini kullan",
+      "systemHint": "Bilgisayarınızın ağ ayarları ne diyorsa",
+      "manualLabel": "Elle proxy",
+      "manualHint": "Ayrıntıları kendiniz girin",
+      "detailsLegend": "Elle proxy ayrıntıları",
+      "protocol": "Protokol",
+      "host": "Ana makine",
+      "port": "Bağlantı noktası",
+      "username": "Kullanıcı adı",
+      "usernameOptional": "Kullanıcı adı {#note}(isteğe bağlı){/note}",
+      "password": "Parola",
+      "savedInKeychain": "Anahtar zincirinde kayıtlı",
+      "remove": "Kaldır",
+      "save": "Kaydet",
+      "bypass": "Şunlar için proxy kullanma",
+      "bypassHint": "Virgülle ayrılmış ana makineler, örneğin localhost, *.internal.example.",
+      "hostEmpty": "Proxy’nin ana makine adını veya IP adresini girin.",
+      "hostInvalid": "http:// olmadan, proxy.example.com gibi bir ana makine adı kullanın.",
+      "portRange": "Bağlantı noktaları 1 ile 65535 arasındadır.",
+      "noSecureStorage": "Güvenli depolama burada kullanılamıyor. Parolayı kaydetmek için Raven’ı masaüstü uygulaması olarak açın.",
+      "keychainUnavailable": "Parola güvenli biçimde kaydedilemedi: sisteminizin anahtar zinciri kullanılamıyor.",
+      "passwordSaved": "Proxy parolası anahtar zincirinize kaydedildi",
+      "passwordRemoved": "Proxy parolası kaldırıldı",
+      "socksMedia": "Görseller ve medya SOCKS5 parolası kullanamaz, bu yüzden bir parola ayarlıyken yüklenmez.",
+      "needsDesktop": "Proxy ayarları masaüstü uygulamasını gerektirir. Burada etkili değildir."
+    },
+    "appearance": {
+      "description": "Değişiklikler hemen uygulanır ve Raven’ı bir sonraki açışınızda hatırlanır.",
+      "theme": "Tema",
+      "themeSystem": "Sistem",
+      "themeSystemHint": "Bilgisayarınızı izler",
+      "themeLight": "Açık",
+      "themeLightHint": "Her zaman açık",
+      "themeDark": "Koyu",
+      "themeDarkHint": "Gece yarısı siyahı",
+      "articleList": "Makale listesi",
+      "articleListDescription": "Her satırın neyi gösterdiğini seçin.",
+      "summaryHint": "Makaleden başlığın altına iki satır",
+      "thumbnailHint": "Varsa makalenin görseli",
+      "feedHint": "Makalenin hangi beslemeden geldiği",
+      "readingTimeHint": "Okuma süresi dakika olarak veya bölüm uzunluğu",
+      "preview": "Önizleme",
+      "reading": "Okuma",
+      "readingDescription": "Makaleler için varsayılan yazı boyutu. Bunu okuyucu araç çubuğundan da değiştirebilirsiniz."
+    },
+    "accounts": {
+      "description": "Yerel, kitaplığınızı bu bilgisayarda tutar. Miniflux, FreshRSS veya Feedbin hesapları da ekleyin; her birinin kendi beslemeleri ve klasörleri olur.",
+      "add": "Hesap ekle",
+      "notConnected": "Henüz bağlı değil",
+      "addTitle": "Hesap ekle",
+      "addDescription": "Hizmetinizi seçin, ardından ayarlar sayfasındaki ayrıntıları girin. Kullandığınız kadar hesap ekleyebilirsiniz; aynı hizmetten birden fazla da olabilir.",
+      "service": "Hizmet",
+      "blurbMiniflux": "Kendi sunucunuzda barındırılır. API anahtarıyla bağlanın.",
+      "blurbFreshrss": "Kendi sunucunuzda barındırılır. Google Reader API’sini kullanır.",
+      "blurbFeedbin": "feedbin.com’da barındırılan hizmet.",
+      "apiKey": "API anahtarı",
+      "apiPassword": "API parolası",
+      "email": "E-posta",
+      "enterApiKey": "API anahtarınızı girin.",
+      "enterApiPassword": "API parolanızı girin.",
+      "enterPassword": "Parolanızı girin.",
+      "enterUsername": "Kullanıcı adınızı girin.",
+      "enterEmail": "E-posta adresinizi girin.",
+      "enterServer": "Sunucunuzun adresini girin, örneğin reader.example.com.",
+      "duplicate": "Bu hesap zaten Raven’da var.",
+      "noSecureStorage": "Güvenli depolama burada kullanılamıyor. Kimlik bilgilerini kaydetmek için Raven’ı masaüstü uygulaması olarak açın.",
+      "keychainUnavailable": "Bu güvenli biçimde kaydedilemedi: sisteminizin anahtar zinciri kullanılamıyor.",
+      "saveFailed": "Bu hesap kaydedilemedi. Yeniden deneyin.",
+      "serverAddress": "Sunucu adresi",
+      "nameOptional": "Ad {#note}(isteğe bağlı){/note}",
+      "nameHint": "Hesap değiştiricide gösterilir. Birden fazla {service} hesabı eklediğinizde işe yarar.",
+      "saving": "Kaydediliyor…",
+      "added": "{name} eklendi",
+      "addedDescription": "Kimlik bilgileri sisteminizin anahtar zincirinde şifrelenir.",
+      "keyDeleteFailed": "Kayıtlı anahtar silinemedi",
+      "keyDeleteFailedHint": "Hesap kaldırıldı, ancak anahtarı hâlâ anahtar zincirinizde olabilir.",
+      "removed": "{name} kaldırıldı",
+      "localDescription": "Raven’da abone olduğunuz beslemeler. Yalnızca bu bilgisayarda saklanır ve hiçbir yere gönderilmez. Yerel her zaman burada olduğundan Raven bir eşzamanlama hesabı olmadan da çalışır.",
+      "syncDescription": "{service} hesabınız. Raven kaydetti, ancak eşzamanlama henüz bağlı değil; bu yüzden {host} üzerinden hiçbir şey indirilmez ve kitaplığı boş kalır.",
+      "stored": "Saklandığı yer",
+      "feeds": "Beslemeler",
+      "server": "Sunucu",
+      "keychain": "Sisteminizin anahtar zincirinde şifrelenmiş",
+      "missingSecret": "Eksik. Bu hesabı kaldırıp yeniden ekleyin.",
+      "openInReader": "Okuyucuda aç",
+      "removeAccount": "Hesabı kaldır…",
+      "removeTitle": "{name} kaldırılsın mı?",
+      "removeDescription": "Raven bu hesabı unutur, anahtarını anahtar zincirinizden siler ve kitaplığını bu bilgisayardan kaldırır. {host} üzerinde hiçbir şey değişmez.",
+      "removeConfirm": "Hesabı kaldır",
+      "verifying": "Denetleniyor…",
+      "credentialsRejected": "{service} bu bilgileri kabul etmedi. Bilgileri denetleyip yeniden deneyin.",
+      "freshrssApiHint": "FreshRSS’te API erişimi açık olmalı (Ayarlar › Kimlik doğrulama) ve buradaki parola API parolanızdır.",
+      "lastSynced": "Son eşzamanlama {time}",
+      "neverSynced": "Henüz eşzamanlanmadı",
+      "syncingNow": "Eşzamanlanıyor…",
+      "syncFailed": "Son eşzamanlama tamamlanmadı. {problem}",
+      "pendingChanges": {
+        "one": "{count} değişiklik gönderilmeyi bekliyor",
+        "other": "{count} değişiklik gönderilmeyi bekliyor"
+      },
+      "syncNow": "Şimdi eşzamanla",
+      "signInAgain": "Yeniden oturum aç",
+      "signInTitle": "{name} hesabında yeniden oturum aç",
+      "signInDescription": "Güncel {service} bilgilerinizi girin. Raven kaydetmeden önce bunları {host} ile denetler.",
+      "needsSignIn": "{service} kayıtlı bilgileri kabul etmeyi bıraktı. Eşzamanlamaya devam etmek için yeniden oturum açın.",
+      "syncUnavailable": "Eşzamanlama {service} için henüz kullanılamıyor.",
+      "syncingDescription": "{service} hesabınız. Raven, kitaplığının bir kopyasını bu bilgisayarda tutar ve okuduklarınızı ve yıldızladıklarınızı {host} tarafına geri gönderir.",
+      "removePending": {
+        "one": "Henüz gönderilmemiş {count} değişiklik silinecek.",
+        "other": "Henüz gönderilmemiş {count} değişiklik silinecek."
+      }
+    },
+    "ai": {
+      "title": "Yapay zekâ",
+      "description": "Seçtiğiniz bir modelin kendi anahtarınızla yazdığı özetler ve toparlamalar.",
+      "notice": "Yapay zekâ istekleri proxy ayarlarınızı izler.",
+      "enable": {
+        "label": "Yapay zekâ özelliklerini kullan",
+        "sent": "Raven, özetlediğiniz veya toparlattığınız makalelerin başlıklarını ve metnini gönderir.",
+        "where": "Seçtiğiniz sağlayıcıya, anahtarınızla ve o sağlayıcının koşullarıyla doğrudan gider. Hiçbir şey Raven üzerinden geçmez.",
+        "when": "Özetle veya Toparla düğmesine basana ya da bağlantıyı sınayana kadar hiçbir şey gönderilmez.",
+        "caveat": "Bazı sağlayıcıların ücretsiz katmanları gönderdiklerinizi modellerini geliştirmek için kullanabilir. Sağlayıcınızın koşullarına göz atın."
+      },
+      "provider": {
+        "title": "Sağlayıcı",
+        "blurb": {
+          "anthropic": "Anthropic’in Claude modelleri",
+          "gemini": "Google’ın Gemini modelleri",
+          "openai": "OpenAI’ın GPT modelleri",
+          "openrouter": "Pek çok laboratuvarın modelleri, tek anahtarla"
+        },
+        "keySaved": "Anahtar kayıtlı"
+      },
+      "key": {
+        "title": "API anahtarı",
+        "label": "{provider} API anahtarı",
+        "save": "Anahtarı kaydet",
+        "checking": "Denetleniyor…",
+        "getKey": "{provider} üzerinden anahtar al",
+        "rejected": "{provider} bu anahtarı kabul etmedi.",
+        "saved": "Sistem anahtarlığınıza kaydedildi",
+        "replace": "Anahtarı değiştir…",
+        "remove": "Anahtarı kaldır…",
+        "removeTitle": "{provider} anahtarı kaldırılsın mı?",
+        "removeBody": "Anahtar, bu bilgisayarın anahtarlığından silinir. Siz orada iptal edene kadar {provider} nezdinde geçerli kalır.",
+        "removeConfirm": "Anahtarı kaldır"
+      },
+      "model": {
+        "title": "Model",
+        "placeholder": "Bir model seçin",
+        "search": "Model ara",
+        "loading": "Modeller yükleniyor…",
+        "empty": "Bu anahtarla kullanılabilir metin modeli yok.",
+        "noMatch": "“{query}” ile eşleşen model yok",
+        "suggested": "Önerilen",
+        "context": "{tokens} bağlam",
+        "gone": "{model} artık kullanılamıyor",
+        "refresh": "Listeyi yenile"
+      },
+      "test": {
+        "button": "Bağlantıyı sına",
+        "testing": "Sınanıyor…",
+        "ok": "{model}, {time} içinde yanıt verdi"
+      },
+      "language": {
+        "title": "Yapay zekâ yazısının dili",
+        "interface": "Arayüz diliniz ({language})",
+        "article": "Her makalenin kendi dili"
+      },
+      "desktopOnly": "Yapay zekâ için masaüstü uygulaması gerekir, çünkü anahtarlar sistem anahtarlığında tutulur."
+    }
+  },
+  "reader": {
+    "label": "Okuma bölmesi",
+    "empty": {
+      "title": "Okumaya başlamak için bir makale seçin",
+      "unread": {
+        "one": "Kitaplığınızda {count} okunmamış makale var.",
+        "other": "Kitaplığınızda {count} okunmamış makale var."
+      },
+      "caughtUp": "Hepsini okudunuz.",
+      "awaitingSync": "Henüz okunacak bir şey yok: {name}",
+      "catchUpAll": {
+        "one": "{count} okunmamış makaleyi toparla",
+        "other": "Tüm {count} okunmamış makaleyi toparla"
+      },
+      "catchUpSource": {
+        "one": "{source} içindeki {count} okunmamış makaleyi toparla",
+        "other": "{source} içindeki {count} okunmamış makaleyi toparla"
+      }
+    },
+    "toolbar": {
+      "label": "Makale",
+      "textSize": "Metin boyutu",
+      "textSizeGlyph": "Aa",
+      "sizeValue": "{size} px",
+      "smaller": "Daha küçük metin",
+      "larger": "Daha büyük metin",
+      "resetSize": "Sıfırla: {size} px",
+      "bionic": "{#b}Biyo{/b}nik",
+      "bionicTip": "Bu makale için biyonik okuma",
+      "fullArticle": "Tam makale",
+      "share": "Paylaş",
+      "emailLink": "Bağlantıyı e-postayla gönder",
+      "more": "Daha fazla…",
+      "moreActions": "Diğer eylemler"
+    },
+    "toast": {
+      "openFailed": "Bu bağlantı açılamadı",
+      "openFailedHint": "Tarayıcıda yalnızca web adresleri açılabilir."
+    },
+    "article": {
+      "minRead": {
+        "one": "{count} dk okuma",
+        "other": "{count} dk okuma"
+      },
+      "refreshFailed": "Son yenileme başarısız oldu. {reason}",
+      "checkFeedSettings": "Besleme ayarlarını denetle",
+      "fetching": "Tam makale getiriliyor",
+      "fullFailed": "Tam makale getirilemedi. {reason}",
+      "tryAgain": "Yeniden dene",
+      "readOn": "Şurada oku: {host}",
+      "copyCode": "Kodu kopyala",
+      "copied": "Kopyalandı",
+      "codeScrollable": "Kaydırılabilir kod bloğu"
+    },
+    "player": {
+      "back": "15 saniye geri",
+      "forward": "30 saniye ileri",
+      "play": "Oynat: {title}",
+      "pause": "Duraklat: {title}",
+      "speed": "Oynatma hızı {rate}×",
+      "speedValue": "{rate}×",
+      "position": "Oynatma konumu",
+      "audioError": "Bu bölüm oynatılamadı. Bağlantıyı denetleyip yeniden deneyin.",
+      "videoError": "Bu video oynatılamadı. Sitede izlemek için makaleyi açın."
+    }
+  },
+  "catchUp": {
+    "label": "Toparlama",
+    "title": "Toparlama: {source}",
+    "articles": {
+      "one": "{count} makale",
+      "other": "{count} makale"
+    },
+    "capped": "Okunmamış {total} makalenin en yeni {sent} tanesini kapsar",
+    "newer": {
+      "one": "{count} daha yeni okunmamış makale bu toparlamada yok",
+      "other": "{count} daha yeni okunmamış makale bu toparlamada yok"
+    },
+    "reading": {
+      "one": "{count} makale okunuyor…",
+      "other": "{count} makale okunuyor…"
+    },
+    "stop": "Durdur",
+    "stopped": "Durduruldu",
+    "copy": "Kopyala",
+    "copied": "Toparlama kopyalandı",
+    "again": "Yeniden toparla",
+    "failed": "Toparlama yazılamadı. {reason}",
+    "openSettings": "Yapay zekâ ayarlarını aç",
+    "notCovered": "Kapsanmayanlar",
+    "noCitations": "Model hiçbir noktayı makalelere bağlamadı.",
+    "markRead": {
+      "one": "Kapsanan {count} makaleyi okundu olarak işaretle",
+      "other": "Kapsanan {count} makaleyi okundu olarak işaretle"
+    },
+    "more": "+{count}",
+    "moreLabel": {
+      "one": "{count} makale daha göster",
+      "other": "{count} makale daha göster"
+    },
+    "back": "Toparlamaya dön",
+    "truncated": "Model alanı bitirdiği için bu toparlama yarıda kaldı.",
+    "ready": "Toparlama hazır",
+    "nothingUnread": "Burada artık okunmamış bir şey yok.",
+    "missingArticle": "Bu makale artık kitaplığınızda değil"
+  },
+  "dialogs": {
+    "cancel": "İptal",
+    "close": "Kapat",
+    "name": "Ad",
+    "folder": {
+      "label": "Klasör",
+      "newTitle": "Yeni klasör",
+      "renameTitle": "Klasörü yeniden adlandır",
+      "newDescription": "Birlikte okuduğunuz beslemeleri gruplayın.",
+      "renameDescription": "Bu klasördeki beslemeler olduğu yerde kalır.",
+      "placeholder": "ör. Tasarım",
+      "create": "Klasör oluştur",
+      "rename": "Yeniden adlandır",
+      "created": "{name} oluşturuldu",
+      "renamed": "Yeni adı: {name}",
+      "emptyName": "Klasöre bir ad verin.",
+      "duplicateName": "Bu adda bir klasörünüz zaten var."
+    },
+    "editFeed": {
+      "title": "Beslemeyi düzenle",
+      "description": "Yeniden adlandırın, adresini değiştirin ya da başka bir klasöre taşıyın.",
+      "address": "Besleme adresi",
+      "save": "Değişiklikleri kaydet",
+      "updated": "Besleme güncellendi",
+      "emptyName": "Beslemeye bir ad verin.",
+      "duplicate": "Başka bir besleme bu adresi zaten kullanıyor.",
+      "invalidUrl": "Geçerli bir web adresi girin, örneğin example.com/feed."
+    },
+    "addFeed": {
+      "title": "Besleme ekle",
+      "chooseTitle": "Besleme seç",
+      "subscribeTitle": "Bu beslemeye abone olunsun mu?",
+      "description": "Bir sitenin ya da beslemenin adresini yapıştırın. Raven, sitenin sunduğu tüm beslemeleri bulur; podcast’ler ve YouTube kanalları dahil.",
+      "foundOne": "{host} üzerinde bulundu",
+      "foundMany": {
+        "one": "{host} üzerinde {count} besleme bulundu",
+        "other": "{host} üzerinde {count} besleme bulundu"
+      },
+      "addressLabel": "Sitenin ya da beslemenin adresi",
+      "find": "Besleme bul",
+      "finding": "Aranıyor…",
+      "findingLabel": "{host} üzerinde besleme aranıyor",
+      "checking": "{host} içinde besleme aranıyor…",
+      "errors": {
+        "invalidUrl": "Bir sitenin ya da beslemenin adresini girin, örneğin vox.com.",
+        "unreachable": "{host} adresine ulaşılamadı. Adresi ve bağlantınızı kontrol edin.",
+        "refused": "{host}, Raven’ı geri çevirdi ({detail}).",
+        "siteError": "{host} bir hatayla yanıt verdi ({detail}).",
+        "timeout": "{host} üzerinde besleme aramak çok uzun sürdü.",
+        "timeoutHint": "Site şu anda yavaş olabilir. Yeniden deneyin ya da beslemenin kendi adresini yapıştırın.",
+        "noFeeds": "{host} üzerinde besleme bulunamadı.",
+        "noFeedsHint": "Beslemenin kendi adresini biliyorsanız onu yapıştırın. Genellikle /feed ya da /rss ile biter.",
+        "pasteFeed": "Bunun yerine beslemenin kendi adresini yapıştırın. Genellikle /feed ya da /rss ile biter."
+      },
+      "kind": {
+        "podcast": "Podcast",
+        "youtube": "YouTube kanalı",
+        "video": "Video beslemesi"
+      },
+      "items": {
+        "one": "{count} öğe",
+        "other": "{count} öğe"
+      },
+      "updated": "Güncellendi: {ago}",
+      "feedFound": "Besleme bulundu",
+      "feedsFound": "Beslemeler bulundu",
+      "subscribeTo": "{title} beslemesine abone ol",
+      "followingBadge": "Abone",
+      "latest": "Son: {#title}{title}{/title}",
+      "addTo": "Şuraya ekle",
+      "newFolderName": "Yeni klasörün adı",
+      "createFolder": "Oluştur",
+      "differentAddress": "Başka adres",
+      "subscribe": "Abone ol",
+      "alreadyFollowing": "Zaten abonesiniz",
+      "subscribeCount": {
+        "one": "{count} beslemeye abone ol",
+        "other": "{count} beslemeye abone ol"
+      },
+      "feedCount": {
+        "one": "{count} besleme",
+        "other": "{count} besleme"
+      },
+      "following": "{name} beslemesine abone olundu",
+      "imported": {
+        "one": "{count} makale içe aktarıldı.",
+        "other": "{count} makale içe aktarıldı."
+      }
+    }
+  },
+  "cron": {
+    "shape": "Beş alan kullanın: dakika saat gün ay haftanın günü.",
+    "fields": {
+      "minute": "Dakika",
+      "hour": "Saat",
+      "day": "Gün",
+      "month": "Ay",
+      "weekday": "Haftanın günü"
+    },
+    "range": "{field} değeri {min} ile {max} arasında olmalı.",
+    "syntax": "{field} “{value}” geçerli bir cron sözdizimi değil.",
+    "everyMinutes": {
+      "one": "Her {count} dakikada bir",
+      "other": "Her {count} dakikada bir"
+    },
+    "everyHour": "Her saat",
+    "daily": "Günde bir kez",
+    "everyHours": {
+      "one": "Her {count} saatte bir",
+      "other": "Her {count} saatte bir"
+    },
+    "manual": "Yalnızca elle yenileme",
+    "custom": "Özel zamanlama ({cron})"
+  },
+  "notices": {
+    "save": {
+      "tooLargeTitle": "Kitaplığınız kaydedilemeyecek kadar büyük",
+      "tooLargeDescription": "Şimdi yaptığınız değişiklikler çıktıktan sonra korunmaz. Yer açmak için artık okumadığınız beslemeleri kaldırın.",
+      "failedTitle": "Değişiklikleriniz kaydedilemedi",
+      "failedDescription": "Son değişiklikler çıktıktan sonra korunmayabilir."
+    },
+    "articles": {
+      "loadFailedTitle": "Makaleleriniz yüklenemedi",
+      "loadFailedDescription": "Biraz sonra yeniden deneyin. Kitaplığınızın kendisi etkilenmedi."
+    },
+    "library": {
+      "corruptTitle": "Kitaplık dosyanız hasar görmüştü",
+      "corruptDescription": "Raven Reader hasarlı dosyayı {path} konumunda sakladı ve yeni, boş bir kitaplık başlattı.",
+      "corruptUnsavedDescription": "Raven Reader hasarlı dosyayı {path} konumunda sakladı, ancak yeni bir kitaplık dosyası başlatamadı. Boş bir kitaplık görüyorsunuz ve şimdi yaptığınız değişiklikler çıktıktan sonra korunmaz.",
+      "lockedTitle": "Kitaplığınız kullanımda",
+      "lockedDescription": "Raven Reader’ın başka bir kopyası onu açmış olabilir. Boş bir kitaplık görüyorsunuz ve şimdi yaptığınız değişiklikler çıktıktan sonra korunmaz.",
+      "unavailableTitle": "Kitaplığınız açılamadı",
+      "unavailableDescription": "Raven Reader kitaplık dosyasını okuyamıyor veya yazamıyor; bu yüzden boş bir kitaplık görüyorsunuz ve şimdi yaptığınız değişiklikler çıktıktan sonra korunmaz. Klasörünün yazılabilir olduğunu denetleyin.",
+      "wrongProfileTitle": "Bu kitaplık dosyası başka bir profile ait",
+      "wrongProfileDescription": "Boş bir kitaplık görüyorsunuz ve şimdi yaptığınız değişiklikler çıktıktan sonra korunmaz."
+    }
+  },
+  "menu": {
+    "about": "{name} Hakkında",
+    "services": "Hizmetler",
+    "hide": "{name} uygulamasını gizle",
+    "hideOthers": "Diğerlerini gizle",
+    "showAll": "Tümünü göster",
+    "quit": "{name} uygulamasından çık",
+    "file": "Dosya",
+    "edit": "Düzen",
+    "undo": "Geri al",
+    "redo": "Yinele",
+    "cut": "Kes",
+    "copy": "Kopyala",
+    "paste": "Yapıştır",
+    "pasteAndMatchStyle": "Yapıştır ve stili eşleştir",
+    "delete": "Sil",
+    "selectAll": "Tümünü seç",
+    "speech": "Konuşma",
+    "startSpeaking": "Konuşmayı başlat",
+    "stopSpeaking": "Konuşmayı durdur",
+    "view": "Görünüm",
+    "actualSize": "Gerçek boyut",
+    "zoomIn": "Yakınlaştır",
+    "zoomOut": "Uzaklaştır",
+    "toggleFullScreen": "Tam ekranı aç/kapat",
+    "window": "Pencere",
+    "minimize": "Küçült",
+    "zoom": "Büyüt",
+    "close": "Kapat",
+    "bringAllToFront": "Tümünü öne getir"
+  },
+  "files": {
+    "importTitle": "OPML içe aktar",
+    "exportTitle": "OPML dışa aktar",
+    "allFiles": "Tüm dosyalar",
+    "exportName": "Raven Reader abonelikleri {date}.opml"
+  },
+  "startup": {
+    "errorTitle": "Raven Reader başlatılamıyor",
+    "errorBody": "Kitaplığı kurulamadı. Uygulamayı yeniden yüklemek sorunu çözebilir."
+  },
+  "tray": {
+    "open": "Raven’ı aç",
+    "refreshNow": "Şimdi yenile",
+    "quit": "Çık",
+    "background": "Raven beslemelerinizi yenilemek için çalışmaya devam ediyor. Simgesinin menüsünden çıkın."
+  }
+}

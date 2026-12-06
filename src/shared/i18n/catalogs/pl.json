@@ -1,0 +1,916 @@
+{
+  "language": {
+    "title": "Język",
+    "description": "Menu, przyciski i komunikaty. Artykuły pozostają w języku, w którym zostały napisane.",
+    "system": "Język systemu ({language})"
+  },
+  "time": {
+    "justNow": "przed chwilą",
+    "minutesAgo": {
+      "one": "{count} min temu",
+      "few": "{count} min temu",
+      "many": "{count} min temu",
+      "other": "{count} min temu"
+    },
+    "hoursAgo": {
+      "one": "{count} godz. temu",
+      "few": "{count} godz. temu",
+      "many": "{count} godz. temu",
+      "other": "{count} godz. temu"
+    },
+    "daysAgo": {
+      "one": "{count} dzień temu",
+      "few": "{count} dni temu",
+      "many": "{count} dni temu",
+      "other": "{count} dnia temu"
+    }
+  },
+  "list": {
+    "unreadCount": {
+      "one": "{count} nieprzeczytany",
+      "few": "{count} nieprzeczytane",
+      "many": "{count} nieprzeczytanych",
+      "other": "{count} nieprzeczytanego"
+    },
+    "markAllRead": "Oznacz wszystkie jako przeczytane",
+    "label": "Artykuły",
+    "fallbackFolder": "Folder",
+    "fallbackFeed": "Kanał",
+    "showLabel": "Pokaż",
+    "unreadFilter": "Nieprzeczytane",
+    "allFilter": "Wszystkie",
+    "searchPlaceholder": "Szukaj artykułów",
+    "searchLabel": "Szukaj artykułów",
+    "clearSearch": "Wyczyść wyszukiwanie",
+    "markedRead": {
+      "one": "Oznaczono {count} artykuł jako przeczytany",
+      "few": "Oznaczono {count} artykuły jako przeczytane",
+      "many": "Oznaczono {count} artykułów jako przeczytane",
+      "other": "Oznaczono {count} artykułu jako przeczytane"
+    },
+    "undo": "Cofnij",
+    "linkCopied": "Skopiowano link",
+    "copyFailed": "Nie udało się skopiować linku",
+    "copyFailedDescription": "Odmówiono dostępu do schowka.",
+    "loadingMore": "Wczytywanie kolejnych…",
+    "readingMinutes": {
+      "one": "{count} min",
+      "few": "{count} min",
+      "many": "{count} min",
+      "other": "{count} min"
+    },
+    "menu": {
+      "markUnread": "Oznacz jako nieprzeczytane",
+      "markRead": "Oznacz jako przeczytane",
+      "addFavourite": "Dodaj do ulubionych",
+      "removeFavourite": "Usuń z ulubionych",
+      "openInBrowser": "Otwórz w przeglądarce",
+      "copyLink": "Kopiuj link"
+    },
+    "row": {
+      "unread": "Nieprzeczytany.",
+      "favourite": "Ulubiony.",
+      "label": "{status}{title}. {feed}, {time}"
+    },
+    "display": {
+      "label": "Opcje wyświetlania",
+      "heading": "Pokaż na liście",
+      "summary": "Streszczenie",
+      "thumbnail": "Miniatura",
+      "feed": "Nazwa i ikona kanału",
+      "readingTime": "Czas czytania",
+      "more": "Więcej w: Ustawienia › Wygląd"
+    },
+    "empty": {
+      "notConnectedTitle": "Konto „{name}” nie jest jeszcze połączone",
+      "notConnectedBody": "Raven zapisał to konto. Gdy synchronizacja zostanie połączona, kanały obserwowane w usłudze {host} pojawią się tutaj.",
+      "openLocal": "Otwórz konto „Lokalne”",
+      "searchTitle": "Brak artykułów pasujących do „{query}”",
+      "searchBody": "Wyszukiwanie obejmuje tytuły, streszczenia i nazwy kanałów.",
+      "caughtUpTitle": "Wszystko przeczytane",
+      "caughtUpBody": "Brak nieprzeczytanych w: {title}.",
+      "showAll": "Pokaż wszystkie artykuły",
+      "nothingTitle": "Nic tu jeszcze nie ma",
+      "nothingFavourites": "Oznacz artykuł gwiazdką podczas czytania, aby zachować go tutaj.",
+      "nothingSource": "Artykuły z tego źródła pojawią się tutaj, gdy nadejdą.",
+      "syncFirstTitle": "{name} nie został jeszcze zsynchronizowany",
+      "syncFirstBody": "Artykuły z {host} pojawią się tutaj po pierwszej synchronizacji."
+    },
+    "catchUp": {
+      "one": "Podsumuj {count} nieprzeczytany artykuł",
+      "few": "Podsumuj {count} nieprzeczytane artykuły",
+      "many": "Podsumuj {count} nieprzeczytanych artykułów",
+      "other": "Podsumuj {count} nieprzeczytanego artykułu"
+    }
+  },
+  "errors": {
+    "timeout": "Witryna zbyt długo nie odpowiadała.",
+    "too-many-redirects": "Witryna wykonała zbyt wiele przekierowań.",
+    "private-network": "Raven pobiera adresy z Twojej sieci lokalnej tylko wtedy, gdy wpiszesz je samodzielnie.",
+    "not-web-address": "Adres nie jest adresem internetowym.",
+    "no-feed-address": "Brak adresu kanału.",
+    "http": "Witryna odpowiedziała kodem HTTP {status}.",
+    "not-a-feed": "Ten adres nie jest kanałem.",
+    "network": "Nie udało się połączyć z witryną.",
+    "check-failed": "Sprawdzanie nie powiodło się.",
+    "needs-desktop": "Pobieranie wymaga aplikacji na komputer.",
+    "save-failed": "Raven nie zdołał zapisać tego, co znalazł w tym kanale.",
+    "no-article": "Raven nie znalazł artykułu na tej stronie.",
+    "not-a-page": "Ten adres nie jest stroną internetową.",
+    "too-large": "Ta strona jest za duża, by ją wczytać.",
+    "ai-off": "AI jest wyłączone w ustawieniach.",
+    "ai-no-key": "Dla tego dostawcy nie zapisano klucza API.",
+    "ai-auth": "Dostawca nie przyjął Twojego klucza API.",
+    "ai-quota": "Twoje konto u dostawcy nie ma już środków albo przekroczyło limit wydatków.",
+    "ai-rate-limit": "Dostawca otrzymuje zbyt wiele żądań z Twoim kluczem. Poczekaj chwilę i spróbuj ponownie.",
+    "ai-overloaded": "Dostawca jest teraz zajęty. Spróbuj ponownie za chwilę.",
+    "ai-too-long": "To jest dłuższe, niż model jest w stanie przeczytać.",
+    "ai-refused": "Dostawca odmówił odpowiedzi na to.",
+    "ai-model-unavailable": "Ten model jest niedostępny z Twoim kluczem.",
+    "ai-empty": "Model zakończył bez napisania czegokolwiek. Model, który długo rozumuje, może potrzebować większego budżetu.",
+    "keychain-unavailable": "Systemowy pęk kluczy jest niedostępny, więc Raven nie może bezpiecznie zapisać klucza.",
+    "sync-auth": "Usługa nie przyjęła danych logowania.",
+    "sync-rate-limit": "Usługa poprosiła Ravena o zwolnienie tempa. Raven spróbuje ponownie później.",
+    "sync-server": "Usługa miała problem po swojej stronie. Spróbuj ponownie później.",
+    "sync-bad-response": "Usługa odpowiedziała czymś, czego Raven nie zrozumiał.",
+    "sync-not-found": "Raven nie znalazł usługi pod tym adresem. Sprawdź adres serwera.",
+    "proxy-unreachable": "Raven nie mógł połączyć się z Twoim proxy. Sprawdź jego adres w ustawieniach proxy.",
+    "proxy-auth": "Twoje proxy odrzuciło logowanie. Sprawdź nazwę użytkownika i hasło w ustawieniach proxy.",
+    "proxy-config": "Ustawienia proxy są niekompletne lub nieobsługiwane. Sprawdź je i spróbuj ponownie."
+  },
+  "shell": {
+    "sidebar": {
+      "sourcesLabel": "Źródła",
+      "libraryLabel": "Biblioteka",
+      "allArticles": "Wszystkie artykuły",
+      "today": "Dzisiaj",
+      "favourites": "Ulubione",
+      "folders": "Foldery",
+      "unfiled": "Bez folderu",
+      "addFeed": "Dodaj kanał",
+      "addFeedNeedsSync": "Dodawanie kanałów do konta „{account}” wymaga synchronizacji, która nie jest jeszcze połączona",
+      "newFolder": "Nowy folder",
+      "expandFolder": "Rozwiń folder „{name}”",
+      "collapseFolder": "Zwiń folder „{name}”",
+      "folderOptions": "Opcje folderu „{name}”",
+      "markAllRead": "Oznacz wszystkie jako przeczytane",
+      "rename": "Zmień nazwę…",
+      "deleteFolder": "Usuń folder…",
+      "markedRead": "Oznaczono jako przeczytane: „{name}”",
+      "undo": "Cofnij",
+      "deleted": "Usunięto folder „{name}”",
+      "deletedDescription": "Jego kanały nie mają już folderu.",
+      "deleteTitle": "Usunąć folder „{name}”?",
+      "deleteDescription": "Folder zostanie usunięty. Jego kanały pozostaną w subskrypcji i trafią do sekcji „Bez folderu”.",
+      "deleteConfirm": "Usuń folder",
+      "importingInto": "Importowanie do konta „Lokalne”",
+      "importingFeeds": "Importowanie kanałów",
+      "importProgress": "{status} · {done} z {total}",
+      "sampleLibrary": "Biblioteka przykładowa",
+      "yourLibrary": "Twoja biblioteka",
+      "paused": "Wstrzymano",
+      "refreshScheduleSaved": "Zapisano harmonogram odświeżania: {schedule}",
+      "settings": "Ustawienia",
+      "refreshFeeds": "Odśwież kanały",
+      "refreshing": "Odświeżanie kanałów",
+      "updatedAgo": "Odświeżono {ago}",
+      "refreshFailed": {
+        "one": "Nie udało się sprawdzić {count} kanału",
+        "few": "Nie udało się sprawdzić {count} kanałów",
+        "many": "Nie udało się sprawdzić {count} kanałów",
+        "other": "Nie udało się sprawdzić {count} kanału"
+      },
+      "refreshManual": "{library} · odświeżanie ręczne",
+      "refreshNever": "{library} · jeszcze nie odświeżono",
+      "refreshSyncAccount": "Odświeżanie nie jest jeszcze dostępne dla kont synchronizacji",
+      "syncing": "{account} · synchronizowanie…",
+      "synced": "{account} · zsynchronizowano {time}",
+      "syncNever": "{account} · jeszcze nie zsynchronizowano",
+      "syncFailed": "Nie udało się zsynchronizować konta {account}. {problem}",
+      "syncSignIn": "{account} wymaga ponownego zalogowania.",
+      "syncUnsupported": "{account} · synchronizacja nie jest jeszcze dostępna dla usługi {service}",
+      "syncAccount": "Synchronizuj {account}",
+      "syncSettings": "Ustawienia konta",
+      "addFeedOnService": "Dodawaj kanały do konta {account} w usłudze {service}."
+    },
+    "accounts": {
+      "local": "Lokalne",
+      "onThisComputer": "Na tym komputerze",
+      "switchLabel": "Konto „{name}”. Przełącz konto",
+      "unread": {
+        "one": "{count} nieprzeczytany",
+        "few": "{count} nieprzeczytane",
+        "many": "{count} nieprzeczytanych",
+        "other": "{count} nieprzeczytanego"
+      },
+      "addAccount": "Dodaj konto…",
+      "manageAccounts": "Zarządzaj kontami…",
+      "needsSignIn": "Wymaga zalogowania"
+    },
+    "resizeSidebar": "Zmień rozmiar panelu bocznego",
+    "resizeList": "Zmień rozmiar listy artykułów"
+  },
+  "settings": {
+    "nav": {
+      "title": "Ustawienia",
+      "backToReading": "Wróć do czytania",
+      "feeds": "Kanały i foldery",
+      "import": "Import i eksport",
+      "accounts": "Konta",
+      "refresh": "Harmonogram odświeżania",
+      "appearance": "Wygląd",
+      "proxy": "Proxy",
+      "ai": "SI"
+    },
+    "feeds": {
+      "description": "{feeds} w {folders}. Zaznacz kilka, aby przenieść je lub usunąć razem.",
+      "folderCount": {
+        "one": "{count} folderze",
+        "few": "{count} folderach",
+        "many": "{count} folderach",
+        "other": "{count} folderu"
+      },
+      "account": "Konto",
+      "filterLabel": "Filtruj kanały",
+      "filterPlaceholder": "Filtruj według nazwy lub adresu",
+      "showFolder": "Pokaż folder",
+      "allFolders": "Wszystkie foldery",
+      "cantReach": "Brak połączenia",
+      "bulkActions": "Działania zbiorcze",
+      "selected": "Zaznaczono: {count}",
+      "moveTo": "Przenieś do…",
+      "moveToFolder": "Przenieś do folderu",
+      "export": "Eksportuj…",
+      "delete": "Usuń…",
+      "deleteFolder": "Usuń",
+      "clearSelection": "Wyczyść zaznaczenie",
+      "selectAll": "Zaznacz wszystkie kanały",
+      "columnFeed": "Kanał",
+      "columnStatus": "Stan",
+      "selectFeed": "Zaznacz: {title}",
+      "ok": "OK",
+      "rowActions": "Działania: {title}",
+      "edit": "Edytuj…",
+      "moved": {
+        "one": "Przeniesiono {count} kanał do folderu {folder}",
+        "few": "Przeniesiono {count} kanały do folderu {folder}",
+        "many": "Przeniesiono {count} kanałów do folderu {folder}",
+        "other": "Przeniesiono {count} kanału do folderu {folder}"
+      },
+      "deleted": {
+        "one": "Usunięto {count} kanał",
+        "few": "Usunięto {count} kanały",
+        "many": "Usunięto {count} kanałów",
+        "other": "Usunięto {count} kanału"
+      },
+      "deleteTitle": {
+        "one": "Usunąć {count} kanał?",
+        "few": "Usunąć {count} kanały?",
+        "many": "Usunąć {count} kanałów?",
+        "other": "Usunąć {count} kanału?"
+      },
+      "deleteDescription": {
+        "one": "Przestaniesz subskrybować {count} kanał, a jego artykuły, także ulubione, zostaną usunięte z tego komputera.",
+        "few": "Przestaniesz subskrybować {count} kanały, a ich artykuły, także ulubione, zostaną usunięte z tego komputera.",
+        "many": "Przestaniesz subskrybować {count} kanałów, a ich artykuły, także ulubione, zostaną usunięte z tego komputera.",
+        "other": "Przestaniesz subskrybować {count} kanału, a jego artykuły, także ulubione, zostaną usunięte z tego komputera."
+      },
+      "deleteFeed": "Usuń kanał",
+      "deleteFeeds": {
+        "one": "Usuń {count} kanał",
+        "few": "Usuń {count} kanały",
+        "many": "Usuń {count} kanałów",
+        "other": "Usuń {count} kanału"
+      },
+      "noMatch": "Żaden kanał nie pasuje do tego filtra.",
+      "notConnected": "Konto {name} nie jest jeszcze połączone. Jego kanały pojawią się tutaj po połączeniu synchronizacji.",
+      "noFeeds": "Nie subskrybujesz jeszcze żadnych kanałów. Dodaj pierwszy, aby zacząć.",
+      "foldersDescription": "Usunięcie folderu nigdy nie anuluje subskrypcji: jego kanały trafiają do sekcji „Bez folderu”.",
+      "noFolders": "Nie ma jeszcze folderów.",
+      "managedOnService": "Subskrypcjami i folderami tego konta zarządza się w usłudze {service}.",
+      "openService": "Otwórz {service}"
+    },
+    "export": {
+      "title": "Eksport do OPML",
+      "description": "Standardowy plik OPML 2.0, który zaimportuje każdy czytnik kanałów.",
+      "groupLabel": "Co wyeksportować",
+      "everything": "Wszystko",
+      "chooseFolders": "Wybierz foldery",
+      "exportButton": {
+        "one": "Eksportuj {count} kanał…",
+        "few": "Eksportuj {count} kanały…",
+        "many": "Eksportuj {count} kanałów…",
+        "other": "Eksportuj {count} kanału…"
+      },
+      "exported": {
+        "one": "Wyeksportowano {count} kanał",
+        "few": "Wyeksportowano {count} kanały",
+        "many": "Wyeksportowano {count} kanałów",
+        "other": "Wyeksportowano {count} kanału"
+      },
+      "showInFinder": "Pokaż w Finderze",
+      "showInFolder": "Pokaż w folderze",
+      "saveFailed": "Nie udało się zapisać pliku",
+      "saveFailedHint": "Wybierz inny folder i spróbuj ponownie."
+    },
+    "import": {
+      "description": "Przenieś subskrypcje z innego czytnika albo zabierz je ze sobą, używając OPML.",
+      "importTitle": "Import z OPML",
+      "importDescription": "Feedly, Inoreader, NetNewsWire, Miniflux i większość czytników eksportuje OPML. Foldery są dopasowywane według nazwy, a brakujące zostaną utworzone.",
+      "importDescriptionSync": "Feedly, Inoreader, NetNewsWire, Miniflux i większość czytników eksportuje OPML. Foldery są dopasowywane według nazwy, a brakujące zostaną utworzone. Zaimportowane kanały trafiają do konta Lokalne.",
+      "drop": "Upuść tutaj plik OPML",
+      "chooseFile": "Wybierz plik…",
+      "fileHint": "{opml} lub {xml}, do 5 MB",
+      "errors": {
+        "tooLarge": "Ten plik ma ponad 5 MB, to za dużo jak na eksport OPML.",
+        "unreadable": "Raven nie mógł odczytać tego pliku.",
+        "empty": "W pliku {name} nie znaleziono kanałów.",
+        "notOpml": "{name} nie jest plikiem OPML. Wyeksportuj subskrypcje jako OPML z drugiego czytnika i spróbuj ponownie."
+      },
+      "fileSummary": "{feeds} w {folders}",
+      "chooseDifferent": "Wybierz inny plik",
+      "countNew": "Nowe: {count}",
+      "countFollowing": "Już subskrybowane: {count}",
+      "countInvalid": "Nie do zaimportowania: {count}",
+      "countDuplicates": {
+        "one": "Scalono {count} duplikat",
+        "few": "Scalono {count} duplikaty",
+        "many": "Scalono {count} duplikatów",
+        "other": "Scalono {count} duplikatu"
+      },
+      "feedsInFile": "Kanały w pliku",
+      "importGroup": "Importuj wszystko z: {name}",
+      "noFolder": "Bez folderu",
+      "existingFolder": "Istniejący folder",
+      "importEntry": "Importuj: {title}",
+      "localNetwork": "Sieć lokalna",
+      "localNetworkTip": "Ten adres jest w Twojej własnej sieci. Raven zaimportuje go tylko po zaznaczeniu.",
+      "invalidSummary": {
+        "one": "{count} wpis nie do zaimportowania",
+        "few": "{count} wpisy nie do zaimportowania",
+        "many": "{count} wpisów nie do zaimportowania",
+        "other": "{count} wpisu nie do zaimportowania"
+      },
+      "importButton": {
+        "one": "Importuj {count} kanał",
+        "few": "Importuj {count} kanały",
+        "many": "Importuj {count} kanałów",
+        "other": "Importuj {count} kanału"
+      },
+      "checking": "Sprawdzono {done} z {total}",
+      "failedCount": "Niepowodzenia: {count}",
+      "stopChecking": "Przerwij sprawdzanie",
+      "progressLabel": "Sprawdzanie zaimportowanych kanałów",
+      "progressNote": "Kanały są już w Twojej bibliotece. Możesz czytać dalej, gdy Raven je sprawdza.",
+      "addedSummary": "Dodano: {feeds} · zaimportowano: {articles}",
+      "articleCount": {
+        "one": "{count} artykuł",
+        "few": "{count} artykuły",
+        "many": "{count} artykułów",
+        "other": "{count} artykułu"
+      },
+      "stoppedEarly": "Sprawdzanie przerwano wcześniej. Wszystkie wybrane kanały zostały dodane; niesprawdzone uzupełnią się przy następnym odświeżeniu.",
+      "failuresTitle": {
+        "one": "Nie udało się połączyć z {count} kanałem",
+        "few": "Nie udało się połączyć z {count} kanałami",
+        "many": "Nie udało się połączyć z {count} kanałami",
+        "other": "Nie udało się połączyć z {count} kanału"
+      },
+      "andMore": "i {count} więcej",
+      "showFailing": "Pokaż kanały z błędami",
+      "importAnother": "Importuj kolejny plik",
+      "toastImported": "Zaimportowano: {feeds}",
+      "toastFailed": "Brak połączenia: {count}",
+      "announceStart": {
+        "one": "Importowanie {count} kanału.",
+        "few": "Importowanie {count} kanałów.",
+        "many": "Importowanie {count} kanałów.",
+        "other": "Importowanie {count} kanału."
+      },
+      "announceHalf": "Sprawdzono {done} z {total} kanałów.",
+      "announceStopped": "Import przerwany.",
+      "announceFailed": "Import zakończony. Brak połączenia: {count}.",
+      "announceDone": "Import zakończony."
+    },
+    "header": {
+      "notice": "Wszystko tutaj jest zapisywane."
+    },
+    "refresh": {
+      "description": "Jak często Raven sprawdza, czy Twoje kanały mają nowe artykuły. Konta synchronizacji nie są jeszcze odświeżane.",
+      "onInterval": "Co jakiś czas",
+      "interval": "Odstęp",
+      "custom": "Własny harmonogram",
+      "cronSyntax": "składnia cron",
+      "cronLabel": "Wyrażenie cron",
+      "cronFields": "Pola: minuta, godzina, dzień miesiąca, miesiąc, dzień tygodnia.",
+      "exampleDaily": "Codziennie o 07:00",
+      "exampleWeekdays": "W dni robocze o 07:00, 13:00 i 19:00",
+      "manually": "Ręcznie",
+      "manuallyHint": "Tylko po naciśnięciu odświeżania",
+      "current": "Obecny harmonogram: {#value}{schedule}{/value}",
+      "keepRunning": "Odświeżaj dalej po zamknięciu okna",
+      "keepRunningHint": "Raven pozostaje na pasku menu lub w obszarze powiadomień i sprawdza Twoje kanały zgodnie z harmonogramem. Aby go zatrzymać, wybierz Zakończ w jego menu."
+    },
+    "proxy": {
+      "description": "Kieruj zapytania Ravena przez serwer proxy, na przykład w sieci firmowej: kanały, konta synchronizacji, AI, odświeżanie w tle oraz obrazy i multimedia w artykułach. Otwieranie artykułów w przeglądarce nie jest objęte.",
+      "noneLabel": "Bez proxy",
+      "noneHint": "Łącz bezpośrednio",
+      "systemLabel": "Użyj proxy systemowego",
+      "systemHint": "To, co wskazują ustawienia sieciowe komputera",
+      "manualLabel": "Proxy ręczne",
+      "manualHint": "Wpisz dane samodzielnie",
+      "detailsLegend": "Dane ręcznego proxy",
+      "protocol": "Protokół",
+      "host": "Host",
+      "port": "Port",
+      "username": "Nazwa użytkownika",
+      "usernameOptional": "Nazwa użytkownika {#note}(opcjonalnie){/note}",
+      "password": "Hasło",
+      "savedInKeychain": "Zapisane w pęku kluczy",
+      "remove": "Usuń",
+      "save": "Zapisz",
+      "bypass": "Nie używaj proxy dla",
+      "bypassHint": "Hosty oddzielone przecinkami, na przykład localhost, *.internal.example.",
+      "hostEmpty": "Wpisz nazwę hosta lub adres IP serwera proxy.",
+      "hostInvalid": "Użyj nazwy hosta, takiej jak proxy.example.com, bez http://.",
+      "portRange": "Porty mieszczą się w zakresie od 1 do 65535.",
+      "noSecureStorage": "Bezpieczne przechowywanie nie jest tu dostępne. Otwórz Raven jako aplikację na komputer, aby zapisać hasło.",
+      "keychainUnavailable": "Nie udało się bezpiecznie zapisać hasła: pęk kluczy systemu jest niedostępny.",
+      "passwordSaved": "Hasło proxy zapisano w pęku kluczy",
+      "passwordRemoved": "Usunięto hasło proxy",
+      "socksMedia": "Obrazy i multimedia nie mogą używać hasła SOCKS5, więc nie wczytują się, dopóki jest ustawione.",
+      "needsDesktop": "Ustawienia proxy wymagają aplikacji na komputer. Tutaj nie działają."
+    },
+    "appearance": {
+      "description": "Zmiany działają od razu i są zapamiętywane przy następnym otwarciu Raven.",
+      "theme": "Motyw",
+      "themeSystem": "Systemowy",
+      "themeSystemHint": "Zgodny z komputerem",
+      "themeLight": "Jasny",
+      "themeLightHint": "Zawsze jasny",
+      "themeDark": "Ciemny",
+      "themeDarkHint": "Północna czerń",
+      "articleList": "Lista artykułów",
+      "articleListDescription": "Wybierz, co pokazuje każdy wiersz.",
+      "summaryHint": "Dwie linijki artykułu pod tytułem",
+      "thumbnailHint": "Obraz artykułu, jeśli go ma",
+      "feedHint": "Z którego kanału pochodzi artykuł",
+      "readingTimeHint": "Minuty czytania lub długość odcinka",
+      "preview": "Podgląd",
+      "reading": "Czytanie",
+      "readingDescription": "Domyślny rozmiar tekstu artykułów. Możesz go też zmienić na pasku narzędzi czytnika."
+    },
+    "accounts": {
+      "description": "Lokalne trzyma Twoją bibliotekę na tym komputerze. Dodaj też konta Miniflux, FreshRSS lub Feedbin; każde ma własne kanały i foldery.",
+      "add": "Dodaj konto",
+      "notConnected": "Jeszcze niepołączone",
+      "addTitle": "Dodaj konto",
+      "addDescription": "Wybierz usługę, a potem wpisz dane z jej strony ustawień. Możesz dodać tyle kont, ilu używasz, także kilka z tej samej usługi.",
+      "service": "Usługa",
+      "blurbMiniflux": "Własny hosting. Łączenie za pomocą klucza API.",
+      "blurbFreshrss": "Własny hosting. Korzysta z API Google Reader.",
+      "blurbFeedbin": "Usługa hostowana na feedbin.com.",
+      "apiKey": "Klucz API",
+      "apiPassword": "Hasło API",
+      "email": "E-mail",
+      "enterApiKey": "Wpisz swój klucz API.",
+      "enterApiPassword": "Wpisz swoje hasło API.",
+      "enterPassword": "Wpisz swoje hasło.",
+      "enterUsername": "Wpisz swoją nazwę użytkownika.",
+      "enterEmail": "Wpisz swój adres e-mail.",
+      "enterServer": "Wpisz adres swojego serwera, na przykład reader.example.com.",
+      "duplicate": "To konto jest już w Raven.",
+      "noSecureStorage": "Bezpieczne przechowywanie nie jest tu dostępne. Otwórz Raven jako aplikację na komputer, aby zapisać dane logowania.",
+      "keychainUnavailable": "Nie udało się tego bezpiecznie zapisać: pęk kluczy systemu jest niedostępny.",
+      "saveFailed": "Nie udało się zapisać tego konta. Spróbuj ponownie.",
+      "serverAddress": "Adres serwera",
+      "nameOptional": "Nazwa {#note}(opcjonalnie){/note}",
+      "nameHint": "Wyświetlana w przełączniku kont. Przydaje się, gdy dodajesz więcej niż jedno konto {service}.",
+      "saving": "Zapisywanie…",
+      "added": "Dodano konto {name}",
+      "addedDescription": "Jego dane logowania są zaszyfrowane w pęku kluczy systemu.",
+      "keyDeleteFailed": "Nie udało się usunąć zapisanego klucza",
+      "keyDeleteFailedHint": "Konto usunięto, ale jego klucz może nadal być w pęku kluczy.",
+      "removed": "Usunięto konto {name}",
+      "localDescription": "Kanały, które subskrybujesz w Raven. Przechowywane tylko na tym komputerze i nigdzie niewysyłane. Konto Lokalne jest zawsze dostępne, więc Raven działa bez konta synchronizacji.",
+      "syncDescription": "Twoje konto {service}. Raven je zapisał, ale synchronizacja nie jest jeszcze połączona, więc nic nie jest pobierane z {host}, a jego biblioteka pozostaje pusta.",
+      "stored": "Przechowywanie",
+      "feeds": "Kanały",
+      "server": "Serwer",
+      "keychain": "Zaszyfrowane w pęku kluczy systemu",
+      "missingSecret": "Brak. Usuń to konto i dodaj je ponownie.",
+      "openInReader": "Otwórz w czytniku",
+      "removeAccount": "Usuń konto…",
+      "removeTitle": "Usunąć konto {name}?",
+      "removeDescription": "Raven zapomni to konto, usunie jego klucz z pęku kluczy i usunie jego bibliotekę z tego komputera. Nic się nie zmieni w {host}.",
+      "removeConfirm": "Usuń konto",
+      "verifying": "Sprawdzanie…",
+      "credentialsRejected": "{service} nie zaakceptował tych danych. Sprawdź je i spróbuj ponownie.",
+      "freshrssApiHint": "Dostęp przez API musi być włączony w FreshRSS (Ustawienia › Uwierzytelnianie), a to hasło jest hasłem API.",
+      "lastSynced": "Ostatnia synchronizacja {time}",
+      "neverSynced": "Jeszcze nie zsynchronizowano",
+      "syncingNow": "Synchronizowanie…",
+      "syncFailed": "Ostatnia synchronizacja nie zakończyła się. {problem}",
+      "pendingChanges": {
+        "one": "{count} zmiana czeka na wysłanie",
+        "few": "{count} zmiany czekają na wysłanie",
+        "many": "{count} zmian czeka na wysłanie",
+        "other": "{count} zmiany czeka na wysłanie"
+      },
+      "syncNow": "Synchronizuj teraz",
+      "signInAgain": "Zaloguj się ponownie",
+      "signInTitle": "Zaloguj się ponownie do {name}",
+      "signInDescription": "Wpisz aktualne dane do usługi {service}. Raven sprawdza je w {host} przed zapisaniem.",
+      "needsSignIn": "{service} przestał akceptować zapisane dane. Zaloguj się ponownie, aby dalej synchronizować.",
+      "syncUnavailable": "Synchronizacja nie jest jeszcze dostępna dla usługi {service}.",
+      "syncingDescription": "Twoje konto w usłudze {service}. Raven trzyma kopię jego biblioteki na tym komputerze i odsyła do {host} to, co przeczytasz i oznaczysz gwiazdką.",
+      "removePending": {
+        "one": "{count} zmiana, która nie została jeszcze wysłana, zostanie odrzucona.",
+        "few": "{count} zmiany, które nie zostały jeszcze wysłane, zostaną odrzucone.",
+        "many": "{count} zmian, które nie zostały jeszcze wysłane, zostanie odrzuconych.",
+        "other": "{count} zmiany, która nie została jeszcze wysłana, zostanie odrzucona."
+      }
+    },
+    "ai": {
+      "title": "SI",
+      "description": "Streszczenia i podsumowania pisane przez wybrany przez Ciebie model, z Twoim własnym kluczem.",
+      "notice": "Zapytania AI korzystają z Twoich ustawień proxy.",
+      "enable": {
+        "label": "Używaj funkcji SI",
+        "sent": "Raven wysyła tytuły i treść artykułów, które streszczasz lub podsumowujesz.",
+        "where": "Trafiają prosto do wybranego dostawcy, z Twoim kluczem i na warunkach tego dostawcy. Nic nie przechodzi przez Raven.",
+        "when": "Nic nie jest wysyłane, dopóki nie naciśniesz Streść lub Podsumuj albo nie przetestujesz połączenia.",
+        "caveat": "Darmowe plany niektórych dostawców mogą wykorzystywać to, co wysyłasz, do ulepszania swoich modeli. Sprawdź warunki swojego dostawcy."
+      },
+      "provider": {
+        "title": "Dostawca",
+        "blurb": {
+          "anthropic": "Modele Claude od Anthropic",
+          "gemini": "Modele Gemini od Google",
+          "openai": "Modele GPT od OpenAI",
+          "openrouter": "Modele wielu laboratoriów z jednym kluczem"
+        },
+        "keySaved": "Klucz zapisany"
+      },
+      "key": {
+        "title": "Klucz API",
+        "label": "Klucz API {provider}",
+        "save": "Zapisz klucz",
+        "checking": "Sprawdzanie…",
+        "getKey": "Zdobądź klucz w {provider}",
+        "rejected": "{provider} nie zaakceptował tego klucza.",
+        "saved": "Zapisany w systemowym pęku kluczy",
+        "replace": "Zastąp klucz…",
+        "remove": "Usuń klucz…",
+        "removeTitle": "Usunąć klucz {provider}?",
+        "removeBody": "Klucz zostanie usunięty z pęku kluczy na tym komputerze. U dostawcy {provider} nadal działa, dopóki go tam nie unieważnisz.",
+        "removeConfirm": "Usuń klucz"
+      },
+      "model": {
+        "title": "Model",
+        "placeholder": "Wybierz model",
+        "search": "Szukaj modeli",
+        "loading": "Wczytywanie modeli…",
+        "empty": "Ten klucz nie daje dostępu do żadnych modeli tekstowych.",
+        "noMatch": "Żaden model nie pasuje do „{query}”",
+        "suggested": "Sugerowany",
+        "context": "{tokens} kontekstu",
+        "gone": "{model} nie jest już dostępny",
+        "refresh": "Odśwież listę"
+      },
+      "test": {
+        "button": "Testuj połączenie",
+        "testing": "Testowanie…",
+        "ok": "{model} odpowiedział w {time}"
+      },
+      "language": {
+        "title": "Język tekstów SI",
+        "interface": "Język interfejsu ({language})",
+        "article": "Język każdego artykułu"
+      },
+      "desktopOnly": "SI wymaga aplikacji na komputer, bo klucze są przechowywane w systemowym pęku kluczy."
+    }
+  },
+  "reader": {
+    "label": "Okienko odczytu",
+    "empty": {
+      "title": "Wybierz artykuł, aby zacząć czytać",
+      "unread": {
+        "one": "{count} nieprzeczytany artykuł w bibliotece.",
+        "few": "{count} nieprzeczytane artykuły w bibliotece.",
+        "many": "{count} nieprzeczytanych artykułów w bibliotece.",
+        "other": "{count} nieprzeczytanego artykułu w bibliotece."
+      },
+      "caughtUp": "Wszystko przeczytane.",
+      "awaitingSync": "W „{name}” nie ma jeszcze nic do przeczytania",
+      "catchUpAll": {
+        "one": "Podsumuj {count} nieprzeczytany artykuł",
+        "few": "Podsumuj wszystkie {count} nieprzeczytane artykuły",
+        "many": "Podsumuj wszystkie {count} nieprzeczytanych artykułów",
+        "other": "Podsumuj wszystkie {count} nieprzeczytanego artykułu"
+      },
+      "catchUpSource": {
+        "one": "Podsumuj {count} nieprzeczytany artykuł w „{source}”",
+        "few": "Podsumuj {count} nieprzeczytane artykuły w „{source}”",
+        "many": "Podsumuj {count} nieprzeczytanych artykułów w „{source}”",
+        "other": "Podsumuj {count} nieprzeczytanego artykułu w „{source}”"
+      }
+    },
+    "toolbar": {
+      "label": "Artykuł",
+      "textSize": "Rozmiar tekstu",
+      "textSizeGlyph": "Aa",
+      "sizeValue": "{size} px",
+      "smaller": "Mniejszy tekst",
+      "larger": "Większy tekst",
+      "resetSize": "Przywróć {size} px",
+      "bionic": "{#b}Bio{/b}niczne",
+      "bionicTip": "Czytanie bioniczne dla tego artykułu",
+      "fullArticle": "Pełny artykuł",
+      "share": "Udostępnij",
+      "emailLink": "Wyślij link e-mailem",
+      "more": "Więcej…",
+      "moreActions": "Więcej akcji"
+    },
+    "toast": {
+      "openFailed": "Nie udało się otworzyć tego linku",
+      "openFailedHint": "W przeglądarce można otworzyć tylko adresy internetowe."
+    },
+    "article": {
+      "minRead": {
+        "one": "{count} min czytania",
+        "few": "{count} min czytania",
+        "many": "{count} min czytania",
+        "other": "{count} min czytania"
+      },
+      "refreshFailed": "Ostatnie odświeżenie nie powiodło się. {reason}",
+      "checkFeedSettings": "Sprawdź ustawienia kanału",
+      "fetching": "Pobieranie pełnego artykułu",
+      "fullFailed": "Nie udało się pobrać pełnego artykułu. {reason}",
+      "tryAgain": "Spróbuj ponownie",
+      "readOn": "Czytaj dalej na {host}",
+      "copyCode": "Kopiuj kod",
+      "copied": "Skopiowano",
+      "codeScrollable": "Przewijany blok kodu"
+    },
+    "player": {
+      "back": "Cofnij o 15 sekund",
+      "forward": "Przewiń do przodu o 30 sekund",
+      "play": "Odtwórz: {title}",
+      "pause": "Wstrzymaj: {title}",
+      "speed": "Szybkość odtwarzania {rate}×",
+      "speedValue": "{rate}×",
+      "position": "Pozycja odtwarzania",
+      "audioError": "Nie udało się odtworzyć tego odcinka. Sprawdź połączenie i spróbuj ponownie.",
+      "videoError": "Nie udało się odtworzyć tego wideo. Otwórz artykuł, aby obejrzeć je na stronie."
+    }
+  },
+  "catchUp": {
+    "label": "Podsumowanie",
+    "title": "Podsumowanie: {source}",
+    "articles": {
+      "one": "{count} artykuł",
+      "few": "{count} artykuły",
+      "many": "{count} artykułów",
+      "other": "{count} artykułu"
+    },
+    "capped": "Obejmuje {sent} najnowszych z {total} nieprzeczytanych",
+    "newer": {
+      "one": "{count} nowszy nieprzeczytany artykuł nie jest w tym podsumowaniu",
+      "few": "{count} nowsze nieprzeczytane artykuły nie są w tym podsumowaniu",
+      "many": "{count} nowszych nieprzeczytanych artykułów nie ma w tym podsumowaniu",
+      "other": "{count} nowszego nieprzeczytanego artykułu nie ma w tym podsumowaniu"
+    },
+    "reading": {
+      "one": "Czytanie {count} artykułu…",
+      "few": "Czytanie {count} artykułów…",
+      "many": "Czytanie {count} artykułów…",
+      "other": "Czytanie {count} artykułu…"
+    },
+    "stop": "Zatrzymaj",
+    "stopped": "Zatrzymano",
+    "copy": "Kopiuj",
+    "copied": "Skopiowano podsumowanie",
+    "again": "Podsumuj ponownie",
+    "failed": "Nie udało się napisać podsumowania. {reason}",
+    "openSettings": "Otwórz ustawienia SI",
+    "notCovered": "Nieujęte",
+    "noCitations": "Model nie powiązał żadnych punktów z artykułami.",
+    "markRead": {
+      "one": "Oznacz {count} ujęty artykuł jako przeczytany",
+      "few": "Oznacz {count} ujęte artykuły jako przeczytane",
+      "many": "Oznacz {count} ujętych artykułów jako przeczytane",
+      "other": "Oznacz {count} ujętego artykułu jako przeczytane"
+    },
+    "more": "+{count}",
+    "moreLabel": {
+      "one": "Pokaż jeszcze {count} artykuł",
+      "few": "Pokaż jeszcze {count} artykuły",
+      "many": "Pokaż jeszcze {count} artykułów",
+      "other": "Pokaż jeszcze {count} artykułu"
+    },
+    "back": "Wróć do podsumowania",
+    "truncated": "To podsumowanie urwało się, bo modelowi zabrakło miejsca.",
+    "ready": "Podsumowanie gotowe",
+    "nothingUnread": "Nie ma tu już nic nieprzeczytanego.",
+    "missingArticle": "Tego artykułu nie ma już w Twojej bibliotece"
+  },
+  "dialogs": {
+    "cancel": "Anuluj",
+    "close": "Zamknij",
+    "name": "Nazwa",
+    "folder": {
+      "label": "Folder",
+      "newTitle": "Nowy folder",
+      "renameTitle": "Zmień nazwę folderu",
+      "newDescription": "Grupuj kanały, które czytasz razem.",
+      "renameDescription": "Kanały w tym folderze zostają na swoim miejscu.",
+      "placeholder": "np. Design",
+      "create": "Utwórz folder",
+      "rename": "Zmień nazwę",
+      "created": "Utworzono {name}",
+      "renamed": "Zmieniono nazwę na {name}",
+      "emptyName": "Nadaj folderowi nazwę.",
+      "duplicateName": "Masz już folder o tej nazwie."
+    },
+    "editFeed": {
+      "title": "Edytuj kanał",
+      "description": "Zmień jego nazwę, adres albo przenieś go do innego folderu.",
+      "address": "Adres kanału",
+      "save": "Zapisz zmiany",
+      "updated": "Zaktualizowano kanał",
+      "emptyName": "Nadaj kanałowi nazwę.",
+      "duplicate": "Inny kanał używa już tego adresu.",
+      "invalidUrl": "Wpisz prawidłowy adres internetowy, na przykład example.com/feed."
+    },
+    "addFeed": {
+      "title": "Dodaj kanał",
+      "chooseTitle": "Wybierz kanały",
+      "subscribeTitle": "Zasubskrybować ten kanał?",
+      "description": "Wklej adres witryny lub kanału. Raven znajdzie wszystkie kanały, które oferuje, także podcasty i kanały YouTube.",
+      "foundOne": "Znaleziono w {host}",
+      "foundMany": {
+        "one": "Znaleziono {count} kanał w {host}",
+        "few": "Znaleziono {count} kanały w {host}",
+        "many": "Znaleziono {count} kanałów w {host}",
+        "other": "Znaleziono {count} kanału w {host}"
+      },
+      "addressLabel": "Adres witryny lub kanału",
+      "find": "Znajdź kanały",
+      "finding": "Szukanie…",
+      "findingLabel": "Szukanie kanałów w {host}",
+      "checking": "Szukanie kanałów w {host}…",
+      "errors": {
+        "invalidUrl": "Wpisz adres witryny lub kanału, na przykład vox.com.",
+        "unreachable": "Nie udało się połączyć z {host}. Sprawdź adres i połączenie.",
+        "refused": "{host} odrzucił Raven ({detail}).",
+        "siteError": "{host} odpowiedział błędem ({detail}).",
+        "timeout": "Szukanie kanałów w {host} trwało zbyt długo.",
+        "timeoutHint": "Witryna może teraz działać wolno. Spróbuj ponownie albo wklej adres samego kanału.",
+        "noFeeds": "Nie znaleziono kanałów w {host}.",
+        "noFeedsHint": "Jeśli znasz adres samego kanału, wklej go zamiast tego. Często kończy się na /feed lub /rss.",
+        "pasteFeed": "Wklej zamiast tego adres samego kanału. Często kończy się na /feed lub /rss."
+      },
+      "kind": {
+        "podcast": "Podcast",
+        "youtube": "Kanał YouTube",
+        "video": "Kanał wideo"
+      },
+      "items": {
+        "one": "{count} element",
+        "few": "{count} elementy",
+        "many": "{count} elementów",
+        "other": "{count} elementu"
+      },
+      "updated": "Zaktualizowano {ago}",
+      "feedFound": "Znaleziono kanał",
+      "feedsFound": "Znaleziono kanały",
+      "subscribeTo": "Subskrybuj {title}",
+      "followingBadge": "Subskrybowane",
+      "latest": "Najnowszy: {#title}{title}{/title}",
+      "addTo": "Dodaj do",
+      "newFolderName": "Nazwa nowego folderu",
+      "createFolder": "Utwórz",
+      "differentAddress": "Inny adres",
+      "subscribe": "Subskrybuj",
+      "alreadyFollowing": "Już subskrybowane",
+      "subscribeCount": {
+        "one": "Subskrybuj {count} kanał",
+        "few": "Subskrybuj {count} kanały",
+        "many": "Subskrybuj {count} kanałów",
+        "other": "Subskrybuj {count} kanału"
+      },
+      "feedCount": {
+        "one": "{count} kanał",
+        "few": "{count} kanały",
+        "many": "{count} kanałów",
+        "other": "{count} kanału"
+      },
+      "following": "Subskrybujesz: {name}",
+      "imported": {
+        "one": "Zaimportowano {count} artykuł.",
+        "few": "Zaimportowano {count} artykuły.",
+        "many": "Zaimportowano {count} artykułów.",
+        "other": "Zaimportowano {count} artykułu."
+      }
+    }
+  },
+  "cron": {
+    "shape": "Użyj pięciu pól: minuta godzina dzień miesiąc dzień tygodnia.",
+    "fields": {
+      "minute": "Minuta",
+      "hour": "Godzina",
+      "day": "Dzień",
+      "month": "Miesiąc",
+      "weekday": "Dzień tygodnia"
+    },
+    "range": "Pole „{field}” musi mieścić się między {min} a {max}.",
+    "syntax": "Pole „{field}” o wartości „{value}” nie jest poprawną składnią cron.",
+    "everyMinutes": {
+      "one": "Co {count} minutę",
+      "few": "Co {count} minuty",
+      "many": "Co {count} minut",
+      "other": "Co {count} minuty"
+    },
+    "everyHour": "Co godzinę",
+    "daily": "Raz dziennie",
+    "everyHours": {
+      "one": "Co {count} godzinę",
+      "few": "Co {count} godziny",
+      "many": "Co {count} godzin",
+      "other": "Co {count} godziny"
+    },
+    "manual": "Tylko ręczne odświeżanie",
+    "custom": "Własny harmonogram ({cron})"
+  },
+  "notices": {
+    "save": {
+      "tooLargeTitle": "Twoja biblioteka jest za duża, by ją zapisać",
+      "tooLargeDescription": "Zmiany wprowadzone teraz nie zostaną zachowane po zamknięciu aplikacji. Usuń kanały, których już nie czytasz, aby zrobić miejsce.",
+      "failedTitle": "Nie udało się zapisać zmian",
+      "failedDescription": "Ostatnie zmiany mogą nie zostać zachowane po zamknięciu aplikacji."
+    },
+    "articles": {
+      "loadFailedTitle": "Nie udało się wczytać artykułów",
+      "loadFailedDescription": "Spróbuj ponownie za chwilę. Sama biblioteka nie została naruszona."
+    },
+    "library": {
+      "corruptTitle": "Plik Twojej biblioteki był uszkodzony",
+      "corruptDescription": "Raven Reader zachował uszkodzony plik w {path} i utworzył nową, pustą bibliotekę.",
+      "corruptUnsavedDescription": "Raven Reader zachował uszkodzony plik w {path}, ale nie mógł utworzyć nowego pliku biblioteki. Widzisz pustą bibliotekę, a zmiany wprowadzone teraz nie zostaną zachowane po zamknięciu aplikacji.",
+      "lockedTitle": "Twoja biblioteka jest w użyciu",
+      "lockedDescription": "Może ją mieć otwartą inna kopia Raven Reader. Widzisz pustą bibliotekę, a zmiany wprowadzone teraz nie zostaną zachowane po zamknięciu aplikacji.",
+      "unavailableTitle": "Nie udało się otworzyć biblioteki",
+      "unavailableDescription": "Raven Reader nie może odczytać ani zapisać pliku biblioteki, więc widzisz pustą bibliotekę, a zmiany wprowadzone teraz nie zostaną zachowane po zamknięciu aplikacji. Sprawdź, czy folder pliku jest zapisywalny.",
+      "wrongProfileTitle": "Ten plik biblioteki należy do innego profilu",
+      "wrongProfileDescription": "Widzisz pustą bibliotekę, a zmiany wprowadzone teraz nie zostaną zachowane po zamknięciu aplikacji."
+    }
+  },
+  "menu": {
+    "about": "O programie {name}",
+    "services": "Usługi",
+    "hide": "Ukryj {name}",
+    "hideOthers": "Ukryj pozostałe",
+    "showAll": "Pokaż wszystko",
+    "quit": "Zakończ {name}",
+    "file": "Plik",
+    "edit": "Edycja",
+    "undo": "Cofnij",
+    "redo": "Ponów",
+    "cut": "Wytnij",
+    "copy": "Kopiuj",
+    "paste": "Wklej",
+    "pasteAndMatchStyle": "Wklej i dopasuj styl",
+    "delete": "Usuń",
+    "selectAll": "Zaznacz wszystko",
+    "speech": "Mowa",
+    "startSpeaking": "Rozpocznij mówienie",
+    "stopSpeaking": "Zakończ mówienie",
+    "view": "Widok",
+    "actualSize": "Rzeczywisty rozmiar",
+    "zoomIn": "Powiększ",
+    "zoomOut": "Pomniejsz",
+    "toggleFullScreen": "Przełącz pełny ekran",
+    "window": "Okno",
+    "minimize": "Zwiń",
+    "zoom": "Powiększ okno",
+    "close": "Zamknij",
+    "bringAllToFront": "Przenieś wszystko na wierzch"
+  },
+  "files": {
+    "importTitle": "Import OPML",
+    "exportTitle": "Eksport do OPML",
+    "allFiles": "Wszystkie pliki",
+    "exportName": "Subskrypcje Raven Reader {date}.opml"
+  },
+  "startup": {
+    "errorTitle": "Raven Reader nie może się uruchomić",
+    "errorBody": "Nie udało się skonfigurować jego biblioteki. Ponowna instalacja aplikacji może to naprawić."
+  },
+  "tray": {
+    "open": "Otwórz Raven",
+    "refreshNow": "Odśwież teraz",
+    "quit": "Zakończ",
+    "background": "Raven nadal działa, aby odświeżać Twoje kanały. Zakończ go z menu jego ikony."
+  }
+}

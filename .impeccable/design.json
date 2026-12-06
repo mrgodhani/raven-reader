@@ -1,0 +1,1046 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-04T02:20:38.297Z",
+  "title": "Design System: Raven Reader",
+  "extensions": {
+    "colorMeta": {
+      "accent": {
+        "role": "primary",
+        "displayName": "Signal Blue",
+        "canonical": "#2f6feb",
+        "tonalRamp": [
+          "#0c1527",
+          "#162e5c",
+          "#1a4497",
+          "#1859d7",
+          "#487ee6",
+          "#86a7e7",
+          "#beceed",
+          "#f0f3fa"
+        ]
+      },
+      "signal-dark": {
+        "role": "primary",
+        "displayName": "Bright Signal (dark)",
+        "canonical": "#4c8dff",
+        "tonalRamp": [
+          "#09152a",
+          "#0e2d63",
+          "#0c43a4",
+          "#0358ec",
+          "#377df6",
+          "#7ba6f1",
+          "#b9cef2",
+          "#eff3fb"
+        ]
+      },
+      "link-dark": {
+        "role": "primary",
+        "displayName": "Link Blue (dark)",
+        "canonical": "#6ea3ff",
+        "tonalRamp": [
+          "#0b1628",
+          "#15305c",
+          "#1d4a92",
+          "#2a66cb",
+          "#6ea3ff",
+          "#9fc2ff",
+          "#cfe0ff",
+          "#f1f6ff"
+        ]
+      },
+      "on-accent": {
+        "role": "primary",
+        "displayName": "On Signal Blue",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#1a1a1a",
+          "#393939",
+          "#585858",
+          "#777777",
+          "#979797",
+          "#b6b6b6",
+          "#d5d5d5",
+          "#f5f5f5"
+        ]
+      },
+      "reader-dark": {
+        "role": "neutral",
+        "displayName": "Reader Black",
+        "canonical": "#08090a",
+        "tonalRamp": [
+          "#181a1b",
+          "#34393e",
+          "#505861",
+          "#6b7784",
+          "#8c97a1",
+          "#b0b6bd",
+          "#d2d5d9",
+          "#f4f5f5"
+        ]
+      },
+      "list-dark": {
+        "role": "neutral",
+        "displayName": "List Black",
+        "canonical": "#0b0c0d",
+        "tonalRamp": [
+          "#181a1b",
+          "#35393c",
+          "#52585e",
+          "#6e7781",
+          "#8f979f",
+          "#b1b6bb",
+          "#d3d5d8",
+          "#f4f5f5"
+        ]
+      },
+      "sidebar-dark": {
+        "role": "neutral",
+        "displayName": "Sidebar Black",
+        "canonical": "#0f1011",
+        "tonalRamp": [
+          "#181a1b",
+          "#36393b",
+          "#53585d",
+          "#70777f",
+          "#91979d",
+          "#b2b6ba",
+          "#d4d5d7",
+          "#f4f5f5"
+        ]
+      },
+      "popover-dark": {
+        "role": "neutral",
+        "displayName": "Popover Black",
+        "canonical": "#141517",
+        "tonalRamp": [
+          "#18191b",
+          "#36383c",
+          "#53565d",
+          "#6f7580",
+          "#90959d",
+          "#b2b5ba",
+          "#d3d5d7",
+          "#f4f5f5"
+        ]
+      },
+      "hover-dark": {
+        "role": "neutral",
+        "displayName": "Hover (dark)",
+        "canonical": "#151618",
+        "tonalRamp": [
+          "#18191b",
+          "#36383c",
+          "#53565d",
+          "#70757f",
+          "#90959d",
+          "#b2b5ba",
+          "#d4d5d7",
+          "#f4f5f5"
+        ]
+      },
+      "muted-dark": {
+        "role": "neutral",
+        "displayName": "Muted (dark)",
+        "canonical": "#17181a",
+        "tonalRamp": [
+          "#19191a",
+          "#36383b",
+          "#54575d",
+          "#70757f",
+          "#91959d",
+          "#b3b5ba",
+          "#d4d5d7",
+          "#f4f5f5"
+        ]
+      },
+      "active-dark": {
+        "role": "neutral",
+        "displayName": "Active (dark)",
+        "canonical": "#1b1c1f",
+        "tonalRamp": [
+          "#18191b",
+          "#36373c",
+          "#53565d",
+          "#6f737f",
+          "#90949d",
+          "#b2b4ba",
+          "#d3d4d7",
+          "#f4f5f5"
+        ]
+      },
+      "hairline-dark": {
+        "role": "neutral",
+        "displayName": "Hairline (dark)",
+        "canonical": "#1f2023",
+        "tonalRamp": [
+          "#19191a",
+          "#36383b",
+          "#54565d",
+          "#70747f",
+          "#91949d",
+          "#b3b4ba",
+          "#d4d5d7",
+          "#f4f5f5"
+        ]
+      },
+      "input-dark": {
+        "role": "neutral",
+        "displayName": "Input Edge (dark)",
+        "canonical": "#2a2b2f",
+        "tonalRamp": [
+          "#19191a",
+          "#36373b",
+          "#54565c",
+          "#71747e",
+          "#91949c",
+          "#b3b4b9",
+          "#d4d4d7",
+          "#f4f5f5"
+        ]
+      },
+      "selected-dark": {
+        "role": "neutral",
+        "displayName": "Selected Tint (dark)",
+        "canonical": "#111a29",
+        "tonalRamp": [
+          "#131820",
+          "#27344a",
+          "#395078",
+          "#476ba8",
+          "#6f8dbe",
+          "#9eb0ce",
+          "#cad2e1",
+          "#f2f4f7"
+        ]
+      },
+      "text-dark": {
+        "role": "neutral",
+        "displayName": "Ink (dark)",
+        "canonical": "#f4f5f6",
+        "tonalRamp": [
+          "#181a1b",
+          "#35393d",
+          "#515860",
+          "#6c7783",
+          "#8d97a0",
+          "#b0b6bc",
+          "#d3d5d8",
+          "#f4f5f5"
+        ]
+      },
+      "sidebar-text-dark": {
+        "role": "neutral",
+        "displayName": "Sidebar Ink (dark)",
+        "canonical": "#e6e7e9",
+        "tonalRamp": [
+          "#18191b",
+          "#36383c",
+          "#53575d",
+          "#70757f",
+          "#91959d",
+          "#b2b5ba",
+          "#d4d5d7",
+          "#f4f5f5"
+        ]
+      },
+      "text-muted-dark": {
+        "role": "neutral",
+        "displayName": "Muted Ink (dark)",
+        "canonical": "#8b9099",
+        "tonalRamp": [
+          "#18191b",
+          "#36383c",
+          "#53575d",
+          "#70757f",
+          "#91959d",
+          "#b2b5ba",
+          "#d4d5d7",
+          "#f4f5f5"
+        ]
+      },
+      "reader-light": {
+        "role": "neutral",
+        "displayName": "White Pane",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#1a1a1a",
+          "#393939",
+          "#585858",
+          "#777777",
+          "#979797",
+          "#b6b6b6",
+          "#d5d5d5",
+          "#f5f5f5"
+        ]
+      },
+      "list-light": {
+        "role": "neutral",
+        "displayName": "List White",
+        "canonical": "#fcfcfd",
+        "tonalRamp": [
+          "#16161d",
+          "#303041",
+          "#494967",
+          "#60608f",
+          "#8484aa",
+          "#aaaac2",
+          "#d0d0db",
+          "#f4f4f6"
+        ]
+      },
+      "sidebar-light": {
+        "role": "neutral",
+        "displayName": "Soft Grey Sidebar",
+        "canonical": "#f6f6f7",
+        "tonalRamp": [
+          "#19191a",
+          "#36363b",
+          "#54545d",
+          "#71717e",
+          "#91919c",
+          "#b3b3ba",
+          "#d4d4d7",
+          "#f4f4f5"
+        ]
+      },
+      "muted-light": {
+        "role": "neutral",
+        "displayName": "Muted (light)",
+        "canonical": "#f1f1f3",
+        "tonalRamp": [
+          "#18181b",
+          "#36363c",
+          "#52525e",
+          "#6f6f80",
+          "#8f8f9e",
+          "#b2b2bb",
+          "#d3d3d8",
+          "#f4f4f5"
+        ]
+      },
+      "active-light": {
+        "role": "neutral",
+        "displayName": "Active (light)",
+        "canonical": "#ececef",
+        "tonalRamp": [
+          "#18181b",
+          "#35353c",
+          "#52525f",
+          "#6e6e81",
+          "#8f8f9f",
+          "#b1b1bb",
+          "#d3d3d8",
+          "#f4f4f5"
+        ]
+      },
+      "hairline-light": {
+        "role": "neutral",
+        "displayName": "Hairline (light)",
+        "canonical": "#e6e6e9",
+        "tonalRamp": [
+          "#18181b",
+          "#36363c",
+          "#53535d",
+          "#70707f",
+          "#91919d",
+          "#b2b2ba",
+          "#d4d4d7",
+          "#f4f4f5"
+        ]
+      },
+      "input-light": {
+        "role": "neutral",
+        "displayName": "Input Edge (light)",
+        "canonical": "#dcdce0",
+        "tonalRamp": [
+          "#19191a",
+          "#36363b",
+          "#54545d",
+          "#70707f",
+          "#91919d",
+          "#b3b3ba",
+          "#d4d4d7",
+          "#f4f4f5"
+        ]
+      },
+      "selected-light": {
+        "role": "neutral",
+        "displayName": "Selected Tint (light)",
+        "canonical": "#e8effd",
+        "tonalRamp": [
+          "#0c1527",
+          "#152d5d",
+          "#184398",
+          "#1657d9",
+          "#467ce7",
+          "#85a6e8",
+          "#bdcdee",
+          "#f0f3fa"
+        ]
+      },
+      "text-light": {
+        "role": "neutral",
+        "displayName": "Ink (light)",
+        "canonical": "#1b1b1f",
+        "tonalRamp": [
+          "#18181b",
+          "#36363c",
+          "#53535d",
+          "#6f6f7f",
+          "#90909d",
+          "#b2b2ba",
+          "#d3d3d7",
+          "#f4f4f5"
+        ]
+      },
+      "sidebar-text-light": {
+        "role": "neutral",
+        "displayName": "Sidebar Ink (light)",
+        "canonical": "#26272b",
+        "tonalRamp": [
+          "#18191b",
+          "#36373b",
+          "#53555d",
+          "#70737f",
+          "#91939d",
+          "#b3b4ba",
+          "#d4d4d7",
+          "#f4f5f5"
+        ]
+      },
+      "text-muted-light": {
+        "role": "neutral",
+        "displayName": "Muted Ink (light)",
+        "canonical": "#63666d",
+        "tonalRamp": [
+          "#19191a",
+          "#37383b",
+          "#55575c",
+          "#72757d",
+          "#92959b",
+          "#b3b5b9",
+          "#d4d5d7",
+          "#f5f5f5"
+        ]
+      },
+      "warning-dark": {
+        "role": "status",
+        "displayName": "Amber (dark)",
+        "canonical": "#e0a23a",
+        "tonalRamp": [
+          "#251d0e",
+          "#58411a",
+          "#8f6621",
+          "#cc8d23",
+          "#dca851",
+          "#e1c18b",
+          "#ebdbc0",
+          "#f9f6f0"
+        ]
+      },
+      "warning-light": {
+        "role": "status",
+        "displayName": "Amber (light)",
+        "canonical": "#a16207",
+        "tonalRamp": [
+          "#241a08",
+          "#4d3810",
+          "#7a5810",
+          "#a16207",
+          "#c98a2c",
+          "#ddb26a",
+          "#ecd6ad",
+          "#faf4e8"
+        ]
+      },
+      "success-dark": {
+        "role": "status",
+        "displayName": "Green (dark)",
+        "canonical": "#3fb96b",
+        "tonalRamp": [
+          "#112217",
+          "#244e33",
+          "#337e4e",
+          "#3eb168",
+          "#68c68a",
+          "#99d3ae",
+          "#c7e4d2",
+          "#f2f8f4"
+        ]
+      },
+      "success-light": {
+        "role": "status",
+        "displayName": "Green (light)",
+        "canonical": "#2c9a5a",
+        "tonalRamp": [
+          "#102318",
+          "#215135",
+          "#2e8251",
+          "#37b86d",
+          "#62cc8e",
+          "#95d7b1",
+          "#c5e6d3",
+          "#f1f8f4"
+        ]
+      },
+      "destructive-dark": {
+        "role": "status",
+        "displayName": "Red (dark)",
+        "canonical": "#f05252",
+        "tonalRamp": [
+          "#270c0c",
+          "#5d1515",
+          "#981818",
+          "#d91616",
+          "#e74646",
+          "#e88585",
+          "#eebdbd",
+          "#faf0f0"
+        ]
+      },
+      "destructive-light": {
+        "role": "status",
+        "displayName": "Red (light)",
+        "canonical": "#d93036",
+        "tonalRamp": [
+          "#250e0f",
+          "#561b1d",
+          "#8d2428",
+          "#c8272d",
+          "#d9555a",
+          "#df8e90",
+          "#e9c2c3",
+          "#f9f1f1"
+        ]
+      },
+      "syntax-keyword-light": {
+        "role": "syntax",
+        "displayName": "Syntax Violet (light)",
+        "canonical": "#6b4fb8",
+        "tonalRamp": [
+          "#201837",
+          "#36285c",
+          "#4b3781",
+          "#6047a6",
+          "#7a61bf",
+          "#9784cd",
+          "#b5a7dc",
+          "#d3caea"
+        ]
+      },
+      "syntax-keyword-dark": {
+        "role": "syntax",
+        "displayName": "Syntax Violet (dark)",
+        "canonical": "#b79cf2",
+        "tonalRamp": [
+          "#372f49",
+          "#5c4e79",
+          "#806da9",
+          "#a58cda",
+          "#bea6f3",
+          "#cdbaf6",
+          "#dbcef8",
+          "#e9e1fb"
+        ]
+      },
+      "syntax-string-light": {
+        "role": "syntax",
+        "displayName": "Syntax Rust (light)",
+        "canonical": "#8a4a2a",
+        "tonalRamp": [
+          "#29160d",
+          "#452515",
+          "#61341d",
+          "#7c4326",
+          "#965c3f",
+          "#ad806a",
+          "#c4a494",
+          "#dcc9bf"
+        ]
+      },
+      "syntax-string-dark": {
+        "role": "syntax",
+        "displayName": "Syntax Rust (dark)",
+        "canonical": "#e0a27a",
+        "tonalRamp": [
+          "#433125",
+          "#70513d",
+          "#9d7155",
+          "#ca926e",
+          "#e3ab87",
+          "#e9bea2",
+          "#f0d0bc",
+          "#f6e3d7"
+        ]
+      },
+      "syntax-number-light": {
+        "role": "syntax",
+        "displayName": "Syntax Teal (light)",
+        "canonical": "#1f6f78",
+        "tonalRamp": [
+          "#092124",
+          "#10383c",
+          "#164e54",
+          "#1c646c",
+          "#357d86",
+          "#629aa0",
+          "#8fb7bc",
+          "#bcd4d6"
+        ]
+      },
+      "syntax-number-dark": {
+        "role": "syntax",
+        "displayName": "Syntax Teal (dark)",
+        "canonical": "#6cc4cc",
+        "tonalRamp": [
+          "#203b3d",
+          "#366266",
+          "#4c898f",
+          "#61b0b8",
+          "#7bcad1",
+          "#98d6db",
+          "#b6e2e6",
+          "#d3edf0"
+        ]
+      },
+      "syntax-title-light": {
+        "role": "syntax",
+        "displayName": "Syntax Orchid (light)",
+        "canonical": "#8a4b8f",
+        "tonalRamp": [
+          "#29162b",
+          "#452648",
+          "#613464",
+          "#7c4481",
+          "#965d9a",
+          "#ad81b1",
+          "#c4a5c7",
+          "#dcc9dd"
+        ]
+      },
+      "syntax-title-dark": {
+        "role": "syntax",
+        "displayName": "Syntax Orchid (dark)",
+        "canonical": "#d69be0",
+        "tonalRamp": [
+          "#402e43",
+          "#6b4e70",
+          "#966c9d",
+          "#c18cca",
+          "#daa5e3",
+          "#e2b9e9",
+          "#eacdf0",
+          "#f3e1f6"
+        ]
+      },
+      "syntax-comment-light": {
+        "role": "syntax",
+        "displayName": "Syntax Comment Ink (light)",
+        "canonical": "#63666d",
+        "tonalRamp": [
+          "#1e1f21",
+          "#323336",
+          "#45474c",
+          "#595c62",
+          "#73757c",
+          "#929499",
+          "#b1b2b6",
+          "#d0d1d3"
+        ]
+      },
+      "syntax-comment-dark": {
+        "role": "syntax",
+        "displayName": "Syntax Comment Ink (dark)",
+        "canonical": "#8b9099",
+        "tonalRamp": [
+          "#2a2b2e",
+          "#46484c",
+          "#61656b",
+          "#7d828a",
+          "#979ba3",
+          "#aeb1b8",
+          "#c5c8cc",
+          "#dcdee0"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Article title in the reader; scales with the reading size."
+      },
+      "page-title": {
+        "displayName": "Page Title",
+        "purpose": "Settings section headers."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "List header, wordmark, dialog titles."
+      },
+      "reading": {
+        "displayName": "Reading",
+        "purpose": "Article bodies on a 68ch measure; user-adjustable size."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Sidebar items, article-row titles."
+      },
+      "body-sm": {
+        "displayName": "Body Small",
+        "purpose": "Summaries, toolbar labels, tables, inputs."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Group labels, counts, metadata, table headers; tabular numerals."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Inline code and code blocks in article bodies."
+      }
+    },
+    "shadows": [
+      {
+        "name": "segment-lift",
+        "value": "0 1px 2px rgb(0 0 0 / 0.12)",
+        "purpose": "Pressed segment of a segmented control (light)."
+      },
+      {
+        "name": "floating-md",
+        "value": "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
+        "purpose": "Popovers and menus (Tailwind shadow-md). Toasts take the toast library's own float."
+      },
+      {
+        "name": "floating-lg",
+        "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+        "purpose": "Dialogs, over an 80% black scrim (Tailwind shadow-lg)."
+      },
+      {
+        "name": "media-badge",
+        "value": "0 8px 24px rgb(0 0 0 / 0.35)",
+        "purpose": "Round play button floating over a video poster."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Default timing function for every transition (@theme --default-transition-timing-function)."
+      },
+      {
+        "name": "duration-default",
+        "value": "160ms",
+        "purpose": "Default transition duration (@theme --default-transition-duration); buttons and primitives, the drop zone dragged-over tint, the disclosure chevron. Entering dialog step in the Add feed cross-fade."
+      },
+      {
+        "name": "duration-state",
+        "value": "150ms",
+        "purpose": "Hover, selection, chevron rotation, star scale, resize-handle tint. Favicon fade-in once loaded."
+      },
+      {
+        "name": "duration-step-out",
+        "value": "100ms",
+        "purpose": "Leaving dialog step in the Add feed cross-fade; the entering step uses the 160ms default."
+      },
+      {
+        "name": "duration-state-slow",
+        "value": "200ms",
+        "purpose": "Unread dot fade-in, media hover, import progress-bar width."
+      },
+      {
+        "name": "duration-dot-out",
+        "value": "300ms",
+        "purpose": "Unread dot fade-out when an article is opened."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.01ms",
+        "purpose": "Global override for all transitions and animations under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [],
+    "scriptStacks": {
+      "rule": "Inter Variable stays first in every stack, so Latin, Cyrillic and Greek letters and Western digits are set in Inter in every language. After it, a :lang() rule adds the platform face for the script, then the default tail. No fonts are bundled; macOS ships every face below and on Linux the Noto faces come with the distribution’s language support.",
+      "tail": [
+        "ui-sans-serif",
+        "system-ui",
+        "-apple-system",
+        "Segoe UI",
+        "sans-serif"
+      ],
+      "ja": [
+        "Inter Variable",
+        "Hiragino Sans",
+        "Hiragino Kaku Gothic ProN",
+        "Noto Sans CJK JP",
+        "Noto Sans JP",
+        "ui-sans-serif",
+        "system-ui",
+        "-apple-system",
+        "Segoe UI",
+        "sans-serif"
+      ],
+      "zh-CN": [
+        "Inter Variable",
+        "PingFang SC",
+        "Noto Sans CJK SC",
+        "Noto Sans SC",
+        "ui-sans-serif",
+        "system-ui",
+        "-apple-system",
+        "Segoe UI",
+        "sans-serif"
+      ],
+      "zh-TW": [
+        "Inter Variable",
+        "PingFang TC",
+        "Noto Sans CJK TC",
+        "Noto Sans TC",
+        "ui-sans-serif",
+        "system-ui",
+        "-apple-system",
+        "Segoe UI",
+        "sans-serif"
+      ],
+      "ar": [
+        "Inter Variable",
+        "SF Arabic",
+        "Geeza Pro",
+        "Noto Sans Arabic",
+        "Noto Naskh Arabic",
+        "ui-sans-serif",
+        "system-ui",
+        "-apple-system",
+        "Segoe UI",
+        "sans-serif"
+      ],
+      "tracking": "Negative tracking (headline -0.022em, page title -0.015em, title -0.01em) is zeroed for ja, zh-CN, zh-TW and ar, on the element’s own language, so the reading column (lang=\"en\") keeps it. Arabic is never letter-spaced. Translated text uses no text-transform and no italics."
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one filled action per region: Add feed, confirm in dialogs.",
+      "html": "<button class=\"ds-btn-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg>Add feed</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:none;border-radius:6px;background:var(--primary,#2f6feb);color:#fff;font:500 14px 'Inter Variable',system-ui,sans-serif;transition:background-color .15s cubic-bezier(.16,1,.3,1)}.ds-btn-primary:hover{background:color-mix(in srgb,var(--primary,#2f6feb) 90%,transparent)}.ds-btn-primary:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--ring,#2f6feb) 50%,transparent);border-color:var(--ring,#2f6feb)}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Companion to a primary (New folder, Cancel), and the lone action where nothing is primary (Choose file…, Export N feeds…).",
+      "html": "<button class=\"ds-btn-outline\">Cancel</button>",
+      "css": ".ds-btn-outline{height:32px;padding:0 12px;border:1px solid var(--border,#e6e6e9);border-radius:6px;background:var(--background,#fff);color:var(--foreground,#1b1b1f);font:500 14px 'Inter Variable',system-ui,sans-serif;box-shadow:0 1px 2px rgb(0 0 0/.05);transition:background-color .15s cubic-bezier(.16,1,.3,1)}.ds-btn-outline:hover{background:var(--accent,#ececef)}.ds-btn-outline:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--ring,#2f6feb) 50%,transparent);border-color:var(--ring,#2f6feb)}"
+    },
+    {
+      "name": "Toolbar Toggle",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Labelled ghost button in the reader toolbar; pressed state takes the selected tint with an Ink label.",
+      "html": "<div style=\"display:flex;gap:4px\"><button class=\"ds-btn-ghost\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/></svg>Open in browser</button><button class=\"ds-btn-ghost\" aria-pressed=\"true\"><b>Bi</b>onic</button></div>",
+      "css": ".ds-btn-ghost{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:none;border-radius:6px;background:transparent;color:var(--muted-foreground,#63666d);font:500 13px 'Inter Variable',system-ui,sans-serif;transition:background-color .15s cubic-bezier(.16,1,.3,1),color .15s cubic-bezier(.16,1,.3,1)}.ds-btn-ghost:hover{background:var(--accent,#ececef);color:var(--foreground,#1b1b1f)}.ds-btn-ghost[aria-pressed=true]{background:var(--selected,#e8effd);color:var(--foreground,#1b1b1f)}.ds-btn-ghost:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--ring,#2f6feb) 50%,transparent);border-color:var(--ring,#2f6feb)}"
+    },
+    {
+      "name": "Search Field",
+      "kind": "input",
+      "refersTo": "input-search",
+      "description": "Filled 32px search in the list header; lifts to the pane background with a blue edge on focus.",
+      "html": "<label class=\"ds-search\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><input type=\"search\" placeholder=\"Search articles\"></label>",
+      "css": ".ds-search{position:relative;display:block;width:320px}.ds-search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted-foreground,#63666d);pointer-events:none}.ds-search input{box-sizing:border-box;width:100%;height:32px;padding:0 32px;border:1px solid transparent;border-radius:6px;background:var(--muted,#f1f1f3);color:var(--foreground,#1b1b1f);font:13px 'Inter Variable',system-ui,sans-serif;outline:none;transition:background-color .15s cubic-bezier(.16,1,.3,1),border-color .15s cubic-bezier(.16,1,.3,1)}.ds-search input::placeholder{color:var(--muted-foreground,#63666d)}.ds-search input:focus{background:var(--background,#fff);border-color:color-mix(in srgb,var(--ring,#2f6feb) 60%,transparent)}"
+    },
+    {
+      "name": "Sidebar Navigation",
+      "kind": "nav",
+      "refersTo": "sidebar-item",
+      "description": "30px source rows with muted icons and tabular unread counts; active takes the Active tone.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item is-active\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"22 12 16 12 14 15 10 15 8 12 2 12\"/><path d=\"M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z\"/></svg>All articles<span>13</span></a><a class=\"ds-nav-item\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polygon points=\"12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2\"/></svg>Favourites</a></nav>",
+      "css": ".ds-nav{display:grid;gap:1px;width:240px;padding:8px;background:var(--sidebar,#f6f6f7)}.ds-nav-item{display:flex;align-items:center;gap:10px;height:30px;padding:0 8px;border-radius:6px;color:color-mix(in srgb,var(--sidebar-foreground,#26272b) 85%,transparent);font:14px 'Inter Variable',system-ui,sans-serif;transition:background-color .15s cubic-bezier(.16,1,.3,1)}.ds-nav-item svg{color:var(--muted-foreground,#63666d)}.ds-nav-item span{margin-left:auto;font-size:12px;color:var(--muted-foreground,#63666d);font-variant-numeric:tabular-nums}.ds-nav-item:hover{background:var(--hover,#f1f1f3)}.ds-nav-item.is-active{background:var(--accent,#ececef);color:var(--foreground,#1b1b1f);font-weight:500}"
+    },
+    {
+      "name": "Article Row",
+      "kind": "custom",
+      "refersTo": "article-row",
+      "description": "The list unit: unread dot, two-line title, optional summary, meta line and 56x44 thumbnail.",
+      "html": "<div class=\"ds-rows\"><button class=\"ds-row\"><span class=\"ds-dot\"></span><span class=\"ds-row-main\"><span class=\"ds-row-title\">A grid system for people who hate grid systems</span><span class=\"ds-row-sum\">Twelve columns are a habit, not a law. A looser system that still lines up when you need it to.</span><span class=\"ds-row-meta\">Grid Theory · 1 day ago · 1 min</span></span><span class=\"ds-thumb\"></span></button><button class=\"ds-row is-selected\"><span class=\"ds-dot is-read\"></span><span class=\"ds-row-main\"><span class=\"ds-row-title is-read\">The quiet return of the personal website</span><span class=\"ds-row-meta\">Margins &amp; Measures · 1 day ago · 2 min</span></span><span class=\"ds-thumb\"></span></button></div>",
+      "css": ".ds-rows{width:400px;background:var(--list,#fcfcfd)}.ds-row{display:flex;gap:10px;width:100%;padding:12px 14px;border:0;border-bottom:1px solid color-mix(in srgb,var(--border,#e6e6e9) 70%,transparent);background:transparent;text-align:left;font-family:'Inter Variable',system-ui,sans-serif;transition:background-color .15s cubic-bezier(.16,1,.3,1)}.ds-row:hover{background:var(--hover,#f1f1f3)}.ds-row.is-selected{background:var(--selected,#e8effd)}.ds-row:focus-visible{outline:2px solid var(--ring,#2f6feb);outline-offset:-2px}.ds-dot{flex:none;width:8px;height:8px;margin-top:7px;border-radius:50%;background:var(--unread,#2f6feb)}.ds-dot.is-read{background:transparent}.ds-row-main{display:flex;flex-direction:column;flex:1;min-width:0}.ds-row-title{font-size:14px;line-height:1.35;font-weight:600;color:var(--foreground,#1b1b1f)}.ds-row-title.is-read{font-weight:500}.ds-row-sum{margin-top:4px;font-size:13px;line-height:1.45;color:var(--muted-foreground,#63666d)}.ds-row-meta{margin-top:6px;font-size:12px;color:var(--muted-foreground,#63666d);font-variant-numeric:tabular-nums}.ds-thumb{flex:none;width:56px;height:44px;margin-top:2px;border-radius:6px;background:var(--muted,#f1f1f3)}"
+    },
+    {
+      "name": "Unread/All Switch",
+      "kind": "chip",
+      "refersTo": "segmented",
+      "description": "Segmented filter in the list header; the pressed segment lifts with the only in-pane shadow.",
+      "html": "<div class=\"ds-seg\"><button aria-pressed=\"true\">Unread</button><button>All</button></div>",
+      "css": ".ds-seg{display:inline-flex;padding:2px;border-radius:6px;background:var(--muted,#f1f1f3)}.ds-seg button{height:24px;padding:0 10px;border:0;border-radius:5px;background:transparent;color:var(--muted-foreground,#63666d);font:500 12px 'Inter Variable',system-ui,sans-serif;transition:background-color .15s cubic-bezier(.16,1,.3,1),color .15s cubic-bezier(.16,1,.3,1)}.ds-seg button:hover{color:var(--foreground,#1b1b1f)}.ds-seg button[aria-pressed=true]{background:var(--background,#fff);color:var(--foreground,#1b1b1f);box-shadow:0 1px 2px rgb(0 0 0/.12)}"
+    },
+    {
+      "name": "Connection Notice",
+      "kind": "card",
+      "refersTo": "settings-notice",
+      "description": "The 12px hairline notice under every Settings header, stating what is saved and what is not connected.",
+      "html": "<p class=\"ds-notice\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 16v-4\"/><path d=\"M12 8h.01\"/></svg><span>Everything here is saved. Sync and the proxy aren’t connected yet, so finding and adding feeds connects directly, without your proxy settings.</span></p>",
+      "css": ".ds-notice{display:flex;align-items:flex-start;gap:8px;max-width:720px;margin:0;padding:8px 12px;border:1px solid var(--border,#e6e6e9);border-radius:6px;background:color-mix(in srgb,var(--muted,#f1f1f3) 50%,transparent);color:var(--muted-foreground,#63666d);font:12px/1.6 'Inter Variable',system-ui,sans-serif}.ds-notice svg{flex:none;margin-top:2px}.ds-notice b{font-weight:500;color:var(--foreground,#1b1b1f)}"
+    },
+    {
+      "name": "Feed Option Row",
+      "kind": "custom",
+      "refersTo": "feed-option-row",
+      "description": "A result row in the Add feed dialog's choose step, inside a bordered 8px list.",
+      "html": "<ul class=\"ds-feedlist\"><li class=\"ds-feedopt\"><span class=\"ds-check\" role=\"checkbox\" aria-checked=\"true\" tabindex=\"0\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\"/></svg></span><div class=\"ds-feedopt-body\"><p class=\"ds-feedopt-title\"><span>The Verge</span></p><p class=\"ds-feedopt-sub\">theverge.com/rss/index.xml</p><p class=\"ds-feedopt-sub ds-tnum\">Atom · 10 items · Updated 2h ago</p><p class=\"ds-feedopt-sub\">Latest: <span class=\"ds-feedopt-latest\">A quieter phone, finally</span></p></div></li><li class=\"ds-feedopt ds-feedopt-following\"><span class=\"ds-check\" aria-checked=\"true\" aria-disabled=\"true\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\"/></svg></span><div class=\"ds-feedopt-body\"><p class=\"ds-feedopt-title\"><span>The Verge – Reviews</span><span class=\"ds-pill\">Following</span></p><p class=\"ds-feedopt-sub\">theverge.com/rss/reviews</p><p class=\"ds-feedopt-sub ds-tnum\">RSS · 25 items · Updated 1 day ago</p></div></li></ul>",
+      "css": ".ds-feedlist{list-style:none;margin:0;padding:0;max-width:440px;border:1px solid var(--border,#e6e6e9);border-radius:8px;overflow:hidden;font-family:'Inter Variable',system-ui,sans-serif;color:var(--foreground,#1b1b1f)}.ds-feedopt{display:flex;align-items:flex-start;gap:12px;padding:10px 12px;border-bottom:1px solid color-mix(in srgb,var(--border,#e6e6e9) 70%,transparent);transition:background-color 150ms cubic-bezier(0.16,1,0.3,1)}.ds-feedopt:last-child{border-bottom:0}.ds-feedopt:hover{background:var(--hover,#f1f1f3)}.ds-feedopt-following{opacity:.7}.ds-feedopt-following:hover{background:transparent}.ds-check{flex:none;display:grid;place-items:center;width:16px;height:16px;margin-top:2px;border-radius:4px;background:var(--primary,#2f6feb);color:#fff}.ds-check:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--ring,#2f6feb) 50%,transparent)}.ds-feedopt-following .ds-check{opacity:.5}.ds-feedopt-body{min-width:0;flex:1}.ds-feedopt-body p{margin:0}.ds-feedopt-title{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500}.ds-feedopt-sub{margin-top:2px!important;font-size:12px;color:var(--muted-foreground,#63666d);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ds-feedopt-latest{color:color-mix(in srgb,var(--foreground,#1b1b1f) 80%,transparent)}.ds-tnum{font-variant-numeric:tabular-nums}.ds-pill{flex:none;padding:2px 8px;border-radius:999px;background:var(--muted,#f1f1f3);color:var(--muted-foreground,#63666d);font-size:12px;font-weight:500;line-height:1}"
+    },
+    {
+      "name": "Import Folder Tree",
+      "kind": "custom",
+      "refersTo": "import-group-header",
+      "description": "The OPML import preview: a bordered 8px tree with sticky folder headers (tri-state checkbox, New or Existing folder, tabular count) over 48px indented feed rows with an 18px feed tile; a new row is a whole-row label, a followed row has no checkbox, a muted title and the Following pill, and a feed on the reader's own network carries a Local network pill.",
+      "html": "<div class=\"ds-tree\" role=\"list\" aria-label=\"Feeds in the file\"><div class=\"ds-tree-head\"><span class=\"ds-cb is-on\" role=\"checkbox\" aria-checked=\"mixed\" tabindex=\"0\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14\"/></svg></span><b>News</b><span class=\"ds-tree-hint\">New folder</span><span class=\"ds-tree-count\">3 feeds</span></div><label class=\"ds-tree-row is-new\"><span class=\"ds-cb is-on\" role=\"checkbox\" aria-checked=\"true\" tabindex=\"0\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\"/></svg></span><span class=\"ds-tile\" style=\"background:#2F5D8A\">T</span><span class=\"ds-tree-main\"><span>The Verge</span><small>theverge.com</small></span></label><label class=\"ds-tree-row is-new\"><span class=\"ds-cb\" role=\"checkbox\" aria-checked=\"false\" tabindex=\"0\"></span><span class=\"ds-tile\" style=\"background:#3F6E4E\">H</span><span class=\"ds-tree-main\"><span>Home Assistant</span><small>192.168.1.20</small></span><span class=\"ds-pill\">Local network</span></label><div class=\"ds-tree-row is-following\"><span class=\"ds-cb-slot\" aria-hidden=\"true\"></span><span class=\"ds-tile\" style=\"background:#B4462E\">V</span><span class=\"ds-tree-main\"><span>Vox</span><small>vox.com</small></span><span class=\"ds-pill\">Following</span></div></div>",
+      "css": ".ds-tree{max-width:720px;max-height:420px;overflow-y:auto;border:1px solid var(--border,#e6e6e9);border-radius:8px;font-family:'Inter Variable',system-ui,sans-serif;color:var(--foreground,#1b1b1f);background:var(--background,#fff)}.ds-tree-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;padding:8px 12px;border-bottom:1px solid var(--border,#e6e6e9);background:var(--background,#fff);font-size:13px}.ds-tree-head b{font-weight:600}.ds-tree-hint{font-size:12px;color:var(--muted-foreground,#63666d)}.ds-tree-count{margin-left:auto;font-size:12px;color:var(--muted-foreground,#63666d);font-variant-numeric:tabular-nums}.ds-tree-row{display:flex;align-items:center;gap:12px;height:48px;box-sizing:border-box;padding:0 12px 0 40px;border-bottom:1px solid color-mix(in srgb,var(--border,#e6e6e9) 70%,transparent)}.ds-tree-row:last-child{border-bottom:0}.ds-tree-row.is-new{cursor:default;transition:background-color 150ms cubic-bezier(0.16,1,0.3,1)}.ds-tree-row.is-new:hover{background:color-mix(in srgb,var(--muted,#f1f1f3) 50%,transparent)}.ds-tree-row.is-following .ds-tree-main>span{color:var(--muted-foreground,#63666d)}.ds-tree-main{display:flex;flex-direction:column;flex:1;min-width:0;font-size:13px}.ds-tree-main small{font-size:12px;color:var(--muted-foreground,#63666d)}.ds-tile{flex:none;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:4px;color:#fff;font-size:10px;font-weight:600;line-height:1}.ds-cb-slot{flex:none;width:16px;height:16px}.ds-cb{flex:none;display:grid;place-items:center;width:16px;height:16px;box-sizing:border-box;border:1px solid var(--input,#dcdce0);border-radius:4px;color:#fff}.ds-cb.is-on{background:var(--primary,#2f6feb);border-color:var(--primary,#2f6feb)}.ds-cb:focus-visible{outline:none;border-color:var(--ring,#2f6feb);box-shadow:0 0 0 3px color-mix(in srgb,var(--ring,#2f6feb) 50%,transparent)}.ds-pill{flex:none;padding:2px 8px;border-radius:999px;background:var(--muted,#f1f1f3);color:var(--muted-foreground,#63666d);font-size:12px;font-weight:500;line-height:1}"
+    },
+    {
+      "name": "Account Switcher",
+      "kind": "nav",
+      "refersTo": "account-switcher",
+      "description": "Replaces the sidebar wordmark once a sync account exists: the open account's mark and name in 15px/600 Title type over a radio menu of accounts with subtitles, unread counts and a check.",
+      "html": "<div class=\"ds-acct\"><button class=\"ds-acct-trigger\" aria-label=\"Miniflux account. Switch account\"><span class=\"ds-acct-tile\" style=\"width:22px;height:22px;font-size:13px;background:#2F5D8A\">M</span><span class=\"ds-acct-name\">Miniflux</span><span class=\"ds-acct-chev\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m7 15 5 5 5-5\"/><path d=\"m7 9 5-5 5 5\"/></svg></span></button><div class=\"ds-acct-menu\" role=\"menu\"><div class=\"ds-acct-item\" role=\"menuitemradio\" aria-checked=\"false\"><svg width=\"18\" height=\"18\" aria-hidden=\"true\" viewBox=\"0 0 95 97\" version=\"1.1\" xmlns=\"http://www.w3.org/2000/svg\"><defs><linearGradient x1=\"50%\" y1=\"99.992%\" x2=\"50%\" y2=\"0%\" id=\"linearGradient-1\"><stop stop-color=\"#FFD53F\" offset=\"0%\"/><stop stop-color=\"#EED64E\" offset=\"6%\"/><stop stop-color=\"#A6DB8C\" offset=\"32%\"/><stop stop-color=\"#6DDEBE\" offset=\"55%\"/><stop stop-color=\"#44E1E1\" offset=\"75%\"/><stop stop-color=\"#2BE2F7\" offset=\"91%\"/><stop stop-color=\"#22E3FF\" offset=\"100%\"/></linearGradient><linearGradient x1=\"47.461%\" y1=\".977%\" x2=\"51.983%\" y2=\"99.601%\" id=\"linearGradient-2\"><stop stop-color=\"#566690\" offset=\"6%\"/><stop stop-color=\"#00293E\" offset=\"54%\"/><stop stop-color=\"#001723\" offset=\"70%\"/><stop stop-color=\"#000609\" offset=\"89%\"/><stop stop-color=\"#000\" offset=\"100%\"/></linearGradient></defs><g id=\"Welcome\" stroke=\"none\" stroke-width=\"1\" fill=\"none\" fill-rule=\"evenodd\"><g id=\"Raven-Landing-Page-\" transform=\"translate(-672 -4411)\" fill-rule=\"nonzero\"><g id=\"Pricing\" transform=\"translate(-28 4282)\"><g id=\"raven-app-logo\" transform=\"translate(703 132)\"><circle id=\"Oval\" stroke=\"#FFF\" stroke-width=\"3\" fill=\"url(#linearGradient-1)\" cx=\"44.5\" cy=\"44.5\" r=\"46\"/><path d=\"M74.602 41.76C59.509 15.688 47.575 13.543 38.865 17.612c-4.255 1.99-2.476 3.82-8.54 2.505-5.396-1.168-7.91-1.565-12.653.624C12.927 22.93 11 25.757 11 27.013c0 1.256 1.268-1.88 4.744-2.204 3.477-.323 8.228 0 12.024 2.82 3.795 2.82 4.106 3.761 4.106 5.017 0 1.256-4.951-.558-9.8.624-4.284 1.043-7.59 2.505-7.909 3.76-.318 1.257 8.621.324 12.335.317 1.764.058 3.217-.492 4.448 1.88 1.275 2.497 1.579 4.407 3.165 5.009 1.586.602 1.898-1.249 3.795 2.512 1.898 3.76 2.528 5.95.312 11.59-2.217 5.64-3.47 9.43-2.52 8.483.74-.735 2.453-.91 3.306-2.005-.238 2.012 0 5.714 2.705 9.842 4.744 7.205 11.683 6.61 21.497 9.1 15.278 3.812 22.884 4.032 26.086 9.203.63 1.02 1.03 1.917.356-.529-3.143-11.392-5.79-34.682-15.048-50.671z\" id=\"Path\" fill=\"url(#linearGradient-2)\"/><circle id=\"Oval\" fill=\"#FFF\" cx=\"41\" cy=\"23\" r=\"2\"/></g></g></g></g></svg><span class=\"ds-acct-text\"><span>Local</span><small>On this computer</small></span><span class=\"ds-acct-count\">13<span class=\"ds-sr\"> unread</span></span><span class=\"ds-acct-check\"></span></div><div class=\"ds-acct-item\" role=\"menuitemradio\" aria-checked=\"true\"><span class=\"ds-acct-tile\" style=\"width:18px;height:18px;font-size:10px;background:#2F5D8A\">M</span><span class=\"ds-acct-text\"><span>Miniflux</span><small>reader.example.com</small></span><span class=\"ds-acct-count\"></span><span class=\"ds-acct-check\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg></span></div><hr class=\"ds-acct-sep\"><div class=\"ds-acct-item ds-acct-action\" role=\"menuitem\">Add account…</div><div class=\"ds-acct-item ds-acct-action\" role=\"menuitem\">Manage accounts…</div></div></div>",
+      "css": ".ds-acct{font-family:'Inter Variable',system-ui,sans-serif;color:var(--foreground,#1b1b1f);background:var(--sidebar,#f6f6f7);padding:8px 14px;width:288px}.ds-acct-trigger{display:flex;align-items:center;gap:8px;height:32px;margin-left:-6px;padding:0 6px;border:0;border-radius:6px;background:transparent;color:inherit;font:600 15px/1 'Inter Variable',system-ui,sans-serif;letter-spacing:-0.01em;transition:background-color 150ms cubic-bezier(0.16,1,0.3,1)}.ds-acct-trigger:hover{background:var(--hover,#f1f1f3)}.ds-acct-chev{display:grid;color:var(--muted-foreground,#63666d)}.ds-acct-tile{flex:none;display:inline-grid;place-items:center;border-radius:4px;color:#fff;font-weight:600;line-height:1}.ds-acct-menu{margin-top:4px;padding:4px;border:1px solid var(--border,#e6e6e9);border-radius:6px;background:var(--popover,#fff);box-shadow:0 4px 6px -1px rgb(0 0 0 / .1),0 2px 4px -2px rgb(0 0 0 / .1)}.ds-acct-item{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:4px;font-size:13px}.ds-acct-item:hover{background:var(--accent,#ececef)}.ds-acct-text{display:flex;flex-direction:column;flex:1;min-width:0}.ds-acct-text small{font-size:12px;color:var(--muted-foreground,#63666d)}.ds-acct-count{font-size:12px;color:var(--muted-foreground,#63666d);font-variant-numeric:tabular-nums}.ds-acct-check{display:grid;place-items:center;width:14px;height:14px}.ds-acct-sep{border:0;border-top:1px solid var(--border,#e6e6e9);margin:4px -4px}.ds-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}"
+    },
+    {
+      "name": "Accounts List",
+      "kind": "custom",
+      "refersTo": "account-row",
+      "description": "Settings › Accounts: 56px rows in a bordered 8px list, Local first with a feed count, sync accounts with a Not connected yet pill; the described row takes the Selected Tint via aria-pressed.",
+      "html": "<ul class=\"ds-accts\" aria-label=\"Accounts\"><li><button class=\"ds-acct-row\" aria-pressed=\"true\"><svg width=\"28\" height=\"28\" aria-hidden=\"true\" viewBox=\"0 0 95 97\" version=\"1.1\" xmlns=\"http://www.w3.org/2000/svg\"><defs><linearGradient x1=\"50%\" y1=\"99.992%\" x2=\"50%\" y2=\"0%\" id=\"linearGradient-1\"><stop stop-color=\"#FFD53F\" offset=\"0%\"/><stop stop-color=\"#EED64E\" offset=\"6%\"/><stop stop-color=\"#A6DB8C\" offset=\"32%\"/><stop stop-color=\"#6DDEBE\" offset=\"55%\"/><stop stop-color=\"#44E1E1\" offset=\"75%\"/><stop stop-color=\"#2BE2F7\" offset=\"91%\"/><stop stop-color=\"#22E3FF\" offset=\"100%\"/></linearGradient><linearGradient x1=\"47.461%\" y1=\".977%\" x2=\"51.983%\" y2=\"99.601%\" id=\"linearGradient-2\"><stop stop-color=\"#566690\" offset=\"6%\"/><stop stop-color=\"#00293E\" offset=\"54%\"/><stop stop-color=\"#001723\" offset=\"70%\"/><stop stop-color=\"#000609\" offset=\"89%\"/><stop stop-color=\"#000\" offset=\"100%\"/></linearGradient></defs><g id=\"Welcome\" stroke=\"none\" stroke-width=\"1\" fill=\"none\" fill-rule=\"evenodd\"><g id=\"Raven-Landing-Page-\" transform=\"translate(-672 -4411)\" fill-rule=\"nonzero\"><g id=\"Pricing\" transform=\"translate(-28 4282)\"><g id=\"raven-app-logo\" transform=\"translate(703 132)\"><circle id=\"Oval\" stroke=\"#FFF\" stroke-width=\"3\" fill=\"url(#linearGradient-1)\" cx=\"44.5\" cy=\"44.5\" r=\"46\"/><path d=\"M74.602 41.76C59.509 15.688 47.575 13.543 38.865 17.612c-4.255 1.99-2.476 3.82-8.54 2.505-5.396-1.168-7.91-1.565-12.653.624C12.927 22.93 11 25.757 11 27.013c0 1.256 1.268-1.88 4.744-2.204 3.477-.323 8.228 0 12.024 2.82 3.795 2.82 4.106 3.761 4.106 5.017 0 1.256-4.951-.558-9.8.624-4.284 1.043-7.59 2.505-7.909 3.76-.318 1.257 8.621.324 12.335.317 1.764.058 3.217-.492 4.448 1.88 1.275 2.497 1.579 4.407 3.165 5.009 1.586.602 1.898-1.249 3.795 2.512 1.898 3.76 2.528 5.95.312 11.59-2.217 5.64-3.47 9.43-2.52 8.483.74-.735 2.453-.91 3.306-2.005-.238 2.012 0 5.714 2.705 9.842 4.744 7.205 11.683 6.61 21.497 9.1 15.278 3.812 22.884 4.032 26.086 9.203.63 1.02 1.03 1.917.356-.529-3.143-11.392-5.79-34.682-15.048-50.671z\" id=\"Path\" fill=\"url(#linearGradient-2)\"/><circle id=\"Oval\" fill=\"#FFF\" cx=\"41\" cy=\"23\" r=\"2\"/></g></g></g></g></svg><span class=\"ds-acct-row-text\"><span>Local</span><small>On this computer</small></span><span class=\"ds-acct-row-meta\">42 feeds</span></button></li><li><button class=\"ds-acct-row\" aria-pressed=\"false\"><span class=\"ds-acct-row-tile\" style=\"background:#2F5D8A\">M</span><span class=\"ds-acct-row-text\"><span>Miniflux 2</span><small>reader.example.com</small></span><span class=\"ds-pill\">Not connected yet</span></button></li></ul>",
+      "css": ".ds-accts{list-style:none;margin:0;padding:0;max-width:800px;border:1px solid var(--border,#e6e6e9);border-radius:8px;overflow:hidden;font-family:'Inter Variable',system-ui,sans-serif;color:var(--foreground,#1b1b1f)}.ds-accts li{border-bottom:1px solid color-mix(in srgb,var(--border,#e6e6e9) 70%,transparent)}.ds-accts li:last-child{border-bottom:0}.ds-acct-row{display:flex;align-items:center;gap:12px;width:100%;height:56px;padding:0 16px;border:0;background:transparent;color:inherit;text-align:left;font:inherit;transition:background-color 150ms cubic-bezier(0.16,1,0.3,1)}.ds-acct-row:hover{background:var(--hover,#f1f1f3)}.ds-acct-row[aria-pressed=true]{background:var(--selected,#e8effd)}.ds-acct-row-tile{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:4px;color:#fff;font-size:16px;font-weight:600;line-height:1}.ds-acct-row-text{display:flex;flex-direction:column;flex:1;min-width:0;font-size:14px;font-weight:500}.ds-acct-row-text small{font-size:12px;font-weight:400;color:var(--muted-foreground,#63666d)}.ds-acct-row-meta{font-size:12px;color:var(--muted-foreground,#63666d);font-variant-numeric:tabular-nums}.ds-pill{flex:none;padding:2px 8px;border-radius:999px;background:var(--muted,#f1f1f3);color:var(--muted-foreground,#63666d);font-size:12px;font-weight:500;line-height:1}"
+    },
+    {
+      "name": "Language Picker",
+      "kind": "select",
+      "refersTo": "select",
+      "description": "Settings › Appearance, first group: System (resolved language) first, then the 15 endonyms in one fixed order, each with its own lang; the name in the current language follows in Muted Ink unless it repeats the endonym.",
+      "html": "<div class=\"ds-lang\"><button class=\"ds-lang-trigger\" aria-label=\"Language\"><span lang=\"de\">Deutsch</span></button><ul class=\"ds-lang-list\"><li>System (Deutsch)</li><li class=\"ds-sep\"></li><li><span lang=\"ca\">Català</span></li><li><span lang=\"de\">Deutsch</span></li><li><span lang=\"ja\">日本語</span> <small>Japanese</small></li></ul></div>",
+      "css": ".ds-lang-trigger{display:flex;align-items:center;width:100%;max-width:320px;height:36px;padding:0 12px;border:1px solid var(--input,#dcdce0);border-radius:6px;background:transparent;color:var(--foreground,#1b1b1f);font:400 14px 'Inter Variable',system-ui,sans-serif}.ds-lang-list{list-style:none;margin:4px 0 0;padding:4px;max-width:320px;border:1px solid var(--border,#e6e6e9);border-radius:6px;background:var(--popover,#fff);box-shadow:0 8px 24px rgb(0 0 0/.12);font:400 14px 'Inter Variable',system-ui,sans-serif}.ds-lang-list li{padding:6px 8px;border-radius:4px}.ds-lang-list small{margin-inline-start:8px;font-size:12px;color:var(--muted-foreground,#63666d)}.ds-sep{height:1px;padding:0!important;margin:4px 0;background:var(--border,#e6e6e9)}"
+    },
+    {
+      "name": "AI Settings",
+      "kind": "form",
+      "refersTo": "input",
+      "description": "Settings › AI: a switch row with the four disclosure lines, four provider radio cards, an API key row (password field, or a saved-in-keychain line with Replace and Remove), a model combobox with Refresh, and Test connection with its answer inline. Failures are Destructive text; nothing uses a second accent.",
+      "html": "<div class=\"ds-ai\"><div class=\"ds-ai-row\"><span>API key</span></div><div class=\"ds-ai-key\"><input type=\"password\" dir=\"ltr\" aria-label=\"Claude API key\"><button>Save key</button></div><a class=\"ds-ai-link\">Get a key from Claude</a><div class=\"ds-ai-model\"><div class=\"ds-ai-field\">Claude Sonnet</div><button class=\"ds-ai-icon\" aria-label=\"Refresh list\">↻</button></div><p class=\"ds-ai-error\" role=\"alert\">Claude didn’t accept this key.</p></div>",
+      "css": ".ds-ai{max-width:640px;font:400 14px 'Inter Variable',system-ui,sans-serif;color:var(--foreground,#1b1b1f)}.ds-ai-key,.ds-ai-model{display:flex;gap:8px;align-items:center;margin-top:8px}.ds-ai-key input,.ds-ai-field{flex:1;height:36px;padding:0 12px;border:1px solid var(--input,#dcdce0);border-radius:6px;background:transparent;font:400 13px ui-monospace,monospace;display:flex;align-items:center}.ds-ai-field{font:400 14px 'Inter Variable',system-ui,sans-serif}.ds-ai-key button{height:32px;padding:0 12px;border:0;border-radius:6px;background:var(--primary,#2563eb);color:#fff;font:500 14px 'Inter Variable',system-ui,sans-serif}.ds-ai-icon{width:36px;height:36px;border:1px solid var(--input,#dcdce0);border-radius:6px;background:transparent}.ds-ai-link{display:inline-block;margin-top:8px;font-size:13px;color:var(--primary,#2563eb)}.ds-ai-error{margin:8px 0 0;font-size:12px;color:var(--destructive,#dc2626)}"
+    },
+    {
+      "name": "Code Block",
+      "kind": "container",
+      "refersTo": "code-block",
+      "description": "The existing Muted box with 8px corners and a hairline, plus a strip: language name in 12px Muted Ink and a 28px ghost Copy button shown on hover and keyboard focus. Code never wraps and is always left to right.",
+      "html": "<div class=\"ds-code\" dir=\"ltr\"><div class=\"ds-code-strip\"><span>TypeScript</span><button class=\"ds-code-copy\" aria-label=\"Copy\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/></svg></button></div><pre><span class=\"k\">const</span> n = <span class=\"d\">42</span> <span class=\"c\">// answer</span></pre></div>",
+      "css": ".ds-code{background:var(--muted,#f1f1f3);border:1px solid var(--border,#e6e6e9);border-radius:8px;overflow:hidden}.ds-code-strip{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 0 1.1em;font:500 12px 'Inter Variable',system-ui,sans-serif;color:var(--muted-foreground,#63666d)}.ds-code-copy{width:28px;height:28px;border:0;border-radius:6px;background:transparent;color:inherit;opacity:0;display:inline-flex;align-items:center;justify-content:center}.ds-code:hover .ds-code-copy,.ds-code-copy:focus-visible{opacity:1}.ds-code pre{margin:0;padding:.9em 1.1em;font:13px ui-monospace,Menlo,monospace;overflow-x:auto;white-space:pre}.ds-code .k{color:var(--syntax-keyword,#6b4fb8)}.ds-code .d{color:var(--syntax-number,#1f6f78)}.ds-code .c{color:var(--syntax-comment,#63666d)}"
+    },
+    {
+      "name": "Catch-up Briefing",
+      "kind": "custom",
+      "refersTo": "catch-up-briefing",
+      "description": "The briefing that Catch up builds in the reading pane: a document set in the reader column, with topics as body headings, points on the reading scale, and citation chips as its only chrome.",
+      "html": "<div class=\"ds-brief\"><p class=\"ds-brief-meta\">12 articles · Claude Sonnet · 3h ago</p><h2 class=\"ds-brief-topic\">Apple platforms</h2><ul class=\"ds-brief-points\"><li class=\"ds-brief-cited\">Two releases shipped the same kernel fix.<div class=\"ds-chip-row\"><span class=\"ds-chip\">Patch notes for the update</span><span class=\"ds-chip ds-chip-read\">Why the release slipped</span></div></li></ul></div>",
+      "css": ".ds-brief{max-width:68ch;font:400 18px/1.6 'Inter Variable',system-ui,sans-serif;color:var(--foreground,#1b1b1f)}.ds-brief-meta{margin:0;font:400 12px/1.6 'Inter Variable',system-ui,sans-serif;color:var(--muted-foreground,#63666d);font-variant-numeric:tabular-nums}.ds-brief-topic{margin:1.2em 0 .3em;font-weight:600}.ds-brief-points{margin:0;padding-inline-start:1.2em}.ds-brief-cited{padding-block-end:6px}.ds-chip-row{display:flex;flex-wrap:wrap;gap:4px;max-width:100%;margin-block-start:6px}.ds-chip{display:inline-flex;align-items:center;max-width:100%;height:22px;padding:0 8px;border:1px solid var(--border,#e6e6e9);border-radius:6px;background:var(--muted,#f1f1f3);font:500 12px/1 'Inter Variable',system-ui,sans-serif;color:var(--foreground,#1b1b1f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ds-chip-read{font-weight:400;color:var(--muted-foreground,#63666d)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Quiet Standard",
+    "overview": "Raven is the category-standard reader, played straight: three panes, Reeder's reading pane, Linear's density, Notion's type. Nothing is a quirk. Chrome is neutral, small and labelled, and it steps back so the article is the loudest thing on screen. The dark theme is midnight black rather than dark grey, built from three near-black pane tones a single step apart and separated by one-pixel hairlines. The light theme is white panes on a soft grey sidebar.\n\nDensity is desktop-native: 30px sidebar rows, 32px controls (36px form fields), 52px toolbars, 12 to 15px UI type. Against that density the reading pane opens up to 18px text on a 68ch measure with generous leading. Colour is one neutral scale and one blue; the blue marks what is new, what is selected, what is primary and what has focus, and little else. Motion is state change only: short, settling on an exponential ease-out, and gone under reduced motion.",
+    "keyCharacteristics": [
+      "Three resizable panes, tonal steps between them, 1px hairlines; no shadows on surfaces.",
+      "One blue accent, rationed to unread, selection, primary action, links and focus.",
+      "Inter for everything, tight UI steps (12/13/14/15px), 18px reading text on 68ch.",
+      "6px corners on every control; 8px on containers.",
+      "Labelled toolbar actions: icon plus word, not icon riddles; lucide icons on a 1.75 stroke.",
+      "Tabular numerals wherever a number counts."
+    ],
+    "rules": [
+      {
+        "name": "The One Blue Rule",
+        "body": "The blue marks new, selected, primary, linked and focused. It never decorates: no blue headings, icons, decorative borders or section fills. A pressed toggle is a state of the chrome, not a selection, and stays neutral.",
+        "section": "colors"
+      },
+      {
+        "name": "The Midnight Ladder Rule",
+        "body": "In dark, panes get darker toward the article: sidebar, then list, then reader. Panes are separated by tone and a hairline, never by shadow or a mid-grey.",
+        "section": "colors"
+      },
+      {
+        "name": "The Status Is Not Brand Rule",
+        "body": "Amber, green and red only report state. They are never used for emphasis or decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Quiet Syntax Rule",
+        "body": "Code colour is five tokens, not a theme: four low-chroma hues and a comment step that is Muted Ink. Comments and punctuation are ink, not hue; none of the five is Signal Blue or a status colour; each holds 4.5:1 on the code ground in both themes; no bold, italics or tints per token.",
+        "section": "colors"
+      },
+      {
+        "name": "The One-Pixel Step Rule",
+        "body": "UI type lives on 12, 13, 14 and 15px. A new UI string takes one of these four sizes; the only larger sizes are the 20px Settings header and the reader's own scale.",
+        "section": "typography"
+      },
+      {
+        "name": "The Counting Numerals Rule",
+        "body": "Every count, time, duration and size readout uses tabular numerals so columns and badges don't jitter as they change.",
+        "section": "typography"
+      },
+      {
+        "name": "The Weight Means Unread Rule",
+        "body": "An unread row title is 600 in Ink; a read title drops to 400 in Muted Ink; the open, read row sits at 500 in Ink.",
+        "section": "typography"
+      },
+      {
+        "name": "The Native Script Rule",
+        "body": "Inter sets Latin, Cyrillic and Greek in every language. Japanese, Chinese and Arabic use the platform's own face for that script, chosen by `lang`, never a Chinese face for Japanese. Arabic is never letter-spaced.",
+        "section": "typography"
+      },
+      {
+        "name": "The Mirror Rule",
+        "body": "In right-to-left, layout and direction-bearing icons mirror; time (media playback and scrubbers), brand marks and addresses don't.",
+        "section": "layout"
+      },
+      {
+        "name": "The Labels Breathe Rule",
+        "body": "Single-line chrome (sidebar and Settings navigation rows, the account switcher, the list header title, table headers, select triggers) truncates with an ellipsis at its logical end and shows a tooltip only when it is actually cut. Buttons and segmented controls size to their label and never truncate; a row of them that runs out of room wraps. Descriptions, notices, errors, empty states and toasts wrap. No fixed pixel width wraps translated text; German and Russian run 30 to 40% longer than English.",
+        "section": "components"
+      },
+      {
+        "name": "The Floating-Only Shadow Rule",
+        "body": "If it does not overlay another pane, it does not cast a shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep the blue to unread dots, selection tint and chosen-option borders, primary buttons, body links, focus rings, an active drop target and progress fills; use `signal-dark` for marks and `link-dark` for body links in dark.",
+      "**Do** separate panes with tone plus a 1px hairline (`hairline-dark` / `hairline-light`).",
+      "**Do** set UI text at 12, 13, 14 or 15px, and reading text at 18px on 68ch with 1.7 leading.",
+      "**Do** label toolbar actions with an icon plus a word; give icon-only buttons a tooltip and an aria-label.",
+      "**Do** use lucide icons at 16px in controls (14 to 15px in dense headers and meta lines), on the app-wide 1.75 stroke; don't override it per icon.",
+      "**Do** use tabular numerals for every count, time and size.",
+      "**Do** keep state changes to 150 to 200ms on the default ease-out (160ms, `cubic-bezier(0.16, 1, 0.3, 1)`) and let reduced motion remove them.",
+      "**Do** show pressed toggles as Selected Tint with an Ink label, not as blue text.",
+      "**Do** name the open account wherever its state is reported (the sidebar foot, empty states, tooltips on unavailable actions), and say plainly what isn't connected.",
+      "**Do** use the one neutral pill (12px medium Muted Ink on Muted, full round, 2px by 8px) for a quiet fact about a row: Following, Local network, Not connected yet.",
+      "**Do** use logical utilities only (`ps-`, `pe-`, `ms-`, `me-`, `start-`, `end-`, `text-start`, `border-s`, `rounded-s`), and give a horizontal transform an `rtl:` counterpart.",
+      "**Do** bidi-isolate interpolated names where direction can differ (a right-to-left interface, or right-to-left content in any interface); the translator does it, so don't concatenate fragments.",
+      "**Do** mark every endonym, and any text in a language other than the interface's, with its own `lang`."
+    ],
+    "donts": [
+      "**Don't** put shadows on panes, rows, cards or notices; only floating overlays cast one.",
+      "**Don't** lighten the dark theme to grey; the reader stays at `reader-dark`.",
+      "**Don't** use amber, green or red for anything but status.",
+      "**Don't** put a white label on `signal-dark`; labelled fills use `accent`.",
+      "**Don't** add a second typeface or a display size to the UI chrome.",
+      "**Don't** add entrance choreography to panes, lists or rows.",
+      "**Don't** load a favicon or anything else from a sync account's server before sync is connected; its mark is a letter tile.",
+      "**Don't** use physical `left`/`right` utilities, or mirror media controls, brand marks and addresses.",
+      "**Don't** put `text-transform`, italics or letter-spacing on translated strings.",
+      "**Don't** truncate a button label, an error or a description to make a translation fit."
+    ]
+  }
+}

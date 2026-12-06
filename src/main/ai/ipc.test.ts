@@ -1,0 +1,511 @@
+// @vitest-environment node
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { MockAgent } from 'undici'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { DigestRecord, DigestRequest } from '../../shared/ai/digest'
+import { defaultAiPrefs, type AiJobEvent, type AiPrefs, type AiStatus } from '../../shared/ai/types'
+import type { SecretResult } from '../../shared/types'
+import { adapters } from './adapters'
+import { activeModel, createAiHandlers, registerAiIpc, type AiHandlers, type IpcLike } from './ipc'
+import { createAiJobs, textOf, type AiJobKind, type AiJobs } from './jobs'
+import { createAiService, type AiService } from './service'
+import { createTransport } from './transport'
+
+const KEY = 'sk-proj-SECRET-0123456789'
+const fixture = (provider: string, name: string): string =>
+  readFileSync(join(__dirname, 'adapters', '__fixtures__', provider, name), 'utf8')
+
+function memorySecrets() {
+  const map = new Map<string, string>()
+  return {
+    map,
+    get: async (n: string) => map.get(n),
+    has: async (n: string) => map.has(n),
+    delete: async (n: string) => void map.delete(n),
+    set: async (n: string, v: string): Promise<SecretResult> => (map.set(n, v), { ok: true })
+  }
+}
+
+interface Rig {
+  handlers: AiHandlers
+  events: AiJobEvent[]
+  secrets: ReturnType<typeof memorySecrets>
+  agent: MockAgent
+  prefs: AiPrefs
+}
+
+function rig(options: { keychain?: boolean } = {}): Rig {
+  const agent = new MockAgent()
+  agent.disableNetConnect()
+  const secrets = memorySecrets()
+  const prefs = defaultAiPrefs()
+  const service = createAiService({
+    adapters,
+    transport: createTransport({ dispatcher: agent }),
+    secrets,
+    prefs: () => prefs,
+    keychainUsable: () => options.keychain ?? true
+  })
+  const events: AiJobEvent[] = []
+  const jobs = createAiJobs({ generate: service.generate, emit: (e) => events.push(e) })
+  // A feature module's kind: write the article's title back, streamed from the active model.
+  const kind: AiJobKind<{ id: string }> = {
+    validate: (a) =>
+      typeof (a as { id?: unknown })?.id === 'string' ? { id: (a as { id: string }).id } : null,
+    target: (a) => a.id,
+    run: (a, ctx) =>
+      textOf(
+        ctx.generate({ system: 'S', input: a.id, maxOutputTokens: 100, signal: ctx.signal }),
+        ctx
+      )
+  }
+  jobs.register('fake', kind)
+  return { handlers: createAiHandlers(service, jobs, prefs), events, secrets, agent, prefs }
+}
+
+let r: Rig
+beforeEach(() => {
+  r = rig()
+})
+afterEach(() => r.agent.close())
+
+const enable = (): Promise<void> =>
+  r.handlers.setPrefs({ enabled: true, provider: 'openai', models: { openai: 'gpt-5-mini' } })
+
+const waitFor = async (cond: () => boolean): Promise<void> => {
+  for (let i = 0; i < 200 && !cond(); i++) await new Promise((resolve) => setTimeout(resolve, 5))
+  expect(cond()).toBe(true)
+}
+
+describe('the bridge, end to end against a mocked provider', () => {
+  it('saves a key, lists models, tests the connection, runs a job and cancels it', async () => {
+    const pool = r.agent.get('https://api.openai.com')
+    pool
+      .intercept({ path: '/v1/models', method: 'GET' })
+      .reply(200, fixture('openai', 'models.json'), {
+        headers: { 'content-type': 'application/json' }
+      })
+      .persist()
+    pool
+      .intercept({ path: '/v1/responses', method: 'POST' })
+      .reply(200, fixture('openai', 'stream-text.sse'), {
+        headers: { 'content-type': 'text/event-stream' }
+      })
+      .persist()
+    await enable()
+
+    // Save a key.
+    const saved = await r.handlers.saveKey('openai', `  ${KEY}\n`)
+    expect(saved.ok).toBe(true)
+    expect(r.secrets.map.get('ai.openai')).toBe(KEY)
+    expect(JSON.stringify(saved)).not.toContain(KEY)
+
+    // Status asks the keychain.
+    expect(await r.handlers.status()).toEqual({
+      enabled: true,
+      provider: 'openai',
+      model: 'gpt-5-mini',
+      hasKey: { anthropic: false, gemini: false, openai: true, openrouter: false },
+      keychain: 'ok'
+    })
+
+    // List models.
+    const listed = await r.handlers.listModels('openai')
+    expect(listed.ok && listed.models.map((m) => m.id)).toEqual([
+      'gpt-5-mini',
+      'gpt-5',
+      'gpt-4o-mini',
+      'no-date-model'
+    ])
+
+    // Test the connection.
+    const tested = await r.handlers.test()
+    expect(tested.ok && tested.ms).toBeGreaterThanOrEqual(0)
+
+    // Start a job: events arrive in order, ending in done.
+    const started = await r.handlers.start({ kind: 'fake', args: { id: 'article-1' } })
+    expect(started.ok).toBe(true)
+    const jobId = started.ok ? started.jobId : ''
+    await waitFor(() => r.events.some((e) => e.type === 'done'))
+    // The first piece goes at once and the rest are coalesced, so deltas then done, in order.
+    expect(r.events.at(-1)?.type).toBe('done')
+    expect(r.events.slice(0, -1).every((e) => e.type === 'delta')).toBe(true)
+    expect(r.events.every((e) => e.jobId === jobId)).toBe(true)
+    expect(r.events.map((e) => (e.type === 'delta' ? e.text : '')).join('')).toBe('Hello, wörld!')
+
+    // Cancel a second job before it finishes: no events follow.
+    r.events.length = 0
+    const second = await r.handlers.start({ kind: 'fake', args: { id: 'article-2' } })
+    await r.handlers.cancel(second.ok ? second.jobId : '')
+    await new Promise((resolve) => setTimeout(resolve, 80))
+    expect(r.events.filter((e) => e.type === 'error')).toEqual([])
+
+    // Remove the key.
+    await r.handlers.removeKey('openai')
+    expect((await r.handlers.status()).hasKey.openai).toBe(false)
+    expect(JSON.stringify([saved, listed, tested, started])).not.toContain(KEY)
+  })
+
+  it('does not save a key the provider rejects', async () => {
+    r.agent
+      .get('https://api.openai.com')
+      .intercept({ path: '/v1/models', method: 'GET' })
+      .reply(401, {
+        error: { message: `Incorrect API key provided: ${KEY}`, code: 'invalid_api_key' }
+      })
+    await enable()
+    const result = await r.handlers.saveKey('openai', KEY)
+    expect(result).toEqual({ ok: false, error: { code: 'ai-auth' } })
+    expect(r.secrets.map.size).toBe(0)
+    expect(JSON.stringify(result)).not.toContain(KEY)
+  })
+
+  it('refuses with keychain-unavailable and writes nothing', async () => {
+    r.agent.close()
+    r = rig({ keychain: false })
+    await enable()
+    expect(await r.handlers.saveKey('openai', KEY)).toEqual({
+      ok: false,
+      error: { code: 'keychain-unavailable' }
+    })
+    expect(r.secrets.map.size).toBe(0)
+    expect((await r.handlers.status()).keychain).toBe('unavailable')
+  })
+
+  it('sends nothing to any host until the reader acts', async () => {
+    // The agent has no interceptors and refuses net connects: any request would throw and fail the call.
+    expect((await r.handlers.status()).enabled).toBe(false)
+    expect(await r.handlers.saveKey('openai', KEY)).toEqual({
+      ok: false,
+      error: { code: 'ai-off' }
+    })
+    expect(await r.handlers.listModels('openai')).toEqual({ ok: false, error: { code: 'ai-off' } })
+    expect(await r.handlers.test()).toEqual({ ok: false, error: { code: 'ai-off' } })
+  })
+})
+
+describe('validation', () => {
+  it('rejects a provider that is not one of the four', async () => {
+    for (const bad of ['cohere', '', null, undefined, 5, {}, 'OPENAI', '__proto__']) {
+      expect(await r.handlers.saveKey(bad, KEY)).toEqual({
+        ok: false,
+        error: { code: 'check-failed' }
+      })
+      expect(await r.handlers.listModels(bad)).toEqual({
+        ok: false,
+        error: { code: 'check-failed' }
+      })
+      await expect(r.handlers.removeKey(bad)).rejects.toThrow('Invalid provider')
+    }
+  })
+
+  it('rejects a key of the wrong shape without touching the network or the keychain', async () => {
+    await enable()
+    for (const bad of [
+      'short',
+      'has a space inside',
+      'a'.repeat(1025),
+      'tab\there-12345',
+      null,
+      12345678,
+      {}
+    ]) {
+      expect(await r.handlers.saveKey('openai', bad)).toEqual({
+        ok: false,
+        error: { code: 'ai-auth' }
+      })
+    }
+    expect(r.secrets.map.size).toBe(0)
+  })
+
+  it('refuses unknown job kinds and bad job shapes', async () => {
+    const bad = [
+      { kind: 'nope', args: {} },
+      { kind: 'fake', args: { id: 5 } },
+      { kind: '', args: {} },
+      { kind: 'x'.repeat(65), args: {} },
+      { kind: 5, args: {} },
+      null,
+      'job',
+      undefined
+    ]
+    for (const job of bad) {
+      expect(await r.handlers.start(job)).toEqual({ ok: false, error: { code: 'check-failed' } })
+    }
+  })
+
+  it('rebuilds preferences from known fields and refuses a non-object', async () => {
+    await expect(r.handlers.setPrefs('on')).rejects.toThrow('Invalid AI settings')
+    await expect(r.handlers.setPrefs(null)).rejects.toThrow('Invalid AI settings')
+    await r.handlers.setPrefs({
+      enabled: true,
+      provider: 'gemini',
+      evil: 1,
+      models: { gemini: 'g', evil: 'x' }
+    })
+    expect(await r.handlers.status()).toMatchObject({
+      enabled: true,
+      provider: 'gemini',
+      model: 'g'
+    })
+  })
+
+  it('ignores a cancel that is not a short string', async () => {
+    await expect(r.handlers.cancel(5)).resolves.toBeUndefined()
+    await expect(r.handlers.cancel('x'.repeat(500))).resolves.toBeUndefined()
+  })
+})
+
+describe('cancelling', () => {
+  function stall(): void {
+    // A response that never completes before the test cancels: MockAgent delays its reply.
+    r.agent
+      .get('https://api.openai.com')
+      .intercept({ path: '/v1/responses', method: 'POST' })
+      .reply(200, fixture('openai', 'stream-text.sse'))
+      .delay(300)
+      .persist()
+  }
+
+  it('turning AI off cancels running jobs', async () => {
+    stall()
+    await enable()
+    r.secrets.map.set('ai.openai', KEY)
+    await r.handlers.start({ kind: 'fake', args: { id: 'a' } })
+    await r.handlers.setPrefs({
+      enabled: false,
+      provider: 'openai',
+      models: { openai: 'gpt-5-mini' }
+    })
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    expect(r.events).toEqual([])
+    // The key stays.
+    expect(r.secrets.map.has('ai.openai')).toBe(true)
+  })
+
+  it('removing the active key cancels running jobs, and removing another key does not', async () => {
+    stall()
+    await enable()
+    r.secrets.map.set('ai.openai', KEY)
+    r.secrets.map.set('ai.gemini', 'AIza-other-key-1')
+    await r.handlers.start({ kind: 'fake', args: { id: 'a' } })
+    await r.handlers.removeKey('gemini')
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    expect(r.events.some((e) => e.type === 'done')).toBe(true)
+
+    r.events.length = 0
+    await r.handlers.start({ kind: 'fake', args: { id: 'b' } })
+    await r.handlers.removeKey('openai')
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    expect(r.events).toEqual([])
+    expect(r.secrets.map.has('ai.openai')).toBe(false)
+  })
+})
+
+describe('registerAiIpc', () => {
+  it('binds the nine ai:* channels and passes arguments through', async () => {
+    const channels = new Map<string, (event: unknown, ...args: unknown[]) => unknown>()
+    const ipc: IpcLike = { handle: (c, l) => void channels.set(c, l) }
+    const calls: string[] = []
+    const handlers = new Proxy({} as AiHandlers, {
+      get:
+        (_t, name: string) =>
+        (...args: unknown[]) => {
+          calls.push(`${name}:${JSON.stringify(args)}`)
+          return Promise.resolve(name)
+        }
+    })
+    registerAiIpc(ipc, handlers)
+    expect([...channels.keys()].sort()).toEqual(
+      [
+        'ai:cancel',
+        'ai:digestLatest',
+        'ai:listModels',
+        'ai:removeKey',
+        'ai:saveKey',
+        'ai:setPrefs',
+        'ai:start',
+        'ai:status',
+        'ai:test'
+      ].sort()
+    )
+    await channels.get('ai:saveKey')?.({}, 'openai', 'k')
+    await channels.get('ai:cancel')?.({}, 'job-1')
+    await channels.get('ai:digestLatest')?.({}, { account: 'local' })
+    expect(calls).toEqual([
+      'saveKey:["openai","k"]',
+      'cancel:["job-1"]',
+      'digestLatest:[{"account":"local"}]'
+    ])
+  })
+})
+
+describe('digestLatest', () => {
+  const record = (): DigestRecord => ({
+    items: [
+      {
+        n: 1,
+        id: 'f1:rust',
+        feedId: 'f1',
+        title: 'Rust tooling update',
+        publishedAt: '2026-11-29T09:00:00.000Z',
+        read: false,
+        favourite: true,
+        missing: false
+      },
+      {
+        n: 2,
+        id: 'f3:gone',
+        feedId: 'f3',
+        title: 'Gone',
+        publishedAt: '2026-11-28T09:00:00.000Z',
+        read: false,
+        favourite: false,
+        missing: true
+      }
+    ],
+    sent: 2,
+    total: 7,
+    language: 'en',
+    provider: 'openai',
+    model: 'gpt-5-mini',
+    text: '# Headline\n\n## Topic\n- A point [1]',
+    newer: 1,
+    truncated: false,
+    createdAt: '2026-11-29T10:00:00.000Z'
+  })
+
+  // digestLatest uses neither the service nor the jobs runner: any call to them would throw.
+  const handlersWith = (digest?: {
+    digestLatest(request: DigestRequest): DigestRecord | null
+  }): AiHandlers => createAiHandlers({} as AiService, {} as AiJobs, defaultAiPrefs(), digest)
+
+  it('refuses bad arguments with null and never asks the database', async () => {
+    const digestLatest = vi.fn(() => record())
+    const handlers = handlersWith({ digestLatest })
+    const bad: unknown[] = [
+      null,
+      undefined,
+      'all',
+      5,
+      [],
+      {},
+      { account: 'local' },
+      { source: { kind: 'all' } },
+      { account: 'local', source: { kind: 'nope' } },
+      { account: 'local', source: 'all' },
+      { account: 'local', source: { kind: 'feed' } },
+      { account: 'local', source: { kind: 'today' } },
+      {
+        account: 'local',
+        source: { kind: 'today' },
+        today: { from: '2026-11-30T00:00:00.000Z', to: '2026-11-29T00:00:00.000Z' }
+      },
+      { account: 'local', source: { kind: 'feed', id: 'f1\u0000x' } },
+      { account: 'lo\u0000cal', source: { kind: 'all' } },
+      { account: '', source: { kind: 'all' } },
+      { account: 'x'.repeat(201), source: { kind: 'all' } },
+      { account: 5, source: { kind: 'all' } }
+    ]
+    for (const request of bad) expect(await handlers.digestLatest(request)).toBeNull()
+    expect(digestLatest).not.toHaveBeenCalled()
+  })
+
+  it('passes the database only the request rebuilt from known fields', async () => {
+    const digestLatest = vi.fn((): DigestRecord | null => null)
+    const handlers = handlersWith({ digestLatest })
+    const today = { from: '2026-11-29T00:00:00.000Z', to: '2026-11-30T00:00:00.000Z' }
+    expect(
+      await handlers.digestLatest({
+        account: 'local',
+        source: { kind: 'feed', id: 'f1', evil: 1 },
+        today,
+        evil: 2
+      })
+    ).toBeNull()
+    await handlers.digestLatest({
+      account: 'acct1',
+      source: { kind: 'today' },
+      today: { ...today, evil: 3 }
+    })
+    expect(digestLatest.mock.calls).toEqual([
+      [{ account: 'local', source: { kind: 'feed', id: 'f1' } }],
+      [{ account: 'acct1', source: { kind: 'today' }, today }]
+    ])
+  })
+
+  it('returns null with no database to read', async () => {
+    expect(
+      await handlersWith().digestLatest({ account: 'local', source: { kind: 'all' } })
+    ).toBeNull()
+  })
+
+  it('returns null, never throws, and logs a fixed line without data when reading fails', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const throwing = handlersWith({
+      digestLatest: () => {
+        throw new Error('SQLITE_CORRUPT at /Users/someone/raven.db')
+      }
+    })
+    await expect(
+      throwing.digestLatest({ account: 'local', source: { kind: 'all' } })
+    ).resolves.toBeNull()
+    // A record that isn't the contract's shape is treated the same way.
+    const malformed = handlersWith({
+      digestLatest: () => ({ items: 5 }) as unknown as DigestRecord
+    })
+    await expect(
+      malformed.digestLatest({ account: 'local', source: { kind: 'all' } })
+    ).resolves.toBeNull()
+    expect(warn).toHaveBeenCalledTimes(2)
+    for (const args of warn.mock.calls) {
+      expect(args).toHaveLength(1)
+      expect(typeof args[0]).toBe('string')
+    }
+    expect(JSON.stringify(warn.mock.calls)).not.toMatch(/SQLITE|raven\.db|someone/)
+  })
+
+  it('rebuilds the record field by field, dropping anything else', async () => {
+    const expected = record()
+    const dirty = {
+      ...record(),
+      evil: 'x',
+      key: 'sk-proj-SECRET-0123456789',
+      items: record().items.map((i) => ({ ...i, contentHtml: '<script>1</script>', summary: 's' }))
+    }
+    const handlers = handlersWith({ digestLatest: () => dirty })
+    const result = await handlers.digestLatest({ account: 'local', source: { kind: 'all' } })
+    expect(result).toStrictEqual(expected)
+    expect(result).not.toBe(dirty)
+    expect(result?.items[0]).not.toBe(dirty.items[0])
+  })
+})
+
+describe('activeModel', () => {
+  const status = (over: Partial<AiStatus> = {}): AiStatus => ({
+    enabled: true,
+    provider: 'openai',
+    model: 'gpt-5-mini',
+    hasKey: { anthropic: false, gemini: false, openai: true, openrouter: false },
+    keychain: 'ok',
+    ...over
+  })
+
+  it('names the provider and model when AI is on with a model and that provider’s key', () => {
+    expect(activeModel(status())).toEqual({ provider: 'openai', model: 'gpt-5-mini' })
+  })
+
+  it('is null when AI is off, or no provider, model or key for that provider is set', () => {
+    expect(activeModel(status({ enabled: false }))).toBeNull()
+    expect(activeModel(status({ provider: null }))).toBeNull()
+    expect(activeModel(status({ model: null }))).toBeNull()
+    expect(activeModel(status({ model: '' }))).toBeNull()
+    // Another provider's key is not this provider's key.
+    expect(
+      activeModel(
+        status({ hasKey: { anthropic: true, gemini: true, openai: false, openrouter: true } })
+      )
+    ).toBeNull()
+  })
+})

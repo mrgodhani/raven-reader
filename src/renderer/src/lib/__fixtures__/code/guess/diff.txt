@@ -1,0 +1,13 @@
+diff --git a/src/reader.ts b/src/reader.ts
+index 3b18e51..a1c2d07 100644
+--- a/src/reader.ts
++++ b/src/reader.ts
+@@ -10,7 +10,8 @@ export function open(id: string) {
+   const article = library.get(id)
+-  if (!article) return
++  if (!article) {
++    return null
++  }
+   markRead(article)
+   return article
+ }

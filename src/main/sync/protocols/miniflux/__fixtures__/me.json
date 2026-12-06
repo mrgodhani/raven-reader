@@ -1,0 +1,17 @@
+{
+  "id": 1,
+  "username": "reader",
+  "is_admin": false,
+  "theme": "light_serif",
+  "language": "en_US",
+  "timezone": "America/Toronto",
+  "entry_sorting_direction": "desc",
+  "stylesheet": "",
+  "google_id": "",
+  "openid_connect_id": "",
+  "entries_per_page": 100,
+  "keyboard_shortcuts": true,
+  "show_reading_time": true,
+  "entry_swipe": true,
+  "last_login_at": "2026-12-01T09:12:43.123456-05:00"
+}

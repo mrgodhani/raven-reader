@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Reading files line by line — Example Docs</title>
+  </head>
+  <body>
+    <header class="docs-header">
+      <a href="/">Example Docs</a>
+      <nav class="menu"><a href="/guide/">NAV-MARKER Guide</a> <a href="/api/">NAV-MARKER API</a></nav>
+    </header>
+    <div class="docs-layout">
+      <aside class="sidebar toc">
+        <ul>
+          <li><a href="/guide/install">SIDEBAR-MARKER Installing</a></li>
+          <li><a href="/guide/files">SIDEBAR-MARKER Files</a></li>
+          <li><a href="/guide/streams">SIDEBAR-MARKER Streams</a></li>
+        </ul>
+      </aside>
+      <main>
+        <article class="markdown-body">
+          <h1>Reading files line by line</h1>
+          <p>
+            Most programs that read text files only need one line at a time. Reading the whole file
+            into memory first is simple, but it fails on large logs and wastes memory on small ones.
+            This page shows the usual way to stream lines in three languages, and explains what each
+            example does differently when the file ends without a newline.
+          </p>
+          <h2>JavaScript</h2>
+          <p>
+            In Node.js the readline module wraps a stream and emits one event per line. The loop
+            below awaits each line in turn, so memory use stays flat however large the file is.
+          </p>
+          <div class="highlight highlight-source-js">
+            <pre>const rl = readline.createInterface({ input: fs.createReadStream(path) })
+for await (const line of rl) {
+  console.log(line)
+}</pre>
+          </div>
+          <h2>Python</h2>
+          <p>
+            A Python file object is already an iterator over its lines, which is why the shortest
+            version is also the right one. Each line keeps its trailing newline until you strip it.
+          </p>
+          <pre><code class="language-python">with open(path) as f:
+    for line in f:
+        print(line.rstrip("\n"))</code></pre>
+          <h2>Ruby</h2>
+          <p>
+            Ruby's File.foreach opens the file, yields each line and closes the file again when the
+            block finishes, even if the block raises an exception part way through.
+          </p>
+          <pre class="brush: ruby; gutter: false">File.foreach(path) do |line|
+  puts line.chomp
+end</pre>
+          <h2>Output</h2>
+          <p>
+            Whichever version you run, the output for the sample file is the same three lines,
+            printed without the newline characters that ended them in the file on disk.
+          </p>
+          <pre>first line
+second line
+third line</pre>
+        </article>
+        <div class="pagination pager">
+          <a href="/guide/install">PAGER-MARKER ← Installing</a>
+          <a href="/guide/streams">PAGER-MARKER Streams →</a>
+        </div>
+        <div class="edit-footer footer">FOOTER-MARKER Edit this page on GitHub</div>
+      </main>
+    </div>
+  </body>
+</html>

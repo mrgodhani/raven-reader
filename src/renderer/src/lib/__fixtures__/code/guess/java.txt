@@ -1,0 +1,22 @@
+package com.example.reader;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class FeedService {
+    private final List<String> urls = new ArrayList<>();
+
+    public FeedService(List<String> initial) {
+        this.urls.addAll(initial);
+    }
+
+    @Override
+    public String toString() {
+        return "FeedService{" + "urls=" + urls + '}';
+    }
+
+    public static void main(String[] args) {
+        FeedService service = new FeedService(List.of("https://example.com/feed"));
+        System.out.println(service);
+    }
+}

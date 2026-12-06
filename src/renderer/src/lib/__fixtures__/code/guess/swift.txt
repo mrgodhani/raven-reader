@@ -1,0 +1,22 @@
+import SwiftUI
+
+struct Article: Identifiable {
+    let id: UUID
+    var title: String
+    var isRead = false
+}
+
+struct ArticleList: View {
+    @State private var articles: [Article] = []
+
+    var body: some View {
+        List(articles) { article in
+            Text(article.title)
+                .fontWeight(article.isRead ? .regular : .semibold)
+        }
+        .task {
+            guard let loaded = try? await Library.shared.load() else { return }
+            articles = loaded
+        }
+    }
+}

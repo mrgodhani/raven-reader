@@ -1,0 +1,412 @@
+import { createPinia, setActivePinia } from 'pinia'
+import { nextTick } from 'vue'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AiJobEvent, AiModel, AiStatus } from '@shared/ai/types'
+import type { RavenApi } from '@shared/types'
+import { createMemoryBackend } from '@/lib/persist'
+import { useAiStore } from './ai'
+import { useSettingsStore } from './settings'
+
+const model = (id: string, createdAt?: string): AiModel => ({ id, name: id, createdAt })
+
+type Bridge = RavenApi['ai']
+
+function fakeBridge(initial: Partial<AiStatus> = {}) {
+  let status: AiStatus = {
+    enabled: false,
+    provider: null,
+    model: null,
+    hasKey: { anthropic: false, gemini: false, openai: false, openrouter: false },
+    keychain: 'ok',
+    ...initial
+  }
+  let listener: (e: AiJobEvent) => void = () => undefined
+  const unlisten = vi.fn()
+  const bridge = {
+    status: vi.fn(async () => status),
+    setPrefs: vi.fn<Bridge['setPrefs']>(async () => undefined),
+    saveKey: vi.fn<Bridge['saveKey']>(async () => ({ ok: true, models: [] })),
+    removeKey: vi.fn<Bridge['removeKey']>(async () => undefined),
+    listModels: vi.fn<Bridge['listModels']>(async () => ({ ok: true, models: [] })),
+    test: vi.fn<Bridge['test']>(async () => ({ ok: true, ms: 1200 })),
+    start: vi.fn<Bridge['start']>(async () => ({ ok: true, jobId: 'j1' })),
+    cancel: vi.fn<Bridge['cancel']>(async () => undefined),
+    digestLatest: vi.fn<Bridge['digestLatest']>(async () => null),
+    onJob: vi.fn((cb: (e: AiJobEvent) => void) => {
+      listener = cb
+      return unlisten
+    })
+  } satisfies Bridge
+  return {
+    bridge,
+    emit: (e: AiJobEvent) => listener(e),
+    unlisten,
+    setStatus: (next: Partial<AiStatus>) => {
+      status = { ...status, ...next }
+    }
+  }
+}
+
+async function setup(initialStatus: Partial<AiStatus> = {}, saved: object = {}) {
+  setActivePinia(createPinia())
+  const settings = useSettingsStore()
+  await settings.init(createMemoryBackend({ settings: { ai: saved } }))
+  const fake = fakeBridge(initialStatus)
+  const store = useAiStore()
+  await store.init({ bridge: fake.bridge, desktop: true })
+  return { settings, store, ...fake }
+}
+
+const flush = async (): Promise<void> => {
+  for (let i = 0; i < 5; i++) await nextTick()
+  await Promise.resolve()
+}
+
+beforeEach(() => vi.restoreAllMocks())
+
+describe('ai store: loading and pushing preferences', () => {
+  it('loads the main process’s status and pushes the saved preferences', async () => {
+    const { store, bridge } = await setup(
+      { keychain: 'unavailable' },
+      { enabled: true, provider: 'openai', models: { openai: 'gpt-5-mini' } }
+    )
+    expect(store.status?.keychain).toBe('unavailable')
+    expect(store.keychainOk).toBe(false)
+    expect(bridge.setPrefs).toHaveBeenCalledWith({
+      enabled: true,
+      provider: 'openai',
+      models: { openai: 'gpt-5-mini' },
+      outputLanguage: 'interface'
+    })
+  })
+
+  it('pushes the preferences again on every change, as plain data', async () => {
+    const { store, bridge } = await setup()
+    bridge.setPrefs.mockClear()
+    store.setEnabled(true)
+    await flush()
+    store.chooseProvider('gemini')
+    await flush()
+    store.chooseModel('g-1')
+    await flush()
+    store.setOutputLanguage('article')
+    await flush()
+    expect(bridge.setPrefs).toHaveBeenCalledTimes(4)
+    expect(bridge.setPrefs).toHaveBeenLastCalledWith({
+      enabled: true,
+      provider: 'gemini',
+      models: { gemini: 'g-1' },
+      outputLanguage: 'article'
+    })
+  })
+
+  it('asks for the status again after a change, so keychain facts stay current', async () => {
+    const { store, bridge, setStatus } = await setup()
+    bridge.status.mockClear()
+    setStatus({ enabled: true })
+    store.setEnabled(true)
+    await flush()
+    expect(bridge.status).toHaveBeenCalled()
+    expect(store.status?.enabled).toBe(true)
+  })
+
+  it('copes with a bridge that fails to answer', async () => {
+    setActivePinia(createPinia())
+    await useSettingsStore().init(createMemoryBackend())
+    const store = useAiStore()
+    const broken = fakeBridge().bridge
+    broken.status.mockRejectedValue(new Error('gone'))
+    await store.init({ bridge: broken, desktop: true })
+    expect(store.status).toBeNull()
+    expect(store.hasKey.openai).toBe(false)
+    expect(store.ready).toBe(false)
+  })
+})
+
+describe('ai store: model lists', () => {
+  it('loads a provider’s models once and reuses them until forced', async () => {
+    const { store, bridge } = await setup()
+    bridge.listModels.mockResolvedValue({ ok: true, models: [model('a'), model('b')] })
+    await store.loadModels('openai')
+    await store.loadModels('openai')
+    expect(bridge.listModels).toHaveBeenCalledTimes(1)
+    expect(store.lists.openai.models.map((m) => m.id)).toEqual(['a', 'b'])
+    await store.loadModels('openai', { force: true })
+    expect(bridge.listModels).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps a list for each provider apart', async () => {
+    const { store, bridge } = await setup()
+    bridge.listModels.mockImplementation(async (p) => ({ ok: true, models: [model(`${p}-1`)] }))
+    await store.loadModels('openai')
+    await store.loadModels('gemini')
+    expect(store.lists.openai.models[0].id).toBe('openai-1')
+    expect(store.lists.gemini.models[0].id).toBe('gemini-1')
+    expect(store.lists.anthropic.phase).toBe('idle')
+  })
+
+  it('shows loading while it waits, and shares one request between callers', async () => {
+    const { store, bridge } = await setup()
+    let finish: (v: Awaited<ReturnType<Bridge['listModels']>>) => void = () => undefined
+    bridge.listModels.mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    const a = store.loadModels('openai')
+    const b = store.loadModels('openai')
+    expect(store.lists.openai.phase).toBe('loading')
+    finish({ ok: true, models: [model('x')] })
+    await Promise.all([a, b])
+    expect(bridge.listModels).toHaveBeenCalledTimes(1)
+    expect(store.lists.openai.phase).toBe('ready')
+  })
+
+  it('records a failure with its code, and tries again on request', async () => {
+    const { store, bridge } = await setup()
+    bridge.listModels.mockResolvedValueOnce({ ok: false, error: { code: 'timeout' } })
+    await store.loadModels('openai')
+    expect(store.lists.openai).toEqual({ phase: 'failed', models: [], error: { code: 'timeout' } })
+    bridge.listModels.mockResolvedValueOnce({ ok: true, models: [model('x')] })
+    await store.loadModels('openai')
+    expect(store.lists.openai.phase).toBe('ready')
+    expect(store.lists.openai.error).toBeNull()
+  })
+
+  it('turns a thrown bridge error into check-failed', async () => {
+    const { store, bridge } = await setup()
+    bridge.listModels.mockRejectedValue(new Error('IPC died'))
+    await store.loadModels('openai')
+    expect(store.lists.openai.error).toEqual({ code: 'check-failed' })
+  })
+
+  it('preselects the suggested model when nothing is chosen for that provider', async () => {
+    const { store, bridge, settings } = await setup({}, { provider: 'anthropic' })
+    bridge.listModels.mockResolvedValue({
+      ok: true,
+      models: [
+        model('claude-opus-5-5', '2026-10-01T00:00:00Z'),
+        model('claude-haiku-5-5', '2026-10-20T00:00:00Z')
+      ]
+    })
+    await store.loadModels('anthropic')
+    expect(settings.state.ai.models.anthropic).toBe('claude-haiku-5-5')
+  })
+
+  it('does not overwrite a choice the reader already made', async () => {
+    const { store, bridge, settings } = await setup(
+      {},
+      { provider: 'anthropic', models: { anthropic: 'claude-opus-5-5' } }
+    )
+    bridge.listModels.mockResolvedValue({ ok: true, models: [model('claude-haiku-5-5')] })
+    await store.loadModels('anthropic')
+    expect(settings.state.ai.models.anthropic).toBe('claude-opus-5-5')
+  })
+
+  it('chooses nothing when no model matches the fast family', async () => {
+    const { store, bridge, settings } = await setup()
+    bridge.listModels.mockResolvedValue({ ok: true, models: [model('claude-opus-5-5')] })
+    await store.loadModels('anthropic')
+    expect(settings.state.ai.models.anthropic).toBeUndefined()
+  })
+})
+
+describe('ai store: keys', () => {
+  it('saves a key, adopts the models the check listed, and refreshes the status', async () => {
+    const { store, bridge, setStatus } = await setup()
+    bridge.saveKey.mockResolvedValue({ ok: true, models: [model('gemini-3-flash')] })
+    setStatus({ hasKey: { anthropic: false, gemini: true, openai: false, openrouter: false } })
+    const result = await store.saveKey('gemini', 'AIza-key-12345')
+    expect(result).toEqual({ ok: true })
+    expect(bridge.saveKey).toHaveBeenCalledWith('gemini', 'AIza-key-12345')
+    expect(store.lists.gemini.phase).toBe('ready')
+    expect(store.hasKey.gemini).toBe(true)
+    expect(store.keyAction.pending).toBe(false)
+    expect(store.keyAction.error).toBeNull()
+  })
+
+  it('is pending while saving, and keeps the error code when refused', async () => {
+    const { store, bridge } = await setup()
+    let finish: (v: Awaited<ReturnType<Bridge['saveKey']>>) => void = () => undefined
+    bridge.saveKey.mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    const pending = store.saveKey('openai', 'sk-12345678')
+    expect(store.keyAction).toMatchObject({ provider: 'openai', pending: true, error: null })
+    finish({ ok: false, error: { code: 'ai-auth' } })
+    expect(await pending).toEqual({ ok: false, error: { code: 'ai-auth' } })
+    expect(store.keyAction).toMatchObject({ pending: false, error: { code: 'ai-auth' } })
+    expect(store.lists.openai.phase).toBe('idle')
+  })
+
+  it('never keeps the key itself anywhere in the store', async () => {
+    const { store } = await setup()
+    await store.saveKey('openai', 'sk-SECRET-12345678')
+    expect(
+      JSON.stringify([store.status, store.lists, store.keyAction, store.testAction])
+    ).not.toContain('SECRET')
+  })
+
+  it('clears a provider’s models and refreshes the status when its key is removed', async () => {
+    const { store, bridge, setStatus } = await setup()
+    bridge.listModels.mockResolvedValue({ ok: true, models: [model('a')] })
+    await store.loadModels('openai')
+    setStatus({ hasKey: { anthropic: false, gemini: false, openai: false, openrouter: false } })
+    await store.removeKey('openai')
+    expect(bridge.removeKey).toHaveBeenCalledWith('openai')
+    expect(store.lists.openai.phase).toBe('idle')
+    expect(store.hasKey.openai).toBe(false)
+  })
+})
+
+describe('ai store: test connection', () => {
+  it('records the time on success and the code on failure, pending in between', async () => {
+    const { store, bridge } = await setup()
+    let finish: (v: Awaited<ReturnType<Bridge['test']>>) => void = () => undefined
+    bridge.test.mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    const pending = store.test()
+    expect(store.testAction.pending).toBe(true)
+    finish({ ok: true, ms: 1234 })
+    await pending
+    expect(store.testAction).toMatchObject({ pending: false, ms: 1234, error: null })
+
+    bridge.test.mockResolvedValue({ ok: false, error: { code: 'ai-quota' } })
+    await store.test()
+    expect(store.testAction).toMatchObject({ ms: null, error: { code: 'ai-quota' } })
+  })
+
+  it('forgets a result when the provider or model changes', async () => {
+    const { store } = await setup({}, { provider: 'openai', models: { openai: 'a' } })
+    await store.test()
+    expect(store.testAction.ms).toBe(1200)
+    store.chooseModel('b')
+    await flush()
+    expect(store.testAction.ms).toBeNull()
+    await store.test()
+    store.chooseProvider('gemini')
+    await flush()
+    expect(store.testAction.ms).toBeNull()
+  })
+})
+
+describe('ai store: ready', () => {
+  const on = { enabled: true, provider: 'openai', models: { openai: 'gpt-5-mini' } }
+  const keyed = { hasKey: { anthropic: false, gemini: false, openai: true, openrouter: false } }
+
+  it('needs the switch on, a key for the active provider, and a chosen model', async () => {
+    expect((await setup(keyed, on)).store.ready).toBe(true)
+    expect((await setup(keyed, { ...on, enabled: false })).store.ready).toBe(false)
+    expect((await setup({}, on)).store.ready).toBe(false)
+    expect((await setup(keyed, { ...on, models: {} })).store.ready).toBe(false)
+    expect((await setup(keyed, { ...on, provider: null })).store.ready).toBe(false)
+    expect(
+      (await setup({ hasKey: { ...keyed.hasKey, openai: false, gemini: true } }, on)).store.ready
+    ).toBe(false)
+  })
+
+  it('stays ready before any list is fetched: nothing is sent just to find out', async () => {
+    const { store, bridge } = await setup(keyed, on)
+    expect(store.ready).toBe(true)
+    expect(bridge.listModels).not.toHaveBeenCalled()
+  })
+
+  it('is false once the last list no longer has the chosen model, and true again after another is chosen', async () => {
+    const { store, bridge } = await setup(keyed, on)
+    bridge.listModels.mockResolvedValue({ ok: true, models: [model('gpt-5')] })
+    await store.loadModels('openai')
+    expect(store.modelGone).toBe(true)
+    expect(store.ready).toBe(false)
+    store.chooseModel('gpt-5')
+    expect(store.modelGone).toBe(false)
+    expect(store.ready).toBe(true)
+  })
+
+  it('is true when the list has the chosen model', async () => {
+    const { store, bridge } = await setup(keyed, on)
+    bridge.listModels.mockResolvedValue({ ok: true, models: [model('gpt-5-mini')] })
+    await store.loadModels('openai')
+    expect(store.ready).toBe(true)
+  })
+
+  it('stays ready when the list failed to load: a failure is not a verdict on the model', async () => {
+    const { store, bridge } = await setup(keyed, on)
+    bridge.listModels.mockResolvedValue({ ok: false, error: { code: 'timeout' } })
+    await store.loadModels('openai')
+    expect(store.modelGone).toBe(false)
+    expect(store.ready).toBe(true)
+  })
+
+  it('follows the switch', async () => {
+    const { store } = await setup(keyed, on)
+    store.setEnabled(false)
+    expect(store.ready).toBe(false)
+    store.setEnabled(true)
+    expect(store.ready).toBe(true)
+  })
+})
+
+describe('ai store: jobs', () => {
+  it('starts and cancels through the bridge', async () => {
+    const { store, bridge } = await setup()
+    expect(await store.start({ kind: 'summary', args: { id: 'a' } })).toEqual({
+      ok: true,
+      jobId: 'j1'
+    })
+    expect(bridge.start).toHaveBeenCalledWith({ kind: 'summary', args: { id: 'a' } })
+    await store.cancel('j1')
+    expect(bridge.cancel).toHaveBeenCalledWith('j1')
+  })
+
+  it('fans job events out to every listener, until one stops listening', async () => {
+    const { store, emit } = await setup()
+    const a = vi.fn()
+    const b = vi.fn()
+    const stopA = store.onJob(a)
+    store.onJob(b)
+    emit({ jobId: 'j1', type: 'delta', text: 'hi' })
+    stopA()
+    emit({ jobId: 'j1', type: 'done' })
+    expect(a).toHaveBeenCalledTimes(1)
+    expect(b).toHaveBeenCalledTimes(2)
+  })
+
+  it('stops listening to the bridge when disposed, and init again does not double up', async () => {
+    const { store, unlisten, bridge, emit } = await setup()
+    const listener = vi.fn()
+    store.onJob(listener)
+    await store.init({ bridge, desktop: true })
+    expect(unlisten).toHaveBeenCalledTimes(1)
+    emit({ jobId: 'j', type: 'done' })
+    expect(listener).toHaveBeenCalledTimes(1)
+    store.dispose()
+    expect(unlisten).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('ai store: outside the desktop app', () => {
+  it('reports itself as desktop-only and never ready', async () => {
+    setActivePinia(createPinia())
+    await useSettingsStore().init(createMemoryBackend())
+    const store = useAiStore()
+    await store.init()
+    expect(store.desktop).toBe(false)
+    expect(store.ready).toBe(false)
+    expect(store.status?.keychain).toBe('unavailable')
+  })
+
+  it('ignores a test result that arrives after the key was removed', async () => {
+    const { store, bridge } = await setup()
+    let finish: (r: { ok: true; ms: number }) => void = () => undefined
+    bridge.test.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)))
+    const pending = store.test()
+    await store.removeKey('anthropic')
+    finish({ ok: true, ms: 900 })
+    await pending
+    expect(store.testAction.ms).toBeNull()
+    expect(store.testAction.pending).toBe(false)
+  })
+})
+
+describe('ai store: digestLatest', () => {
+  it('passes the request to the bridge and returns its answer', async () => {
+    const { store, bridge } = await setup()
+    const request = { account: 'local', source: { kind: 'all' } } as const
+    bridge.digestLatest.mockResolvedValue(null)
+    expect(await store.digestLatest(request)).toBeNull()
+    expect(bridge.digestLatest).toHaveBeenCalledWith(request)
+  })
+})

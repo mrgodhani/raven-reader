@@ -1,0 +1,457 @@
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  Menu,
+  nativeImage,
+  nativeTheme,
+  Notification,
+  powerMonitor,
+  ipcMain,
+  safeStorage,
+  session,
+  shell,
+  Tray
+} from 'electron'
+import { join } from 'node:path'
+import { electronApp, is, optimizer } from '@electron-toolkit/utils'
+import icon from '../../resources/icon.png?asset'
+import { isSafeExternalUrl } from '../shared/url'
+import { closeDb } from './db'
+import { latestDigest, saveDigest, unreadForDigest } from './db/digest'
+import { chooseProfile } from './db/profile'
+import { openProfileSafely } from './db/recovery'
+import { createLibraryRepository } from './db/repository'
+import { startupErrorMessage } from './dialogOptions'
+import {
+  applyChromiumLanguage,
+  createMainLanguage,
+  readPreferredLanguages,
+  readSavedLanguage,
+  resolveStartupLocale,
+  translatorFor
+} from './i18n'
+import { adapters } from './ai/adapters'
+import { createDigestKind } from './ai/digestKind'
+import { activeModel, createAiHandlers, registerAiIpc } from './ai/ipc'
+import { createAiJobs } from './ai/jobs'
+import { keychainUsable } from './ai/keychain'
+import { readSavedAiPrefs } from './ai/prefs'
+import { createAiService } from './ai/service'
+import { createTransport } from './ai/transport'
+import { fetchText } from './fetch'
+import { createProxyHandlers, registerProxyIpc } from './proxy/ipc'
+import { readSavedProxyPrefs } from './proxy/prefs'
+import { createProxyRouter, useProxyRouter } from './proxy/router'
+import { applyProxyToSession, proxyCredentialsFor } from './proxy/session'
+import { registerIpc } from './ipc'
+import {
+  linuxTraySupported,
+  quitWhenLastWindowCloses,
+  shouldKeepRunning
+} from '../shared/refreshPolicy'
+import { registerRefreshIpc } from './refresh/ipc'
+import { createParserSession } from './refresh/parser'
+import { readSavedRefreshPrefs } from './refresh/prefs'
+import { createRefreshService } from '../shared/refreshService'
+import { createTrayController } from './refresh/tray'
+import { openWorkerTransport } from './refresh/workerWindow'
+import { createJsonStore } from './store'
+import { createMenuController } from './menu'
+import { isSyncable } from '../shared/sync/services'
+import type { SyncAccountRef } from '../shared/sync/types'
+import { readSavedAccounts } from './sync/accounts'
+import { createSyncHandlers, registerSyncIpc } from './sync/ipc'
+import { PROTOCOLS } from './sync/protocols'
+import {
+  createSyncService,
+  defaultTransportFor,
+  type SyncService as SyncEngineService
+} from './sync/service'
+
+/**
+ * Stands in for the sync service when the library couldn't be opened normally: nothing is saved
+ * this session, so nothing is synced, and a new account can't be checked (a service without an
+ * adapter only stores its secret, which still works).
+ */
+function inertSyncService(): SyncEngineService {
+  return {
+    setAccounts: () => {},
+    syncAll: async () => {},
+    syncNow: async () => {},
+    onQueued: () => {},
+    status: () => [],
+    verify: async () => ({ ok: false, error: { code: 'save-failed' } }),
+    signedIn: () => {},
+    stop: () => {}
+  }
+}
+
+function createWindow(onClosed: () => void = () => {}): BrowserWindow {
+  const mac = process.platform === 'darwin'
+  const window = new BrowserWindow({
+    width: 1360,
+    height: 860,
+    minWidth: 1024,
+    minHeight: 580,
+    show: false,
+    title: 'Raven Reader',
+    // Match the theme so the window never flashes white in dark mode.
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#08090a' : '#ffffff',
+    ...(mac
+      ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 18, y: 18 } }
+      : { icon }),
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  })
+
+  window.on('ready-to-show', () => window.show())
+  window.on('closed', onClosed)
+
+  // Links never open inside the app: web links go to the system browser, everything else is refused.
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    if (isSafeExternalUrl(url)) void shell.openExternal(url)
+    return { action: 'deny' }
+  })
+  window.webContents.on('will-navigate', (event, url) => {
+    const devUrl = process.env['ELECTRON_RENDERER_URL']
+    if (devUrl && url.startsWith(devUrl)) return
+    event.preventDefault()
+    if (isSafeExternalUrl(url) || url.startsWith('mailto:')) void shell.openExternal(url)
+  })
+
+  if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
+    window.loadURL(process.env['ELECTRON_RENDERER_URL'])
+  } else {
+    window.loadFile(join(__dirname, '../renderer/index.html'))
+  }
+  return window
+}
+
+// The language is settled before the app is ready, so Chromium's own text can follow it and the
+// menu and first window never flash English. The OS languages are read once, here, because on
+// Linux applying the language below changes what the OS call reports afterwards.
+const userData = app.getPath('userData')
+const preferredLanguages = readPreferredLanguages(() => app.getPreferredSystemLanguages())
+const startLocale = resolveStartupLocale(readSavedLanguage(userData), preferredLanguages)
+if (process.platform === 'linux') applyChromiumLanguage(startLocale, app.commandLine, process.env)
+
+app.whenReady().then(async () => {
+  electronApp.setAppUserModelId('app.ravenreader')
+
+  // YouTube's privacy-enhanced player refuses embeds without a referrer; file:// pages send none.
+  session.defaultSession.webRequest.onBeforeSendHeaders(
+    { urls: ['https://www.youtube-nocookie.com/*'] },
+    (details, callback) => {
+      details.requestHeaders['Referer'] = 'https://ravenreader.app/'
+      callback({ requestHeaders: details.requestHeaders })
+    }
+  )
+
+  app.on('browser-window-created', (_, window) => optimizer.watchWindowShortcuts(window))
+
+  // The renderer later reports the language it resolved; the menu and the dialogs follow it.
+  const language = createMainLanguage(startLocale)
+  const menu = createMenuController({
+    platform: process.platform,
+    dev: is.dev,
+    translatorFor,
+    install: (template) => Menu.setApplicationMenu(Menu.buildFromTemplate(template)),
+    initial: startLocale
+  })
+  menu.install()
+  const profile = chooseProfile({ dev: is.dev, env: process.env })
+  let opened: ReturnType<typeof openProfileSafely>
+  try {
+    opened = openProfileSafely(join(userData, 'raven'), profile, {
+      migrationsFolder: join(app.getAppPath(), 'drizzle')
+    })
+  } catch (error) {
+    // Not even an empty library can start (a broken install, say). Say so, rather than showing nothing.
+    console.error(error)
+    // In the language read at startup, which is the one the reader chose or their OS uses.
+    const { title, content } = startupErrorMessage(translatorFor(startLocale))
+    dialog.showErrorBox(title, content)
+    app.exit(1)
+    return
+  }
+  const { db, problem } = opened
+  // Account sync. The service is created once the secret store exists (below); the repository
+  // reports queued read and favourite changes to it through this late-bound reference.
+  const sync: { service?: SyncEngineService } = {}
+  const library = createLibraryRepository(db, {
+    onQueued: (accountIds) => sync.service?.onQueued(accountIds)
+  })
+
+  // Background refresh. The timer, the checks and the saving live here so they carry on with no
+  // window; parsing runs in a hidden window that reuses the reader's own parser.
+  const mainWindows = new Set<BrowserWindow>()
+  let refreshPrefs = readSavedRefreshPrefs(userData)
+  const staticTray =
+    process.platform === 'darwin' ||
+    (process.platform === 'linux' && linuxTraySupported(process.env))
+  let trayFailed = false
+  const trayAvailable = (): boolean => staticTray && !trayFailed
+  // Nothing is saved this session when the library couldn't be opened normally, so nothing is fetched.
+  const refreshEnabled = !problem || (problem.kind === 'corrupt' && !problem.unsaved)
+
+  const parser = createParserSession(() =>
+    openWorkerTransport({
+      preloadPath: join(__dirname, '../preload/refreshWorker.js'),
+      page:
+        is.dev && process.env['ELECTRON_RENDERER_URL']
+          ? { kind: 'url', url: `${process.env['ELECTRON_RENDERER_URL']}/refresh-worker.html` }
+          : { kind: 'file', path: join(__dirname, '../renderer/refresh-worker.html') }
+    })
+  )
+  const refresh = createRefreshService({
+    now: () => new Date(),
+    setTimer: (fn, ms) => setTimeout(fn, ms),
+    clearTimer: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+    initialPrefs: refreshPrefs,
+    runnerDeps: {
+      feeds: () => library.refreshableFeeds(),
+      fetch: fetchText,
+      parse: parser.parse,
+      record: async (check) => (await library.applyFeedCheck(check)).added
+    },
+    // Every run, scheduled, from the tray or by hand, syncs the accounts after Local refresh.
+    afterRun: () => sync.service?.syncAll() ?? Promise.resolve(),
+    loadLastRunAt: () => library.lastRefreshAt(),
+    saveLastRunAt: (iso) => library.setLastRefreshAt(iso),
+    broadcast: (status) => {
+      for (const window of mainWindows) window.webContents.send('refresh:status', status)
+      // The worker window is only needed during a run.
+      if (status.phase === 'idle') parser.close()
+    },
+    onInvalidCron: (cron) =>
+      console.warn(
+        `The refresh schedule “${cron}” isn’t valid; checking on the default interval instead.`
+      )
+  })
+
+  const openMainWindow = (): void => {
+    const existing = [...mainWindows][0]
+    if (existing) {
+      if (existing.isMinimized()) existing.restore()
+      existing.focus()
+      return
+    }
+    const window = createWindow(() => {
+      mainWindows.delete(window)
+      refresh.setWindowOpen(mainWindows.size > 0)
+      syncTray()
+    })
+    mainWindows.add(window)
+    refresh.setWindowOpen(true)
+    syncTray()
+  }
+  const tray = createTrayController({
+    create: () => {
+      const image = nativeImage.createFromPath(icon).resize({ width: 18, height: 18 })
+      return new Tray(image)
+    },
+    buildMenu: (template) => Menu.buildFromTemplate(template),
+    labels: () => ({
+      open: language.t('tray.open'),
+      refreshNow: language.t('tray.refreshNow'),
+      quit: language.t('tray.quit'),
+      tooltip: 'Raven Reader'
+    }),
+    actions: {
+      open: openMainWindow,
+      refreshNow: () => void refresh.refreshNow(),
+      quit: () => app.quit()
+    },
+    clickOpens: process.platform !== 'darwin'
+  })
+  // The icon is shown only while Raven is running with no window, for the schedule.
+  function syncTray(): void {
+    const wanted =
+      refreshEnabled &&
+      mainWindows.size === 0 &&
+      shouldKeepRunning({ prefs: refreshPrefs, trayAvailable: trayAvailable() })
+    if (!wanted) return tray.hide()
+    if (!tray.show()) trayFailed = true
+  }
+  const noticeStore = createJsonStore(join(userData, 'raven'))
+  async function announceBackgroundOnce(): Promise<void> {
+    try {
+      if ((await noticeStore.read('background-notice')) !== undefined) return
+      await noticeStore.write('background-notice', { shown: new Date().toISOString() })
+      if (Notification.isSupported()) {
+        new Notification({ title: 'Raven Reader', body: language.t('tray.background') }).show()
+      }
+    } catch (error) {
+      console.warn('Couldn’t show the background-refresh notice', error)
+    }
+  }
+
+  app.on('will-quit', () => {
+    refresh.stop()
+    sync.service?.stop()
+    parser.close()
+    tray.hide()
+    closeDb(db)
+  })
+  // The accounts main syncs: read from settings.json now, replaced whenever the renderer sends its list.
+  let syncAccounts: SyncAccountRef[] = readSavedAccounts(userData)
+  const isSyncedAccount = (accountId: string): boolean =>
+    syncAccounts.some((a) => a.id === accountId && isSyncable(a.service))
+  const { secrets } = registerIpc(
+    userData,
+    library,
+    problem,
+    (code) => {
+      language.set(code)
+      menu.setLanguage(code)
+      tray.relabel()
+    },
+    language.t,
+    () => preferredLanguages,
+    isSyncedAccount
+  )
+  // The proxy. Every request the main process makes asks this router, and Chromium's own session
+  // (images, media, embeds) follows the same choice. The saved choice is read now, before a window
+  // exists, so a scheduled refresh with the window closed uses it. The password stays in the keychain
+  // and is read when a proxy connection is built.
+  let proxyPrefs = readSavedProxyPrefs(userData)
+  const proxy = createProxyRouter({
+    getPassword: () => secrets.get('proxy.password'),
+    resolveSystem: (url) => session.defaultSession.resolveProxy(url)
+  })
+  proxy.setPrefs(proxyPrefs)
+  useProxyRouter(proxy)
+  const applyProxy = (prefs: typeof proxyPrefs): Promise<void> => {
+    proxyPrefs = prefs
+    proxy.setPrefs(prefs)
+    return applyProxyToSession(session.defaultSession, prefs).catch((error: unknown) => {
+      console.warn('Couldn’t apply the proxy to the reader’s content', error)
+    })
+  }
+  const proxyApplied = applyProxy(proxyPrefs)
+  registerProxyIpc(
+    ipcMain,
+    createProxyHandlers((prefs) => void applyProxy(prefs))
+  )
+  // The configured proxy asking for a login; a site's own prompt or any other proxy is left alone.
+  app.on('login', (event, _contents, _request, authInfo, callback) => {
+    const who = proxyCredentialsFor(proxyPrefs, authInfo)
+    if (!who) return
+    event.preventDefault()
+    void (async () => {
+      const password = who.needsPassword
+        ? await secrets.get('proxy.password').catch(() => undefined)
+        : ''
+      callback(who.username, password ?? '')
+    })()
+  })
+  app.on('will-quit', () => void proxy.close())
+  const keychainIsUsable = (): boolean =>
+    keychainUsable({
+      platform: process.platform,
+      encryptionAvailable: safeStorage.isEncryptionAvailable(),
+      linuxBackend:
+        process.platform === 'linux' ? safeStorage.getSelectedStorageBackend() : undefined
+    })
+  const engine: SyncEngineService = refreshEnabled
+    ? createSyncService({
+        db,
+        providers: PROTOCOLS,
+        transportFor: defaultTransportFor,
+        readSecret: (accountId) => secrets.get(`account.${accountId}`),
+        now: () => new Date(),
+        setTimer: (fn, ms) => setTimeout(fn, ms),
+        clearTimer: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+        broadcast: (status) => {
+          for (const window of mainWindows) window.webContents.send('sync:status', status)
+        },
+        initialAccounts: syncAccounts
+      })
+    : inertSyncService()
+  sync.service = engine
+  registerSyncIpc(
+    ipcMain,
+    createSyncHandlers({
+      service: {
+        ...engine,
+        setAccounts: (refs) => {
+          syncAccounts = refs
+          engine.setAccounts(refs)
+        }
+      },
+      secrets,
+      accounts: () => syncAccounts,
+      keychainUsable: keychainIsUsable
+    })
+  )
+  // AI: bring your own key. Calls go from here, never from the renderer, and nothing is sent until
+  // the reader acts. The service reads the saved preferences now; the renderer reports changes.
+  const aiPrefs = readSavedAiPrefs(userData)
+  const aiService = createAiService({
+    adapters,
+    transport: createTransport(),
+    secrets,
+    prefs: () => aiPrefs,
+    keychainUsable: keychainIsUsable
+  })
+  const aiJobs = createAiJobs({
+    generate: aiService.generate,
+    emit: (event) => {
+      for (const window of mainWindows) window.webContents.send('ai:job', event)
+    }
+  })
+  // Catch up reads its articles from the database here, so the renderer never sends article text.
+  aiJobs.register(
+    'digest',
+    createDigestKind({
+      items: { unread: (args, limit) => unreadForDigest(db, args, limit) },
+      store: { save: (key, row) => saveDigest(db, key, row) },
+      active: async () => activeModel(await aiService.status())
+    })
+  )
+  registerAiIpc(
+    ipcMain,
+    createAiHandlers(aiService, aiJobs, aiPrefs, {
+      digestLatest: (request) => latestDigest(db, request)
+    })
+  )
+  app.on('will-quit', () => aiJobs.cancelAll())
+  registerRefreshIpc({
+    ...refresh,
+    setPrefs: (prefs) => {
+      refreshPrefs = prefs
+      refresh.setPrefs(prefs)
+      syncTray()
+    }
+  })
+  await proxyApplied
+  openMainWindow()
+  if (refreshEnabled) {
+    void refresh.start()
+    powerMonitor.on('resume', () => refresh.resume())
+  }
+
+  app.on('activate', () => {
+    if (mainWindows.size === 0) openMainWindow()
+  })
+
+  app.on('window-all-closed', () => {
+    const quit = quitWhenLastWindowCloses({
+      platform: process.platform,
+      prefs: refreshPrefs,
+      trayAvailable: trayAvailable() && refreshEnabled
+    })
+    if (quit) return app.quit()
+    if (
+      shouldKeepRunning({ prefs: refreshPrefs, trayAvailable: trayAvailable() && refreshEnabled })
+    ) {
+      void announceBackgroundOnce()
+    }
+  })
+})

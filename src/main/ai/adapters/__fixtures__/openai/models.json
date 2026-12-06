@@ -1,0 +1,57 @@
+{
+  "object": "list",
+  "data": [
+    { "id": "gpt-5-mini", "object": "model", "created": 1790000000, "owned_by": "system" },
+    { "id": "gpt-5", "object": "model", "created": 1789000000, "owned_by": "system" },
+    { "id": "gpt-4o-mini", "object": "model", "created": 1721000000, "owned_by": "system" },
+    {
+      "id": "text-embedding-3-large",
+      "object": "model",
+      "created": 1705000000,
+      "owned_by": "system"
+    },
+    {
+      "id": "omni-moderation-latest",
+      "object": "model",
+      "created": 1730000000,
+      "owned_by": "system"
+    },
+    {
+      "id": "gpt-4o-audio-preview",
+      "object": "model",
+      "created": 1727000000,
+      "owned_by": "system"
+    },
+    { "id": "gpt-4o-mini-tts", "object": "model", "created": 1740000000, "owned_by": "system" },
+    { "id": "gpt-4o-transcribe", "object": "model", "created": 1740000001, "owned_by": "system" },
+    { "id": "whisper-1", "object": "model", "created": 1677000000, "owned_by": "openai-internal" },
+    {
+      "id": "gpt-4o-realtime-preview",
+      "object": "model",
+      "created": 1727000002,
+      "owned_by": "system"
+    },
+    { "id": "gpt-image-1", "object": "model", "created": 1745000000, "owned_by": "system" },
+    { "id": "dall-e-3", "object": "model", "created": 1698000000, "owned_by": "system" },
+    {
+      "id": "gpt-4o-search-preview",
+      "object": "model",
+      "created": 1741000000,
+      "owned_by": "system"
+    },
+    { "id": "davinci-002", "object": "model", "created": 1692000000, "owned_by": "system" },
+    {
+      "id": "gpt-3.5-turbo-instruct",
+      "object": "model",
+      "created": 1692000001,
+      "owned_by": "system"
+    },
+    {
+      "id": "ft:gpt-4o:acme:custom:abc",
+      "object": "model",
+      "created": 1750000000,
+      "owned_by": "user"
+    },
+    { "id": "no-date-model" }
+  ]
+}

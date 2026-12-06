@@ -1,0 +1,875 @@
+{
+  "language": {
+    "title": "Idioma",
+    "description": "Menús, botons i missatges. Els articles es mantenen en l’idioma en què es van escriure.",
+    "system": "Sistema ({language})"
+  },
+  "time": {
+    "justNow": "ara mateix",
+    "minutesAgo": {
+      "one": "fa {count} min",
+      "many": "fa {count} min",
+      "other": "fa {count} min"
+    },
+    "hoursAgo": {
+      "one": "fa {count} h",
+      "many": "fa {count} h",
+      "other": "fa {count} h"
+    },
+    "daysAgo": {
+      "one": "fa {count} dia",
+      "many": "fa {count} dies",
+      "other": "fa {count} dies"
+    }
+  },
+  "list": {
+    "unreadCount": {
+      "one": "{count} sense llegir",
+      "many": "{count} sense llegir",
+      "other": "{count} sense llegir"
+    },
+    "markAllRead": "Marcar-ho tot com a llegit",
+    "label": "Llista d’articles",
+    "fallbackFolder": "Carpeta",
+    "fallbackFeed": "Canal",
+    "showLabel": "Mostrar",
+    "unreadFilter": "Sense llegir",
+    "allFilter": "Tots",
+    "searchPlaceholder": "Cercar articles",
+    "searchLabel": "Cercar articles",
+    "clearSearch": "Esborrar la cerca",
+    "markedRead": {
+      "one": "S’ha marcat {count} article com a llegit",
+      "many": "S’han marcat {count} d’articles com a llegits",
+      "other": "S’han marcat {count} articles com a llegits"
+    },
+    "undo": "Desfer",
+    "linkCopied": "Enllaç copiat",
+    "copyFailed": "No s’ha pogut copiar l’enllaç",
+    "copyFailedDescription": "S’ha denegat l’accés al porta-retalls.",
+    "loadingMore": "Carregant-ne més…",
+    "readingMinutes": {
+      "one": "{count} min",
+      "many": "{count} min",
+      "other": "{count} min"
+    },
+    "menu": {
+      "markUnread": "Marcar com a no llegit",
+      "markRead": "Marcar com a llegit",
+      "addFavourite": "Afegir a favorits",
+      "removeFavourite": "Treure de favorits",
+      "openInBrowser": "Obrir al navegador",
+      "copyLink": "Copiar l’enllaç"
+    },
+    "row": {
+      "unread": "Sense llegir.",
+      "favourite": "Favorit.",
+      "label": "{status}{title}. {feed}, {time}"
+    },
+    "display": {
+      "label": "Opcions de visualització",
+      "heading": "Mostrar a la llista",
+      "summary": "Resum",
+      "thumbnail": "Miniatura",
+      "feed": "Nom i icona del canal",
+      "readingTime": "Temps de lectura",
+      "more": "Més a Configuració › Aparença"
+    },
+    "empty": {
+      "notConnectedTitle": "El compte {name} encara no està connectat",
+      "notConnectedBody": "Raven ha desat aquest compte. Quan la sincronització estigui connectada, els canals que segueixes a {host} apareixeran aquí.",
+      "openLocal": "Obrir Local",
+      "searchTitle": "Cap article coincideix amb «{query}»",
+      "searchBody": "La cerca mira els títols, els resums i els noms dels canals.",
+      "caughtUpTitle": "Ja ho tens tot llegit",
+      "caughtUpBody": "No hi ha res sense llegir a {title}.",
+      "showAll": "Mostrar tots els articles",
+      "nothingTitle": "Encara no hi ha res",
+      "nothingFavourites": "Marca un article amb una estrella mentre llegeixes per conservar-lo aquí.",
+      "nothingSource": "Els articles d’aquesta font apareixeran aquí quan arribin.",
+      "syncFirstTitle": "{name} encara no s’ha sincronitzat",
+      "syncFirstBody": "Els articles de {host} apareixeran aquí després de la primera sincronització."
+    },
+    "catchUp": {
+      "one": "Posa’m al dia amb {count} sense llegir",
+      "many": "Posa’m al dia amb {count} sense llegir",
+      "other": "Posa’m al dia amb {count} sense llegir"
+    }
+  },
+  "errors": {
+    "timeout": "El lloc web ha trigat massa a respondre.",
+    "too-many-redirects": "El lloc web ha redirigit massa vegades.",
+    "private-network": "Raven només accedeix a adreces de la xarxa local quan s’escriuen a mà.",
+    "not-web-address": "L’adreça no és una adreça web.",
+    "no-feed-address": "No hi ha cap adreça de canal.",
+    "http": "El lloc web ha respost amb el codi HTTP {status}.",
+    "not-a-feed": "Aquesta adreça no és un canal.",
+    "network": "No s’ha pogut accedir al lloc web.",
+    "check-failed": "La comprovació ha fallat.",
+    "needs-desktop": "La descàrrega requereix l’aplicació d’escriptori.",
+    "save-failed": "Raven no ha pogut desar el que ha trobat en aquest canal.",
+    "no-article": "Raven no ha trobat cap article en aquesta pàgina.",
+    "not-a-page": "Aquesta adreça no és una pàgina web.",
+    "too-large": "Aquesta pàgina és massa gran per carregar-la.",
+    "ai-off": "La IA està desactivada a la configuració.",
+    "ai-no-key": "No hi ha cap clau d’API desada per a aquest proveïdor.",
+    "ai-auth": "El proveïdor no ha acceptat la teva clau d’API.",
+    "ai-quota": "El teu compte amb el proveïdor s’ha quedat sense crèdit o ha superat el límit de despesa.",
+    "ai-rate-limit": "El proveïdor rep massa sol·licituds amb la teva clau. Espera un moment i torna-ho a provar.",
+    "ai-overloaded": "El proveïdor està ocupat ara mateix. Torna-ho a provar d’aquí a un moment.",
+    "ai-too-long": "Això és més llarg del que el model pot llegir.",
+    "ai-refused": "El proveïdor ha declinat respondre això.",
+    "ai-model-unavailable": "Aquest model no està disponible amb la teva clau.",
+    "ai-empty": "El model ha acabat sense escriure res. Un model que raona molt pot necessitar un pressupost més gran.",
+    "keychain-unavailable": "El clauer del sistema no està disponible, així que Raven no pot desar la clau de manera segura.",
+    "sync-auth": "El servei no ha acceptat les dades d’inici de sessió.",
+    "sync-rate-limit": "El servei ha demanat a Raven que vagi més a poc a poc. Raven ho tornarà a provar més tard.",
+    "sync-server": "El servei ha tingut un problema pel seu cantó. Torna-ho a provar més tard.",
+    "sync-bad-response": "El servei ha respost amb alguna cosa que Raven no ha entès.",
+    "sync-not-found": "Raven no ha trobat el servei en aquesta adreça. Comprova l’adreça del servidor.",
+    "proxy-unreachable": "Raven no ha pogut connectar amb el servidor intermediari. Comproveu-ne l’adreça als paràmetres del proxy.",
+    "proxy-auth": "El servidor intermediari ha rebutjat l’inici de sessió. Comproveu el nom d’usuari i la contrasenya als paràmetres del proxy.",
+    "proxy-config": "Els paràmetres del proxy són incomplets o no es poden fer servir. Comproveu-los i torneu-ho a provar."
+  },
+  "shell": {
+    "sidebar": {
+      "sourcesLabel": "Fonts",
+      "libraryLabel": "Biblioteca",
+      "allArticles": "Tots els articles",
+      "today": "Avui",
+      "favourites": "Favorits",
+      "folders": "Carpetes",
+      "unfiled": "Sense carpeta",
+      "addFeed": "Afegir canal",
+      "addFeedNeedsSync": "Per afegir canals al compte {account} cal la sincronització, que encara no està connectada",
+      "newFolder": "Carpeta nova",
+      "expandFolder": "Desplegar la carpeta {name}",
+      "collapseFolder": "Replegar la carpeta {name}",
+      "folderOptions": "Opcions de la carpeta {name}",
+      "markAllRead": "Marcar-ho tot com a llegit",
+      "rename": "Canviar el nom…",
+      "deleteFolder": "Eliminar carpeta…",
+      "markedRead": "S’ha marcat {name} com a llegit",
+      "undo": "Desfer",
+      "deleted": "S’ha eliminat {name}",
+      "deletedDescription": "Els canals que contenia ara estan sense carpeta.",
+      "deleteTitle": "Voleu eliminar {name}?",
+      "deleteDescription": "S’eliminarà la carpeta. Els seus canals continuen subscrits i passen a Sense carpeta.",
+      "deleteConfirm": "Eliminar carpeta",
+      "importingInto": "Important a Local",
+      "importingFeeds": "Important canals",
+      "importProgress": "{status} · {done} de {total}",
+      "sampleLibrary": "Biblioteca d’exemple",
+      "yourLibrary": "La vostra biblioteca",
+      "paused": "En pausa",
+      "refreshScheduleSaved": "S’ha desat la programació d’actualització: {schedule}",
+      "settings": "Configuració",
+      "refreshFeeds": "Actualitzar canals",
+      "refreshing": "Actualitzant canals",
+      "updatedAgo": "Actualitzat {ago}",
+      "refreshFailed": {
+        "one": "No s’ha pogut comprovar {count} canal",
+        "many": "No s’ha pogut comprovar {count} de canals",
+        "other": "No s’ha pogut comprovar {count} canals"
+      },
+      "refreshManual": "{library} · actualització manual",
+      "refreshNever": "{library} · encara sense actualitzar",
+      "refreshSyncAccount": "L’actualització encara no està disponible per als comptes de sincronització",
+      "syncing": "{account} · sincronitzant…",
+      "synced": "{account} · sincronitzat {time}",
+      "syncNever": "{account} · encara sense sincronitzar",
+      "syncFailed": "No s’ha pogut sincronitzar {account}. {problem}",
+      "syncSignIn": "{account} necessita que tornis a iniciar la sessió.",
+      "syncUnsupported": "{account} · la sincronització encara no està disponible per a {service}",
+      "syncAccount": "Sincronitza {account}",
+      "syncSettings": "Configuració del compte",
+      "addFeedOnService": "Afegeix canals a {account} a {service}."
+    },
+    "accounts": {
+      "local": "Local",
+      "onThisComputer": "En aquest ordinador",
+      "switchLabel": "Compte {name}. Canviar de compte",
+      "unread": {
+        "one": "{count} sense llegir",
+        "many": "{count} sense llegir",
+        "other": "{count} sense llegir"
+      },
+      "addAccount": "Afegir compte…",
+      "manageAccounts": "Gestionar comptes…",
+      "needsSignIn": "Cal iniciar la sessió"
+    },
+    "resizeSidebar": "Canviar la mida de la barra lateral",
+    "resizeList": "Canviar la mida de la llista d’articles"
+  },
+  "settings": {
+    "nav": {
+      "title": "Configuració",
+      "backToReading": "Tornar a la lectura",
+      "feeds": "Canals i carpetes",
+      "import": "Importació i exportació",
+      "accounts": "Comptes",
+      "refresh": "Programació d’actualització",
+      "appearance": "Aparença",
+      "proxy": "Proxy",
+      "ai": "IA"
+    },
+    "feeds": {
+      "description": "{feeds} en {folders}. Seleccioneu-ne diversos per moure’ls o eliminar-los junts.",
+      "folderCount": {
+        "one": "{count} carpeta",
+        "many": "{count} de carpetes",
+        "other": "{count} carpetes"
+      },
+      "account": "Compte",
+      "filterLabel": "Filtrar els canals",
+      "filterPlaceholder": "Filtra per nom o adreça",
+      "showFolder": "Mostrar la carpeta",
+      "allFolders": "Totes les carpetes",
+      "cantReach": "No s’hi pot accedir",
+      "bulkActions": "Accions en bloc",
+      "selected": "{count} seleccionats",
+      "moveTo": "Moure a…",
+      "moveToFolder": "Moure a la carpeta",
+      "export": "Exportar…",
+      "delete": "Eliminar…",
+      "deleteFolder": "Eliminar",
+      "clearSelection": "Esborrar la selecció",
+      "selectAll": "Seleccionar tots els canals",
+      "columnFeed": "Canal",
+      "columnStatus": "Estat",
+      "selectFeed": "Seleccionar {title}",
+      "ok": "D’acord",
+      "rowActions": "Accions de {title}",
+      "edit": "Editar…",
+      "moved": {
+        "one": "S’ha mogut {count} canal a {folder}",
+        "many": "S’han mogut {count} de canals a {folder}",
+        "other": "S’han mogut {count} canals a {folder}"
+      },
+      "deleted": {
+        "one": "S’ha eliminat {count} canal",
+        "many": "S’han eliminat {count} de canals",
+        "other": "S’han eliminat {count} canals"
+      },
+      "deleteTitle": {
+        "one": "Eliminar {count} canal?",
+        "many": "Eliminar {count} de canals?",
+        "other": "Eliminar {count} canals?"
+      },
+      "deleteDescription": {
+        "one": "Deixareu de seguir {count} canal, i els seus articles, inclosos els preferits, s’eliminaran d’aquest ordinador.",
+        "many": "Deixareu de seguir {count} de canals, i els seus articles, inclosos els preferits, s’eliminaran d’aquest ordinador.",
+        "other": "Deixareu de seguir {count} canals, i els seus articles, inclosos els preferits, s’eliminaran d’aquest ordinador."
+      },
+      "deleteFeed": "Eliminar el canal",
+      "deleteFeeds": {
+        "one": "Eliminar {count} canal",
+        "many": "Eliminar {count} de canals",
+        "other": "Eliminar {count} canals"
+      },
+      "noMatch": "Cap canal coincideix amb aquest filtre.",
+      "notConnected": "{name} encara no està connectat. Els seus canals apareixeran aquí quan es connecti la sincronització.",
+      "noFeeds": "Encara no seguiu cap canal. Afegiu-ne un per començar.",
+      "foldersDescription": "Eliminar una carpeta mai no us dona de baixa: els seus canals passen a Sense carpeta.",
+      "noFolders": "Encara no hi ha carpetes.",
+      "managedOnService": "Les subscripcions i les carpetes d’aquest compte es gestionen a {service}.",
+      "openService": "Obre {service}"
+    },
+    "export": {
+      "title": "Exportar a OPML",
+      "description": "Un fitxer OPML 2.0 estàndard que qualsevol lector de canals pot importar.",
+      "groupLabel": "Què s’ha d’exportar",
+      "everything": "Tot",
+      "chooseFolders": "Triar carpetes",
+      "exportButton": {
+        "one": "Exportar {count} canal…",
+        "many": "Exportar {count} de canals…",
+        "other": "Exportar {count} canals…"
+      },
+      "exported": {
+        "one": "S’ha exportat {count} canal",
+        "many": "S’han exportat {count} de canals",
+        "other": "S’han exportat {count} canals"
+      },
+      "showInFinder": "Mostrar al Finder",
+      "showInFolder": "Mostrar a la carpeta",
+      "saveFailed": "No s’ha pogut desar el fitxer",
+      "saveFailedHint": "Trieu una altra carpeta i torneu-ho a provar."
+    },
+    "import": {
+      "description": "Porteu les subscripcions d’un altre lector, o emporteu-vos-les, amb OPML.",
+      "importTitle": "Importar des d’OPML",
+      "importDescription": "Feedly, Inoreader, NetNewsWire, Miniflux i la majoria de lectors exporten OPML. Les carpetes es fan coincidir pel nom i es creen les que falten.",
+      "importDescriptionSync": "Feedly, Inoreader, NetNewsWire, Miniflux i la majoria de lectors exporten OPML. Les carpetes es fan coincidir pel nom i es creen les que falten. Els canals importats s’afegeixen a Local.",
+      "drop": "Deixeu anar aquí un fitxer OPML",
+      "chooseFile": "Triar un fitxer…",
+      "fileHint": "{opml} o {xml}, fins a 5 MB",
+      "errors": {
+        "tooLarge": "Aquest fitxer fa més de 5 MB, massa per a una exportació OPML.",
+        "unreadable": "Raven no ha pogut llegir aquest fitxer.",
+        "empty": "No s’ha trobat cap canal a {name}.",
+        "notOpml": "{name} no és un fitxer OPML. Exporteu les subscripcions com a OPML des de l’altre lector i torneu-ho a provar."
+      },
+      "fileSummary": "{feeds} en {folders}",
+      "chooseDifferent": "Triar un altre fitxer",
+      "countNew": "{count} de nous",
+      "countFollowing": "{count} ja seguits",
+      "countInvalid": "{count} no es poden importar",
+      "countDuplicates": {
+        "one": "{count} duplicat combinat",
+        "many": "{count} de duplicats combinats",
+        "other": "{count} duplicats combinats"
+      },
+      "feedsInFile": "Canals del fitxer",
+      "importGroup": "Importar-ho tot de {name}",
+      "noFolder": "Sense carpeta",
+      "existingFolder": "Carpeta existent",
+      "importEntry": "Importar {title}",
+      "localNetwork": "Xarxa local",
+      "localNetworkTip": "Aquesta adreça és a la vostra xarxa. Raven només la importa si la marqueu.",
+      "invalidSummary": {
+        "one": "{count} entrada no es pot importar",
+        "many": "{count} d’entrades no es poden importar",
+        "other": "{count} entrades no es poden importar"
+      },
+      "importButton": {
+        "one": "Importar {count} canal",
+        "many": "Importar {count} de canals",
+        "other": "Importar {count} canals"
+      },
+      "checking": "S’han comprovat {done} de {total}",
+      "failedCount": "{count} amb error",
+      "stopChecking": "Aturar la comprovació",
+      "progressLabel": "Comprovant els canals importats",
+      "progressNote": "Els canals ja són a la biblioteca. Podeu continuar llegint mentre Raven els comprova.",
+      "addedSummary": "Afegits: {feeds} · importats: {articles}",
+      "articleCount": {
+        "one": "{count} article",
+        "many": "{count} d’articles",
+        "other": "{count} articles"
+      },
+      "stoppedEarly": "La comprovació s’ha aturat abans d’hora. S’han afegit tots els canals triats; els que no s’han comprovat s’ompliran a la propera actualització.",
+      "failuresTitle": {
+        "one": "No s’ha pogut accedir a {count} canal",
+        "many": "No s’ha pogut accedir a {count} de canals",
+        "other": "No s’ha pogut accedir a {count} canals"
+      },
+      "andMore": "i {count} més",
+      "showFailing": "Mostrar els canals amb error",
+      "importAnother": "Importar un altre fitxer",
+      "toastImported": "Importats: {feeds}",
+      "toastFailed": "{count} sense accés",
+      "announceStart": {
+        "one": "Important {count} canal.",
+        "many": "Important {count} de canals.",
+        "other": "Important {count} canals."
+      },
+      "announceHalf": "S’han comprovat {done} de {total} canals.",
+      "announceStopped": "Importació aturada.",
+      "announceFailed": "Importació acabada. Sense accés a {count}.",
+      "announceDone": "Importació acabada."
+    },
+    "header": {
+      "notice": "Tot el que hi ha aquí es desa."
+    },
+    "refresh": {
+      "description": "Cada quant Raven comprova si hi ha articles nous als vostres canals. Els comptes de sincronització encara no s’actualitzen.",
+      "onInterval": "Amb un interval",
+      "interval": "Interval",
+      "custom": "Programació personalitzada",
+      "cronSyntax": "sintaxi cron",
+      "cronLabel": "Expressió cron",
+      "cronFields": "Camps: minut, hora, dia del mes, mes, dia de la setmana.",
+      "exampleDaily": "Cada dia a les 07:00",
+      "exampleWeekdays": "De dilluns a divendres a les 07:00, 13:00 i 19:00",
+      "manually": "Manualment",
+      "manuallyHint": "Només quan premeu actualitzar",
+      "current": "Programació actual: {#value}{schedule}{/value}",
+      "keepRunning": "Continua actualitzant quan la finestra estigui tancada",
+      "keepRunningHint": "Raven es queda a la barra de menús o a la safata del sistema i comprova els vostres canals segons la planificació. Sortiu des del seu menú per aturar-lo."
+    },
+    "proxy": {
+      "description": "Feu passar les sol·licituds de Raven per un proxy, per exemple en una xarxa de feina: canals, comptes de sincronització, IA, actualització en segon pla i les imatges i els recursos multimèdia dels articles. Obrir articles al navegador no es veu afectat.",
+      "noneLabel": "Sense proxy",
+      "noneHint": "Connectar directament",
+      "systemLabel": "Usar el proxy del sistema",
+      "systemHint": "El que indiqui la configuració de xarxa de l’ordinador",
+      "manualLabel": "Proxy manual",
+      "manualHint": "Introduïu-ne les dades vosaltres mateixos",
+      "detailsLegend": "Dades del proxy manual",
+      "protocol": "Protocol",
+      "host": "Servidor",
+      "port": "Port",
+      "username": "Nom d’usuari",
+      "usernameOptional": "Nom d’usuari {#note}(opcional){/note}",
+      "password": "Contrasenya",
+      "savedInKeychain": "Desada al clauer",
+      "remove": "Eliminar",
+      "save": "Desar",
+      "bypass": "No usar el proxy per a",
+      "bypassHint": "Servidors separats per comes, com localhost, *.internal.example.",
+      "hostEmpty": "Introduïu el nom de servidor o l’adreça IP del proxy.",
+      "hostInvalid": "Useu un nom de servidor com proxy.example.com, sense http://.",
+      "portRange": "Els ports van de l’1 al 65535.",
+      "noSecureStorage": "L’emmagatzematge segur no és disponible aquí. Obriu Raven com a aplicació d’escriptori per desar una contrasenya.",
+      "keychainUnavailable": "No s’ha pogut desar la contrasenya de manera segura: el clauer del sistema no és disponible.",
+      "passwordSaved": "S’ha desat la contrasenya del proxy al clauer",
+      "passwordRemoved": "S’ha eliminat la contrasenya del proxy",
+      "socksMedia": "Les imatges i els recursos multimèdia no poden fer servir una contrasenya SOCKS5, així que no es carreguen mentre n’hi hagi una de definida.",
+      "needsDesktop": "Els paràmetres del proxy requereixen l’aplicació d’escriptori. Aquí no tenen cap efecte."
+    },
+    "appearance": {
+      "description": "Els canvis s’apliquen a l’instant i es recorden la propera vegada que obriu Raven.",
+      "theme": "Tema",
+      "themeSystem": "Sistema",
+      "themeSystemHint": "Segueix l’ordinador",
+      "themeLight": "Clar",
+      "themeLightHint": "Sempre clar",
+      "themeDark": "Fosc",
+      "themeDarkHint": "Negre de mitjanit",
+      "articleList": "Llista d’articles",
+      "articleListDescription": "Trieu què mostra cada fila.",
+      "summaryHint": "Dues línies de l’article sota el títol",
+      "thumbnailHint": "La imatge de l’article, quan en té",
+      "feedHint": "De quin canal ve l’article",
+      "readingTimeHint": "Minuts de lectura o durada de l’episodi",
+      "preview": "Previsualització",
+      "reading": "Lectura",
+      "readingDescription": "Mida de text predeterminada dels articles. També la podeu canviar des de la barra d’eines del lector."
+    },
+    "accounts": {
+      "description": "Local desa la biblioteca en aquest ordinador. Afegiu també comptes de Miniflux, FreshRSS o Feedbin; cadascun té els seus propis canals i carpetes.",
+      "add": "Afegir un compte",
+      "notConnected": "Encara no connectat",
+      "addTitle": "Afegir un compte",
+      "addDescription": "Trieu el servei i introduïu les dades de la seva pàgina de configuració. Podeu afegir tants comptes com useu, fins i tot més d’un del mateix servei.",
+      "service": "Servei",
+      "blurbMiniflux": "Autoallotjat. Es connecta amb una clau d’API.",
+      "blurbFreshrss": "Autoallotjat. Fa servir l’API de Google Reader.",
+      "blurbFeedbin": "Servei allotjat a feedbin.com.",
+      "apiKey": "Clau d’API",
+      "apiPassword": "Contrasenya d’API",
+      "email": "Correu electrònic",
+      "enterApiKey": "Introduïu la clau d’API.",
+      "enterApiPassword": "Introduïu la contrasenya d’API.",
+      "enterPassword": "Introduïu la contrasenya.",
+      "enterUsername": "Introduïu el nom d’usuari.",
+      "enterEmail": "Introduïu el correu electrònic.",
+      "enterServer": "Introduïu l’adreça del servidor, com reader.example.com.",
+      "duplicate": "Aquest compte ja és a Raven.",
+      "noSecureStorage": "L’emmagatzematge segur no és disponible aquí. Obriu Raven com a aplicació d’escriptori per desar les credencials.",
+      "keychainUnavailable": "No s’ha pogut desar de manera segura: el clauer del sistema no és disponible.",
+      "saveFailed": "No s’ha pogut desar aquest compte. Torneu-ho a provar.",
+      "serverAddress": "Adreça del servidor",
+      "nameOptional": "Nom {#note}(opcional){/note}",
+      "nameHint": "Es mostra al selector de comptes. És útil quan afegiu més d’un compte de {service}.",
+      "saving": "Desant…",
+      "added": "S’ha afegit {name}",
+      "addedDescription": "Les seves credencials estan xifrades al clauer del sistema.",
+      "keyDeleteFailed": "No s’ha pogut eliminar la clau desada",
+      "keyDeleteFailedHint": "S’ha eliminat el compte, però la clau potser encara és al clauer.",
+      "removed": "S’ha eliminat {name}",
+      "localDescription": "Els canals als quals us subscriviu a Raven. Es desen només en aquest ordinador i no s’envien enlloc. Local sempre hi és, de manera que Raven funciona sense cap compte de sincronització.",
+      "syncDescription": "El vostre compte de {service}. Raven l’ha desat, però la sincronització encara no és connectada; per això no es baixa res de {host} i la biblioteca continua buida.",
+      "stored": "Emmagatzemat",
+      "feeds": "Canals",
+      "server": "Servidor",
+      "keychain": "Xifrat al clauer del sistema",
+      "missingSecret": "Falta. Elimineu aquest compte i torneu-lo a afegir.",
+      "openInReader": "Obrir al lector",
+      "removeAccount": "Eliminar el compte…",
+      "removeTitle": "Eliminar {name}?",
+      "removeDescription": "Raven oblida aquest compte, n’elimina la clau del clauer i en treu la biblioteca d’aquest ordinador. No canvia res a {host}.",
+      "removeConfirm": "Eliminar el compte",
+      "verifying": "Comprovant…",
+      "credentialsRejected": "{service} no ha acceptat aquestes dades. Revisa-les i torna-ho a provar.",
+      "freshrssApiHint": "Cal activar l’accés per API a FreshRSS (Configuració › Autenticació), i aquesta contrasenya és la contrasenya de l’API.",
+      "lastSynced": "Última sincronització {time}",
+      "neverSynced": "Encara sense sincronitzar",
+      "syncingNow": "Sincronitzant…",
+      "syncFailed": "L’última sincronització no s’ha acabat. {problem}",
+      "pendingChanges": {
+        "one": "{count} canvi pendent d’enviar",
+        "many": "{count} canvis pendents d’enviar",
+        "other": "{count} canvis pendents d’enviar"
+      },
+      "syncNow": "Sincronitza ara",
+      "signInAgain": "Torna a iniciar la sessió",
+      "signInTitle": "Torna a iniciar la sessió a {name}",
+      "signInDescription": "Introdueix les teves dades actuals de {service}. Raven les comprova amb {host} abans de desar-les.",
+      "needsSignIn": "{service} ha deixat d’acceptar les dades desades. Torna a iniciar la sessió per continuar sincronitzant.",
+      "syncUnavailable": "La sincronització encara no està disponible per a {service}.",
+      "syncingDescription": "El teu compte de {service}. Raven en guarda una còpia de la biblioteca en aquest ordinador i envia a {host} el que llegeixes i marques amb estrella.",
+      "removePending": {
+        "one": "Es descartarà {count} canvi que encara no s’ha enviat.",
+        "many": "Es descartaran {count} canvis que encara no s’han enviat.",
+        "other": "Es descartaran {count} canvis que encara no s’han enviat."
+      }
+    },
+    "ai": {
+      "title": "IA",
+      "description": "Resums i repassos escrits per un model que triïs, amb la teva pròpia clau.",
+      "notice": "Les sol·licituds d’IA segueixen els paràmetres del proxy.",
+      "enable": {
+        "label": "Fes servir les funcions d’IA",
+        "sent": "Raven envia els títols i el text dels articles que resumeixes o repasses.",
+        "where": "Van directament al proveïdor que triïs, amb la teva clau i segons les condicions d’aquest proveïdor. Res no passa per Raven.",
+        "when": "No s’envia res fins que prems Resumeix o Posa’m al dia, o proves la connexió.",
+        "caveat": "Els nivells gratuïts d’alguns proveïdors poden fer servir el que envies per millorar els seus models. Consulta les condicions del teu proveïdor."
+      },
+      "provider": {
+        "title": "Proveïdor",
+        "blurb": {
+          "anthropic": "Models Claude d’Anthropic",
+          "gemini": "Models Gemini de Google",
+          "openai": "Models GPT d’OpenAI",
+          "openrouter": "Models de molts laboratoris amb una sola clau"
+        },
+        "keySaved": "Clau desada"
+      },
+      "key": {
+        "title": "Clau d’API",
+        "label": "Clau d’API de {provider}",
+        "save": "Desa la clau",
+        "checking": "S’està comprovant…",
+        "getKey": "Aconsegueix una clau de {provider}",
+        "rejected": "{provider} no ha acceptat aquesta clau.",
+        "saved": "Desada al clauer del sistema",
+        "replace": "Substitueix la clau…",
+        "remove": "Elimina la clau…",
+        "removeTitle": "Vols eliminar la clau de {provider}?",
+        "removeBody": "La clau s’elimina del clauer d’aquest ordinador. Continua funcionant a {provider} fins que la revoquis allà.",
+        "removeConfirm": "Elimina la clau"
+      },
+      "model": {
+        "title": "Model",
+        "placeholder": "Tria un model",
+        "search": "Cerca models",
+        "loading": "S’estan carregant els models…",
+        "empty": "Aquesta clau no té cap model de text disponible.",
+        "noMatch": "Cap model coincideix amb “{query}”",
+        "suggested": "Suggerit",
+        "context": "{tokens} de context",
+        "gone": "{model} ja no està disponible",
+        "refresh": "Actualitza la llista"
+      },
+      "test": {
+        "button": "Prova la connexió",
+        "testing": "S’està provant…",
+        "ok": "{model} ha respost en {time}"
+      },
+      "language": {
+        "title": "Llengua de l’escriptura d’IA",
+        "interface": "La llengua de la interfície ({language})",
+        "article": "La llengua de cada article"
+      },
+      "desktopOnly": "La IA necessita l’aplicació d’escriptori, perquè les claus es guarden al clauer del sistema."
+    }
+  },
+  "reader": {
+    "label": "Lector",
+    "empty": {
+      "title": "Tria un article per començar a llegir",
+      "unread": {
+        "one": "{count} sense llegir a tota la biblioteca.",
+        "many": "{count} sense llegir a tota la biblioteca.",
+        "other": "{count} sense llegir a tota la biblioteca."
+      },
+      "caughtUp": "Ja ho tens tot llegit.",
+      "awaitingSync": "Encara no hi ha res per llegir al compte {name}",
+      "catchUpAll": {
+        "one": "Posa’m al dia amb {count} sense llegir",
+        "many": "Posa’m al dia amb tots els {count} sense llegir",
+        "other": "Posa’m al dia amb tots els {count} sense llegir"
+      },
+      "catchUpSource": {
+        "one": "Posa’m al dia amb {count} sense llegir a {source}",
+        "many": "Posa’m al dia amb {count} sense llegir a {source}",
+        "other": "Posa’m al dia amb {count} sense llegir a {source}"
+      }
+    },
+    "toolbar": {
+      "label": "Article",
+      "textSize": "Mida del text",
+      "textSizeGlyph": "Aa",
+      "sizeValue": "{size} px",
+      "smaller": "Text més petit",
+      "larger": "Text més gran",
+      "resetSize": "Restablir a {size} px",
+      "bionic": "{#b}Bi{/b}ònic",
+      "bionicTip": "Lectura biònica per a aquest article",
+      "fullArticle": "Article complet",
+      "share": "Compartir",
+      "emailLink": "Enllaç per correu",
+      "more": "Més…",
+      "moreActions": "Més accions"
+    },
+    "toast": {
+      "openFailed": "No s’ha pogut obrir aquest enllaç",
+      "openFailedHint": "Només es poden obrir adreces web al navegador."
+    },
+    "article": {
+      "minRead": {
+        "one": "{count} min de lectura",
+        "many": "{count} min de lectura",
+        "other": "{count} min de lectura"
+      },
+      "refreshFailed": "L’última actualització ha fallat. {reason}",
+      "checkFeedSettings": "Revisa la configuració del canal",
+      "fetching": "Obtenint l’article complet",
+      "fullFailed": "No s’ha pogut obtenir l’article complet. {reason}",
+      "tryAgain": "Torna-ho a provar",
+      "readOn": "Llegeix a {host}",
+      "copyCode": "Copiar el codi",
+      "copied": "Copiat",
+      "codeScrollable": "Bloc de codi amb desplaçament"
+    },
+    "player": {
+      "back": "Enrere 15 segons",
+      "forward": "Avançar 30 segons",
+      "play": "Reproduir {title}",
+      "pause": "Posar en pausa {title}",
+      "speed": "Velocitat de reproducció {rate}×",
+      "speedValue": "{rate}×",
+      "position": "Posició de reproducció",
+      "audioError": "No s’ha pogut reproduir aquest episodi. Comprova la connexió i torna-ho a provar.",
+      "videoError": "No s’ha pogut reproduir aquest vídeo. Obre l’article per veure’l al lloc."
+    }
+  },
+  "catchUp": {
+    "label": "Repàs",
+    "title": "Repàs: {source}",
+    "articles": {
+      "one": "{count} article",
+      "many": "{count} d’articles",
+      "other": "{count} articles"
+    },
+    "capped": "Cobreix els {sent} més recents dels {total} sense llegir",
+    "newer": {
+      "one": "{count} article sense llegir més recent no és en aquest repàs",
+      "many": "{count} d’articles sense llegir més recents no són en aquest repàs",
+      "other": "{count} articles sense llegir més recents no són en aquest repàs"
+    },
+    "reading": {
+      "one": "Llegint {count} article…",
+      "many": "Llegint {count} d’articles…",
+      "other": "Llegint {count} articles…"
+    },
+    "stop": "Atura",
+    "stopped": "Aturat",
+    "copy": "Copiar",
+    "copied": "Repàs copiat",
+    "again": "Posa’m al dia de nou",
+    "failed": "No s’ha pogut escriure el repàs. {reason}",
+    "openSettings": "Obrir la configuració d’IA",
+    "notCovered": "No inclosos",
+    "noCitations": "El model no ha enllaçat cap punt amb articles.",
+    "markRead": {
+      "one": "Marcar {count} article inclòs com a llegit",
+      "many": "Marcar {count} d’articles inclosos com a llegits",
+      "other": "Marcar {count} articles inclosos com a llegits"
+    },
+    "more": "+{count}",
+    "moreLabel": {
+      "one": "Mostrar {count} article més",
+      "many": "Mostrar {count} d’articles més",
+      "other": "Mostrar {count} articles més"
+    },
+    "back": "Tornar al repàs",
+    "truncated": "Aquest repàs s’ha aturat abans d’hora perquè el model s’ha quedat sense espai.",
+    "ready": "Repàs a punt",
+    "nothingUnread": "Ja no hi ha res sense llegir aquí.",
+    "missingArticle": "Aquest article ja no és a la teva biblioteca"
+  },
+  "dialogs": {
+    "cancel": "Cancel·lar",
+    "close": "Tancar",
+    "name": "Nom",
+    "folder": {
+      "label": "Carpeta",
+      "newTitle": "Carpeta nova",
+      "renameTitle": "Canviar el nom de la carpeta",
+      "newDescription": "Agrupa els canals que llegeixes junts.",
+      "renameDescription": "Els canals d’aquesta carpeta es queden on són.",
+      "placeholder": "p. ex. Disseny",
+      "create": "Crear carpeta",
+      "rename": "Canviar el nom",
+      "created": "S’ha creat {name}",
+      "renamed": "Ara es diu {name}",
+      "emptyName": "Cal donar un nom a la carpeta.",
+      "duplicateName": "Ja hi ha una carpeta amb aquest nom."
+    },
+    "editFeed": {
+      "title": "Editar el canal",
+      "description": "Canvieu-ne el nom, l’adreça o poseu-lo en una altra carpeta.",
+      "address": "Adreça del canal",
+      "save": "Desar els canvis",
+      "updated": "Canal actualitzat",
+      "emptyName": "Cal donar un nom al canal.",
+      "duplicate": "Un altre canal ja fa servir aquesta adreça.",
+      "invalidUrl": "Introduïu una adreça web vàlida, com example.com/feed."
+    },
+    "addFeed": {
+      "title": "Afegir un canal",
+      "chooseTitle": "Triar canals",
+      "subscribeTitle": "Subscriure’s a aquest canal?",
+      "description": "Enganxeu l’adreça d’un lloc web o d’un canal. Raven troba tots els canals que ofereix, inclosos pòdcasts i canals de YouTube.",
+      "foundOne": "Trobat a {host}",
+      "foundMany": {
+        "one": "{count} canal trobat a {host}",
+        "many": "{count} de canals trobats a {host}",
+        "other": "{count} canals trobats a {host}"
+      },
+      "addressLabel": "Adreça del lloc web o del canal",
+      "find": "Cercar canals",
+      "finding": "Cercant…",
+      "findingLabel": "Cercant canals a {host}",
+      "checking": "Cercant canals a {host}…",
+      "errors": {
+        "invalidUrl": "Introduïu l’adreça d’un lloc web o d’un canal, com vox.com.",
+        "unreachable": "No s’ha pogut accedir a {host}. Comproveu l’adreça i la connexió.",
+        "refused": "{host} ha rebutjat Raven ({detail}).",
+        "siteError": "{host} ha respost amb un error ({detail}).",
+        "timeout": "La cerca de canals a {host} ha trigat massa.",
+        "timeoutHint": "Potser el lloc va lent ara mateix. Torneu-ho a provar o enganxeu l’adreça del mateix canal.",
+        "noFeeds": "No s’ha trobat cap canal a {host}.",
+        "noFeedsHint": "Si coneixeu l’adreça del mateix canal, enganxeu-la en lloc d’aquesta. Sovint acaba en /feed o /rss.",
+        "pasteFeed": "Enganxeu l’adreça del mateix canal. Sovint acaba en /feed o /rss."
+      },
+      "kind": {
+        "podcast": "Pòdcast",
+        "youtube": "Canal de YouTube",
+        "video": "Canal de vídeo"
+      },
+      "items": {
+        "one": "{count} element",
+        "many": "{count} d’elements",
+        "other": "{count} elements"
+      },
+      "updated": "Actualitzat {ago}",
+      "feedFound": "Canal trobat",
+      "feedsFound": "Canals trobats",
+      "subscribeTo": "Subscriure’s a {title}",
+      "followingBadge": "Subscrit",
+      "latest": "Darrer: {#title}{title}{/title}",
+      "addTo": "Afegir a",
+      "newFolderName": "Nom de la carpeta nova",
+      "createFolder": "Crear",
+      "differentAddress": "Una altra adreça",
+      "subscribe": "Subscriure’s",
+      "alreadyFollowing": "Ja subscrit",
+      "subscribeCount": {
+        "one": "Subscriure’s a {count} canal",
+        "many": "Subscriure’s a {count} de canals",
+        "other": "Subscriure’s a {count} canals"
+      },
+      "feedCount": {
+        "one": "{count} canal",
+        "many": "{count} de canals",
+        "other": "{count} canals"
+      },
+      "following": "Subscrit a {name}",
+      "imported": {
+        "one": "S’ha importat {count} article.",
+        "many": "S’han importat {count} d’articles.",
+        "other": "S’han importat {count} articles."
+      }
+    }
+  },
+  "cron": {
+    "shape": "Useu cinc camps: minut hora dia mes dia de la setmana.",
+    "fields": {
+      "minute": "Minut",
+      "hour": "Hora",
+      "day": "Dia",
+      "month": "Mes",
+      "weekday": "Dia de la setmana"
+    },
+    "range": "{field} ha d’estar entre {min} i {max}.",
+    "syntax": "{field} «{value}» no és una sintaxi cron vàlida.",
+    "everyMinutes": {
+      "one": "Cada {count} minut",
+      "many": "Cada {count} de minuts",
+      "other": "Cada {count} minuts"
+    },
+    "everyHour": "Cada hora",
+    "daily": "Una vegada al dia",
+    "everyHours": {
+      "one": "Cada {count} hora",
+      "many": "Cada {count} d’hores",
+      "other": "Cada {count} hores"
+    },
+    "manual": "Només actualització manual",
+    "custom": "Programació personalitzada ({cron})"
+  },
+  "notices": {
+    "save": {
+      "tooLargeTitle": "La biblioteca és massa gran per desar-la",
+      "tooLargeDescription": "Els canvis que feu ara no es conservaran en sortir. Elimineu els canals que ja no llegiu per fer lloc.",
+      "failedTitle": "No s’han pogut desar els canvis",
+      "failedDescription": "Pot ser que els canvis recents no es conservin en sortir."
+    },
+    "articles": {
+      "loadFailedTitle": "No s’han pogut carregar els articles",
+      "loadFailedDescription": "Torneu-ho a provar d’aquí a un moment. La biblioteca no s’ha vist afectada."
+    },
+    "library": {
+      "corruptTitle": "El fitxer de la biblioteca estava malmès",
+      "corruptDescription": "Raven Reader ha conservat el fitxer malmès a {path} i ha començat una biblioteca nova i buida.",
+      "corruptUnsavedDescription": "Raven Reader ha conservat el fitxer malmès a {path}, però no ha pogut crear un fitxer de biblioteca nou. Veieu una biblioteca buida i els canvis que feu ara no es conservaran en sortir.",
+      "lockedTitle": "La biblioteca és en ús",
+      "lockedDescription": "Potser una altra còpia de Raven Reader la té oberta. Veieu una biblioteca buida i els canvis que feu ara no es conservaran en sortir.",
+      "unavailableTitle": "No s’ha pogut obrir la biblioteca",
+      "unavailableDescription": "Raven Reader no pot llegir ni escriure el fitxer de la biblioteca; per això veieu una biblioteca buida i els canvis que feu ara no es conservaran en sortir. Comproveu que la carpeta sigui escrivible.",
+      "wrongProfileTitle": "Aquest fitxer de biblioteca pertany a un altre perfil",
+      "wrongProfileDescription": "Veieu una biblioteca buida i els canvis que feu ara no es conservaran en sortir."
+    }
+  },
+  "menu": {
+    "about": "Quant a {name}",
+    "services": "Serveis",
+    "hide": "Amagar {name}",
+    "hideOthers": "Amagar els altres",
+    "showAll": "Mostrar-ho tot",
+    "quit": "Sortir de {name}",
+    "file": "Fitxer",
+    "edit": "Edició",
+    "undo": "Desfer",
+    "redo": "Refer",
+    "cut": "Retallar",
+    "copy": "Copiar",
+    "paste": "Enganxar",
+    "pasteAndMatchStyle": "Enganxar i adaptar l’estil",
+    "delete": "Suprimir",
+    "selectAll": "Seleccionar-ho tot",
+    "speech": "Veu",
+    "startSpeaking": "Començar a parlar",
+    "stopSpeaking": "Deixar de parlar",
+    "view": "Visualització",
+    "actualSize": "Mida real",
+    "zoomIn": "Ampliar",
+    "zoomOut": "Reduir",
+    "toggleFullScreen": "Alternar la pantalla completa",
+    "window": "Finestra",
+    "minimize": "Minimitzar",
+    "zoom": "Zoom",
+    "close": "Tancar",
+    "bringAllToFront": "Portar-ho tot al davant"
+  },
+  "files": {
+    "importTitle": "Importar OPML",
+    "exportTitle": "Exportar OPML",
+    "allFiles": "Tots els fitxers",
+    "exportName": "Subscripcions de Raven Reader {date}.opml"
+  },
+  "startup": {
+    "errorTitle": "Raven Reader no es pot iniciar",
+    "errorBody": "No s’ha pogut configurar la biblioteca. Reinstal·lar l’aplicació pot solucionar-ho."
+  },
+  "tray": {
+    "open": "Obre Raven",
+    "refreshNow": "Actualitza ara",
+    "quit": "Surt",
+    "background": "Raven continua executant-se per actualitzar els vostres canals. Sortiu des del menú de la seva icona."
+  }
+}

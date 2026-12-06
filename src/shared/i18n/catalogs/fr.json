@@ -1,0 +1,875 @@
+{
+  "language": {
+    "title": "Langue",
+    "description": "Menus, boutons et messages. Les articles restent dans la langue dans laquelle ils ont été écrits.",
+    "system": "Système ({language})"
+  },
+  "time": {
+    "justNow": "à l’instant",
+    "minutesAgo": {
+      "one": "il y a {count} min",
+      "many": "il y a {count} min",
+      "other": "il y a {count} min"
+    },
+    "hoursAgo": {
+      "one": "il y a {count} h",
+      "many": "il y a {count} h",
+      "other": "il y a {count} h"
+    },
+    "daysAgo": {
+      "one": "il y a {count} jour",
+      "many": "il y a {count} jours",
+      "other": "il y a {count} jours"
+    }
+  },
+  "list": {
+    "unreadCount": {
+      "one": "{count} non lu",
+      "many": "{count} non lus",
+      "other": "{count} non lus"
+    },
+    "markAllRead": "Tout marquer comme lu",
+    "label": "Liste des articles",
+    "fallbackFolder": "Dossier",
+    "fallbackFeed": "Flux",
+    "showLabel": "Afficher",
+    "unreadFilter": "Non lus",
+    "allFilter": "Tous",
+    "searchPlaceholder": "Rechercher des articles",
+    "searchLabel": "Rechercher des articles",
+    "clearSearch": "Effacer la recherche",
+    "markedRead": {
+      "one": "{count} article marqué comme lu",
+      "many": "{count} d’articles marqués comme lus",
+      "other": "{count} articles marqués comme lus"
+    },
+    "undo": "Annuler",
+    "linkCopied": "Lien copié",
+    "copyFailed": "Impossible de copier le lien",
+    "copyFailedDescription": "L’accès au presse-papiers a été refusé.",
+    "loadingMore": "Chargement de la suite…",
+    "readingMinutes": {
+      "one": "{count} min",
+      "many": "{count} min",
+      "other": "{count} min"
+    },
+    "menu": {
+      "markUnread": "Marquer comme non lu",
+      "markRead": "Marquer comme lu",
+      "addFavourite": "Ajouter aux favoris",
+      "removeFavourite": "Retirer des favoris",
+      "openInBrowser": "Ouvrir dans le navigateur",
+      "copyLink": "Copier le lien"
+    },
+    "row": {
+      "unread": "Non lu.",
+      "favourite": "Favori.",
+      "label": "{status}{title}. {feed}, {time}"
+    },
+    "display": {
+      "label": "Options d’affichage",
+      "heading": "Afficher dans la liste",
+      "summary": "Résumé",
+      "thumbnail": "Miniature",
+      "feed": "Nom et icône du flux",
+      "readingTime": "Temps de lecture",
+      "more": "Plus dans Paramètres › Apparence"
+    },
+    "empty": {
+      "notConnectedTitle": "Le compte {name} n’est pas encore connecté",
+      "notConnectedBody": "Raven a enregistré ce compte. Une fois la synchronisation connectée, les flux que vous suivez sur {host} apparaîtront ici.",
+      "openLocal": "Ouvrir Local",
+      "searchTitle": "Aucun article ne correspond à « {query} »",
+      "searchBody": "La recherche porte sur les titres, les résumés et les noms de flux.",
+      "caughtUpTitle": "Vous êtes à jour",
+      "caughtUpBody": "Rien de non lu dans {title}.",
+      "showAll": "Afficher tous les articles",
+      "nothingTitle": "Rien ici pour l’instant",
+      "nothingFavourites": "Marquez un article d’une étoile pendant la lecture pour le garder ici.",
+      "nothingSource": "Les articles de cette source apparaîtront ici dès leur arrivée.",
+      "syncFirstTitle": "{name} n’a pas encore été synchronisé",
+      "syncFirstBody": "Les articles de {host} apparaîtront ici après la première synchronisation."
+    },
+    "catchUp": {
+      "one": "Rattraper {count} non lu",
+      "many": "Rattraper {count} non lus",
+      "other": "Rattraper {count} non lus"
+    }
+  },
+  "errors": {
+    "timeout": "Le site a mis trop de temps à répondre.",
+    "too-many-redirects": "Le site a effectué trop de redirections.",
+    "private-network": "Raven n’accède aux adresses de votre réseau local que si vous les saisissez vous-même.",
+    "not-web-address": "L’adresse n’est pas une adresse web.",
+    "no-feed-address": "Il n’y a pas d’adresse de flux.",
+    "http": "Le site a répondu avec le code HTTP {status}.",
+    "not-a-feed": "Cette adresse n’est pas un flux.",
+    "network": "Impossible de joindre le site.",
+    "check-failed": "La vérification a échoué.",
+    "needs-desktop": "La récupération nécessite l’application de bureau.",
+    "save-failed": "Raven n’a pas pu enregistrer ce qu’il a trouvé pour ce flux.",
+    "no-article": "Raven n’a trouvé aucun article sur cette page.",
+    "not-a-page": "Cette adresse n’est pas une page web.",
+    "too-large": "Cette page est trop volumineuse pour être chargée.",
+    "ai-off": "L’IA est désactivée dans les paramètres.",
+    "ai-no-key": "Aucune clé d’API n’est enregistrée pour ce fournisseur.",
+    "ai-auth": "Le fournisseur n’a pas accepté votre clé d’API.",
+    "ai-quota": "Votre compte chez le fournisseur n’a plus de crédit ou a dépassé sa limite de dépenses.",
+    "ai-rate-limit": "Le fournisseur reçoit trop de requêtes avec votre clé. Patientez un instant et réessayez.",
+    "ai-overloaded": "Le fournisseur est occupé en ce moment. Réessayez dans un instant.",
+    "ai-too-long": "Ce contenu est plus long que ce que le modèle peut lire.",
+    "ai-refused": "Le fournisseur a refusé de répondre à cela.",
+    "ai-model-unavailable": "Ce modèle n’est pas disponible avec votre clé.",
+    "ai-empty": "Le modèle a terminé sans rien écrire. Un modèle qui raisonne longuement peut avoir besoin d’un budget plus large.",
+    "keychain-unavailable": "Le trousseau de votre système n’est pas disponible, donc Raven ne peut pas stocker la clé en toute sécurité.",
+    "sync-auth": "Le service n’a pas accepté les identifiants de connexion.",
+    "sync-rate-limit": "Le service a demandé à Raven de ralentir. Raven réessaiera plus tard.",
+    "sync-server": "Le service a rencontré un problème de son côté. Réessayez plus tard.",
+    "sync-bad-response": "Le service a répondu par quelque chose que Raven n’a pas compris.",
+    "sync-not-found": "Raven n’a pas trouvé le service à cette adresse. Vérifiez l’adresse du serveur.",
+    "proxy-unreachable": "Raven n’a pas pu joindre votre proxy. Vérifiez son adresse dans les réglages du proxy.",
+    "proxy-auth": "Votre proxy a refusé l’identification. Vérifiez le nom d’utilisateur et le mot de passe dans les réglages du proxy.",
+    "proxy-config": "Vos réglages de proxy sont incomplets ou non pris en charge. Vérifiez-les puis réessayez."
+  },
+  "shell": {
+    "sidebar": {
+      "sourcesLabel": "Sources",
+      "libraryLabel": "Bibliothèque",
+      "allArticles": "Tous les articles",
+      "today": "Aujourd’hui",
+      "favourites": "Favoris",
+      "folders": "Dossiers",
+      "unfiled": "Sans dossier",
+      "addFeed": "Ajouter un flux",
+      "addFeedNeedsSync": "Ajouter des flux au compte {account} nécessite la synchronisation, qui n’est pas encore connectée",
+      "newFolder": "Nouveau dossier",
+      "expandFolder": "Développer le dossier {name}",
+      "collapseFolder": "Réduire le dossier {name}",
+      "folderOptions": "Options du dossier {name}",
+      "markAllRead": "Tout marquer comme lu",
+      "rename": "Renommer…",
+      "deleteFolder": "Supprimer le dossier…",
+      "markedRead": "Marqué comme lu : {name}",
+      "undo": "Annuler",
+      "deleted": "Supprimé : {name}",
+      "deletedDescription": "Ses flux sont désormais sans dossier.",
+      "deleteTitle": "Supprimer le dossier {name} ?",
+      "deleteDescription": "Le dossier est supprimé. Ses flux restent abonnés et passent dans Sans dossier.",
+      "deleteConfirm": "Supprimer le dossier",
+      "importingInto": "Importation dans Local",
+      "importingFeeds": "Importation des flux",
+      "importProgress": "{status} · {done} sur {total}",
+      "sampleLibrary": "Bibliothèque d’exemple",
+      "yourLibrary": "Votre bibliothèque",
+      "paused": "En pause",
+      "refreshScheduleSaved": "Calendrier d’actualisation enregistré : {schedule}",
+      "settings": "Paramètres",
+      "refreshFeeds": "Actualiser les flux",
+      "refreshing": "Actualisation des flux",
+      "updatedAgo": "Actualisé {ago}",
+      "refreshFailed": {
+        "one": "{count} flux n’a pas pu être vérifié",
+        "many": "{count} de flux n’ont pas pu être vérifiés",
+        "other": "{count} flux n’ont pas pu être vérifiés"
+      },
+      "refreshManual": "{library} · actualisation manuelle",
+      "refreshNever": "{library} · pas encore actualisé",
+      "refreshSyncAccount": "L’actualisation n’est pas encore disponible pour les comptes de synchronisation",
+      "syncing": "{account} · synchronisation…",
+      "synced": "{account} · synchronisé {time}",
+      "syncNever": "{account} · pas encore synchronisé",
+      "syncFailed": "Impossible de synchroniser {account}. {problem}",
+      "syncSignIn": "{account} nécessite une nouvelle connexion.",
+      "syncUnsupported": "{account} · la synchronisation n’est pas encore disponible pour {service}",
+      "syncAccount": "Synchroniser {account}",
+      "syncSettings": "Réglages du compte",
+      "addFeedOnService": "Ajoutez des flux à {account} sur {service}."
+    },
+    "accounts": {
+      "local": "Local",
+      "onThisComputer": "Sur cet ordinateur",
+      "switchLabel": "Compte {name}. Changer de compte",
+      "unread": {
+        "one": "{count} non lu",
+        "many": "{count} non lus",
+        "other": "{count} non lus"
+      },
+      "addAccount": "Ajouter un compte…",
+      "manageAccounts": "Gérer les comptes…",
+      "needsSignIn": "Connexion requise"
+    },
+    "resizeSidebar": "Redimensionner la barre latérale",
+    "resizeList": "Redimensionner la liste d’articles"
+  },
+  "settings": {
+    "nav": {
+      "title": "Paramètres",
+      "backToReading": "Retour à la lecture",
+      "feeds": "Flux et dossiers",
+      "import": "Importation et exportation",
+      "accounts": "Comptes",
+      "refresh": "Calendrier d’actualisation",
+      "appearance": "Apparence",
+      "proxy": "Proxy",
+      "ai": "IA"
+    },
+    "feeds": {
+      "description": "{feeds} dans {folders}. Sélectionnez-en plusieurs pour les déplacer ou les supprimer ensemble.",
+      "folderCount": {
+        "one": "{count} dossier",
+        "many": "{count} de dossiers",
+        "other": "{count} dossiers"
+      },
+      "account": "Compte",
+      "filterLabel": "Filtrer les flux",
+      "filterPlaceholder": "Filtrer par nom ou adresse",
+      "showFolder": "Afficher le dossier",
+      "allFolders": "Tous les dossiers",
+      "cantReach": "Injoignable",
+      "bulkActions": "Actions groupées",
+      "selected": "{count} sélectionnés",
+      "moveTo": "Déplacer vers…",
+      "moveToFolder": "Déplacer vers le dossier",
+      "export": "Exporter…",
+      "delete": "Supprimer…",
+      "deleteFolder": "Supprimer",
+      "clearSelection": "Effacer la sélection",
+      "selectAll": "Sélectionner tous les flux",
+      "columnFeed": "Flux",
+      "columnStatus": "État",
+      "selectFeed": "Sélectionner {title}",
+      "ok": "OK",
+      "rowActions": "Actions pour {title}",
+      "edit": "Modifier…",
+      "moved": {
+        "one": "{count} flux déplacé vers {folder}",
+        "many": "{count} de flux déplacés vers {folder}",
+        "other": "{count} flux déplacés vers {folder}"
+      },
+      "deleted": {
+        "one": "{count} flux supprimé",
+        "many": "{count} de flux supprimés",
+        "other": "{count} flux supprimés"
+      },
+      "deleteTitle": {
+        "one": "Supprimer {count} flux ?",
+        "many": "Supprimer {count} de flux ?",
+        "other": "Supprimer {count} flux ?"
+      },
+      "deleteDescription": {
+        "one": "Vous cesserez de suivre {count} flux, et ses articles, favoris compris, seront supprimés de cet ordinateur.",
+        "many": "Vous cesserez de suivre {count} de flux, et leurs articles, favoris compris, seront supprimés de cet ordinateur.",
+        "other": "Vous cesserez de suivre {count} flux, et leurs articles, favoris compris, seront supprimés de cet ordinateur."
+      },
+      "deleteFeed": "Supprimer le flux",
+      "deleteFeeds": {
+        "one": "Supprimer {count} flux",
+        "many": "Supprimer {count} de flux",
+        "other": "Supprimer {count} flux"
+      },
+      "noMatch": "Aucun flux ne correspond à ce filtre.",
+      "notConnected": "{name} n’est pas encore connecté. Ses flux apparaîtront ici une fois la synchronisation connectée.",
+      "noFeeds": "Vous ne suivez encore aucun flux. Ajoutez-en un pour commencer.",
+      "foldersDescription": "Supprimer un dossier ne vous désabonne jamais : ses flux passent dans Sans dossier.",
+      "noFolders": "Aucun dossier pour l’instant.",
+      "managedOnService": "Les abonnements et les dossiers de ce compte sont gérés sur {service}.",
+      "openService": "Ouvrir {service}"
+    },
+    "export": {
+      "title": "Exporter au format OPML",
+      "description": "Un fichier OPML 2.0 standard que tout lecteur de flux peut importer.",
+      "groupLabel": "Ce qu’il faut exporter",
+      "everything": "Tout",
+      "chooseFolders": "Choisir des dossiers",
+      "exportButton": {
+        "one": "Exporter {count} flux…",
+        "many": "Exporter {count} de flux…",
+        "other": "Exporter {count} flux…"
+      },
+      "exported": {
+        "one": "{count} flux exporté",
+        "many": "{count} de flux exportés",
+        "other": "{count} flux exportés"
+      },
+      "showInFinder": "Afficher dans le Finder",
+      "showInFolder": "Afficher dans le dossier",
+      "saveFailed": "Impossible d’enregistrer le fichier",
+      "saveFailedHint": "Choisissez un autre dossier et réessayez."
+    },
+    "import": {
+      "description": "Importez vos abonnements depuis un autre lecteur, ou emportez-les avec vous, grâce à OPML.",
+      "importTitle": "Importer depuis OPML",
+      "importDescription": "Feedly, Inoreader, NetNewsWire, Miniflux et la plupart des lecteurs exportent en OPML. Les dossiers sont associés par leur nom, et ceux qui manquent sont créés.",
+      "importDescriptionSync": "Feedly, Inoreader, NetNewsWire, Miniflux et la plupart des lecteurs exportent en OPML. Les dossiers sont associés par leur nom, et ceux qui manquent sont créés. Les flux importés sont ajoutés à Local.",
+      "drop": "Déposez un fichier OPML ici",
+      "chooseFile": "Choisir un fichier…",
+      "fileHint": "{opml} ou {xml}, jusqu’à 5 Mo",
+      "errors": {
+        "tooLarge": "Ce fichier dépasse 5 Mo, ce qui est trop pour un export OPML.",
+        "unreadable": "Raven n’a pas pu lire ce fichier.",
+        "empty": "Aucun flux trouvé dans {name}.",
+        "notOpml": "{name} n’est pas un fichier OPML. Exportez vos abonnements au format OPML depuis votre autre lecteur, puis réessayez."
+      },
+      "fileSummary": "{feeds} dans {folders}",
+      "chooseDifferent": "Choisir un autre fichier",
+      "countNew": "{count} nouveaux",
+      "countFollowing": "{count} déjà suivis",
+      "countInvalid": "{count} impossibles à importer",
+      "countDuplicates": {
+        "one": "{count} doublon fusionné",
+        "many": "{count} de doublons fusionnés",
+        "other": "{count} doublons fusionnés"
+      },
+      "feedsInFile": "Flux du fichier",
+      "importGroup": "Tout importer depuis {name}",
+      "noFolder": "Sans dossier",
+      "existingFolder": "Dossier existant",
+      "importEntry": "Importer {title}",
+      "localNetwork": "Réseau local",
+      "localNetworkTip": "Cette adresse se trouve sur votre propre réseau. Raven ne l’importe que si vous la cochez.",
+      "invalidSummary": {
+        "one": "{count} entrée impossible à importer",
+        "many": "{count} d’entrées impossibles à importer",
+        "other": "{count} entrées impossibles à importer"
+      },
+      "importButton": {
+        "one": "Importer {count} flux",
+        "many": "Importer {count} de flux",
+        "other": "Importer {count} flux"
+      },
+      "checking": "{done} vérifiés sur {total}",
+      "failedCount": "{count} en échec",
+      "stopChecking": "Arrêter la vérification",
+      "progressLabel": "Vérification des flux importés",
+      "progressNote": "Les flux sont déjà dans votre bibliothèque. Vous pouvez continuer à lire pendant que Raven les vérifie.",
+      "addedSummary": "Ajoutés : {feeds} · importés : {articles}",
+      "articleCount": {
+        "one": "{count} article",
+        "many": "{count} d’articles",
+        "other": "{count} articles"
+      },
+      "stoppedEarly": "La vérification s’est arrêtée avant la fin. Tous les flux choisis ont été ajoutés ; ceux qui n’ont pas été vérifiés se rempliront à la prochaine actualisation.",
+      "failuresTitle": {
+        "one": "{count} flux injoignable",
+        "many": "{count} de flux injoignables",
+        "other": "{count} flux injoignables"
+      },
+      "andMore": "et {count} de plus",
+      "showFailing": "Afficher les flux en échec",
+      "importAnother": "Importer un autre fichier",
+      "toastImported": "Importés : {feeds}",
+      "toastFailed": "{count} injoignables",
+      "announceStart": {
+        "one": "Importation de {count} flux.",
+        "many": "Importation de {count} de flux.",
+        "other": "Importation de {count} flux."
+      },
+      "announceHalf": "{done} flux vérifiés sur {total}.",
+      "announceStopped": "Importation arrêtée.",
+      "announceFailed": "Importation terminée. {count} injoignables.",
+      "announceDone": "Importation terminée."
+    },
+    "header": {
+      "notice": "Tout ce qui se trouve ici est enregistré."
+    },
+    "refresh": {
+      "description": "La fréquence à laquelle Raven vérifie si vos flux contiennent de nouveaux articles. Les comptes de synchronisation ne sont pas encore actualisés.",
+      "onInterval": "À intervalle régulier",
+      "interval": "Intervalle",
+      "custom": "Planification personnalisée",
+      "cronSyntax": "syntaxe cron",
+      "cronLabel": "Expression cron",
+      "cronFields": "Champs : minute, heure, jour du mois, mois, jour de la semaine.",
+      "exampleDaily": "Tous les jours à 07:00",
+      "exampleWeekdays": "En semaine à 07:00, 13:00 et 19:00",
+      "manually": "Manuellement",
+      "manuallyHint": "Seulement quand vous appuyez sur actualiser",
+      "current": "Planification actuelle : {#value}{schedule}{/value}",
+      "keepRunning": "Continuer l’actualisation quand la fenêtre est fermée",
+      "keepRunningHint": "Raven reste dans la barre des menus ou la zone de notification et vérifie vos flux selon le calendrier. Quittez-le depuis son menu pour l’arrêter."
+    },
+    "proxy": {
+      "description": "Faites passer les requêtes de Raven par un proxy, par exemple sur un réseau d’entreprise : flux, comptes de synchronisation, IA, actualisation en arrière-plan, ainsi que les images et médias des articles. L’ouverture des articles dans votre navigateur n’est pas concernée.",
+      "noneLabel": "Aucun proxy",
+      "noneHint": "Se connecter directement",
+      "systemLabel": "Utiliser le proxy du système",
+      "systemHint": "Ce qu’indiquent les réglages réseau de votre ordinateur",
+      "manualLabel": "Proxy manuel",
+      "manualHint": "Saisissez vous-même les informations",
+      "detailsLegend": "Informations du proxy manuel",
+      "protocol": "Protocole",
+      "host": "Hôte",
+      "port": "Port",
+      "username": "Nom d’utilisateur",
+      "usernameOptional": "Nom d’utilisateur {#note}(facultatif){/note}",
+      "password": "Mot de passe",
+      "savedInKeychain": "Enregistré dans le trousseau",
+      "remove": "Supprimer",
+      "save": "Enregistrer",
+      "bypass": "Ne pas utiliser le proxy pour",
+      "bypassHint": "Hôtes séparés par des virgules, comme localhost, *.internal.example.",
+      "hostEmpty": "Saisissez le nom d’hôte ou l’adresse IP du proxy.",
+      "hostInvalid": "Utilisez un nom d’hôte comme proxy.example.com, sans http://.",
+      "portRange": "Les ports vont de 1 à 65535.",
+      "noSecureStorage": "Le stockage sécurisé n’est pas disponible ici. Ouvrez Raven en tant qu’application de bureau pour enregistrer un mot de passe.",
+      "keychainUnavailable": "Impossible d’enregistrer le mot de passe de façon sécurisée : le trousseau de votre système n’est pas disponible.",
+      "passwordSaved": "Mot de passe du proxy enregistré dans votre trousseau",
+      "passwordRemoved": "Mot de passe du proxy supprimé",
+      "socksMedia": "Les images et médias ne peuvent pas utiliser un mot de passe SOCKS5 ; ils ne se chargent donc pas tant qu’il est défini.",
+      "needsDesktop": "Les réglages de proxy nécessitent l’application de bureau. Ils n’ont aucun effet ici."
+    },
+    "appearance": {
+      "description": "Les changements s’appliquent immédiatement et sont conservés à la prochaine ouverture de Raven.",
+      "theme": "Thème",
+      "themeSystem": "Système",
+      "themeSystemHint": "Suit votre ordinateur",
+      "themeLight": "Clair",
+      "themeLightHint": "Toujours clair",
+      "themeDark": "Sombre",
+      "themeDarkHint": "Noir minuit",
+      "articleList": "Liste d’articles",
+      "articleListDescription": "Choisissez ce que montre chaque ligne.",
+      "summaryHint": "Deux lignes de l’article sous son titre",
+      "thumbnailHint": "L’image de l’article, quand il en a une",
+      "feedHint": "Le flux dont vient l’article",
+      "readingTimeHint": "Minutes de lecture, ou durée de l’épisode",
+      "preview": "Aperçu",
+      "reading": "Lecture",
+      "readingDescription": "Taille de texte par défaut des articles. Vous pouvez aussi la modifier depuis la barre d’outils du lecteur."
+    },
+    "accounts": {
+      "description": "Local garde votre bibliothèque sur cet ordinateur. Ajoutez aussi des comptes Miniflux, FreshRSS ou Feedbin ; chacun a ses propres flux et dossiers.",
+      "add": "Ajouter un compte",
+      "notConnected": "Pas encore connecté",
+      "addTitle": "Ajouter un compte",
+      "addDescription": "Choisissez votre service, puis saisissez les informations de sa page de réglages. Vous pouvez ajouter autant de comptes que vous en utilisez, y compris plusieurs du même service.",
+      "service": "Service",
+      "blurbMiniflux": "Auto-hébergé. Connexion avec une clé d’API.",
+      "blurbFreshrss": "Auto-hébergé. Utilise l’API de Google Reader.",
+      "blurbFeedbin": "Service hébergé sur feedbin.com.",
+      "apiKey": "Clé d’API",
+      "apiPassword": "Mot de passe d’API",
+      "email": "Adresse e-mail",
+      "enterApiKey": "Saisissez votre clé d’API.",
+      "enterApiPassword": "Saisissez votre mot de passe d’API.",
+      "enterPassword": "Saisissez votre mot de passe.",
+      "enterUsername": "Saisissez votre nom d’utilisateur.",
+      "enterEmail": "Saisissez votre adresse e-mail.",
+      "enterServer": "Saisissez l’adresse de votre serveur, par exemple reader.example.com.",
+      "duplicate": "Ce compte est déjà dans Raven.",
+      "noSecureStorage": "Le stockage sécurisé n’est pas disponible ici. Ouvrez Raven en tant qu’application de bureau pour enregistrer des identifiants.",
+      "keychainUnavailable": "Impossible d’enregistrer de façon sécurisée : le trousseau de votre système n’est pas disponible.",
+      "saveFailed": "Impossible d’enregistrer ce compte. Réessayez.",
+      "serverAddress": "Adresse du serveur",
+      "nameOptional": "Nom {#note}(facultatif){/note}",
+      "nameHint": "Affiché dans le sélecteur de compte. Utile quand vous ajoutez plus d’un compte {service}.",
+      "saving": "Enregistrement…",
+      "added": "{name} ajouté",
+      "addedDescription": "Ses identifiants sont chiffrés dans le trousseau de votre système.",
+      "keyDeleteFailed": "Impossible de supprimer la clé enregistrée",
+      "keyDeleteFailedHint": "Le compte a été supprimé, mais sa clé est peut-être encore dans votre trousseau.",
+      "removed": "{name} supprimé",
+      "localDescription": "Les flux auxquels vous vous abonnez dans Raven. Stockés uniquement sur cet ordinateur et jamais envoyés ailleurs. Local est toujours là, donc Raven fonctionne sans compte de synchronisation.",
+      "syncDescription": "Votre compte {service}. Raven l’a enregistré, mais la synchronisation n’est pas encore connectée ; rien n’est donc téléchargé depuis {host} et sa bibliothèque reste vide.",
+      "stored": "Stockage",
+      "feeds": "Flux",
+      "server": "Serveur",
+      "keychain": "Chiffré dans le trousseau de votre système",
+      "missingSecret": "Manquant. Supprimez ce compte et ajoutez-le de nouveau.",
+      "openInReader": "Ouvrir dans le lecteur",
+      "removeAccount": "Supprimer le compte…",
+      "removeTitle": "Supprimer {name} ?",
+      "removeDescription": "Raven oublie ce compte, supprime sa clé de votre trousseau et retire sa bibliothèque de cet ordinateur. Rien ne change sur {host}.",
+      "removeConfirm": "Supprimer le compte",
+      "verifying": "Vérification…",
+      "credentialsRejected": "{service} n’a pas accepté ces informations. Vérifiez-les et réessayez.",
+      "freshrssApiHint": "L’accès par API doit être activé dans FreshRSS (Configuration › Authentification), et ce mot de passe est votre mot de passe d’API.",
+      "lastSynced": "Dernière synchronisation {time}",
+      "neverSynced": "Pas encore synchronisé",
+      "syncingNow": "Synchronisation…",
+      "syncFailed": "La dernière synchronisation ne s’est pas terminée. {problem}",
+      "pendingChanges": {
+        "one": "{count} modification en attente d’envoi",
+        "many": "{count} modifications en attente d’envoi",
+        "other": "{count} modifications en attente d’envoi"
+      },
+      "syncNow": "Synchroniser maintenant",
+      "signInAgain": "Se reconnecter",
+      "signInTitle": "Reconnexion à {name}",
+      "signInDescription": "Saisissez vos informations {service} actuelles. Raven les vérifie auprès de {host} avant de les enregistrer.",
+      "needsSignIn": "{service} n’accepte plus les informations enregistrées. Reconnectez-vous pour continuer la synchronisation.",
+      "syncUnavailable": "La synchronisation n’est pas encore disponible pour {service}.",
+      "syncingDescription": "Votre compte {service}. Raven garde une copie de sa bibliothèque sur cet ordinateur et renvoie à {host} ce que vous lisez et marquez d’une étoile.",
+      "removePending": {
+        "one": "{count} modification pas encore envoyée sera abandonnée.",
+        "many": "{count} modifications pas encore envoyées seront abandonnées.",
+        "other": "{count} modifications pas encore envoyées seront abandonnées."
+      }
+    },
+    "ai": {
+      "title": "IA",
+      "description": "Des résumés et des mises à jour rédigés par un modèle de votre choix, avec votre propre clé.",
+      "notice": "Les requêtes d’IA suivent vos réglages de proxy.",
+      "enable": {
+        "label": "Utiliser les fonctions d’IA",
+        "sent": "Raven envoie les titres et le texte des articles que vous résumez ou dont vous voulez un récapitulatif.",
+        "where": "Ils vont directement au fournisseur que vous choisissez, avec votre clé et selon ses conditions. Rien ne passe par Raven.",
+        "when": "Rien n’est envoyé tant que vous n’appuyez pas sur Résumer ou Rattraper, ou que vous ne testez pas la connexion.",
+        "caveat": "Les offres gratuites de certains fournisseurs peuvent utiliser ce que vous envoyez pour améliorer leurs modèles. Consultez les conditions de votre fournisseur."
+      },
+      "provider": {
+        "title": "Fournisseur",
+        "blurb": {
+          "anthropic": "Modèles Claude d’Anthropic",
+          "gemini": "Modèles Gemini de Google",
+          "openai": "Modèles GPT d’OpenAI",
+          "openrouter": "Des modèles de nombreux laboratoires avec une seule clé"
+        },
+        "keySaved": "Clé enregistrée"
+      },
+      "key": {
+        "title": "Clé d’API",
+        "label": "Clé d’API {provider}",
+        "save": "Enregistrer la clé",
+        "checking": "Vérification…",
+        "getKey": "Obtenir une clé chez {provider}",
+        "rejected": "{provider} n’a pas accepté cette clé.",
+        "saved": "Enregistrée dans le trousseau du système",
+        "replace": "Remplacer la clé…",
+        "remove": "Supprimer la clé…",
+        "removeTitle": "Supprimer la clé {provider} ?",
+        "removeBody": "La clé est supprimée du trousseau de cet ordinateur. Elle reste valable chez {provider} tant que vous ne la révoquez pas là-bas.",
+        "removeConfirm": "Supprimer la clé"
+      },
+      "model": {
+        "title": "Modèle",
+        "placeholder": "Choisir un modèle",
+        "search": "Rechercher des modèles",
+        "loading": "Chargement des modèles…",
+        "empty": "Cette clé ne donne accès à aucun modèle de texte.",
+        "noMatch": "Aucun modèle ne correspond à « {query} »",
+        "suggested": "Suggéré",
+        "context": "{tokens} de contexte",
+        "gone": "{model} n’est plus disponible",
+        "refresh": "Actualiser la liste"
+      },
+      "test": {
+        "button": "Tester la connexion",
+        "testing": "Test en cours…",
+        "ok": "{model} a répondu en {time}"
+      },
+      "language": {
+        "title": "Langue de rédaction de l’IA",
+        "interface": "La langue de votre interface ({language})",
+        "article": "La langue de chaque article"
+      },
+      "desktopOnly": "L’IA nécessite l’application de bureau, car les clés sont conservées dans le trousseau du système."
+    }
+  },
+  "reader": {
+    "label": "Lecteur",
+    "empty": {
+      "title": "Choisissez un article pour commencer à lire",
+      "unread": {
+        "one": "{count} non lu dans toute votre bibliothèque.",
+        "many": "{count} non lus dans toute votre bibliothèque.",
+        "other": "{count} non lus dans toute votre bibliothèque."
+      },
+      "caughtUp": "Vous êtes à jour.",
+      "awaitingSync": "Rien à lire pour l’instant dans le compte {name}",
+      "catchUpAll": {
+        "one": "Rattraper {count} non lu",
+        "many": "Rattraper les {count} non lus",
+        "other": "Rattraper les {count} non lus"
+      },
+      "catchUpSource": {
+        "one": "Rattraper {count} non lu dans {source}",
+        "many": "Rattraper {count} non lus dans {source}",
+        "other": "Rattraper {count} non lus dans {source}"
+      }
+    },
+    "toolbar": {
+      "label": "Article",
+      "textSize": "Taille du texte",
+      "textSizeGlyph": "Aa",
+      "sizeValue": "{size} px",
+      "smaller": "Texte plus petit",
+      "larger": "Texte plus grand",
+      "resetSize": "Rétablir à {size} px",
+      "bionic": "{#b}Bio{/b}nique",
+      "bionicTip": "Lecture bionique pour cet article",
+      "fullArticle": "Article complet",
+      "share": "Partager",
+      "emailLink": "Lien par e-mail",
+      "more": "Plus…",
+      "moreActions": "Plus d’actions"
+    },
+    "toast": {
+      "openFailed": "Impossible d’ouvrir ce lien",
+      "openFailedHint": "Seules les adresses web peuvent s’ouvrir dans le navigateur."
+    },
+    "article": {
+      "minRead": {
+        "one": "{count} min de lecture",
+        "many": "{count} min de lecture",
+        "other": "{count} min de lecture"
+      },
+      "refreshFailed": "La dernière actualisation a échoué. {reason}",
+      "checkFeedSettings": "Vérifier les paramètres du flux",
+      "fetching": "Récupération de l’article complet",
+      "fullFailed": "Impossible de récupérer l’article complet. {reason}",
+      "tryAgain": "Réessayer",
+      "readOn": "Lire sur {host}",
+      "copyCode": "Copier le code",
+      "copied": "Copié",
+      "codeScrollable": "Bloc de code défilant"
+    },
+    "player": {
+      "back": "Reculer de 15 secondes",
+      "forward": "Avancer de 30 secondes",
+      "play": "Lire {title}",
+      "pause": "Mettre {title} en pause",
+      "speed": "Vitesse de lecture {rate}×",
+      "speedValue": "{rate}×",
+      "position": "Position de lecture",
+      "audioError": "Impossible de lire cet épisode. Vérifiez la connexion et réessayez.",
+      "videoError": "Impossible de lire cette vidéo. Ouvrez l’article pour la regarder sur le site."
+    }
+  },
+  "catchUp": {
+    "label": "Rattrapage",
+    "title": "Rattrapage : {source}",
+    "articles": {
+      "one": "{count} article",
+      "many": "{count} d’articles",
+      "other": "{count} articles"
+    },
+    "capped": "Couvre les {sent} plus récents sur {total} non lus",
+    "newer": {
+      "one": "{count} article non lu plus récent n’est pas dans ce rattrapage",
+      "many": "{count} d’articles non lus plus récents ne sont pas dans ce rattrapage",
+      "other": "{count} articles non lus plus récents ne sont pas dans ce rattrapage"
+    },
+    "reading": {
+      "one": "Lecture de {count} article…",
+      "many": "Lecture de {count} d’articles…",
+      "other": "Lecture de {count} articles…"
+    },
+    "stop": "Arrêter",
+    "stopped": "Arrêté",
+    "copy": "Copier",
+    "copied": "Rattrapage copié",
+    "again": "Rattraper à nouveau",
+    "failed": "Impossible de rédiger le rattrapage. {reason}",
+    "openSettings": "Ouvrir les réglages d’IA",
+    "notCovered": "Non couverts",
+    "noCitations": "Le modèle n’a relié aucun point à des articles.",
+    "markRead": {
+      "one": "Marquer {count} article couvert comme lu",
+      "many": "Marquer {count} d’articles couverts comme lus",
+      "other": "Marquer {count} articles couverts comme lus"
+    },
+    "more": "+{count}",
+    "moreLabel": {
+      "one": "Afficher {count} article de plus",
+      "many": "Afficher {count} d’articles de plus",
+      "other": "Afficher {count} articles de plus"
+    },
+    "back": "Retour au rattrapage",
+    "truncated": "Ce rattrapage s’est arrêté en cours de route : le modèle n’avait plus de place.",
+    "ready": "Rattrapage prêt",
+    "nothingUnread": "Il n’y a plus rien de non lu ici.",
+    "missingArticle": "Cet article n’est plus dans votre bibliothèque"
+  },
+  "dialogs": {
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "name": "Nom",
+    "folder": {
+      "label": "Dossier",
+      "newTitle": "Nouveau dossier",
+      "renameTitle": "Renommer le dossier",
+      "newDescription": "Regroupez les flux que vous lisez ensemble.",
+      "renameDescription": "Les flux de ce dossier restent où ils sont.",
+      "placeholder": "p. ex. Design",
+      "create": "Créer le dossier",
+      "rename": "Renommer",
+      "created": "{name} créé",
+      "renamed": "Renommé en {name}",
+      "emptyName": "Donnez un nom au dossier.",
+      "duplicateName": "Vous avez déjà un dossier portant ce nom."
+    },
+    "editFeed": {
+      "title": "Modifier le flux",
+      "description": "Renommez-le, changez son adresse ou rangez-le dans un autre dossier.",
+      "address": "Adresse du flux",
+      "save": "Enregistrer les modifications",
+      "updated": "Flux mis à jour",
+      "emptyName": "Donnez un nom au flux.",
+      "duplicate": "Un autre flux utilise déjà cette adresse.",
+      "invalidUrl": "Saisissez une adresse web valide, par exemple example.com/feed."
+    },
+    "addFeed": {
+      "title": "Ajouter un flux",
+      "chooseTitle": "Choisir des flux",
+      "subscribeTitle": "S’abonner à ce flux ?",
+      "description": "Collez l’adresse d’un site ou d’un flux. Raven trouve tous les flux proposés, y compris les podcasts et les chaînes YouTube.",
+      "foundOne": "Trouvé sur {host}",
+      "foundMany": {
+        "one": "{count} flux trouvé sur {host}",
+        "many": "{count} de flux trouvés sur {host}",
+        "other": "{count} flux trouvés sur {host}"
+      },
+      "addressLabel": "Adresse du site ou du flux",
+      "find": "Chercher des flux",
+      "finding": "Recherche…",
+      "findingLabel": "Recherche de flux sur {host}",
+      "checking": "Recherche de flux sur {host}…",
+      "errors": {
+        "invalidUrl": "Saisissez l’adresse d’un site ou d’un flux, par exemple vox.com.",
+        "unreachable": "Impossible de joindre {host}. Vérifiez l’adresse et votre connexion.",
+        "refused": "{host} a refusé Raven ({detail}).",
+        "siteError": "{host} a répondu par une erreur ({detail}).",
+        "timeout": "La recherche de flux sur {host} a pris trop de temps.",
+        "timeoutHint": "Le site est peut-être lent en ce moment. Réessayez, ou collez l’adresse du flux lui-même.",
+        "noFeeds": "Aucun flux trouvé sur {host}.",
+        "noFeedsHint": "Si vous connaissez l’adresse du flux lui-même, collez-la à la place. Elle se termine souvent par /feed ou /rss.",
+        "pasteFeed": "Collez plutôt l’adresse du flux lui-même. Elle se termine souvent par /feed ou /rss."
+      },
+      "kind": {
+        "podcast": "Podcast",
+        "youtube": "Chaîne YouTube",
+        "video": "Flux vidéo"
+      },
+      "items": {
+        "one": "{count} élément",
+        "many": "{count} d’éléments",
+        "other": "{count} éléments"
+      },
+      "updated": "Mis à jour {ago}",
+      "feedFound": "Flux trouvé",
+      "feedsFound": "Flux trouvés",
+      "subscribeTo": "S’abonner à {title}",
+      "followingBadge": "Abonné",
+      "latest": "Dernier : {#title}{title}{/title}",
+      "addTo": "Ajouter à",
+      "newFolderName": "Nom du nouveau dossier",
+      "createFolder": "Créer",
+      "differentAddress": "Autre adresse",
+      "subscribe": "S’abonner",
+      "alreadyFollowing": "Déjà abonné",
+      "subscribeCount": {
+        "one": "S’abonner à {count} flux",
+        "many": "S’abonner à {count} de flux",
+        "other": "S’abonner à {count} flux"
+      },
+      "feedCount": {
+        "one": "{count} flux",
+        "many": "{count} de flux",
+        "other": "{count} flux"
+      },
+      "following": "Abonné à {name}",
+      "imported": {
+        "one": "{count} article importé.",
+        "many": "{count} d’articles importés.",
+        "other": "{count} articles importés."
+      }
+    }
+  },
+  "cron": {
+    "shape": "Utilisez cinq champs : minute heure jour mois jour de la semaine.",
+    "fields": {
+      "minute": "Minute",
+      "hour": "Heure",
+      "day": "Jour",
+      "month": "Mois",
+      "weekday": "Jour de la semaine"
+    },
+    "range": "{field} doit être compris entre {min} et {max}.",
+    "syntax": "{field} « {value} » n’est pas une syntaxe cron valide.",
+    "everyMinutes": {
+      "one": "Toutes les {count} minute",
+      "many": "Toutes les {count} de minutes",
+      "other": "Toutes les {count} minutes"
+    },
+    "everyHour": "Toutes les heures",
+    "daily": "Une fois par jour",
+    "everyHours": {
+      "one": "Toutes les {count} heure",
+      "many": "Toutes les {count} d’heures",
+      "other": "Toutes les {count} heures"
+    },
+    "manual": "Actualisation manuelle uniquement",
+    "custom": "Planification personnalisée ({cron})"
+  },
+  "notices": {
+    "save": {
+      "tooLargeTitle": "Votre bibliothèque est trop volumineuse pour être enregistrée",
+      "tooLargeDescription": "Les modifications que vous faites maintenant ne seront pas conservées à la fermeture. Supprimez des flux que vous ne lisez plus pour faire de la place.",
+      "failedTitle": "Impossible d’enregistrer vos modifications",
+      "failedDescription": "Les modifications récentes risquent de ne pas être conservées à la fermeture."
+    },
+    "articles": {
+      "loadFailedTitle": "Impossible de charger vos articles",
+      "loadFailedDescription": "Réessayez dans un instant. Votre bibliothèque elle-même n’est pas affectée."
+    },
+    "library": {
+      "corruptTitle": "Le fichier de votre bibliothèque était endommagé",
+      "corruptDescription": "Raven Reader a conservé le fichier endommagé à l’emplacement {path} et a démarré une nouvelle bibliothèque vide.",
+      "corruptUnsavedDescription": "Raven Reader a conservé le fichier endommagé à l’emplacement {path}, mais n’a pas pu créer un nouveau fichier de bibliothèque. Vous voyez une bibliothèque vide, et les modifications que vous faites maintenant ne seront pas conservées à la fermeture.",
+      "lockedTitle": "Votre bibliothèque est en cours d’utilisation",
+      "lockedDescription": "Une autre copie de Raven Reader l’a peut-être ouverte. Vous voyez une bibliothèque vide, et les modifications que vous faites maintenant ne seront pas conservées à la fermeture.",
+      "unavailableTitle": "Impossible d’ouvrir votre bibliothèque",
+      "unavailableDescription": "Raven Reader ne peut ni lire ni écrire son fichier de bibliothèque ; vous voyez donc une bibliothèque vide, et les modifications que vous faites maintenant ne seront pas conservées à la fermeture. Vérifiez que son dossier est accessible en écriture.",
+      "wrongProfileTitle": "Ce fichier de bibliothèque appartient à un autre profil",
+      "wrongProfileDescription": "Vous voyez une bibliothèque vide, et les modifications que vous faites maintenant ne seront pas conservées à la fermeture."
+    }
+  },
+  "menu": {
+    "about": "À propos de {name}",
+    "services": "Services",
+    "hide": "Masquer {name}",
+    "hideOthers": "Masquer les autres",
+    "showAll": "Tout afficher",
+    "quit": "Quitter {name}",
+    "file": "Fichier",
+    "edit": "Édition",
+    "undo": "Annuler",
+    "redo": "Rétablir",
+    "cut": "Couper",
+    "copy": "Copier",
+    "paste": "Coller",
+    "pasteAndMatchStyle": "Coller en adaptant le style",
+    "delete": "Supprimer",
+    "selectAll": "Tout sélectionner",
+    "speech": "Synthèse vocale",
+    "startSpeaking": "Démarrer la lecture",
+    "stopSpeaking": "Arrêter la lecture",
+    "view": "Affichage",
+    "actualSize": "Taille réelle",
+    "zoomIn": "Zoom avant",
+    "zoomOut": "Zoom arrière",
+    "toggleFullScreen": "Activer/désactiver le plein écran",
+    "window": "Fenêtre",
+    "minimize": "Réduire",
+    "zoom": "Zoom",
+    "close": "Fermer",
+    "bringAllToFront": "Tout ramener au premier plan"
+  },
+  "files": {
+    "importTitle": "Importer un fichier OPML",
+    "exportTitle": "Exporter au format OPML",
+    "allFiles": "Tous les fichiers",
+    "exportName": "Abonnements Raven Reader {date}.opml"
+  },
+  "startup": {
+    "errorTitle": "Raven Reader ne peut pas démarrer",
+    "errorBody": "Sa bibliothèque n’a pas pu être configurée. Réinstaller l’application peut résoudre le problème."
+  },
+  "tray": {
+    "open": "Ouvrir Raven",
+    "refreshNow": "Actualiser maintenant",
+    "quit": "Quitter",
+    "background": "Raven reste actif pour actualiser vos flux. Quittez-le depuis le menu de son icône."
+  }
+}

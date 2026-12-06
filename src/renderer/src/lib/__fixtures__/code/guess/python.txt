@@ -1,0 +1,21 @@
+import asyncio
+from dataclasses import dataclass
+
+
+@dataclass
+class Feed:
+    url: str
+    title: str = ""
+
+
+async def fetch_all(feeds: list[Feed]) -> dict[str, int]:
+    """Fetch every feed and return the number of items in each."""
+    results = {}
+    for feed in feeds:
+        items = await fetch(feed.url)
+        results[feed.title or feed.url] = len(items)
+    return results
+
+
+if __name__ == "__main__":
+    print(asyncio.run(fetch_all([Feed("https://example.com/rss")])))

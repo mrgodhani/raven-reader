@@ -1,0 +1,4 @@
+data: {"id":"gen-1","choices":[{"index":0,"delta":{"content":"No finish reason"},"finish_reason":null}]}
+
+data: [DONE]
+

@@ -1,155 +1,58 @@
+# Raven Reader
 
-<p align="center">
-    <a href="https://github.com/hello-efficiency-inc/raven-reader/">
-        <img alt="raven reader logo" src="https://github.com/hello-efficiency-inc/raven-reader/blob/master/src/assets/raven-logo.svg?raw=true" width="400">
-    </a>
-</p>
+[![CI](https://github.com/mrgodhani/raven-reader/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mrgodhani/raven-reader/actions/workflows/ci.yml)
 
-<p align="center">
-    <strong>All your articles in one place. Beautiful.</strong>
-</p>
+A calm, local-first desktop reader for RSS and Atom feeds, podcasts and YouTube channels, for macOS and Linux. Built with Electron, Vue 3, TypeScript, Tailwind CSS and shadcn-vue.
 
-<p align="center">
-<img src="https://img.shields.io/github/package-json/v/hello-efficiency-inc/raven-reader">    
-<a href="https://deepscan.io/dashboard#view=project&tid=10825&pid=13709&bid=237952"><img src="https://deepscan.io/api/teams/10825/projects/13709/branches/237952/badge/grade.svg" alt="DeepScan grade"></a>
-<a href="https://travis-ci.org/mrgodhani/raven-reader">
-<img src="https://travis-ci.org/mrgodhani/raven-reader.svg?branch=master">
-</a>
-<a href="https://david-dm.org/hello-efficiency-inc/raven-reader" title="dependencies status">
-<img src="https://david-dm.org/hello-efficiency-inc/raven-reader/status.svg"/>
-</a>
-<a href="https://david-dm.org/hello-efficiency-inc/raven-reader?type=dev" title="devDependencies status">
-<img src="https://david-dm.org/hello-efficiency-inc/raven-reader/dev-status.svg"/></a>
-<a title="MadeWithVueJs.com Shield" href="https://madewithvuejs.com/p/rss-reader-v2-0/shield-link"> <img src="https://madewithvuejs.com/storage/repo-shields/12-shield.svg"/></a>
-<a href="https://snapcraft.io/raven-reader">
-<img alt="raven-reader" src="https://snapcraft.io/raven-reader/badge.svg" />
-<img src="https://img.shields.io/github/downloads/hello-efficiency-inc/raven-reader/total.svg" />
-</a>
-</p>
+Product truth lives in [PRODUCT.md](PRODUCT.md).
 
-## NOTE
-Working on the new version completely re-written. This version of Raven Reader would no longer be maintained. Stay tuned for more announcements and new repo.
+> **Current phase:** the library is stored in a local SQLite database and a real profile starts empty (a sample library is available to developers with `npm run dev:sample`). Feed refresh works for the Local library (on the schedule from Settings, at launch, from the sidebar button, and in the background with the window closed). Feedbin sync works; Miniflux and FreshRSS can be configured in Settings but are not connected yet. The proxy (Settings › Proxy) applies to every request: feeds, sync, AI, background refresh, and article images and media.
 
-## Download
-To download, please visit https://ravenreader.app.
-
-[![Get it from the Snap Store](https://snapcraft.io/static/images/badges/en/snap-store-black.svg)](https://snapcraft.io/raven-reader)
-
-## Install via [Homebrew](https://formulae.brew.sh/cask/raven-reader) (macOS)
-To use Homebrew-Cask you just need to have [Homebrew](https://brew.sh/) installed.
+## Commands
 
 ```bash
-brew install --cask raven-reader
+npm install          # install dependencies (also downloads Electron)
+npm run dev          # run the desktop app with hot reload
+npm run dev:sample   # desktop app on the dev-only sample library
+npm run dev:web      # serve the interface in a browser at http://localhost:5174
+npm test             # unit and component tests (Vitest)
+npm run test:db      # database tests (Electron's Node)
+npm run typecheck    # TypeScript, main and renderer
+npm run lint         # ESLint + Prettier
+npm run build:mac    # package for macOS
+npm run build:linux  # package for Linux (AppImage, snap, deb)
 ```
 
-## Install via [Chocolatey](https://community.chocolatey.org/packages/raven) (Windows) (Thanks to [@A-d-r-i](https://github.com/A-d-r-i))
+`dev:web` runs outside Electron, so data is kept in `localStorage` and secrets (sync keys, proxy password) can't be saved. In development builds, URL parameters open the app in a given state, for example `/?theme=dark&select=margins-quiet-return&bionic=1` or `/?view=settings&section=appearance`.
 
-```
-choco install raven
-```
+## Continuous integration
 
+GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request into `main` and every push to `main`. Each job runs the matching npm script on Linux with the Node version in `.nvmrc`:
 
-![darkscreenshot](/darkscreenshot.png)
-![video](/video.png)
-![podcast](/podcast.png)
+| Job | Runs |
+| --- | --- |
+| `lint-and-typecheck` | `npm run lint`, `npm run typecheck` |
+| `unit-tests` | `npm test` |
+| `db-tests` | `npm run test:db`, without the performance tests |
+| `db-perf` | the 50,000-article performance gates in `src/main/db/perf.test.ts` |
+| `build` | `npx electron-vite build` |
 
-## Features
+Run the same checks locally before pushing. To block merging on a red check, mark `lint-and-typecheck`, `unit-tests`, `db-tests` and `build` as required in the repository's branch protection (Settings → Branches). `db-perf` is deliberately not required: its timings come close to their limits on shared runners. If it fails, re-run it once and compare with `npm run test:db` locally; don't loosen the thresholds to get green.
 
-- [x] Full Article Read
-- [x] Subscribing to news feed
-- [x] Marking as read/unread
-- [x] Marking as favourite
-- [x] Dark mode
-- [x] Configurable cron job for refresh interval of feeds
-- [x] Minimize app to tray and run in background
-- [x] Open article link in external browser
-- [x] Responsive
-- [x] Exporting feed in OPML format
-- [x] Importing feeds
-- [x] Windows support
-- [x] Linux support
-- [x] Offline reading
-- [x] Keyboard Shortcuts
-- [x] Sidebar count
-- [x] Text size configuration
-- [x] Text font style configuration (Currently has Playfair Display, Muli, Open Sans and Roboto Slab)
-- [x] Supports categorizing of the feeds. 
-- [x] macOS touchbar shortcuts
-- [x] Integration with read it later apps: Pocket, Instapaper
-- [x] Podcast support. Subscribe to podcast rss feed and listen within app.
-- [x] Accessibility Friendly
-- [x] Feedbin integration (Folders are WIP)
-- [x] Inoreader integration
-- [x] Google Reader API support. Supports self hosted RSS Services like FreshRSS.org etc. (Folders are WIP)
-- [x] Support for subscribing Youtube channels and viewing within app.
-- [x] Flexible resizing of columns/panes
+## Where things live
 
-Please feel free to suggest more ideas to improve this app.
+| Path | What |
+| --- | --- |
+| `src/main/` | Electron main process: window, IPC, SQLite library (`db/`), JSON settings store, keychain-encrypted secrets |
+| `src/preload/` | The narrow `window.api` bridge |
+| `src/shared/` | Types and URL validation shared by both sides |
+| `src/renderer/src/lib/` | Pure logic: library operations, search, bionic reading, sanitising, cron, persistence |
+| `src/renderer/src/stores/` | Pinia stores: settings and library (persisted), UI state (session) |
+| `src/renderer/src/components/` | `shell/`, `reader/`, `settings/`, `dialogs/`, and the shadcn-vue primitives in `ui/` |
+| `src/shared/sample.ts` | The sample library (dev profile and `dev:web`) |
 
-## Supported Platforms
-- Feedbin
-- Inoreader
-- Self hosted RSS Services compatible with Google Reader API (OldReader, Bazqux, FreshRSS)
-- Fever
+Settings are written to `<userData>/raven/settings.json` as they change, and the library (folders, feeds, articles, read and favourite state) to the SQLite database `<userData>/raven/raven.db`; both are restored on launch. Passwords and API keys are encrypted with the OS keychain (Electron `safeStorage`) and are never written as plain text.
 
-## Supported Locale
+## Sample content credits
 
-| Language  | Contributor  |
-|-----------|--------------|
-| English   |              |
-| French    |              |
-| Catalan   | [alexhoma](https://github.com/alexhoma)|
-| Turkish   | [ahmetcadirci25](https://github.com/ahmetcadirci25)|
-| Chinese   | [@LinWhite2333](https://github.com/@LinWhite2333)|
-| Dutch     | [@Vistause](https://github.com/Vistause)    |
-| Russian   | [@vanja-san](https://github.com/vanja-san)   |
-| Polish    | [@konhi](https://github.com/konhi)|
-| Brazilian Portuguese | [@gabrielgomeso](https://github.com/gabrielgomeso)|
-| Italian | [@luverolla](https://github.com/luverolla)|
-| German | [@nebulon42](https://github.com/nebulon42)|
-
-## Contributions
-We're excited that you're wanting to help us make Raven Reader even better! Contributions of all sizes are welcome, if you'd like to work on something take a look through the current [GitHub issues](https://github.com/hello-efficiency-inc/raven-reader/issues). If it's a new feature or potential bugs, please make a new issue ticket for it and populate it accordingly.
-
-## Contributors Wall
-<a href="https://github.com/hello-efficiency-inc/raven-reader/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=hello-efficiency-inc/raven-reader" />
-</a>
-
-
-_Note: It may take up to 24h for the [contrib.rocks](https://contrib.rocks/image?repo=hello-efficiency-inc/raven-reader) plugin to update because it's refreshed once a day._
-
-
-## Developer Notes
-
-For setup instructions and configuration follow https://github.com/nklayman/vue-cli-plugin-electron-builder
-
-#### Build Setup
-
-``` bash
-
-# install dependencies
-yarn install
-
-# serve with hot reload at localhost:9080
-yarn electron:serve
-
-# build electron application for production
-yarn electron:build
-
-
-# lint all JS/Vue component files in `src/`
-yarn run lint
-
-```
-
-## Powered by
-
-- [Bootstrap](https://getbootstrap.com)
-- [Vue](https://www.vuejs.org) & [Vuex](https://vuex.vuejs.org)
-- [Lovefield](https://github.com/google/lovefield)
-- [Mercury Parser](https://mercury.postlight.com/web-parser/)
-
-
-## License
-[MIT](https://github.com/mrgodhani/rss-reader/blob/master/LICENSE)
+Sample publications are fictional and use reserved `.example` domains. Thumbnails are Unsplash photos used under the Unsplash License, with each photographer credited in the app and listed in `src/renderer/src/assets/sample/photos/credits.json`. The two videos are Blender Foundation open movies (CC BY) from Blender's official YouTube channel. The podcast audio is a generated 30-second tone.

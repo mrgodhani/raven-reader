@@ -1,0 +1,834 @@
+{
+  "language": {
+    "title": "Taal",
+    "description": "Menu’s, knoppen en meldingen. Artikelen blijven in de taal waarin ze zijn geschreven.",
+    "system": "Systeem ({language})"
+  },
+  "time": {
+    "justNow": "zojuist",
+    "minutesAgo": {
+      "one": "{count} min geleden",
+      "other": "{count} min geleden"
+    },
+    "hoursAgo": {
+      "one": "{count} uur geleden",
+      "other": "{count} uur geleden"
+    },
+    "daysAgo": {
+      "one": "{count} dag geleden",
+      "other": "{count} dagen geleden"
+    }
+  },
+  "list": {
+    "unreadCount": {
+      "one": "{count} ongelezen",
+      "other": "{count} ongelezen"
+    },
+    "markAllRead": "Alles als gelezen markeren",
+    "label": "Artikelen",
+    "fallbackFolder": "Map",
+    "fallbackFeed": "Feed",
+    "showLabel": "Tonen",
+    "unreadFilter": "Ongelezen",
+    "allFilter": "Alles",
+    "searchPlaceholder": "Artikelen zoeken",
+    "searchLabel": "Artikelen zoeken",
+    "clearSearch": "Zoekopdracht wissen",
+    "markedRead": {
+      "one": "{count} artikel als gelezen gemarkeerd",
+      "other": "{count} artikelen als gelezen gemarkeerd"
+    },
+    "undo": "Ongedaan maken",
+    "linkCopied": "Link gekopieerd",
+    "copyFailed": "Kon de link niet kopiëren",
+    "copyFailedDescription": "Toegang tot het klembord is geweigerd.",
+    "loadingMore": "Meer laden…",
+    "readingMinutes": {
+      "one": "{count} min",
+      "other": "{count} min"
+    },
+    "menu": {
+      "markUnread": "Als ongelezen markeren",
+      "markRead": "Als gelezen markeren",
+      "addFavourite": "Aan favorieten toevoegen",
+      "removeFavourite": "Uit favorieten verwijderen",
+      "openInBrowser": "Openen in browser",
+      "copyLink": "Link kopiëren"
+    },
+    "row": {
+      "unread": "Ongelezen.",
+      "favourite": "Favoriet.",
+      "label": "{status}{title}. {feed}, {time}"
+    },
+    "display": {
+      "label": "Weergaveopties",
+      "heading": "Tonen in lijst",
+      "summary": "Samenvatting",
+      "thumbnail": "Miniatuur",
+      "feed": "Feednaam en pictogram",
+      "readingTime": "Leestijd",
+      "more": "Meer in Instellingen › Weergave"
+    },
+    "empty": {
+      "notConnectedTitle": "{name} is nog niet verbonden",
+      "notConnectedBody": "Raven heeft dit account bewaard. Zodra synchronisatie is verbonden, verschijnen hier de feeds die je volgt op {host}.",
+      "openLocal": "Lokaal openen",
+      "searchTitle": "Geen artikelen gevonden voor “{query}”",
+      "searchBody": "Zoeken kijkt naar titels, samenvattingen en feednamen.",
+      "caughtUpTitle": "Je bent helemaal bij",
+      "caughtUpBody": "Niets ongelezen in {title}.",
+      "showAll": "Alle artikelen tonen",
+      "nothingTitle": "Hier is nog niets",
+      "nothingFavourites": "Geef een artikel een ster tijdens het lezen om het hier te bewaren.",
+      "nothingSource": "Artikelen uit deze bron verschijnen hier zodra ze binnenkomen.",
+      "syncFirstTitle": "{name} is nog niet gesynchroniseerd",
+      "syncFirstBody": "Artikelen van {host} verschijnen hier na de eerste synchronisatie."
+    },
+    "catchUp": {
+      "one": "Bijpraten over {count} ongelezen",
+      "other": "Bijpraten over {count} ongelezen"
+    }
+  },
+  "errors": {
+    "timeout": "De website deed er te lang over om te antwoorden.",
+    "too-many-redirects": "De website stuurde te vaak door.",
+    "private-network": "Raven haalt adressen op je lokale netwerk alleen op als je ze zelf typt.",
+    "not-web-address": "Het adres is geen webadres.",
+    "no-feed-address": "Er is geen feedadres.",
+    "http": "De website antwoordde met HTTP-code {status}.",
+    "not-a-feed": "Dit adres is geen feed.",
+    "network": "De website kon niet worden bereikt.",
+    "check-failed": "De controle is mislukt.",
+    "needs-desktop": "Voor ophalen is de desktopapp nodig.",
+    "save-failed": "Raven kon niet bewaren wat het voor deze feed vond.",
+    "no-article": "Raven kon op die pagina geen artikel vinden.",
+    "not-a-page": "Dat adres is geen webpagina.",
+    "too-large": "Die pagina is te groot om te laden.",
+    "ai-off": "AI staat uit in de instellingen.",
+    "ai-no-key": "Er is geen API-sleutel opgeslagen voor deze aanbieder.",
+    "ai-auth": "De aanbieder heeft je API-sleutel niet geaccepteerd.",
+    "ai-quota": "Je account bij de aanbieder heeft geen tegoed meer of zit boven de bestedingslimiet.",
+    "ai-rate-limit": "De aanbieder krijgt te veel verzoeken met je sleutel. Wacht even en probeer het opnieuw.",
+    "ai-overloaded": "De aanbieder is nu druk bezet. Probeer het zo meteen opnieuw.",
+    "ai-too-long": "Dit is langer dan het model kan lezen.",
+    "ai-refused": "De aanbieder wilde hier niet op antwoorden.",
+    "ai-model-unavailable": "Dit model is niet beschikbaar met je sleutel.",
+    "ai-empty": "Het model is klaar zonder iets te schrijven. Een model dat uitgebreid redeneert, heeft misschien een groter budget nodig.",
+    "keychain-unavailable": "De sleutelhanger van je systeem is niet beschikbaar, dus Raven kan de sleutel niet veilig opslaan.",
+    "sync-auth": "De dienst heeft de inloggegevens niet geaccepteerd.",
+    "sync-rate-limit": "De dienst vroeg Raven om te vertragen. Raven probeert het later opnieuw.",
+    "sync-server": "De dienst had een probleem aan zijn kant. Probeer het later opnieuw.",
+    "sync-bad-response": "De dienst antwoordde met iets wat Raven niet begreep.",
+    "sync-not-found": "Raven vond de dienst niet op dat adres. Controleer het serveradres.",
+    "proxy-unreachable": "Raven kon je proxy niet bereiken. Controleer het adres in de proxy-instellingen.",
+    "proxy-auth": "Je proxy heeft de aanmelding geweigerd. Controleer de gebruikersnaam en het wachtwoord in de proxy-instellingen.",
+    "proxy-config": "Je proxy-instellingen zijn onvolledig of worden niet ondersteund. Controleer ze en probeer het opnieuw."
+  },
+  "shell": {
+    "sidebar": {
+      "sourcesLabel": "Bronnen",
+      "libraryLabel": "Bibliotheek",
+      "allArticles": "Alle artikelen",
+      "today": "Vandaag",
+      "favourites": "Favorieten",
+      "folders": "Mappen",
+      "unfiled": "Zonder map",
+      "addFeed": "Feed toevoegen",
+      "addFeedNeedsSync": "Om feeds aan {account} toe te voegen is synchronisatie nodig, die nog niet is verbonden",
+      "newFolder": "Nieuwe map",
+      "expandFolder": "Map {name} uitklappen",
+      "collapseFolder": "Map {name} inklappen",
+      "folderOptions": "Opties voor map {name}",
+      "markAllRead": "Alles als gelezen markeren",
+      "rename": "Naam wijzigen…",
+      "deleteFolder": "Map verwijderen…",
+      "markedRead": "{name} als gelezen gemarkeerd",
+      "undo": "Ongedaan maken",
+      "deleted": "{name} verwijderd",
+      "deletedDescription": "De feeds staan nu zonder map.",
+      "deleteTitle": "{name} verwijderen?",
+      "deleteDescription": "De map wordt verwijderd. De feeds blijven geabonneerd en gaan naar Zonder map.",
+      "deleteConfirm": "Map verwijderen",
+      "importingInto": "Importeren in het lokale account",
+      "importingFeeds": "Feeds importeren",
+      "importProgress": "{status} · {done} van {total}",
+      "sampleLibrary": "Voorbeeldbibliotheek",
+      "yourLibrary": "Je bibliotheek",
+      "paused": "Gepauzeerd",
+      "refreshScheduleSaved": "Vernieuwschema opgeslagen: {schedule}",
+      "settings": "Instellingen",
+      "refreshFeeds": "Feeds vernieuwen",
+      "refreshing": "Feeds worden vernieuwd",
+      "updatedAgo": "Vernieuwd {ago}",
+      "refreshFailed": {
+        "one": "{count} feed kon niet worden gecontroleerd",
+        "other": "{count} feeds konden niet worden gecontroleerd"
+      },
+      "refreshManual": "{library} · handmatig vernieuwen",
+      "refreshNever": "{library} · nog niet vernieuwd",
+      "refreshSyncAccount": "Vernieuwen is nog niet beschikbaar voor synchronisatieaccounts",
+      "syncing": "{account} · synchroniseren…",
+      "synced": "{account} · gesynchroniseerd {time}",
+      "syncNever": "{account} · nog niet gesynchroniseerd",
+      "syncFailed": "{account} kon niet worden gesynchroniseerd. {problem}",
+      "syncSignIn": "{account} vraagt je om opnieuw in te loggen.",
+      "syncUnsupported": "{account} · synchronisatie is nog niet beschikbaar voor {service}",
+      "syncAccount": "{account} synchroniseren",
+      "syncSettings": "Accountinstellingen",
+      "addFeedOnService": "Voeg feeds voor {account} toe op {service}."
+    },
+    "accounts": {
+      "local": "Lokaal",
+      "onThisComputer": "Op deze computer",
+      "switchLabel": "Account {name}. Van account wisselen",
+      "unread": {
+        "one": "{count} ongelezen",
+        "other": "{count} ongelezen"
+      },
+      "addAccount": "Account toevoegen…",
+      "manageAccounts": "Accounts beheren…",
+      "needsSignIn": "Inloggen nodig"
+    },
+    "resizeSidebar": "Grootte van zijbalk aanpassen",
+    "resizeList": "Grootte van artikellijst aanpassen"
+  },
+  "settings": {
+    "nav": {
+      "title": "Instellingen",
+      "backToReading": "Terug naar lezen",
+      "feeds": "Feeds en mappen",
+      "import": "Import en export",
+      "accounts": "Accounts",
+      "refresh": "Vernieuwschema",
+      "appearance": "Weergave",
+      "proxy": "Proxy",
+      "ai": "AI"
+    },
+    "feeds": {
+      "description": "{feeds} in {folders}. Selecteer er meerdere om ze samen te verplaatsen of te verwijderen.",
+      "folderCount": {
+        "one": "{count} map",
+        "other": "{count} mappen"
+      },
+      "account": "Account",
+      "filterLabel": "Feeds filteren",
+      "filterPlaceholder": "Filter op naam of adres",
+      "showFolder": "Map tonen",
+      "allFolders": "Alle mappen",
+      "cantReach": "Niet bereikbaar",
+      "bulkActions": "Bulkacties",
+      "selected": "{count} geselecteerd",
+      "moveTo": "Verplaatsen naar…",
+      "moveToFolder": "Verplaatsen naar map",
+      "export": "Exporteren…",
+      "delete": "Verwijderen…",
+      "deleteFolder": "Verwijderen",
+      "clearSelection": "Selectie wissen",
+      "selectAll": "Alle feeds selecteren",
+      "columnFeed": "Feed",
+      "columnStatus": "Status",
+      "selectFeed": "{title} selecteren",
+      "ok": "OK",
+      "rowActions": "Acties voor {title}",
+      "edit": "Bewerken…",
+      "moved": {
+        "one": "{count} feed verplaatst naar {folder}",
+        "other": "{count} feeds verplaatst naar {folder}"
+      },
+      "deleted": {
+        "one": "{count} feed verwijderd",
+        "other": "{count} feeds verwijderd"
+      },
+      "deleteTitle": {
+        "one": "{count} feed verwijderen?",
+        "other": "{count} feeds verwijderen?"
+      },
+      "deleteDescription": {
+        "one": "Je volgt {count} feed niet meer, en de artikelen ervan, favorieten inbegrepen, worden van deze computer verwijderd.",
+        "other": "Je volgt {count} feeds niet meer, en hun artikelen, favorieten inbegrepen, worden van deze computer verwijderd."
+      },
+      "deleteFeed": "Feed verwijderen",
+      "deleteFeeds": {
+        "one": "{count} feed verwijderen",
+        "other": "{count} feeds verwijderen"
+      },
+      "noMatch": "Geen feeds komen overeen met dit filter.",
+      "notConnected": "{name} is nog niet gekoppeld. De feeds verschijnen hier zodra synchronisatie is gekoppeld.",
+      "noFeeds": "Je volgt nog geen feeds. Voeg er een toe om te beginnen.",
+      "foldersDescription": "Een map verwijderen beëindigt nooit je abonnementen: de feeds gaan naar Zonder map.",
+      "noFolders": "Nog geen mappen.",
+      "managedOnService": "Abonnementen en mappen van dit account worden beheerd op {service}.",
+      "openService": "{service} openen"
+    },
+    "export": {
+      "title": "Exporteren naar OPML",
+      "description": "Een standaard OPML 2.0-bestand dat elke feedreader kan importeren.",
+      "groupLabel": "Wat je wilt exporteren",
+      "everything": "Alles",
+      "chooseFolders": "Mappen kiezen",
+      "exportButton": {
+        "one": "{count} feed exporteren…",
+        "other": "{count} feeds exporteren…"
+      },
+      "exported": {
+        "one": "{count} feed geëxporteerd",
+        "other": "{count} feeds geëxporteerd"
+      },
+      "showInFinder": "Toon in Finder",
+      "showInFolder": "Toon in map",
+      "saveFailed": "Het bestand kon niet worden bewaard",
+      "saveFailedHint": "Kies een andere map en probeer het opnieuw."
+    },
+    "import": {
+      "description": "Haal je abonnementen uit een andere reader of neem ze mee met OPML.",
+      "importTitle": "Importeren uit OPML",
+      "importDescription": "Feedly, Inoreader, NetNewsWire, Miniflux en de meeste readers exporteren OPML. Mappen worden op naam gekoppeld en ontbrekende worden gemaakt.",
+      "importDescriptionSync": "Feedly, Inoreader, NetNewsWire, Miniflux en de meeste readers exporteren OPML. Mappen worden op naam gekoppeld en ontbrekende worden gemaakt. Geïmporteerde feeds komen bij Lokaal.",
+      "drop": "Zet een OPML-bestand hier neer",
+      "chooseFile": "Bestand kiezen…",
+      "fileHint": "{opml} of {xml}, tot 5 MB",
+      "errors": {
+        "tooLarge": "Dat bestand is groter dan 5 MB, te groot voor een OPML-export.",
+        "unreadable": "Raven kon dat bestand niet lezen.",
+        "empty": "Geen feeds gevonden in {name}.",
+        "notOpml": "{name} is geen OPML-bestand. Exporteer je abonnementen als OPML uit je andere reader en probeer het opnieuw."
+      },
+      "fileSummary": "{feeds} in {folders}",
+      "chooseDifferent": "Een ander bestand kiezen",
+      "countNew": "{count} nieuw",
+      "countFollowing": "{count} al gevolgd",
+      "countInvalid": "{count} niet te importeren",
+      "countDuplicates": {
+        "one": "{count} duplicaat samengevoegd",
+        "other": "{count} duplicaten samengevoegd"
+      },
+      "feedsInFile": "Feeds in het bestand",
+      "importGroup": "Alles in {name} importeren",
+      "noFolder": "Zonder map",
+      "existingFolder": "Bestaande map",
+      "importEntry": "{title} importeren",
+      "localNetwork": "Lokaal netwerk",
+      "localNetworkTip": "Dit adres staat op je eigen netwerk. Raven importeert het alleen als je het aanvinkt.",
+      "invalidSummary": {
+        "one": "{count} item niet te importeren",
+        "other": "{count} items niet te importeren"
+      },
+      "importButton": {
+        "one": "{count} feed importeren",
+        "other": "{count} feeds importeren"
+      },
+      "checking": "{done} van {total} gecontroleerd",
+      "failedCount": "{count} mislukt",
+      "stopChecking": "Controle stoppen",
+      "progressLabel": "Geïmporteerde feeds controleren",
+      "progressNote": "De feeds staan al in je bibliotheek. Je kunt doorlezen terwijl Raven ze controleert.",
+      "addedSummary": "{feeds} toegevoegd · {articles} geïmporteerd",
+      "articleCount": {
+        "one": "{count} artikel",
+        "other": "{count} artikelen"
+      },
+      "stoppedEarly": "Het controleren is voortijdig gestopt. Alle gekozen feeds zijn toegevoegd; de niet-gecontroleerde worden bij de volgende vernieuwing gevuld.",
+      "failuresTitle": {
+        "one": "{count} feed was niet bereikbaar",
+        "other": "{count} feeds waren niet bereikbaar"
+      },
+      "andMore": "en nog {count}",
+      "showFailing": "Mislukte feeds tonen",
+      "importAnother": "Nog een bestand importeren",
+      "toastImported": "{feeds} geïmporteerd",
+      "toastFailed": "{count} niet bereikbaar",
+      "announceStart": {
+        "one": "{count} feed wordt geïmporteerd.",
+        "other": "{count} feeds worden geïmporteerd."
+      },
+      "announceHalf": "{done} van {total} feeds gecontroleerd.",
+      "announceStopped": "Import gestopt.",
+      "announceFailed": "Import voltooid. {count} niet bereikbaar.",
+      "announceDone": "Import voltooid."
+    },
+    "header": {
+      "notice": "Alles hier wordt bewaard."
+    },
+    "refresh": {
+      "description": "Hoe vaak Raven je feeds controleert op nieuwe artikelen. Synchronisatieaccounts worden nog niet vernieuwd.",
+      "onInterval": "Met een interval",
+      "interval": "Interval",
+      "custom": "Eigen schema",
+      "cronSyntax": "cron-syntaxis",
+      "cronLabel": "Cron-expressie",
+      "cronFields": "Velden: minuut, uur, dag van de maand, maand, weekdag.",
+      "exampleDaily": "Elke dag om 07:00",
+      "exampleWeekdays": "Op werkdagen om 07:00, 13:00 en 19:00",
+      "manually": "Handmatig",
+      "manuallyHint": "Alleen als je op vernieuwen drukt",
+      "current": "Huidig schema: {#value}{schedule}{/value}",
+      "keepRunning": "Blijf vernieuwen als het venster gesloten is",
+      "keepRunningHint": "Raven blijft in de menubalk of het systeemvak en controleert je feeds volgens schema. Stop via het menu van het pictogram."
+    },
+    "proxy": {
+      "description": "Laat de verzoeken van Raven via een proxy lopen, bijvoorbeeld op een bedrijfsnetwerk: feeds, synchronisatieaccounts, AI, verversen op de achtergrond en de afbeeldingen en media in artikelen. Artikelen openen in je browser blijft ongewijzigd.",
+      "noneLabel": "Geen proxy",
+      "noneHint": "Rechtstreeks verbinden",
+      "systemLabel": "Systeemproxy gebruiken",
+      "systemHint": "Wat de netwerkinstellingen van je computer zeggen",
+      "manualLabel": "Handmatige proxy",
+      "manualHint": "Vul de gegevens zelf in",
+      "detailsLegend": "Gegevens van de handmatige proxy",
+      "protocol": "Protocol",
+      "host": "Host",
+      "port": "Poort",
+      "username": "Gebruikersnaam",
+      "usernameOptional": "Gebruikersnaam {#note}(optioneel){/note}",
+      "password": "Wachtwoord",
+      "savedInKeychain": "Bewaard in sleutelhanger",
+      "remove": "Verwijderen",
+      "save": "Bewaren",
+      "bypass": "Proxy niet gebruiken voor",
+      "bypassHint": "Hosts gescheiden door komma’s, zoals localhost, *.internal.example.",
+      "hostEmpty": "Voer de hostnaam of het IP-adres van de proxy in.",
+      "hostInvalid": "Gebruik een hostnaam zoals proxy.example.com, zonder http://.",
+      "portRange": "Poorten lopen van 1 tot 65535.",
+      "noSecureStorage": "Veilige opslag is hier niet beschikbaar. Open Raven als desktopapp om een wachtwoord te bewaren.",
+      "keychainUnavailable": "Het wachtwoord kon niet veilig worden bewaard: de sleutelhanger van je systeem is niet beschikbaar.",
+      "passwordSaved": "Proxywachtwoord bewaard in je sleutelhanger",
+      "passwordRemoved": "Proxywachtwoord verwijderd",
+      "socksMedia": "Afbeeldingen en media kunnen geen SOCKS5-wachtwoord gebruiken en worden dus niet geladen zolang er een is ingesteld.",
+      "needsDesktop": "Proxy-instellingen werken alleen in de desktop-app. Hier hebben ze geen effect."
+    },
+    "appearance": {
+      "description": "Wijzigingen gelden direct en blijven bewaard wanneer je Raven de volgende keer opent.",
+      "theme": "Thema",
+      "themeSystem": "Systeem",
+      "themeSystemHint": "Volgt je computer",
+      "themeLight": "Licht",
+      "themeLightHint": "Altijd licht",
+      "themeDark": "Donker",
+      "themeDarkHint": "Middernachtzwart",
+      "articleList": "Artikellijst",
+      "articleListDescription": "Kies wat elke rij toont.",
+      "summaryHint": "Twee regels uit het artikel onder de titel",
+      "thumbnailHint": "De afbeelding van het artikel, als die er is",
+      "feedHint": "Uit welke feed het artikel komt",
+      "readingTimeHint": "Leestijd in minuten, of lengte van de aflevering",
+      "preview": "Voorbeeld",
+      "reading": "Lezen",
+      "readingDescription": "Standaardtekstgrootte voor artikelen. Je kunt die ook wijzigen in de werkbalk van het leesvenster."
+    },
+    "accounts": {
+      "description": "Lokaal bewaart je bibliotheek op deze computer. Voeg ook Miniflux-, FreshRSS- of Feedbin-accounts toe; elk heeft zijn eigen feeds en mappen.",
+      "add": "Account toevoegen",
+      "notConnected": "Nog niet gekoppeld",
+      "addTitle": "Een account toevoegen",
+      "addDescription": "Kies je dienst en vul de gegevens in van de instellingenpagina ervan. Je kunt zoveel accounts toevoegen als je gebruikt, ook meer dan één van dezelfde dienst.",
+      "service": "Dienst",
+      "blurbMiniflux": "Zelf gehost. Verbind met een API-sleutel.",
+      "blurbFreshrss": "Zelf gehost. Gebruikt de Google Reader-API.",
+      "blurbFeedbin": "Gehoste dienst op feedbin.com.",
+      "apiKey": "API-sleutel",
+      "apiPassword": "API-wachtwoord",
+      "email": "E-mailadres",
+      "enterApiKey": "Voer je API-sleutel in.",
+      "enterApiPassword": "Voer je API-wachtwoord in.",
+      "enterPassword": "Voer je wachtwoord in.",
+      "enterUsername": "Voer je gebruikersnaam in.",
+      "enterEmail": "Voer je e-mailadres in.",
+      "enterServer": "Voer het adres van je server in, zoals reader.example.com.",
+      "duplicate": "Dit account staat al in Raven.",
+      "noSecureStorage": "Veilige opslag is hier niet beschikbaar. Open Raven als desktopapp om inloggegevens te bewaren.",
+      "keychainUnavailable": "Dit kon niet veilig worden bewaard: de sleutelhanger van je systeem is niet beschikbaar.",
+      "saveFailed": "Dit account kon niet worden bewaard. Probeer het opnieuw.",
+      "serverAddress": "Serveradres",
+      "nameOptional": "Naam {#note}(optioneel){/note}",
+      "nameHint": "Wordt getoond in de accountwisselaar. Handig als je meer dan één {service}-account toevoegt.",
+      "saving": "Bewaren…",
+      "added": "{name} toegevoegd",
+      "addedDescription": "De inloggegevens zijn versleuteld in de sleutelhanger van je systeem.",
+      "keyDeleteFailed": "De bewaarde sleutel kon niet worden verwijderd",
+      "keyDeleteFailedHint": "Het account is verwijderd, maar de sleutel staat mogelijk nog in je sleutelhanger.",
+      "removed": "{name} verwijderd",
+      "localDescription": "Feeds waarop je je in Raven abonneert. Alleen op deze computer bewaard en nergens naartoe gestuurd. Lokaal is er altijd, dus Raven werkt zonder synchronisatieaccount.",
+      "syncDescription": "Je {service}-account. Raven heeft het bewaard, maar synchronisatie is nog niet gekoppeld, dus er wordt niets van {host} gedownload en de bibliotheek blijft leeg.",
+      "stored": "Bewaard",
+      "feeds": "Feeds",
+      "server": "Server",
+      "keychain": "Versleuteld in de sleutelhanger van je systeem",
+      "missingSecret": "Ontbreekt. Verwijder dit account en voeg het opnieuw toe.",
+      "openInReader": "Openen in leesvenster",
+      "removeAccount": "Account verwijderen…",
+      "removeTitle": "{name} verwijderen?",
+      "removeDescription": "Raven vergeet dit account, verwijdert de sleutel uit je sleutelhanger en haalt de bibliotheek ervan van deze computer. Er verandert niets op {host}.",
+      "removeConfirm": "Account verwijderen",
+      "verifying": "Controleren…",
+      "credentialsRejected": "{service} heeft deze gegevens niet geaccepteerd. Controleer ze en probeer het opnieuw.",
+      "freshrssApiHint": "API-toegang moet aanstaan in FreshRSS (Instellingen › Authenticatie), en dit wachtwoord is je API-wachtwoord.",
+      "lastSynced": "Laatst gesynchroniseerd {time}",
+      "neverSynced": "Nog niet gesynchroniseerd",
+      "syncingNow": "Synchroniseren…",
+      "syncFailed": "De laatste synchronisatie is niet voltooid. {problem}",
+      "pendingChanges": {
+        "one": "{count} wijziging wacht om te worden verzonden",
+        "other": "{count} wijzigingen wachten om te worden verzonden"
+      },
+      "syncNow": "Nu synchroniseren",
+      "signInAgain": "Opnieuw inloggen",
+      "signInTitle": "Opnieuw inloggen bij {name}",
+      "signInDescription": "Voer je huidige gegevens voor {service} in. Raven controleert ze bij {host} voordat ze worden opgeslagen.",
+      "needsSignIn": "{service} accepteert de opgeslagen gegevens niet meer. Log opnieuw in om te blijven synchroniseren.",
+      "syncUnavailable": "Synchronisatie is nog niet beschikbaar voor {service}.",
+      "syncingDescription": "Je {service}-account. Raven bewaart een kopie van de bibliotheek op deze computer en stuurt wat je leest en met een ster markeert terug naar {host}.",
+      "removePending": {
+        "one": "{count} wijziging die nog niet is verzonden wordt verwijderd.",
+        "other": "{count} wijzigingen die nog niet zijn verzonden worden verwijderd."
+      }
+    },
+    "ai": {
+      "title": "AI",
+      "description": "Samenvattingen en updates, geschreven door een model naar keuze, met je eigen sleutel.",
+      "notice": "AI-verzoeken volgen je proxy-instellingen.",
+      "enable": {
+        "label": "AI-functies gebruiken",
+        "sent": "Raven stuurt de titels en teksten mee van de artikelen die je samenvat of waarvan je een update wilt.",
+        "where": "Ze gaan rechtstreeks naar de aanbieder die je kiest, met je sleutel en onder de voorwaarden van die aanbieder. Er loopt niets via Raven.",
+        "when": "Er wordt niets verstuurd totdat je op Samenvatten of Bijpraten drukt, of de verbinding test.",
+        "caveat": "Bij sommige aanbieders mogen gratis abonnementen gebruiken wat je verstuurt om hun modellen te verbeteren. Lees de voorwaarden van je aanbieder."
+      },
+      "provider": {
+        "title": "Aanbieder",
+        "blurb": {
+          "anthropic": "Claude-modellen van Anthropic",
+          "gemini": "Gemini-modellen van Google",
+          "openai": "GPT-modellen van OpenAI",
+          "openrouter": "Modellen van veel labs met één sleutel"
+        },
+        "keySaved": "Sleutel opgeslagen"
+      },
+      "key": {
+        "title": "API-sleutel",
+        "label": "API-sleutel van {provider}",
+        "save": "Sleutel opslaan",
+        "checking": "Controleren…",
+        "getKey": "Haal een sleutel bij {provider}",
+        "rejected": "{provider} heeft deze sleutel niet geaccepteerd.",
+        "saved": "Opgeslagen in de sleutelhanger van je systeem",
+        "replace": "Sleutel vervangen…",
+        "remove": "Sleutel verwijderen…",
+        "removeTitle": "De sleutel van {provider} verwijderen?",
+        "removeBody": "De sleutel wordt verwijderd uit de sleutelhanger op deze computer. Hij blijft werken bij {provider} totdat je hem daar intrekt.",
+        "removeConfirm": "Sleutel verwijderen"
+      },
+      "model": {
+        "title": "Model",
+        "placeholder": "Kies een model",
+        "search": "Modellen zoeken",
+        "loading": "Modellen laden…",
+        "empty": "Deze sleutel geeft geen toegang tot tekstmodellen.",
+        "noMatch": "Geen modellen gevonden voor “{query}”",
+        "suggested": "Voorgesteld",
+        "context": "{tokens} context",
+        "gone": "{model} is niet meer beschikbaar",
+        "refresh": "Lijst vernieuwen"
+      },
+      "test": {
+        "button": "Verbinding testen",
+        "testing": "Testen…",
+        "ok": "{model} antwoordde in {time}"
+      },
+      "language": {
+        "title": "Taal van AI-teksten",
+        "interface": "De taal van je interface ({language})",
+        "article": "De eigen taal van elk artikel"
+      },
+      "desktopOnly": "AI heeft de desktop-app nodig, omdat sleutels in de sleutelhanger van je systeem worden bewaard."
+    }
+  },
+  "reader": {
+    "label": "Leesvenster",
+    "empty": {
+      "title": "Kies een artikel om te beginnen met lezen",
+      "unread": {
+        "one": "{count} ongelezen in je bibliotheek.",
+        "other": "{count} ongelezen in je bibliotheek."
+      },
+      "caughtUp": "Je bent helemaal bij.",
+      "awaitingSync": "Nog niets te lezen in {name}",
+      "catchUpAll": {
+        "one": "Bijpraten over {count} ongelezen",
+        "other": "Bijpraten over alle {count} ongelezen"
+      },
+      "catchUpSource": {
+        "one": "Bijpraten over {count} ongelezen in {source}",
+        "other": "Bijpraten over {count} ongelezen in {source}"
+      }
+    },
+    "toolbar": {
+      "label": "Artikel",
+      "textSize": "Tekstgrootte",
+      "textSizeGlyph": "Aa",
+      "sizeValue": "{size} px",
+      "smaller": "Kleinere tekst",
+      "larger": "Grotere tekst",
+      "resetSize": "Terugzetten naar {size} px",
+      "bionic": "{#b}Bio{/b}nisch",
+      "bionicTip": "Bionisch lezen voor dit artikel",
+      "fullArticle": "Volledig artikel",
+      "share": "Delen",
+      "emailLink": "Link mailen",
+      "more": "Meer…",
+      "moreActions": "Meer acties"
+    },
+    "toast": {
+      "openFailed": "Kon deze link niet openen",
+      "openFailedHint": "Alleen webadressen kunnen in de browser worden geopend."
+    },
+    "article": {
+      "minRead": {
+        "one": "{count} min lezen",
+        "other": "{count} min lezen"
+      },
+      "refreshFailed": "Laatste vernieuwing mislukt. {reason}",
+      "checkFeedSettings": "Feedinstellingen controleren",
+      "fetching": "Volledig artikel ophalen",
+      "fullFailed": "Kon het volledige artikel niet ophalen. {reason}",
+      "tryAgain": "Opnieuw proberen",
+      "readOn": "Verder lezen op {host}",
+      "copyCode": "Code kopiëren",
+      "copied": "Gekopieerd",
+      "codeScrollable": "Scrollbaar codeblok"
+    },
+    "player": {
+      "back": "15 seconden terug",
+      "forward": "30 seconden vooruit",
+      "play": "{title} afspelen",
+      "pause": "{title} pauzeren",
+      "speed": "Afspeelsnelheid {rate}×",
+      "speedValue": "{rate}×",
+      "position": "Afspeelpositie",
+      "audioError": "Deze aflevering kon niet worden afgespeeld. Controleer de verbinding en probeer het opnieuw.",
+      "videoError": "Deze video kon niet worden afgespeeld. Open het artikel om de video op de site te bekijken."
+    }
+  },
+  "catchUp": {
+    "label": "Update",
+    "title": "Update: {source}",
+    "articles": {
+      "one": "{count} artikel",
+      "other": "{count} artikelen"
+    },
+    "capped": "Omvat de nieuwste {sent} van {total} ongelezen",
+    "newer": {
+      "one": "{count} nieuwer ongelezen artikel zit niet in deze update",
+      "other": "{count} nieuwere ongelezen artikelen zitten niet in deze update"
+    },
+    "reading": {
+      "one": "{count} artikel lezen…",
+      "other": "{count} artikelen lezen…"
+    },
+    "stop": "Stoppen",
+    "stopped": "Gestopt",
+    "copy": "Kopiëren",
+    "copied": "Update gekopieerd",
+    "again": "Opnieuw bijpraten",
+    "failed": "De update kon niet worden geschreven. {reason}",
+    "openSettings": "AI-instellingen openen",
+    "notCovered": "Niet behandeld",
+    "noCitations": "Het model heeft geen punten aan artikelen gekoppeld.",
+    "markRead": {
+      "one": "{count} behandeld artikel als gelezen markeren",
+      "other": "{count} behandelde artikelen als gelezen markeren"
+    },
+    "more": "+{count}",
+    "moreLabel": {
+      "one": "{count} artikel meer tonen",
+      "other": "{count} artikelen meer tonen"
+    },
+    "back": "Terug naar de update",
+    "truncated": "Deze update stopte voortijdig omdat het model geen ruimte meer had.",
+    "ready": "Update klaar",
+    "nothingUnread": "Hier is niets ongelezen meer.",
+    "missingArticle": "Dit artikel staat niet meer in je bibliotheek"
+  },
+  "dialogs": {
+    "cancel": "Annuleren",
+    "close": "Sluiten",
+    "name": "Naam",
+    "folder": {
+      "label": "Map",
+      "newTitle": "Nieuwe map",
+      "renameTitle": "Map hernoemen",
+      "newDescription": "Groepeer feeds die je samen leest.",
+      "renameDescription": "De feeds in deze map blijven waar ze zijn.",
+      "placeholder": "bijv. Design",
+      "create": "Map maken",
+      "rename": "Hernoemen",
+      "created": "{name} gemaakt",
+      "renamed": "Hernoemd naar {name}",
+      "emptyName": "Geef de map een naam.",
+      "duplicateName": "Je hebt al een map met die naam."
+    },
+    "editFeed": {
+      "title": "Feed bewerken",
+      "description": "Hernoem de feed, wijzig het adres of zet hem in een andere map.",
+      "address": "Feedadres",
+      "save": "Wijzigingen opslaan",
+      "updated": "Feed bijgewerkt",
+      "emptyName": "Geef de feed een naam.",
+      "duplicate": "Een andere feed gebruikt dit adres al.",
+      "invalidUrl": "Voer een geldig webadres in, zoals example.com/feed."
+    },
+    "addFeed": {
+      "title": "Een feed toevoegen",
+      "chooseTitle": "Feeds kiezen",
+      "subscribeTitle": "Op deze feed abonneren?",
+      "description": "Plak het adres van een site of feed. Raven vindt elke feed die de site biedt, ook podcasts en YouTube-kanalen.",
+      "foundOne": "Gevonden op {host}",
+      "foundMany": {
+        "one": "{count} feed gevonden op {host}",
+        "other": "{count} feeds gevonden op {host}"
+      },
+      "addressLabel": "Adres van de site of feed",
+      "find": "Feeds zoeken",
+      "finding": "Zoeken…",
+      "findingLabel": "Feeds zoeken op {host}",
+      "checking": "{host} wordt doorzocht op feeds…",
+      "errors": {
+        "invalidUrl": "Voer het adres van een site of feed in, zoals vox.com.",
+        "unreachable": "Kan {host} niet bereiken. Controleer het adres en je verbinding.",
+        "refused": "{host} heeft Raven geweigerd ({detail}).",
+        "siteError": "{host} antwoordde met een fout ({detail}).",
+        "timeout": "Het zoeken naar feeds op {host} duurde te lang.",
+        "timeoutHint": "De site is misschien even traag. Probeer het opnieuw of plak het adres van de feed zelf.",
+        "noFeeds": "Geen feeds gevonden op {host}.",
+        "noFeedsHint": "Als je het adres van de feed zelf kent, plak dat dan. Het eindigt vaak op /feed of /rss.",
+        "pasteFeed": "Plak in plaats daarvan het adres van de feed zelf. Het eindigt vaak op /feed of /rss."
+      },
+      "kind": {
+        "podcast": "Podcast",
+        "youtube": "YouTube-kanaal",
+        "video": "Videofeed"
+      },
+      "items": {
+        "one": "{count} item",
+        "other": "{count} items"
+      },
+      "updated": "Bijgewerkt {ago}",
+      "feedFound": "Feed gevonden",
+      "feedsFound": "Feeds gevonden",
+      "subscribeTo": "Abonneren op {title}",
+      "followingBadge": "Geabonneerd",
+      "latest": "Nieuwste: {#title}{title}{/title}",
+      "addTo": "Toevoegen aan",
+      "newFolderName": "Naam van de nieuwe map",
+      "createFolder": "Maken",
+      "differentAddress": "Ander adres",
+      "subscribe": "Abonneren",
+      "alreadyFollowing": "Al geabonneerd",
+      "subscribeCount": {
+        "one": "Abonneren op {count} feed",
+        "other": "Abonneren op {count} feeds"
+      },
+      "feedCount": {
+        "one": "{count} feed",
+        "other": "{count} feeds"
+      },
+      "following": "Geabonneerd op {name}",
+      "imported": {
+        "one": "{count} artikel geïmporteerd.",
+        "other": "{count} artikelen geïmporteerd."
+      }
+    }
+  },
+  "cron": {
+    "shape": "Gebruik vijf velden: minuut uur dag maand weekdag.",
+    "fields": {
+      "minute": "Minuut",
+      "hour": "Uur",
+      "day": "Dag",
+      "month": "Maand",
+      "weekday": "Weekdag"
+    },
+    "range": "{field} moet tussen {min} en {max} liggen.",
+    "syntax": "{field} “{value}” is geen geldige cron-syntaxis.",
+    "everyMinutes": {
+      "one": "Elke {count} minuut",
+      "other": "Elke {count} minuten"
+    },
+    "everyHour": "Elk uur",
+    "daily": "Eén keer per dag",
+    "everyHours": {
+      "one": "Elk {count} uur",
+      "other": "Elke {count} uur"
+    },
+    "manual": "Alleen handmatig vernieuwen",
+    "custom": "Eigen schema ({cron})"
+  },
+  "notices": {
+    "save": {
+      "tooLargeTitle": "Je bibliotheek is te groot om te bewaren",
+      "tooLargeDescription": "Wijzigingen die je nu maakt, blijven niet bewaard nadat je de app sluit. Verwijder feeds die je niet meer leest om ruimte te maken.",
+      "failedTitle": "Je wijzigingen konden niet worden bewaard",
+      "failedDescription": "Recente wijzigingen blijven mogelijk niet bewaard nadat je de app sluit."
+    },
+    "articles": {
+      "loadFailedTitle": "Je artikelen konden niet worden geladen",
+      "loadFailedDescription": "Probeer het zo meteen opnieuw. Je bibliotheek zelf is niet aangetast."
+    },
+    "library": {
+      "corruptTitle": "Je bibliotheekbestand was beschadigd",
+      "corruptDescription": "Raven Reader heeft het beschadigde bestand bewaard op {path} en een nieuwe, lege bibliotheek gestart.",
+      "corruptUnsavedDescription": "Raven Reader heeft het beschadigde bestand bewaard op {path}, maar kon geen nieuw bibliotheekbestand starten. Je ziet een lege bibliotheek en wijzigingen die je nu maakt, blijven niet bewaard nadat je de app sluit.",
+      "lockedTitle": "Je bibliotheek is in gebruik",
+      "lockedDescription": "Mogelijk heeft een andere kopie van Raven Reader hem geopend. Je ziet een lege bibliotheek en wijzigingen die je nu maakt, blijven niet bewaard nadat je de app sluit.",
+      "unavailableTitle": "Je bibliotheek kon niet worden geopend",
+      "unavailableDescription": "Raven Reader kan zijn bibliotheekbestand niet lezen of schrijven, dus je ziet een lege bibliotheek en wijzigingen die je nu maakt, blijven niet bewaard nadat je de app sluit. Controleer of de map beschrijfbaar is.",
+      "wrongProfileTitle": "Dit bibliotheekbestand hoort bij een ander profiel",
+      "wrongProfileDescription": "Je ziet een lege bibliotheek en wijzigingen die je nu maakt, blijven niet bewaard nadat je de app sluit."
+    }
+  },
+  "menu": {
+    "about": "Over {name}",
+    "services": "Voorzieningen",
+    "hide": "{name} verbergen",
+    "hideOthers": "Andere verbergen",
+    "showAll": "Alles tonen",
+    "quit": "{name} afsluiten",
+    "file": "Bestand",
+    "edit": "Bewerken",
+    "undo": "Ongedaan maken",
+    "redo": "Opnieuw",
+    "cut": "Knippen",
+    "copy": "Kopiëren",
+    "paste": "Plakken",
+    "pasteAndMatchStyle": "Plakken en stijl aanpassen",
+    "delete": "Verwijderen",
+    "selectAll": "Alles selecteren",
+    "speech": "Spraak",
+    "startSpeaking": "Beginnen met spreken",
+    "stopSpeaking": "Stoppen met spreken",
+    "view": "Weergave",
+    "actualSize": "Ware grootte",
+    "zoomIn": "Inzoomen",
+    "zoomOut": "Uitzoomen",
+    "toggleFullScreen": "Volledig scherm aan/uit",
+    "window": "Venster",
+    "minimize": "Minimaliseren",
+    "zoom": "Zoomen",
+    "close": "Sluiten",
+    "bringAllToFront": "Alles naar voren halen"
+  },
+  "files": {
+    "importTitle": "OPML importeren",
+    "exportTitle": "OPML exporteren",
+    "allFiles": "Alle bestanden",
+    "exportName": "Raven Reader abonnementen {date}.opml"
+  },
+  "startup": {
+    "errorTitle": "Raven Reader kan niet starten",
+    "errorBody": "De bibliotheek kon niet worden ingesteld. Het opnieuw installeren van de app kan dit verhelpen."
+  },
+  "tray": {
+    "open": "Raven openen",
+    "refreshNow": "Nu vernieuwen",
+    "quit": "Stoppen",
+    "background": "Raven draait nog om je feeds te vernieuwen. Stop het via het menu van het pictogram."
+  }
+}

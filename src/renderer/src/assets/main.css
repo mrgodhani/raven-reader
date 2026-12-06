@@ -1,0 +1,473 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/inter';
+
+@custom-variant dark (&:is(.dark *));
+
+/* Light: white panes on a soft grey sidebar. */
+:root {
+  --radius: 0.375rem;
+  --background: #ffffff;
+  --foreground: #1b1b1f;
+  --list: #fcfcfd;
+  --sidebar: #f6f6f7;
+  --sidebar-foreground: #26272b;
+  --card: #ffffff;
+  --card-foreground: #1b1b1f;
+  --popover: #ffffff;
+  --popover-foreground: #1b1b1f;
+  --primary: #2f6feb;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f1f3;
+  --secondary-foreground: #1b1b1f;
+  --muted: #f1f1f3;
+  --muted-foreground: #63666d;
+  --accent: #ececef;
+  --accent-foreground: #1b1b1f;
+  --destructive: #d93036;
+  --destructive-foreground: #ffffff;
+  --success: #2c9a5a;
+  --warning: #a16207;
+  --border: #e6e6e9;
+  --input: #dcdce0;
+  --ring: #2f6feb;
+  --selected: #e8effd;
+  --hover: #f1f1f3;
+  --unread: #2f6feb;
+  --link: #2f6feb;
+  --syntax-keyword: #6b4fb8;
+  --syntax-string: #8a4a2a;
+  --syntax-number: #1f6f78;
+  --syntax-title: #8a4b8f;
+  --syntax-comment: #63666d;
+  --diff-addition: #1f7a45;
+  --diff-deletion: #c4262c;
+}
+
+/* Dark: midnight black, not dark grey. */
+.dark {
+  --background: #08090a;
+  --foreground: #f4f5f6;
+  --list: #0b0c0d;
+  --sidebar: #0f1011;
+  --sidebar-foreground: #e6e7e9;
+  --card: #0f1011;
+  --card-foreground: #f4f5f6;
+  --popover: #141517;
+  --popover-foreground: #f4f5f6;
+  --primary: #2f6feb;
+  --primary-foreground: #ffffff;
+  --secondary: #17181a;
+  --secondary-foreground: #f4f5f6;
+  --muted: #17181a;
+  --muted-foreground: #8b9099;
+  --accent: #1b1c1f;
+  --accent-foreground: #f4f5f6;
+  --destructive: #f05252;
+  --destructive-foreground: #ffffff;
+  --success: #3fb96b;
+  --warning: #e0a23a;
+  --border: #1f2023;
+  --input: #2a2b2f;
+  --ring: #4c8dff;
+  --selected: #111a29;
+  --hover: #151618;
+  --unread: #4c8dff;
+  --link: #6ea3ff;
+  --syntax-keyword: #b79cf2;
+  --syntax-string: #e0a27a;
+  --syntax-number: #6cc4cc;
+  --syntax-title: #d69be0;
+  --syntax-comment: #8b9099;
+  --diff-addition: #3fb96b;
+  --diff-deletion: #f05252;
+}
+
+@theme inline {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --radius-xl: calc(var(--radius) + 6px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-list: var(--list);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-selected: var(--selected);
+  --color-hover: var(--hover);
+  --color-unread: var(--unread);
+  --color-link: var(--link);
+  --default-transition-duration: 160ms;
+  --default-transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html,
+  body,
+  #app {
+    height: 100%;
+  }
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: var(--font-sans);
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+    font-size: 14px;
+    overflow: hidden;
+    caret-color: var(--primary);
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  input,
+  textarea,
+  [contenteditable],
+  .selectable {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--primary) 28%, transparent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  button,
+  [role='button'],
+  a {
+    cursor: default;
+  }
+
+  /* Thin scrollbars that take their colour from the theme. */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--foreground) 16%, transparent);
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in srgb, var(--foreground) 28%, transparent);
+  }
+}
+
+@layer utilities {
+  .app-drag {
+    -webkit-app-region: drag;
+  }
+  .app-no-drag {
+    -webkit-app-region: no-drag;
+  }
+}
+
+/*
+ * Typography by script. Inter stays first in every stack, so Latin, Cyrillic and Greek letters and
+ * Western digits are set in Inter in every language, even inside a Japanese, Chinese or Arabic
+ * sentence. After it, the platform's own face for the script follows, so Han characters get the
+ * right regional forms (a Japanese 直 is not a Chinese 直). No font is bundled: macOS ships every
+ * face below, and on Linux the Noto faces come with the distribution's language support.
+ * The tail is the default stack's.
+ */
+:root:lang(ja) {
+  --font-sans:
+    'Inter Variable', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP',
+    'Noto Sans JP', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+:root:lang(zh-CN) {
+  --font-sans:
+    'Inter Variable', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', ui-sans-serif, system-ui,
+    -apple-system, 'Segoe UI', sans-serif;
+}
+:root:lang(zh-TW) {
+  --font-sans:
+    'Inter Variable', 'PingFang TC', 'Noto Sans CJK TC', 'Noto Sans TC', ui-sans-serif, system-ui,
+    -apple-system, 'Segoe UI', sans-serif;
+}
+:root:lang(ar) {
+  --font-sans:
+    'Inter Variable', 'SF Arabic', 'Geeza Pro', 'Noto Sans Arabic', 'Noto Naskh Arabic',
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+/*
+ * Negative tracking is tuned for Latin letters: the headline, the page title and the title. It
+ * is zeroed for these scripts, and Arabic is never letter-spaced at all. The language is the
+ * element's own, so the reading column (lang="en") keeps its tracking.
+ */
+[class*='tracking-']:lang(ja),
+[class*='tracking-']:lang(zh-CN),
+[class*='tracking-']:lang(zh-TW),
+[class*='tracking-']:lang(ar) {
+  letter-spacing: 0;
+}
+
+/* Article body typography: Notion's calm with Reeder's measure. */
+.article-body {
+  font-size: var(--reader-size, 18px);
+  line-height: 1.7;
+  color: color-mix(in srgb, var(--foreground) 92%, transparent);
+  hyphens: auto;
+  overflow-wrap: break-word;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.article-body > * + * {
+  margin-top: 1.05em;
+}
+.article-body h2,
+.article-body h3 {
+  color: var(--foreground);
+  font-weight: 620;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  hyphens: manual;
+  margin-top: 1.8em;
+}
+.article-body h2 {
+  font-size: 1.3em;
+}
+.article-body h3 {
+  font-size: 1.12em;
+}
+.article-body h2 + *,
+.article-body h3 + * {
+  margin-top: 0.6em;
+}
+.article-body a {
+  color: var(--link);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--link) 45%, transparent);
+}
+.article-body a:hover {
+  text-decoration-color: var(--link);
+}
+.article-body blockquote {
+  padding-block: 0.1em;
+  padding-inline-start: 1.1em;
+  border-inline-start: 2px solid var(--border);
+  color: var(--muted-foreground);
+  font-style: italic;
+}
+.article-body ul,
+.article-body ol {
+  padding-inline-start: 1.3em;
+}
+.article-body ul {
+  list-style: disc;
+}
+.article-body ol {
+  list-style: decimal;
+}
+.article-body li + li {
+  margin-top: 0.35em;
+}
+.article-body li::marker {
+  color: var(--muted-foreground);
+}
+.article-body code {
+  font-family: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace;
+  font-size: 0.86em;
+  background: var(--muted);
+  border-radius: 4px;
+  padding: 0.12em 0.35em;
+}
+.article-body pre {
+  background: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.9em 1.1em;
+  overflow-x: auto;
+  line-height: 1.55;
+  hyphens: none;
+}
+.article-body pre code {
+  background: none;
+  padding: 0;
+  font-size: 0.82em;
+}
+/* Code blocks: the strip sits inside the existing box; the pre loses its own box. */
+.article-body .code-block {
+  background: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  direction: ltr;
+  text-align: start;
+}
+.article-body .code-block pre {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  white-space: pre;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.article-body .code-block pre:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.article-body .code-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+  padding-inline: 1.1em 4px;
+  padding-block-start: 4px;
+}
+.article-body .code-lang {
+  font-family: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+.article-body .code-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 28px;
+  block-size: 28px;
+  flex: none;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity 0.15s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.15s cubic-bezier(0.16, 1, 0.3, 1),
+    color 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.article-body .code-block:hover .code-copy,
+.article-body .code-block:focus-within .code-copy,
+.article-body .code-copy:focus-visible {
+  opacity: 1;
+}
+.article-body .code-copy:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+.article-body .code-copy:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.article-body .code-copy svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+/* Syntax colour: one low-chroma hue per role, no weight, italics or tints. */
+.article-body .hljs-keyword,
+.article-body .hljs-built_in,
+.article-body .hljs-literal,
+.article-body .hljs-selector-tag,
+.article-body .hljs-meta,
+.article-body .hljs-doctag {
+  color: var(--syntax-keyword);
+}
+.article-body .hljs-string,
+.article-body .hljs-regexp,
+.article-body .hljs-symbol,
+.article-body .hljs-char,
+.article-body .hljs-template-variable,
+.article-body .hljs-meta .hljs-string {
+  color: var(--syntax-string);
+}
+.article-body .hljs-number,
+.article-body .hljs-attr,
+.article-body .hljs-attribute,
+.article-body .hljs-variable,
+.article-body .hljs-bullet {
+  color: var(--syntax-number);
+}
+.article-body .hljs-title,
+.article-body .hljs-title.class_,
+.article-body .hljs-title.function_,
+.article-body .hljs-type,
+.article-body .hljs-class,
+.article-body .hljs-section,
+.article-body .hljs-name,
+.article-body .hljs-selector-class,
+.article-body .hljs-selector-id {
+  color: var(--syntax-title);
+}
+.article-body .hljs-comment,
+.article-body .hljs-quote,
+.article-body .hljs-punctuation,
+.article-body .hljs-operator {
+  color: var(--syntax-comment);
+}
+.article-body .hljs-addition {
+  color: var(--diff-addition);
+}
+.article-body .hljs-deletion {
+  color: var(--diff-deletion);
+}
+.article-body .hljs-keyword,
+.article-body .hljs-title,
+.article-body .hljs-section,
+.article-body .hljs-strong,
+.article-body .hljs-emphasis,
+.article-body .hljs-comment,
+.article-body .hljs-quote {
+  font-weight: 400;
+  font-style: normal;
+}
+.article-body img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+  background: var(--muted);
+}
+.article-body b.bionic {
+  font-weight: 640;
+  color: var(--foreground);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

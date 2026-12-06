@@ -1,0 +1,291 @@
+import { defineStore } from 'pinia'
+import { computed, reactive, ref, watch } from 'vue'
+import { suggestModel } from '@shared/ai/models'
+import {
+  AI_PROVIDERS,
+  type AiJob,
+  type AiJobEvent,
+  type AiModel,
+  type AiProvider,
+  type AiResult,
+  type AiStatus
+} from '@shared/ai/types'
+import type { DigestRecord, DigestRequest } from '@shared/ai/digest'
+import type { CodedError } from '@shared/errors'
+import type { RavenApi } from '@shared/types'
+import { aiBridge, ravenApi } from '@/lib/backend'
+import { useSettingsStore } from './settings'
+
+export interface ModelList {
+  phase: 'idle' | 'loading' | 'ready' | 'failed'
+  models: AiModel[]
+  error: CodedError | null
+}
+
+const emptyList = (): ModelList => ({ phase: 'idle', models: [], error: null })
+
+const NO_KEYS: AiStatus['hasKey'] = {
+  anthropic: false,
+  gemini: false,
+  openai: false,
+  openrouter: false
+}
+
+/**
+ * The reader's side of AI: what the main process says (status), the model lists it fetched, the
+ * actions behind Settings › AI, and the job events later features listen to. Renderer code reaches
+ * the main process only through `aiBridge()`; a key goes out through `saveKey` and never comes back.
+ */
+export const useAiStore = defineStore('ai', () => {
+  const settings = useSettingsStore()
+  const status = ref<AiStatus | null>(null)
+  /** False outside the desktop app, where keys can't be kept and AI shows only a notice. */
+  const desktop = ref(true)
+  const lists = reactive<Record<AiProvider, ModelList>>({
+    anthropic: emptyList(),
+    gemini: emptyList(),
+    openai: emptyList(),
+    openrouter: emptyList()
+  })
+  const keyAction = reactive<{
+    provider: AiProvider | null
+    pending: boolean
+    error: CodedError | null
+  }>({ provider: null, pending: false, error: null })
+  const testAction = reactive<{ pending: boolean; ms: number | null; error: CodedError | null }>({
+    pending: false,
+    ms: null,
+    error: null
+  })
+
+  let bridge: RavenApi['ai'] = aiBridge()
+  let stopPush: (() => void) | null = null
+  let stopJobs: (() => void) | null = null
+  const loads = new Map<AiProvider, Promise<void>>()
+  const jobListeners = new Set<(event: AiJobEvent) => void>()
+
+  const prefs = computed(() => settings.state.ai)
+  const enabled = computed(() => prefs.value.enabled)
+  const outputLanguage = computed(() => prefs.value.outputLanguage)
+  const provider = computed(() => prefs.value.provider)
+  const model = computed(() =>
+    provider.value ? (prefs.value.models[provider.value] ?? null) : null
+  )
+  const hasKey = computed(() => status.value?.hasKey ?? NO_KEYS)
+  const keychainOk = computed(() => status.value?.keychain === 'ok')
+  const activeList = computed(() => (provider.value ? lists[provider.value] : null))
+
+  /**
+   * The chosen model is no longer offered. Only known once a list has been fetched this session:
+   * nothing is sent just to find out, so before that a chosen model counts.
+   */
+  const modelGone = computed(() => {
+    const list = activeList.value
+    return (
+      list !== null &&
+      list.phase === 'ready' &&
+      model.value !== null &&
+      !list.models.some((m) => m.id === model.value)
+    )
+  })
+
+  /** AI is on, the active provider has a key, and a model is chosen that the list still has. */
+  const ready = computed(
+    () =>
+      prefs.value.enabled &&
+      provider.value !== null &&
+      hasKey.value[provider.value] &&
+      model.value !== null &&
+      !modelGone.value
+  )
+
+  async function refreshStatus(): Promise<void> {
+    try {
+      status.value = await bridge.status()
+    } catch {
+      status.value = null
+    }
+  }
+
+  function preselect(forProvider: AiProvider, models: AiModel[]): void {
+    if (prefs.value.models[forProvider]) return
+    const suggested = suggestModel(forProvider, models)
+    if (suggested) settings.state.ai.models[forProvider] = suggested
+  }
+
+  function adopt(forProvider: AiProvider, result: AiResult<{ models: AiModel[] }>): void {
+    if (result.ok) {
+      lists[forProvider] = { phase: 'ready', models: result.models, error: null }
+      preselect(forProvider, result.models)
+    } else {
+      lists[forProvider] = { phase: 'failed', models: [], error: result.error }
+    }
+  }
+
+  async function init(options: { bridge?: RavenApi['ai']; desktop?: boolean } = {}): Promise<void> {
+    dispose()
+    bridge = options.bridge ?? aiBridge()
+    desktop.value = options.desktop ?? ravenApi()?.ai !== undefined
+    await refreshStatus()
+    stopJobs = bridge.onJob((event) => {
+      for (const listener of [...jobListeners]) listener(event)
+    })
+    const push = (): void => {
+      // The bridge makes this plain data; the main process validates it again.
+      void Promise.resolve(bridge.setPrefs(prefs.value)).then(refreshStatus)
+    }
+    push()
+    stopPush = watch(() => JSON.stringify(prefs.value), push)
+  }
+
+  function dispose(): void {
+    stopPush?.()
+    stopJobs?.()
+    stopPush = null
+    stopJobs = null
+  }
+
+  /** Fetches the provider's model list; once a list is held it is reused unless `force` is set. */
+  function loadModels(forProvider: AiProvider, options: { force?: boolean } = {}): Promise<void> {
+    const pending = loads.get(forProvider)
+    if (pending) return pending
+    if (lists[forProvider].phase === 'ready' && !options.force) return Promise.resolve()
+    lists[forProvider] = { ...lists[forProvider], phase: 'loading', error: null }
+    const run = (async () => {
+      try {
+        adopt(forProvider, await bridge.listModels(forProvider))
+      } catch {
+        lists[forProvider] = { phase: 'failed', models: [], error: { code: 'check-failed' } }
+      } finally {
+        loads.delete(forProvider)
+      }
+    })()
+    loads.set(forProvider, run)
+    return run
+  }
+
+  async function saveKey(forProvider: AiProvider, key: string): Promise<AiResult<object>> {
+    keyAction.provider = forProvider
+    keyAction.pending = true
+    keyAction.error = null
+    try {
+      const result = await bridge.saveKey(forProvider, key)
+      if (result.ok) {
+        // The check listed the models, so the picker has them already.
+        adopt(forProvider, result)
+        await refreshStatus()
+        return { ok: true }
+      }
+      keyAction.error = result.error
+      return result
+    } catch {
+      const error: CodedError = { code: 'check-failed' }
+      keyAction.error = error
+      return { ok: false, error }
+    } finally {
+      keyAction.pending = false
+    }
+  }
+
+  async function removeKey(forProvider: AiProvider): Promise<void> {
+    await bridge.removeKey(forProvider)
+    lists[forProvider] = emptyList()
+    if (keyAction.provider === forProvider) keyAction.error = null
+    resetTest()
+    await refreshStatus()
+  }
+
+  let testRun = 0
+  function resetTest(): void {
+    testRun += 1
+    testAction.pending = false
+    testAction.ms = null
+    testAction.error = null
+  }
+
+  async function test(): Promise<void> {
+    const run = ++testRun
+    testAction.pending = true
+    testAction.ms = null
+    testAction.error = null
+    try {
+      const result = await bridge.test()
+      // A result that arrives after the test was reset (key removed, provider changed) is stale.
+      if (run !== testRun) return
+      if (result.ok) testAction.ms = result.ms
+      else testAction.error = result.error
+    } catch {
+      if (run === testRun) testAction.error = { code: 'check-failed' }
+    } finally {
+      if (run === testRun) testAction.pending = false
+    }
+  }
+
+  // A result belongs to the provider and model it was for.
+  watch([provider, model], resetTest)
+
+  function setEnabled(enabled: boolean): void {
+    settings.state.ai.enabled = enabled
+  }
+
+  function chooseProvider(next: AiProvider): void {
+    settings.state.ai.provider = next
+  }
+
+  function chooseModel(id: string): void {
+    const active = provider.value
+    if (active) settings.state.ai.models[active] = id
+  }
+
+  function setOutputLanguage(next: 'interface' | 'article'): void {
+    settings.state.ai.outputLanguage = next
+  }
+
+  // For features that start jobs: the bridge's events, fanned out.
+  function start(job: AiJob): Promise<AiResult<{ jobId: string }>> {
+    return bridge.start(job)
+  }
+  function cancel(jobId: string): Promise<void> {
+    return Promise.resolve(bridge.cancel(jobId))
+  }
+  function digestLatest(request: DigestRequest): Promise<DigestRecord | null> {
+    return Promise.resolve(bridge.digestLatest(request))
+  }
+  function onJob(listener: (event: AiJobEvent) => void): () => void {
+    jobListeners.add(listener)
+    return () => jobListeners.delete(listener)
+  }
+
+  return {
+    status,
+    desktop,
+    enabled,
+    outputLanguage,
+    lists,
+    keyAction,
+    testAction,
+    provider,
+    model,
+    hasKey,
+    keychainOk,
+    modelGone,
+    ready,
+    providers: AI_PROVIDERS,
+    init,
+    dispose,
+    refreshStatus,
+    loadModels,
+    saveKey,
+    removeKey,
+    test,
+    resetTest,
+    setEnabled,
+    chooseProvider,
+    chooseModel,
+    setOutputLanguage,
+    start,
+    cancel,
+    digestLatest,
+    onJob
+  }
+})

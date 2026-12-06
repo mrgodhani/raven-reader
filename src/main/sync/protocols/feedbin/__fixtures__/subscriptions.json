@@ -1,0 +1,34 @@
+[
+  {
+    "id": 525,
+    "created_at": "2013-03-12T11:30:25.209432Z",
+    "feed_id": 47,
+    "title": "Daring Fireball",
+    "feed_url": "http://daringfireball.net/index.xml",
+    "site_url": "http://daringfireball.net/",
+    "json_feed": {
+      "favicon": "https://daringfireball.net/graphics/favicon-64.png",
+      "feed_url": "https://daringfireball.net/feeds/json",
+      "icon": "https://daringfireball.net/graphics/apple-touch-icon.png",
+      "version": "https://jsonfeed.org/version/1",
+      "home_page_url": "https://daringfireball.net/",
+      "title": "Daring Fireball"
+    }
+  },
+  {
+    "id": 526,
+    "created_at": "2013-03-12T11:30:26.000000Z",
+    "feed_id": 135,
+    "title": "Michael Tsai",
+    "feed_url": "https://mjtsai.com/blog/feed/",
+    "site_url": "https://mjtsai.com/blog"
+  },
+  {
+    "id": 527,
+    "created_at": "2014-06-01T08:00:00.120000Z",
+    "feed_id": 2201,
+    "title": "Accidental Tech Podcast",
+    "feed_url": "https://atp.fm/rss",
+    "site_url": "https://atp.fm/"
+  }
+]
