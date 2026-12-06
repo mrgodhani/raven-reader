@@ -10,6 +10,7 @@ import { useAiDigestStore } from '@/stores/aiDigest'
 import { useAiStore } from '@/stores/ai'
 import { useArticleListStore } from '@/stores/articleList'
 import { useLibraryStore } from '@/stores/library'
+import { useSyncStore } from '@/stores/sync'
 import { useUiStore } from '@/stores/ui'
 import { useSettingsStore } from '@/stores/settings'
 import ArticleList from './ArticleList.vue'
@@ -39,10 +40,51 @@ describe('ArticleList across accounts', () => {
     settings.state.account = 'feedbin-1'
     await flushPromises()
     expect(w.findAll('[data-article-id]')).toHaveLength(0)
-    expect(w.text()).toContain('Feedbin isn’t connected yet')
+    expect(w.text()).toContain('Feedbin hasn’t synced yet')
     expect(w.text()).toContain('feedbin.com')
     await w.get('[data-action="open-local"]').trigger('click')
     expect(settings.state.account).toBe('local')
+  })
+
+  it('uses the normal empty state once the account has synced', async () => {
+    const settings = useSettingsStore()
+    settings.state.accounts.push({
+      id: 'feedbin-1',
+      service: 'feedbin',
+      serverUrl: 'https://api.feedbin.com',
+      username: 'me@example.com',
+      hasSecret: true,
+      addedAt: '2026-11-29T10:00:00Z'
+    })
+    settings.state.account = 'feedbin-1'
+    useSyncStore().statuses['feedbin-1'] = {
+      accountId: 'feedbin-1',
+      phase: 'synced',
+      lastSyncAt: '2026-12-01T10:00:00Z',
+      error: null,
+      pending: 0
+    }
+    const w = mount(ArticleList, { global: { stubs: { teleport: true } } })
+    await flushPromises()
+    expect(w.text()).not.toContain('hasn’t synced yet')
+    expect(w.text()).not.toContain('isn’t connected yet')
+    expect(w.text()).toContain('Nothing here yet')
+  })
+
+  it('keeps the not-connected copy for a service without an adapter', async () => {
+    const settings = useSettingsStore()
+    settings.state.accounts.push({
+      id: 'mf-1',
+      service: 'miniflux',
+      serverUrl: 'https://rss.example.net',
+      username: 'me',
+      hasSecret: true,
+      addedAt: '2026-11-29T10:00:00Z'
+    })
+    settings.state.account = 'mf-1'
+    const w = mount(ArticleList, { global: { stubs: { teleport: true } } })
+    await flushPromises()
+    expect(w.text()).toContain('Miniflux isn’t connected yet')
   })
 })
 

@@ -7,7 +7,8 @@ import {
   plainLibrary,
   preferredLanguages,
   saveOpmlFile,
-  setLanguage
+  setLanguage,
+  syncBridge
 } from './backend'
 
 describe('plainLibrary', () => {
@@ -228,5 +229,43 @@ describe('aiBridge', () => {
     const request = reactive({ account: 'local', source: reactive({ kind: 'feed', id: 'f' }) })
     expect(await aiBridge().digestLatest(request as never)).toBeNull()
     expect(seen[1]).toEqual({ account: 'local', source: { kind: 'feed', id: 'f' } })
+  })
+})
+
+describe('syncBridge', () => {
+  afterEach(() => {
+    delete (window as unknown as { api?: unknown }).api
+  })
+
+  it('is a stub outside the desktop app: verifying needs the desktop and nothing syncs', async () => {
+    const sync = syncBridge()
+    expect(await sync.verifyAndSave({ accountId: 'a', service: 'feedbin', secret: 's' })).toEqual({
+      ok: false,
+      error: { code: 'needs-desktop' }
+    })
+    expect(await sync.status()).toEqual([])
+    expect(await sync.syncNow('a')).toBeUndefined()
+    expect(await sync.setAccounts([])).toBeUndefined()
+    expect(() => sync.onStatus(() => undefined)()).not.toThrow()
+  })
+
+  it('hands the real bridge plain data, which structured clone accepts', async () => {
+    const seen: unknown[] = []
+    const real = {
+      verifyAndSave: async (input: unknown) => {
+        structuredClone(input)
+        seen.push(input)
+        return { ok: true }
+      },
+      setAccounts: async (accounts: unknown) => {
+        structuredClone(accounts)
+        seen.push(accounts)
+      }
+    }
+    ;(window as unknown as { api?: unknown }).api = { sync: real }
+    const input = reactive({ accountId: 'a', service: 'feedbin', secret: 's' })
+    expect(await syncBridge().verifyAndSave(input as never)).toEqual({ ok: true })
+    await syncBridge().setAccounts(reactive([reactive({ id: 'a' })]) as never)
+    expect(seen).toEqual([{ accountId: 'a', service: 'feedbin', secret: 's' }, [{ id: 'a' }]])
   })
 })

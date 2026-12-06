@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AccountSyncStatus } from '@shared/sync/types'
 import type { Feed, SyncAccount } from '@shared/types'
 import { createMemoryLibrary } from '@/lib/libraryBackend'
 import { createMemoryBackend } from '@/lib/persist'
@@ -10,6 +11,7 @@ import { useLibraryStore } from '@/stores/library'
 import { useOpmlImportStore } from '@/stores/opmlImport'
 import { useRefreshStore } from '@/stores/refresh'
 import { useSettingsStore } from '@/stores/settings'
+import { useSyncStore } from '@/stores/sync'
 import { useUiStore } from '@/stores/ui'
 import Sidebar from './Sidebar.vue'
 
@@ -160,7 +162,7 @@ describe('Sidebar', () => {
       expect(now).toHaveBeenCalledTimes(1)
     })
 
-    it('Refresh feeds is disabled in a sync account, where nothing downloads yet', async () => {
+    it('Refresh feeds is disabled in a sync account whose service has no adapter', async () => {
       const settings = useSettingsStore()
       settings.state.accounts.push(work)
       settings.state.account = 'miniflux-1'
@@ -290,7 +292,7 @@ describe('Sidebar accounts', () => {
     settings.state.account = 'miniflux-1'
     const w = mountSidebar()
     await flushPromises()
-    expect(w.get('[data-sync-status]').text()).toBe('Work · sync not connected')
+    expect(w.get('[data-sync-status]').text()).toBe('Work · sync isn’t available for Miniflux yet')
     const add = w.get('[data-action="add-feed"]')
     expect(add.attributes('aria-disabled')).toBe('true')
     await add.trigger('click')
@@ -308,5 +310,86 @@ describe('Sidebar accounts', () => {
     const w = mountSidebar()
     await flushPromises()
     expect(w.get('[data-action="show-import"]').text()).toContain('Importing into Local · 0 of 3')
+  })
+})
+
+describe('Sidebar sync account foot', () => {
+  const feedbin: SyncAccount = {
+    id: 'feedbin-1',
+    service: 'feedbin',
+    name: 'Feedbin',
+    serverUrl: 'https://api.feedbin.com',
+    username: 'a@example.com',
+    hasSecret: true,
+    addedAt: '2026-11-29T10:00:00Z'
+  }
+  const open = async (
+    status?: Partial<AccountSyncStatus>
+  ): Promise<ReturnType<typeof mountSidebar>> => {
+    const settings = useSettingsStore()
+    settings.state.accounts.push(feedbin)
+    settings.state.account = 'feedbin-1'
+    if (status) {
+      useSyncStore().statuses = {
+        'feedbin-1': {
+          accountId: 'feedbin-1',
+          phase: 'idle',
+          lastSyncAt: null,
+          error: null,
+          pending: 0,
+          ...status
+        }
+      }
+    }
+    const w = mountSidebar()
+    await flushPromises()
+    return w
+  }
+  const foot = (w: ReturnType<typeof mountSidebar>): string => w.get('[data-sync-status]').text()
+
+  it('says it has not synced yet before the first sync', async () => {
+    expect(foot(await open())).toBe('Feedbin · not synced yet')
+  })
+
+  it('shows syncing, and a spinning Refresh', async () => {
+    const w = await open({ phase: 'syncing' })
+    expect(foot(w)).toBe('Feedbin · syncing…')
+    expect(w.get('[data-action="refresh"]').attributes('aria-busy')).toBe('true')
+  })
+
+  it('shows when it last synced', async () => {
+    const w = await open({
+      phase: 'synced',
+      lastSyncAt: new Date(Date.now() - 5 * 60_000).toISOString()
+    })
+    expect(foot(w)).toBe('Feedbin · synced 5 min ago')
+  })
+
+  it('names the problem when a sync failed and links to the account settings', async () => {
+    const w = await open({ phase: 'failed', error: { code: 'timeout' } })
+    expect(foot(w)).toContain('Couldn’t sync Feedbin. The site took too long to respond.')
+    await w.get('[data-action="sync-settings"]').trigger('click')
+    expect(useUiStore().view).toBe('settings')
+    expect(useUiStore().settingsSection).toBe('sync')
+  })
+
+  it('asks to sign in again, with the same link', async () => {
+    const w = await open({ phase: 'needs-sign-in' })
+    expect(foot(w)).toContain('Feedbin needs you to sign in again.')
+    expect(w.find('[data-action="sync-settings"]').exists()).toBe(true)
+  })
+
+  it('syncs the account from Refresh, and keeps Add feed Local-only with the right hint', async () => {
+    const w = await open()
+    const syncNow = vi.spyOn(useSyncStore(), 'syncNow').mockResolvedValue()
+    const button = w.get('[data-action="refresh"]')
+    expect(button.attributes('disabled')).toBeUndefined()
+    expect(button.attributes('aria-label')).toBe('Sync Feedbin')
+    await button.trigger('click')
+    expect(syncNow).toHaveBeenCalledWith('feedbin-1')
+    const add = w.get('[data-action="add-feed"]')
+    expect(add.attributes('aria-disabled')).toBe('true')
+    await add.trigger('click')
+    expect(useUiStore().addFeedOpen).toBe(false)
   })
 })

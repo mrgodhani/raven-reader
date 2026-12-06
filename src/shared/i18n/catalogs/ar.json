@@ -104,7 +104,9 @@
       "showAll": "عرض كل المقالات",
       "nothingTitle": "لا شيء هنا بعد",
       "nothingFavourites": "ضع نجمة على مقالة أثناء قراءتها لتبقى هنا.",
-      "nothingSource": "ستظهر هنا مقالات هذا المصدر عند وصولها."
+      "nothingSource": "ستظهر هنا مقالات هذا المصدر عند وصولها.",
+      "syncFirstTitle": "لم تتم مزامنة {name} بعد",
+      "syncFirstBody": "ستظهر مقالات {host} هنا بعد أول مزامنة."
     },
     "catchUp": {
       "zero": "موجز لـ {count} مقالة غير مقروءة",
@@ -140,7 +142,11 @@
     "ai-refused": "رفض المزوّد الإجابة عن هذا.",
     "ai-model-unavailable": "هذا النموذج غير متاح مع مفتاحك.",
     "ai-empty": "أنهى النموذج دون أن يكتب شيئًا. قد يحتاج النموذج الذي يستدل مطولًا إلى ميزانية أكبر.",
-    "keychain-unavailable": "سلسلة مفاتيح النظام غير متاحة، لذا لا يستطيع Raven تخزين المفتاح بأمان."
+    "keychain-unavailable": "سلسلة مفاتيح النظام غير متاحة، لذا لا يستطيع Raven تخزين المفتاح بأمان.",
+    "sync-auth": "لم تقبل الخدمة بيانات تسجيل الدخول.",
+    "sync-rate-limit": "طلبت الخدمة من Raven أن يبطئ. سيحاول Raven مرة أخرى لاحقًا.",
+    "sync-server": "واجهت الخدمة مشكلة من جانبها. حاول مرة أخرى لاحقًا.",
+    "sync-bad-response": "ردّت الخدمة بما لم يفهمه Raven."
   },
   "shell": {
     "sidebar": {
@@ -170,7 +176,6 @@
       "importingInto": "الاستيراد إلى المحلي",
       "importingFeeds": "استيراد الخلاصات",
       "importProgress": "{status} · {done} من {total}",
-      "syncNotConnected": "{account} · المزامنة غير متصلة",
       "sampleLibrary": "مكتبة تجريبية",
       "yourLibrary": "مكتبتك",
       "paused": "متوقف مؤقتًا",
@@ -189,7 +194,16 @@
       },
       "refreshManual": "{library} · تحديث يدوي",
       "refreshNever": "{library} · لم يُحدَّث بعد",
-      "refreshSyncAccount": "التحديث غير متاح لحسابات المزامنة بعد"
+      "refreshSyncAccount": "التحديث غير متاح لحسابات المزامنة بعد",
+      "syncing": "{account} · جارٍ المزامنة…",
+      "synced": "{account} · تمت المزامنة {time}",
+      "syncNever": "{account} · لم تتم المزامنة بعد",
+      "syncFailed": "تعذّرت مزامنة {account}. {problem}",
+      "syncSignIn": "يحتاج {account} إلى تسجيل الدخول مرة أخرى.",
+      "syncUnsupported": "{account} · المزامنة غير متاحة لـ{service} بعد",
+      "syncAccount": "مزامنة {account}",
+      "syncSettings": "إعدادات الحساب",
+      "addFeedOnService": "أضف الخلاصات إلى {account} على {service}."
     },
     "accounts": {
       "local": "محلي",
@@ -204,7 +218,8 @@
         "other": "{count} غير مقروءة"
       },
       "addAccount": "إضافة حساب…",
-      "manageAccounts": "إدارة الحسابات…"
+      "manageAccounts": "إدارة الحسابات…",
+      "needsSignIn": "يلزم تسجيل الدخول"
     },
     "resizeSidebar": "تغيير حجم الشريط الجانبي",
     "resizeList": "تغيير حجم قائمة المقالات"
@@ -297,7 +312,9 @@
       "notConnected": "لم يتصل {name} بعد. ستظهر خلاصاته هنا بعد اتصال المزامنة.",
       "noFeeds": "أنت لا تتابع أي خلاصة بعد. أضف واحدة للبدء.",
       "foldersDescription": "حذف المجلد لا يُلغي اشتراكك أبدًا: تنتقل خلاصاته إلى «غير مصنّفة».",
-      "noFolders": "لا توجد مجلدات بعد."
+      "noFolders": "لا توجد مجلدات بعد.",
+      "managedOnService": "تُدار اشتراكات هذا الحساب ومجلداته على {service}.",
+      "openService": "فتح {service}"
     },
     "export": {
       "title": "التصدير إلى OPML",
@@ -526,7 +543,36 @@
       "removeAccount": "إزالة الحساب…",
       "removeTitle": "هل تريد إزالة {name}؟",
       "removeDescription": "سينسى Raven هذا الحساب، ويحذف مفتاحه من سلسلة المفاتيح، ويزيل مكتبته من هذا الكمبيوتر. لا يتغير شيء على {host}.",
-      "removeConfirm": "إزالة الحساب"
+      "removeConfirm": "إزالة الحساب",
+      "verifying": "جارٍ التحقق…",
+      "credentialsRejected": "لم يقبل {service} هذه البيانات. تحقق منها وحاول مرة أخرى.",
+      "lastSynced": "آخر مزامنة {time}",
+      "neverSynced": "لم تتم المزامنة بعد",
+      "syncingNow": "جارٍ المزامنة…",
+      "syncFailed": "لم تكتمل آخر مزامنة. {problem}",
+      "pendingChanges": {
+        "zero": "لا تغييرات في انتظار الإرسال",
+        "one": "تغيير واحد في انتظار الإرسال",
+        "two": "تغييران في انتظار الإرسال",
+        "few": "{count} تغييرات في انتظار الإرسال",
+        "many": "{count} تغييرًا في انتظار الإرسال",
+        "other": "{count} تغيير في انتظار الإرسال"
+      },
+      "syncNow": "زامن الآن",
+      "signInAgain": "سجّل الدخول مرة أخرى",
+      "signInTitle": "سجّل الدخول إلى {name} مرة أخرى",
+      "signInDescription": "أدخل بيانات {service} الحالية. يتحقق Raven منها مع {host} قبل حفظها.",
+      "needsSignIn": "لم يعد {service} يقبل البيانات المحفوظة. سجّل الدخول مرة أخرى لمتابعة المزامنة.",
+      "syncUnavailable": "المزامنة غير متاحة لـ{service} بعد.",
+      "syncingDescription": "حسابك على {service}. يحتفظ Raven بنسخة من مكتبته على هذا الكمبيوتر ويرسل إلى {host} ما تقرؤه وما تضع عليه نجمة.",
+      "removePending": {
+        "zero": "لن يُتجاهل أي تغيير لم يُرسل بعد.",
+        "one": "سيُتجاهل تغيير واحد لم يُرسل بعد.",
+        "two": "سيُتجاهل تغييران لم يُرسلا بعد.",
+        "few": "سيُتجاهل {count} تغييرات لم تُرسل بعد.",
+        "many": "سيُتجاهل {count} تغييرًا لم يُرسل بعد.",
+        "other": "سيُتجاهل {count} تغيير لم يُرسل بعد."
+      }
     },
     "ai": {
       "title": "الذكاء الاصطناعي",

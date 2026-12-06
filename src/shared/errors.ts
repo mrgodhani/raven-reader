@@ -52,7 +52,15 @@ export const ERROR_CODES = [
   /** The model finished without writing any text. */
   'ai-empty',
   /** The OS keychain can't encrypt, so a key wasn't saved. */
-  'keychain-unavailable'
+  'keychain-unavailable',
+  /** The sync service didn't accept the account's sign-in details. */
+  'sync-auth',
+  /** The sync service asked Raven to slow down. */
+  'sync-rate-limit',
+  /** The sync service had a problem on its side (a 5xx). */
+  'sync-server',
+  /** The sync service answered with something Raven couldn't understand. */
+  'sync-bad-response'
 ] as const
 
 export type ErrorCode = (typeof ERROR_CODES)[number]

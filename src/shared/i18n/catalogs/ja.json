@@ -74,7 +74,9 @@
       "showAll": "すべての記事を表示",
       "nothingTitle": "まだ何もありません",
       "nothingFavourites": "読んでいる記事にスターを付けると、ここに保存されます。",
-      "nothingSource": "このソースの記事は、届き次第ここに表示されます。"
+      "nothingSource": "このソースの記事は、届き次第ここに表示されます。",
+      "syncFirstTitle": "{name}はまだ同期されていません",
+      "syncFirstBody": "{host}の記事は、最初の同期のあとにここに表示されます。"
     },
     "catchUp": {
       "other": "未読{count}件をまとめ読み"
@@ -105,7 +107,11 @@
     "ai-refused": "プロバイダがこの回答を断りました。",
     "ai-model-unavailable": "このモデルはお使いのキーでは利用できません。",
     "ai-empty": "モデルは何も書かずに終了しました。長く推論するモデルでは、より大きな上限が必要な場合があります。",
-    "keychain-unavailable": "システムのキーチェーンが利用できないため、Ravenはキーを安全に保存できません。"
+    "keychain-unavailable": "システムのキーチェーンが利用できないため、Ravenはキーを安全に保存できません。",
+    "sync-auth": "サービスがサインイン情報を受け付けませんでした。",
+    "sync-rate-limit": "サービスからRavenに速度を落とすよう求められました。Ravenは後でもう一度試します。",
+    "sync-server": "サービス側で問題が発生しました。しばらくしてからもう一度お試しください。",
+    "sync-bad-response": "サービスがRavenに理解できない応答を返しました。"
   },
   "shell": {
     "sidebar": {
@@ -135,7 +141,6 @@
       "importingInto": "ローカルにインポート中",
       "importingFeeds": "フィードをインポート中",
       "importProgress": "{status} · {total}件中{done}件",
-      "syncNotConnected": "{account} · 同期は未接続",
       "sampleLibrary": "サンプルライブラリ",
       "yourLibrary": "自分のライブラリ",
       "paused": "一時停止中",
@@ -149,7 +154,16 @@
       },
       "refreshManual": "{library} · 手動更新",
       "refreshNever": "{library} · 未更新",
-      "refreshSyncAccount": "同期アカウントの更新にはまだ対応していません"
+      "refreshSyncAccount": "同期アカウントの更新にはまだ対応していません",
+      "syncing": "{account} · 同期中…",
+      "synced": "{account} · {time}に同期",
+      "syncNever": "{account} · 未同期",
+      "syncFailed": "{account}を同期できませんでした。{problem}",
+      "syncSignIn": "{account}は再度サインインが必要です。",
+      "syncUnsupported": "{account} · {service}の同期にはまだ対応していません",
+      "syncAccount": "{account}を同期",
+      "syncSettings": "アカウント設定",
+      "addFeedOnService": "{account}へのフィード追加は{service}で行ってください。"
     },
     "accounts": {
       "local": "ローカル",
@@ -159,7 +173,8 @@
         "other": "未読{count}件"
       },
       "addAccount": "アカウントを追加…",
-      "manageAccounts": "アカウントを管理…"
+      "manageAccounts": "アカウントを管理…",
+      "needsSignIn": "サインインが必要"
     },
     "resizeSidebar": "サイドバーのサイズを変更",
     "resizeList": "記事リストのサイズを変更"
@@ -222,7 +237,9 @@
       "notConnected": "{name}はまだ接続されていません。同期が接続されると、フィードがここに表示されます。",
       "noFeeds": "まだフィードを購読していません。追加して始めましょう。",
       "foldersDescription": "フォルダを削除しても購読は解除されません。フォルダ内のフィードは未分類に移動します。",
-      "noFolders": "フォルダはまだありません。"
+      "noFolders": "フォルダはまだありません。",
+      "managedOnService": "このアカウントの購読とフォルダは{service}で管理されています。",
+      "openService": "{service}を開く"
     },
     "export": {
       "title": "OPMLにエクスポート",
@@ -411,7 +428,26 @@
       "removeAccount": "アカウントを削除…",
       "removeTitle": "{name}を削除しますか？",
       "removeDescription": "Ravenはこのアカウントを忘れ、キーチェーンからそのキーを削除し、このコンピュータからそのライブラリを取り除きます。{host}側は何も変わりません。",
-      "removeConfirm": "アカウントを削除"
+      "removeConfirm": "アカウントを削除",
+      "verifying": "確認中…",
+      "credentialsRejected": "{service}がこの情報を受け付けませんでした。内容を確認して、もう一度お試しください。",
+      "lastSynced": "最終同期 {time}",
+      "neverSynced": "未同期",
+      "syncingNow": "同期中…",
+      "syncFailed": "前回の同期は完了しませんでした。{problem}",
+      "pendingChanges": {
+        "other": "送信待ちの変更が{count}件あります"
+      },
+      "syncNow": "今すぐ同期",
+      "signInAgain": "もう一度サインイン",
+      "signInTitle": "{name}に再度サインイン",
+      "signInDescription": "現在の{service}の情報を入力してください。Ravenは保存する前に{host}で確認します。",
+      "needsSignIn": "{service}が保存された情報を受け付けなくなりました。同期を続けるには、もう一度サインインしてください。",
+      "syncUnavailable": "{service}の同期にはまだ対応していません。",
+      "syncingDescription": "{service}のアカウントです。Ravenはそのライブラリのコピーをこのコンピュータに保持し、読んだ記事やスターを付けた記事を{host}に送り返します。",
+      "removePending": {
+        "other": "未送信の変更{count}件は破棄されます。"
+      }
     },
     "ai": {
       "title": "AI",

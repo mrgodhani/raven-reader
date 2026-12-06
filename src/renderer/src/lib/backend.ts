@@ -99,6 +99,32 @@ export function aiBridge(): RavenApi['ai'] {
   }
 }
 
+/**
+ * The sync bridge: the real one under Electron, with every argument as plain data, and a stub under
+ * dev:web, where there is no keychain or server access: nothing syncs and verifying needs the desktop.
+ */
+export function syncBridge(): RavenApi['sync'] {
+  const real = ravenApi()?.sync
+  if (!real) {
+    return {
+      verifyAndSave: async () => NEEDS_DESKTOP,
+      syncNow: async () => undefined,
+      status: async () => [],
+      setAccounts: async () => undefined,
+      onStatus: () => () => undefined
+    }
+  }
+  const plain = <T>(value: T): T =>
+    value === undefined ? value : (JSON.parse(JSON.stringify(value)) as T)
+  return {
+    verifyAndSave: (input) => real.verifyAndSave(plain(input)),
+    syncNow: (accountId) => real.syncNow(accountId),
+    status: () => real.status(),
+    setAccounts: (accounts) => real.setAccounts(plain(accounts)),
+    onStatus: (listener) => real.onStatus(listener)
+  }
+}
+
 export function platform(): RavenApi['platform'] {
   return ravenApi()?.platform ?? 'web'
 }

@@ -74,7 +74,9 @@
       "showAll": "显示所有文章",
       "nothingTitle": "这里还没有内容",
       "nothingFavourites": "阅读时为文章加星标，即可保存在这里。",
-      "nothingSource": "此来源的文章送达后会显示在这里。"
+      "nothingSource": "此来源的文章送达后会显示在这里。",
+      "syncFirstTitle": "{name}尚未同步",
+      "syncFirstBody": "首次同步后，{host}的文章会显示在这里。"
     },
     "catchUp": {
       "other": "回顾 {count} 篇未读"
@@ -105,7 +107,11 @@
     "ai-refused": "服务商拒绝回答此内容。",
     "ai-model-unavailable": "你的密钥无法使用此模型。",
     "ai-empty": "模型结束时没有写出任何内容。长时间推理的模型可能需要更大的额度。",
-    "keychain-unavailable": "系统钥匙串不可用，因此 Raven 无法安全地保存密钥。"
+    "keychain-unavailable": "系统钥匙串不可用，因此 Raven 无法安全地保存密钥。",
+    "sync-auth": "服务未接受登录信息。",
+    "sync-rate-limit": "服务要求 Raven 放慢速度。Raven 稍后会重试。",
+    "sync-server": "服务端出现了问题。请稍后重试。",
+    "sync-bad-response": "服务返回了 Raven 无法理解的内容。"
   },
   "shell": {
     "sidebar": {
@@ -135,7 +141,6 @@
       "importingInto": "正在导入到“本地”",
       "importingFeeds": "正在导入订阅源",
       "importProgress": "{status} · {done} / {total}",
-      "syncNotConnected": "{account} · 同步未连接",
       "sampleLibrary": "示例资料库",
       "yourLibrary": "你的资料库",
       "paused": "已暂停",
@@ -149,7 +154,16 @@
       },
       "refreshManual": "{library} · 手动刷新",
       "refreshNever": "{library} · 尚未刷新",
-      "refreshSyncAccount": "同步账户暂不支持刷新"
+      "refreshSyncAccount": "同步账户暂不支持刷新",
+      "syncing": "{account} · 正在同步…",
+      "synced": "{account} · {time}已同步",
+      "syncNever": "{account} · 尚未同步",
+      "syncFailed": "无法同步{account}。{problem}",
+      "syncSignIn": "{account}需要重新登录。",
+      "syncUnsupported": "{account} · 暂不支持同步{service}",
+      "syncAccount": "同步{account}",
+      "syncSettings": "账户设置",
+      "addFeedOnService": "请在{service}上向{account}添加订阅源。"
     },
     "accounts": {
       "local": "本地",
@@ -159,7 +173,8 @@
         "other": "{count} 篇未读"
       },
       "addAccount": "添加账户…",
-      "manageAccounts": "管理账户…"
+      "manageAccounts": "管理账户…",
+      "needsSignIn": "需要登录"
     },
     "resizeSidebar": "调整侧边栏大小",
     "resizeList": "调整文章列表大小"
@@ -222,7 +237,9 @@
       "notConnected": "{name}尚未连接。同步连接后，它的订阅源会显示在这里。",
       "noFeeds": "你还没有订阅任何订阅源。添加一个即可开始。",
       "foldersDescription": "删除文件夹不会取消订阅：其中的订阅源会移到“未分类”。",
-      "noFolders": "还没有文件夹。"
+      "noFolders": "还没有文件夹。",
+      "managedOnService": "此账户的订阅和文件夹在{service}上管理。",
+      "openService": "打开{service}"
     },
     "export": {
       "title": "导出为 OPML",
@@ -411,7 +428,26 @@
       "removeAccount": "移除账户…",
       "removeTitle": "移除 {name}？",
       "removeDescription": "Raven 会忘记此账户，从钥匙串中删除它的密钥，并从这台电脑上移除它的资料库。{host} 上不会有任何变化。",
-      "removeConfirm": "移除账户"
+      "removeConfirm": "移除账户",
+      "verifying": "正在检查…",
+      "credentialsRejected": "{service}不接受这些信息。请检查后重试。",
+      "lastSynced": "上次同步 {time}",
+      "neverSynced": "尚未同步",
+      "syncingNow": "正在同步…",
+      "syncFailed": "上次同步未完成。{problem}",
+      "pendingChanges": {
+        "other": "有 {count} 项更改等待发送"
+      },
+      "syncNow": "立即同步",
+      "signInAgain": "重新登录",
+      "signInTitle": "重新登录{name}",
+      "signInDescription": "请输入当前的{service}信息。Raven 会先向{host}核对，再保存。",
+      "needsSignIn": "{service}不再接受已保存的信息。请重新登录以继续同步。",
+      "syncUnavailable": "暂不支持同步{service}。",
+      "syncingDescription": "你的{service}账户。Raven 会在这台电脑上保留它的资料库副本，并把你读过和加星标的内容发回{host}。",
+      "removePending": {
+        "other": "{count} 项尚未发送的更改将被丢弃。"
+      }
     },
     "ai": {
       "title": "AI",

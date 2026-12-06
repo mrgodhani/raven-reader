@@ -54,20 +54,36 @@ export function newArticles(input: {
     const id = articleId(feedId, item)
     if (seen.has(id)) continue
     seen.add(id)
-    added.push({
-      id,
-      feedId,
-      title: item.title || 'Untitled',
-      url: isSafeExternalUrl(item.url) ? item.url : siteUrl,
-      publishedAt: item.publishedAt || stamp,
-      summary: item.summary,
-      contentHtml: item.contentHtml,
-      ...(item.author ? { author: item.author } : {}),
-      ...(item.thumbnail && isSafeExternalUrl(item.thumbnail) ? { thumbnail: item.thumbnail } : {}),
-      ...(item.media ? { media: item.media } : {})
-    })
+    added.push(articleFromItem({ id, feedId, siteUrl, item, stamp }))
   }
   return added
+}
+
+/**
+ * One parsed item as an article, by the rules every source shares: a missing title reads
+ * "Untitled", an unsafe link falls back to the feed's site, a missing date is `stamp`, and an
+ * unsafe thumbnail is dropped. Used by Local's checks and by the sync engine.
+ */
+export function articleFromItem(input: {
+  id: string
+  feedId: string
+  siteUrl: string
+  item: ParsedItem
+  stamp: string
+}): Article {
+  const { id, feedId, siteUrl, item, stamp } = input
+  return {
+    id,
+    feedId,
+    title: item.title || 'Untitled',
+    url: isSafeExternalUrl(item.url) ? item.url : siteUrl,
+    publishedAt: item.publishedAt || stamp,
+    summary: item.summary,
+    contentHtml: item.contentHtml,
+    ...(item.author ? { author: item.author } : {}),
+    ...(item.thumbnail && isSafeExternalUrl(item.thumbnail) ? { thumbnail: item.thumbnail } : {}),
+    ...(item.media ? { media: item.media } : {})
+  }
 }
 
 /**

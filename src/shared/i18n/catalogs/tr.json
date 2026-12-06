@@ -80,7 +80,9 @@
       "showAll": "Tüm makaleleri göster",
       "nothingTitle": "Burada henüz bir şey yok",
       "nothingFavourites": "Okurken bir makaleyi yıldızlayın, burada saklansın.",
-      "nothingSource": "Bu kaynaktan gelen makaleler ulaştığında burada görünür."
+      "nothingSource": "Bu kaynaktan gelen makaleler ulaştığında burada görünür.",
+      "syncFirstTitle": "{name} henüz eşzamanlanmadı",
+      "syncFirstBody": "{host} makaleleri ilk eşzamanlamadan sonra burada görünür."
     },
     "catchUp": {
       "one": "{count} okunmamış makaleyi toparla",
@@ -112,7 +114,11 @@
     "ai-refused": "Sağlayıcı buna yanıt vermeyi reddetti.",
     "ai-model-unavailable": "Bu model anahtarınızla kullanılamıyor.",
     "ai-empty": "Model hiçbir şey yazmadan bitirdi. Uzun uzun akıl yürüten bir model daha büyük bir bütçeye ihtiyaç duyabilir.",
-    "keychain-unavailable": "Sistem anahtar zinciriniz kullanılamıyor, bu yüzden Raven anahtarı güvenle saklayamıyor."
+    "keychain-unavailable": "Sistem anahtar zinciriniz kullanılamıyor, bu yüzden Raven anahtarı güvenle saklayamıyor.",
+    "sync-auth": "Hizmet oturum açma bilgilerini kabul etmedi.",
+    "sync-rate-limit": "Hizmet Raven’dan yavaşlamasını istedi. Raven daha sonra yeniden deneyecek.",
+    "sync-server": "Hizmetin kendi tarafında bir sorun oluştu. Daha sonra yeniden deneyin.",
+    "sync-bad-response": "Hizmet, Raven’ın anlamadığı bir yanıt verdi."
   },
   "shell": {
     "sidebar": {
@@ -142,7 +148,6 @@
       "importingInto": "Yerel hesaba içe aktarılıyor",
       "importingFeeds": "Beslemeler içe aktarılıyor",
       "importProgress": "{status} · {done} / {total}",
-      "syncNotConnected": "{account} · eşzamanlama bağlı değil",
       "sampleLibrary": "Örnek kitaplık",
       "yourLibrary": "Kitaplığınız",
       "paused": "Duraklatıldı",
@@ -157,7 +162,16 @@
       },
       "refreshManual": "{library} · elle yenileme",
       "refreshNever": "{library} · henüz yenilenmedi",
-      "refreshSyncAccount": "Yenileme, eşzamanlama hesapları için henüz kullanılamıyor"
+      "refreshSyncAccount": "Yenileme, eşzamanlama hesapları için henüz kullanılamıyor",
+      "syncing": "{account} · eşzamanlanıyor…",
+      "synced": "{account} · eşzamanlandı {time}",
+      "syncNever": "{account} · henüz eşzamanlanmadı",
+      "syncFailed": "{account} eşzamanlanamadı. {problem}",
+      "syncSignIn": "{account} için yeniden oturum açmanız gerekiyor.",
+      "syncUnsupported": "{account} · eşzamanlama {service} için henüz kullanılamıyor",
+      "syncAccount": "{account} hesabını eşzamanla",
+      "syncSettings": "Hesap ayarları",
+      "addFeedOnService": "{account} hesabına beslemeleri {service} üzerinde ekleyin."
     },
     "accounts": {
       "local": "Yerel",
@@ -168,7 +182,8 @@
         "other": "{count} okunmamış"
       },
       "addAccount": "Hesap ekle…",
-      "manageAccounts": "Hesapları yönet…"
+      "manageAccounts": "Hesapları yönet…",
+      "needsSignIn": "Oturum açılmalı"
     },
     "resizeSidebar": "Kenar çubuğunu yeniden boyutlandır",
     "resizeList": "Makale listesini yeniden boyutlandır"
@@ -237,7 +252,9 @@
       "notConnected": "{name} henüz bağlı değil. Eşzamanlama bağlandığında beslemeleri burada görünür.",
       "noFeeds": "Henüz hiçbir beslemeyi takip etmiyorsunuz. Başlamak için bir tane ekleyin.",
       "foldersDescription": "Bir klasörü silmek aboneliğinizi asla bitirmez: beslemeleri Klasörsüz bölümüne taşınır.",
-      "noFolders": "Henüz klasör yok."
+      "noFolders": "Henüz klasör yok.",
+      "managedOnService": "Bu hesabın abonelikleri ve klasörleri {service} üzerinde yönetilir.",
+      "openService": "{service} hizmetini aç"
     },
     "export": {
       "title": "OPML olarak dışa aktar",
@@ -434,7 +451,28 @@
       "removeAccount": "Hesabı kaldır…",
       "removeTitle": "{name} kaldırılsın mı?",
       "removeDescription": "Raven bu hesabı unutur, anahtarını anahtar zincirinizden siler ve kitaplığını bu bilgisayardan kaldırır. {host} üzerinde hiçbir şey değişmez.",
-      "removeConfirm": "Hesabı kaldır"
+      "removeConfirm": "Hesabı kaldır",
+      "verifying": "Denetleniyor…",
+      "credentialsRejected": "{service} bu bilgileri kabul etmedi. Bilgileri denetleyip yeniden deneyin.",
+      "lastSynced": "Son eşzamanlama {time}",
+      "neverSynced": "Henüz eşzamanlanmadı",
+      "syncingNow": "Eşzamanlanıyor…",
+      "syncFailed": "Son eşzamanlama tamamlanmadı. {problem}",
+      "pendingChanges": {
+        "one": "{count} değişiklik gönderilmeyi bekliyor",
+        "other": "{count} değişiklik gönderilmeyi bekliyor"
+      },
+      "syncNow": "Şimdi eşzamanla",
+      "signInAgain": "Yeniden oturum aç",
+      "signInTitle": "{name} hesabında yeniden oturum aç",
+      "signInDescription": "Güncel {service} bilgilerinizi girin. Raven kaydetmeden önce bunları {host} ile denetler.",
+      "needsSignIn": "{service} kayıtlı bilgileri kabul etmeyi bıraktı. Eşzamanlamaya devam etmek için yeniden oturum açın.",
+      "syncUnavailable": "Eşzamanlama {service} için henüz kullanılamıyor.",
+      "syncingDescription": "{service} hesabınız. Raven, kitaplığının bir kopyasını bu bilgisayarda tutar ve okuduklarınızı ve yıldızladıklarınızı {host} tarafına geri gönderir.",
+      "removePending": {
+        "one": "Henüz gönderilmemiş {count} değişiklik silinecek.",
+        "other": "Henüz gönderilmemiş {count} değişiklik silinecek."
+      }
     },
     "ai": {
       "title": "Yapay zekâ",

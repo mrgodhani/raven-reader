@@ -13,6 +13,7 @@ import type { DigestRecord, DigestRequest } from './ai/digest'
 import type { CodedError } from './errors'
 import type { LocaleCode } from './i18n/locales'
 import type { UiLocale } from './i18n/pseudo'
+import type { AccountSyncStatus, SyncAccountRef, VerifyInput } from './sync/types'
 
 export type ThemeMode = 'system' | 'light' | 'dark'
 
@@ -411,6 +412,17 @@ export interface RavenApi {
     digestLatest(request: DigestRequest): Promise<DigestRecord | null>
     /** Calls back on every job event; returns the way to stop listening. */
     onJob(listener: (event: AiJobEvent) => void): () => void
+  }
+  /** Account sync, owned by the main process. The secret goes out through verifyAndSave once and never comes back. */
+  sync: {
+    /** Checks the credentials with the service and keeps the secret in the keychain only if accepted. */
+    verifyAndSave(input: VerifyInput): Promise<{ ok: true } | { ok: false; error: CodedError }>
+    syncNow(accountId: string): Promise<void>
+    status(): Promise<AccountSyncStatus[]>
+    /** Tells the main process which sync accounts exist, at startup and whenever they change. */
+    setAccounts(accounts: SyncAccountRef[]): Promise<void>
+    /** Calls back on every status change; returns the way to stop listening. */
+    onStatus(listener: (status: AccountSyncStatus) => void): () => void
   }
   openExternal(url: string): Promise<boolean>
   fetchText(url: string, options?: FetchOptions): Promise<FetchResult>

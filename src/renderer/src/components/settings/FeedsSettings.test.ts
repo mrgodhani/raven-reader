@@ -166,4 +166,50 @@ describe('Feeds & folders across accounts', () => {
     expect(w.findAll('button').some((b) => b.text().includes('Add feed'))).toBe(false)
     w.unmount()
   })
+
+  it('shows a syncable account read-only, with a link to its service', async () => {
+    const settings = useSettingsStore()
+    settings.state.accounts.push({
+      id: 'feedbin-1',
+      service: 'feedbin',
+      serverUrl: 'https://api.feedbin.com',
+      username: 'me@example.com',
+      hasSecret: true,
+      addedAt: '2026-11-29T10:00:00Z'
+    })
+    const lib = useLibraryStore()
+    lib.lib.folders.push({
+      ...lib.lib.folders[0],
+      id: 'fb-folder',
+      name: 'News',
+      accountId: 'feedbin-1'
+    })
+    lib.lib.feeds.push({
+      ...lib.lib.feeds[0],
+      id: 'fb-feed',
+      title: 'Remote feed',
+      folderId: 'fb-folder',
+      accountId: 'feedbin-1'
+    })
+    const w = mountPage()
+    settings.state.account = 'feedbin-1'
+    await flushPromises()
+    expect(w.get('[data-managed-on-service]').text()).toContain('managed on Feedbin')
+    expect(w.get('[data-action="open-service"]').text()).toBe('Open Feedbin')
+    const row = w.get('[data-select-feed="fb-feed"]')
+    expect(row.attributes('disabled') ?? row.attributes('data-disabled')).toBeDefined()
+    expect(w.get('[data-action="select-all"]').attributes('data-disabled')).toBeDefined()
+    expect(w.find('[aria-label="Actions for Remote feed"]').exists()).toBe(false)
+    const folderButtons = w.findAll('ul button')
+    expect(folderButtons.length).toBeGreaterThan(0)
+    for (const b of folderButtons) expect(b.attributes('disabled')).toBeDefined()
+    w.unmount()
+  })
+
+  it('leaves Local editable and shows no managed-elsewhere line', () => {
+    const w = mountPage()
+    expect(w.find('[data-managed-on-service]').exists()).toBe(false)
+    expect(w.get('[data-action="select-all"]').attributes('data-disabled')).toBeUndefined()
+    w.unmount()
+  })
 })

@@ -62,7 +62,7 @@ describe('openDb', () => {
     const second = track(openDb(file))
     expect(second.$client.prepare('select count(*) as n from folders').get()).toEqual({ n: 1 })
     expect(second.$client.prepare('select count(*) as n from __drizzle_migrations').get()).toEqual({
-      n: 4
+      n: 5
     })
   })
 
@@ -184,5 +184,75 @@ describe('catch-up digest table (migration 0003)', () => {
       { id: 'a', title: 'Kept' }
     ])
     expect(db.$client.prepare('select count(*) as n from ai_digests').get()).toEqual({ n: 0 })
+  })
+})
+
+describe('sync tables (migration 0004)', () => {
+  type Col = { name: string; type: string; notnull: number; dflt_value: string | null; pk: number }
+  const cols = (db: Db, table: string): [string, string, number, string | null, number][] =>
+    (db.$client.prepare(`pragma table_info(${table})`).all() as Col[]).map((c) => [
+      c.name,
+      c.type.toLowerCase(),
+      c.notnull,
+      c.dflt_value,
+      c.pk
+    ])
+
+  it('creates sync_state keyed by account_id', () => {
+    const db = track(openDb(tempFile()))
+    expect(cols(db, 'sync_state')).toEqual([
+      ['account_id', 'text', 1, null, 1],
+      ['cursor', 'text', 0, null, 0],
+      ['state_token', 'text', 0, null, 0],
+      ['validators_json', 'text', 1, "'{}'", 0],
+      ['last_sync_at', 'text', 0, null, 0],
+      ['last_error', 'text', 0, null, 0],
+      ['retry_after', 'text', 0, null, 0]
+    ])
+  })
+
+  it('creates sync_outbox with a composite key, an account index and no foreign keys', () => {
+    const db = track(openDb(tempFile()))
+    expect(cols(db, 'sync_outbox')).toEqual([
+      ['account_id', 'text', 1, null, 1],
+      ['article_id', 'text', 1, null, 2],
+      ['field', 'text', 1, null, 3],
+      ['value', 'integer', 1, null, 0],
+      ['queued_at', 'text', 1, null, 0]
+    ])
+    expect(db.$client.prepare('pragma foreign_key_list(sync_outbox)').all()).toEqual([])
+    const indexed = db.$client.prepare("pragma index_info('sync_outbox_account')").all() as {
+      name: string
+    }[]
+    expect(indexed.map((i) => i.name)).toEqual(['account_id'])
+  })
+
+  it('migrates a database that is at 0003, keeping its articles untouched', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'raven-mig-'))
+    dirs.push(dir)
+    mkdirSync(join(dir, 'meta'))
+    const journal = JSON.parse(readFileSync(join('drizzle', 'meta', '_journal.json'), 'utf8')) as {
+      entries: { tag: string }[]
+    }
+    journal.entries = journal.entries.slice(0, 4)
+    for (const e of journal.entries)
+      cpSync(join('drizzle', `${e.tag}.sql`), join(dir, `${e.tag}.sql`))
+    writeFileSync(join(dir, 'meta', '_journal.json'), JSON.stringify(journal))
+
+    const file = tempFile()
+    const old = openDb(file, { migrationsFolder: dir })
+    expect(names(old, 'table')).not.toContain('sync_state')
+    old.$client.exec(`insert into feeds (id,title,url,site_url,color,kind,status)
+            values ('f','F','https://f/x','https://f','#000','article','ok');
+            insert into articles (id,feed_id,title,url,published_at,summary,content_html,reading_minutes)
+            values ('a','f','Kept','https://f/a','2026-01-01T00:00:00.000Z','s','<p>x</p>',1)`)
+    closeDb(old)
+
+    const db = track(openDb(file))
+    expect(names(db, 'table')).toEqual(expect.arrayContaining(['sync_state', 'sync_outbox']))
+    expect(db.$client.prepare('select id, title from articles').all()).toEqual([
+      { id: 'a', title: 'Kept' }
+    ])
+    expect(db.$client.prepare('select count(*) as n from sync_outbox').get()).toEqual({ n: 0 })
   })
 })

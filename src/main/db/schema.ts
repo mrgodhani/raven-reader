@@ -1,7 +1,7 @@
 // Drizzle table definitions. Column names are snake_case in SQL and camelCase here.
 // `articles_fts` (full-text search) is not declared: it lives in a hand-written migration.
 import { sql } from 'drizzle-orm'
-import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
+import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 /** `account_id` is null for the Local account, like an absent `accountId` in the renderer. */
 export const folders = sqliteTable('folders', {
@@ -98,4 +98,32 @@ export const aiDigests = sqliteTable(
     createdAt: text('created_at').notNull()
   },
   (t) => [index('ai_digests_created').on(t.createdAt)]
+)
+
+// Per-account sync progress: opaque strings, nothing provider-specific. `last_error` is a JSON CodedError.
+export const syncState = sqliteTable('sync_state', {
+  accountId: text('account_id').primaryKey(),
+  cursor: text('cursor'),
+  stateToken: text('state_token'),
+  validatorsJson: text('validators_json').notNull().default('{}'),
+  lastSyncAt: text('last_sync_at'),
+  lastError: text('last_error'),
+  retryAfter: text('retry_after')
+})
+
+// Local changes waiting to be sent, one row per article and field holding the target value. No foreign
+// keys: rows are dropped explicitly, and an article id may outlive or precede its rows.
+export const syncOutbox = sqliteTable(
+  'sync_outbox',
+  {
+    accountId: text('account_id').notNull(),
+    articleId: text('article_id').notNull(),
+    field: text('field', { enum: ['read', 'favourite'] }).notNull(),
+    value: integer('value', { mode: 'boolean' }).notNull(),
+    queuedAt: text('queued_at').notNull()
+  },
+  (t) => [
+    primaryKey({ columns: [t.accountId, t.articleId, t.field] }),
+    index('sync_outbox_account').on(t.accountId)
+  ]
 )

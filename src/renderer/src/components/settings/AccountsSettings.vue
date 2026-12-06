@@ -2,7 +2,8 @@
 import { computed, ref, watch } from 'vue'
 import { ArrowRight, Plus, Trash2 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
-import type { MessageKey } from '@shared/i18n/translate'
+import { errorMessage, type CodedError } from '@shared/errors'
+import { SERVICES, isSyncable, serviceOf } from '@shared/sync/services'
 import type { SyncAccount, SyncService } from '@shared/types'
 import { hostnameOf, isSafeExternalUrl } from '@shared/url'
 import Trans from '@/components/i18n/Trans.vue'
@@ -16,7 +17,6 @@ import { useAccounts } from '@/composables/useAccounts'
 import { useI18n } from '@/composables/useI18n'
 import {
   LOCAL_ACCOUNT,
-  SERVICE_NAMES,
   accountHost,
   accountLabel,
   accountSubtitleMessage,
@@ -24,54 +24,23 @@ import {
   defaultAccountName,
   type AccountEntry
 } from '@/lib/accounts'
-import { ravenApi } from '@/lib/backend'
+import { openExternal, ravenApi } from '@/lib/backend'
+import { formatAgo } from '@/lib/time'
 import { useLibraryStore } from '@/stores/library'
+import { useSyncStore } from '@/stores/sync'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
 import SettingsGroup from './SettingsGroup.vue'
 import SettingsHeader from './SettingsHeader.vue'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const settings = useSettingsStore()
 const library = useLibraryStore()
+const sync = useSyncStore()
 const ui = useUiStore()
 const { accounts } = useAccounts()
 
 const EXAMPLE_SERVER = 'reader.example.com' // a host name, the same in every language
-
-// Labels and messages are catalog keys; the server address is data.
-const SERVICES: Record<
-  SyncService,
-  {
-    blurb: MessageKey
-    secretLabel: MessageKey
-    enterSecret: MessageKey
-    userLabel?: MessageKey
-    enterUser?: MessageKey
-    fixedServer?: string
-  }
-> = {
-  miniflux: {
-    blurb: 'settings.accounts.blurbMiniflux',
-    secretLabel: 'settings.accounts.apiKey',
-    enterSecret: 'settings.accounts.enterApiKey'
-  },
-  freshrss: {
-    blurb: 'settings.accounts.blurbFreshrss',
-    secretLabel: 'settings.accounts.apiPassword',
-    enterSecret: 'settings.accounts.enterApiPassword',
-    userLabel: 'settings.proxy.username',
-    enterUser: 'settings.accounts.enterUsername'
-  },
-  feedbin: {
-    blurb: 'settings.accounts.blurbFeedbin',
-    secretLabel: 'settings.proxy.password',
-    enterSecret: 'settings.accounts.enterPassword',
-    userLabel: 'settings.accounts.email',
-    enterUser: 'settings.accounts.enterEmail',
-    fixedServer: 'https://api.feedbin.com'
-  }
-}
 
 // Which account the details below the list describe: the one open in the reader, at first.
 const selectedId = ref(settings.state.account)
@@ -123,10 +92,11 @@ const secret = ref('')
 const errors = ref<Record<string, string>>({})
 const saving = ref(false)
 
-const spec = computed(() => SERVICES[service.value])
+const spec = computed(() => serviceOf(service.value))
+const nameOf = (id: SyncService): string => serviceOf(id).name
 
 function serverUrlFor(): string {
-  if (spec.value.fixedServer) return spec.value.fixedServer
+  if (spec.value.server.kind === 'fixed') return spec.value.server.origin
   const raw = server.value.trim()
   return /^https?:\/\//i.test(raw) ? raw.replace(/\/+$/, '') : `https://${raw.replace(/\/+$/, '')}`
 }
@@ -135,18 +105,19 @@ function validate(): boolean {
   const e: Record<string, string> = {}
   const url = serverUrlFor()
   if (
-    !spec.value.fixedServer &&
+    spec.value.server.kind === 'user' &&
     (!server.value.trim() || !isSafeExternalUrl(url) || !hostnameOf(url).includes('.'))
   ) {
     e.server = t('settings.accounts.enterServer')
   }
-  if (spec.value.enterUser && !username.value.trim()) e.username = t(spec.value.enterUser)
-  if (!secret.value) e.secret = t(spec.value.enterSecret)
+  const { fields } = spec.value
+  if (fields.enterUsername && !username.value.trim()) e.username = t(fields.enterUsername)
+  if (!secret.value) e.secret = t(fields.enterSecret)
   // Same service, server and sign-in is the same account. Miniflux signs in with a key alone,
   // so two Miniflux accounts on one server can't be told apart here and are both allowed.
   const user = username.value.trim().toLowerCase()
   const taken =
-    Boolean(spec.value.userLabel) &&
+    Boolean(spec.value.fields.username) &&
     settings.state.accounts.some(
       (a) =>
         a.service === service.value &&
@@ -163,19 +134,35 @@ function startAdding(): void {
   adding.value = true
 }
 
+// Why a check failed, in words; nothing is saved when it does.
+function failureText(error: CodedError, id: SyncService): string {
+  if (error.code === 'sync-auth')
+    return t('settings.accounts.credentialsRejected', { service: nameOf(id) })
+  if (error.code === 'keychain-unavailable') return t('settings.accounts.keychainUnavailable')
+  return localize(t, errorMessage(error))
+}
+
 async function save(): Promise<void> {
-  if (!validate()) return
+  if (saving.value || !validate()) return
   const api = ravenApi()
-  if (!api?.secrets) {
+  if (!api?.sync) {
     errors.value = { secret: t('settings.accounts.noSecureStorage') }
     return
   }
   saving.value = true
   const id = `${service.value}-${Date.now().toString(36)}`
   try {
-    const stored = await api.secrets.set(`account.${id}`, secret.value)
+    // The main process checks the sign-in with the service (when it has an adapter) and keeps the
+    // secret; nothing is added here unless it says ok.
+    const stored = await sync.verifyAndSave({
+      accountId: id,
+      service: service.value,
+      serverUrl: serverUrlFor(),
+      username: username.value.trim(),
+      secret: secret.value
+    })
     if (!stored.ok) {
-      errors.value = { secret: t('settings.accounts.keychainUnavailable') }
+      errors.value = { secret: failureText(stored.error, service.value) }
       return
     }
     const account: SyncAccount = {
@@ -191,15 +178,16 @@ async function save(): Promise<void> {
       accountName.value.trim() || defaultAccountName(settings.state.accounts, service.value)
     if (name) account.name = name
     settings.state.accounts.push(account)
-    toast.success(
-      t('settings.accounts.added', { name: account.name ?? SERVICE_NAMES[account.service] }),
-      {
-        description: t('settings.accounts.addedDescription')
-      }
-    )
+    toast.success(t('settings.accounts.added', { name: account.name ?? nameOf(account.service) }), {
+      description: t('settings.accounts.addedDescription')
+    })
+    const syncable = isSyncable(account.service)
     accountName.value = server.value = username.value = secret.value = ''
     adding.value = false
     selectedId.value = id
+    // Main learns the account only from this list; the first sync starts on success.
+    await sync.pushAccounts()
+    if (syncable) void sync.syncNow(id)
   } catch (error) {
     console.error(error)
     errors.value = { secret: t('settings.accounts.saveFailed') }
@@ -208,9 +196,100 @@ async function save(): Promise<void> {
   }
 }
 
+// Sync details for the selected account.
+const syncable = computed(
+  () => selected.value.kind === 'sync' && isSyncable(selected.value.account.service)
+)
+const status = computed(() => sync.statusOf(selected.value.id))
+const syncing = computed(() => status.value?.phase === 'syncing')
+const needsSignIn = computed(() => status.value?.phase === 'needs-sign-in')
+const pending = computed(() => status.value?.pending ?? 0)
+const statusLine = computed(() => {
+  const st = status.value
+  if (!st) return t('settings.accounts.neverSynced')
+  if (st.phase === 'syncing') return t('settings.accounts.syncingNow')
+  if (st.phase === 'failed' && st.error) {
+    return t('settings.accounts.syncFailed', { problem: localize(t, errorMessage(st.error)) })
+  }
+  if (st.phase === 'needs-sign-in' && selected.value.kind === 'sync') {
+    return t('settings.accounts.needsSignIn', { service: nameOf(selected.value.account.service) })
+  }
+  if (!st.lastSyncAt) return t('settings.accounts.neverSynced')
+  return t('settings.accounts.lastSynced', {
+    time: formatAgo(new Date(st.lastSyncAt), new Date(), locale.value, { t })
+  })
+})
+const pendingText = computed(() =>
+  pending.value > 0 ? t('settings.accounts.pendingChanges', { count: pending.value }) : ''
+)
+
+// Sign in again: the same account id, checked and kept by the main process, which resumes the sync.
+const signingIn = ref(false)
+const signInUsername = ref('')
+const signInSecret = ref('')
+const signInError = ref('')
+const signInBusy = ref(false)
+watch(selectedId, () => {
+  signingIn.value = false
+  signInSecret.value = ''
+  signInError.value = ''
+})
+function startSignIn(): void {
+  if (selected.value.kind !== 'sync') return
+  signInUsername.value = selected.value.account.username
+  signInSecret.value = ''
+  signInError.value = ''
+  signingIn.value = true
+}
+async function signInAgain(): Promise<void> {
+  const entry = selected.value
+  if (entry.kind !== 'sync' || signInBusy.value) return
+  const fields = serviceOf(entry.account.service).fields
+  if (fields.enterUsername && !signInUsername.value.trim()) {
+    signInError.value = t(fields.enterUsername)
+    return
+  }
+  if (!signInSecret.value) {
+    signInError.value = t(fields.enterSecret)
+    return
+  }
+  signInBusy.value = true
+  try {
+    const result = await sync.verifyAndSave({
+      accountId: entry.id,
+      service: entry.account.service,
+      serverUrl: entry.account.serverUrl,
+      username: fields.username ? signInUsername.value.trim() : entry.account.username,
+      secret: signInSecret.value
+    })
+    if (!result.ok) {
+      signInError.value = failureText(result.error, entry.account.service)
+      return
+    }
+    const account = settings.state.accounts.find((a) => a.id === entry.id)
+    if (account && fields.username) account.username = signInUsername.value.trim()
+    if (account) account.hasSecret = true
+    signInSecret.value = ''
+    signingIn.value = false
+  } catch (error) {
+    console.error(error)
+    signInError.value = t('settings.accounts.saveFailed')
+  } finally {
+    signInBusy.value = false
+  }
+}
+
 // Removing forgets the account here only: its key, and its copy of the library.
 const removing = ref<Extract<AccountEntry, { kind: 'sync' }> | null>(null)
 const confirmOpen = ref(false)
+const removeDescription = computed(() => {
+  if (!removing.value) return ''
+  const base = t('settings.accounts.removeDescription', {
+    host: accountHost(removing.value.account)
+  })
+  const count = sync.statusOf(removing.value.id)?.pending ?? 0
+  return count > 0 ? `${base} ${t('settings.accounts.removePending', { count })}` : base
+})
 function askToRemove(): void {
   if (selected.value.kind !== 'sync') return
   removing.value = selected.value
@@ -269,7 +348,7 @@ async function remove(): Promise<void> {
             }}</span>
           </span>
           <span
-            v-if="a.kind === 'sync'"
+            v-if="a.kind === 'sync' && !isSyncable(a.account.service)"
             class="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[12px] leading-none font-medium text-muted-foreground"
             >{{ t('settings.accounts.notConnected') }}</span
           >
@@ -293,19 +372,21 @@ async function remove(): Promise<void> {
           :aria-label="t('settings.accounts.service')"
         >
           <label
-            v-for="(s, key) in SERVICES"
-            :key="key"
+            v-for="s in SERVICES"
+            :key="s.id"
             class="flex cursor-default flex-col gap-1 rounded-lg border border-border p-3 transition-colors hover:bg-hover has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-selected"
           >
             <span class="flex items-center gap-2 text-[14px] font-medium">
-              <RadioGroupItem :value="key" />
-              {{ SERVICE_NAMES[key] }}
+              <RadioGroupItem :value="s.id" />
+              {{ s.name }}
             </span>
-            <span class="text-[12px] leading-snug text-muted-foreground">{{ t(s.blurb) }}</span>
+            <span class="text-[12px] leading-snug text-muted-foreground">{{
+              t(s.fields.blurb)
+            }}</span>
           </label>
         </RadioGroup>
 
-        <div v-if="!spec.fixedServer" class="grid gap-2">
+        <div v-if="spec.server.kind === 'user'" class="grid gap-2">
           <Label for="sync-server" class="text-[13px]">{{
             t('settings.accounts.serverAddress')
           }}</Label>
@@ -321,8 +402,8 @@ async function remove(): Promise<void> {
             {{ errors.server }}
           </p>
         </div>
-        <div v-if="spec.userLabel" class="grid gap-2">
-          <Label for="sync-user" class="text-[13px]">{{ t(spec.userLabel) }}</Label>
+        <div v-if="spec.fields.username" class="grid gap-2">
+          <Label for="sync-user" class="text-[13px]">{{ t(spec.fields.username) }}</Label>
           <Input
             id="sync-user"
             v-model="username"
@@ -336,7 +417,7 @@ async function remove(): Promise<void> {
           </p>
         </div>
         <div class="grid gap-2">
-          <Label for="sync-secret" class="text-[13px]">{{ t(spec.secretLabel) }}</Label>
+          <Label for="sync-secret" class="text-[13px]">{{ t(spec.fields.secret) }}</Label>
           <Input
             id="sync-secret"
             v-model="secret"
@@ -347,6 +428,18 @@ async function remove(): Promise<void> {
           <p v-if="errors.secret" class="text-[12px] text-destructive" role="alert">
             {{ errors.secret }}
           </p>
+        </div>
+        <div v-if="spec.helpUrl && isSafeExternalUrl(spec.helpUrl)">
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            class="h-auto p-0 text-[13px]"
+            data-action="service-help"
+            dir="auto"
+            @click="openExternal(spec.helpUrl ?? '')"
+            >{{ t('settings.feeds.openService', { service: spec.name }) }}</Button
+          >
         </div>
         <div class="grid gap-2">
           <Label for="sync-name" class="text-[13px]">
@@ -360,16 +453,20 @@ async function remove(): Promise<void> {
             id="sync-name"
             v-model="accountName"
             dir="auto"
-            :placeholder="SERVICE_NAMES[service]"
+            :placeholder="spec.name"
             maxlength="40"
           />
           <p class="text-[12px] text-muted-foreground">
-            {{ t('settings.accounts.nameHint', { service: SERVICE_NAMES[service] }) }}
+            {{ t('settings.accounts.nameHint', { service: spec.name }) }}
           </p>
         </div>
         <div class="flex gap-2">
           <Button type="submit" size="sm" :disabled="saving">{{
-            saving ? t('settings.accounts.saving') : t('settings.accounts.add')
+            saving
+              ? isSyncable(service)
+                ? t('settings.accounts.verifying')
+                : t('settings.accounts.saving')
+              : t('settings.accounts.add')
           }}</Button>
           <Button type="button" variant="ghost" size="sm" @click="adding = false">{{
             t('dialogs.cancel')
@@ -385,10 +482,15 @@ async function remove(): Promise<void> {
       :description="
         selected.kind === 'local'
           ? t('settings.accounts.localDescription')
-          : t('settings.accounts.syncDescription', {
-              service: SERVICE_NAMES[selected.account.service],
-              host: accountHost(selected.account)
-            })
+          : t(
+              syncable
+                ? 'settings.accounts.syncingDescription'
+                : 'settings.accounts.syncDescription',
+              {
+                service: nameOf(selected.account.service),
+                host: accountHost(selected.account)
+              }
+            )
       "
     >
       <div data-account-details class="grid max-w-[520px] gap-5">
@@ -398,7 +500,7 @@ async function remove(): Promise<void> {
             id="account-name"
             v-model="nameDraft"
             dir="auto"
-            :placeholder="SERVICE_NAMES[selected.account.service]"
+            :placeholder="nameOf(selected.account.service)"
             maxlength="40"
             @change="commitName"
             @keydown.enter.prevent="commitName"
@@ -424,17 +526,21 @@ async function remove(): Promise<void> {
           </template>
           <template v-else>
             <dt class="text-muted-foreground">{{ t('settings.accounts.service') }}</dt>
-            <dd>{{ SERVICE_NAMES[selected.account.service] }}</dd>
+            <dd>{{ nameOf(selected.account.service) }}</dd>
             <dt class="text-muted-foreground">{{ t('settings.accounts.server') }}</dt>
             <dd class="truncate">{{ accountHost(selected.account) }}</dd>
             <template v-if="selected.account.username">
               <dt class="text-muted-foreground">
-                {{ t(SERVICES[selected.account.service].userLabel ?? 'settings.proxy.username') }}
+                {{
+                  t(
+                    serviceOf(selected.account.service).fields.username ?? 'settings.proxy.username'
+                  )
+                }}
               </dt>
               <dd class="truncate">{{ selected.account.username }}</dd>
             </template>
             <dt class="text-muted-foreground">
-              {{ t(SERVICES[selected.account.service].secretLabel) }}
+              {{ t(serviceOf(selected.account.service).fields.secret) }}
             </dt>
             <dd>
               {{
@@ -445,6 +551,92 @@ async function remove(): Promise<void> {
             </dd>
           </template>
         </dl>
+
+        <div v-if="selected.kind === 'sync'" data-sync-details class="grid gap-3 text-[13px]">
+          <p v-if="!syncable" class="text-muted-foreground" data-sync-unavailable>
+            {{
+              t('settings.accounts.syncUnavailable', { service: nameOf(selected.account.service) })
+            }}
+          </p>
+          <template v-else>
+            <p data-sync-status>{{ statusLine }}</p>
+            <p v-if="pendingText" class="text-muted-foreground" data-sync-pending>
+              {{ pendingText }}
+            </p>
+            <div class="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                data-action="sync-now"
+                :disabled="syncing"
+                @click="sync.syncNow(selected.id)"
+                >{{ t('settings.accounts.syncNow') }}</Button
+              >
+              <Button
+                v-if="needsSignIn && !signingIn"
+                size="sm"
+                data-action="sign-in-again"
+                @click="startSignIn"
+                >{{ t('settings.accounts.signInAgain') }}</Button
+              >
+            </div>
+            <form
+              v-if="signingIn"
+              class="grid gap-3 rounded-lg border border-border p-4"
+              data-sign-in-form
+              @submit.prevent="signInAgain"
+            >
+              <p class="font-medium">
+                {{
+                  t('settings.accounts.signInTitle', { name: localize(t, accountLabel(selected)) })
+                }}
+              </p>
+              <p class="text-muted-foreground">
+                {{
+                  t('settings.accounts.signInDescription', {
+                    service: nameOf(selected.account.service),
+                    host: accountHost(selected.account)
+                  })
+                }}
+              </p>
+              <div v-if="serviceOf(selected.account.service).fields.username" class="grid gap-2">
+                <Label for="signin-user" class="text-[13px]">{{
+                  t(serviceOf(selected.account.service).fields.username!)
+                }}</Label>
+                <Input
+                  id="signin-user"
+                  v-model="signInUsername"
+                  spellcheck="false"
+                  dir="ltr"
+                  autocomplete="username"
+                />
+              </div>
+              <div class="grid gap-2">
+                <Label for="signin-secret" class="text-[13px]">{{
+                  t(serviceOf(selected.account.service).fields.secret)
+                }}</Label>
+                <Input
+                  id="signin-secret"
+                  v-model="signInSecret"
+                  type="password"
+                  autocomplete="current-password"
+                  :aria-invalid="Boolean(signInError)"
+                />
+                <p v-if="signInError" class="text-[12px] text-destructive" role="alert">
+                  {{ signInError }}
+                </p>
+              </div>
+              <div class="flex gap-2">
+                <Button type="submit" size="sm" :disabled="signInBusy">{{
+                  signInBusy ? t('settings.accounts.verifying') : t('settings.accounts.signInAgain')
+                }}</Button>
+                <Button type="button" variant="ghost" size="sm" @click="signingIn = false">{{
+                  t('dialogs.cancel')
+                }}</Button>
+              </div>
+            </form>
+          </template>
+        </div>
 
         <div class="flex items-center gap-2">
           <Button variant="outline" size="sm" @click="openInReader(selected.id)">
@@ -468,11 +660,7 @@ async function remove(): Promise<void> {
     <ConfirmDialog
       v-model:open="confirmOpen"
       :title="t('settings.accounts.removeTitle', { name: removing?.name ?? '' })"
-      :description="
-        removing
-          ? t('settings.accounts.removeDescription', { host: accountHost(removing.account) })
-          : ''
-      "
+      :description="removeDescription"
       :confirm-label="t('settings.accounts.removeConfirm')"
       destructive
       @confirm="remove"

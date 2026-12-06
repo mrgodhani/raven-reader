@@ -80,7 +80,7 @@ Adding a capability means touching all three, plus `src/renderer/src/lib/backend
 - `settings.state.account` is the account open in the reader.
 - The library store's `view` (and its `folders`, `feedsIn`, `unfiledFeeds`, `unreadCount`, `markAllRead`) is scoped to that account. Display code reads through these, not `library.lib`.
 - Switch accounts with `ui.switchAccount`.
-- Sync isn't wired yet, so new feeds, imports and exports always go to Local, and a sync account's library stays empty and says so. Helpers are in `lib/accounts.ts`; account state for components comes from `composables/useAccounts.ts`.
+- Feedbin accounts sync (see **Sync**); Miniflux and FreshRSS still store credentials only, and their library stays empty and says so. New feeds, imports and exports always go to Local. Helpers are in `lib/accounts.ts`; account state for components comes from `composables/useAccounts.ts`.
 
 **Feeds in, feeds out.**
 
@@ -95,6 +95,25 @@ Adding a capability means touching all three, plus `src/renderer/src/lib/backend
 - The renderer tells main the schedule through `RavenApi.refresh.setPrefs` (`stores/refresh.ts` pushes it on load and on every change), and reloads the library when a run ends (`library.reloadAfterRefresh`, which takes only what a check owns and keeps the reader's own edits). Under `dev:web` there is no main process: `lib/refreshDriver.ts` runs the same service over the in-memory library, with no schedule and no launch run, so only Refresh now works there.
 - Conditional requests: `fetchText` sends `If-None-Match` and `If-Modified-Since` and returns a `304` as `notModified`; each feed's `etag`, `last_modified` and `last_checked_at` are columns written only by `applyFeedCheck`, never by editing a feed (`feedToRow` leaves them out on purpose).
 - Closing the window: macOS keeps the app alive as it always did; elsewhere Raven quits unless a schedule is set, "Keep refreshing" is on and a tray can be shown. On GNOME without a tray extension (`linuxTraySupported`) closing quits. Only the Local account refreshes; sync accounts have nothing to download yet.
+
+**Sync** (`spec/SPEC-service-sync.md`, plan in `tasks/plan-service-sync.md`). Feedbin syncs; Miniflux and FreshRSS (`protocol: null`) still only store credentials. Everything that touches a service, a secret or the sync database is in the **main process**, `src/main/sync/`.
+
+- The port: `src/main/sync/protocols/types.ts` has `SyncProvider` (`verify`, `structure`, `entries`, `entriesByIds`, `state`, `push`), `SyncContext` (`http`, `signal`, `validators`) and `SyncHttp` (the restricted transport an adapter sees). The neutral types are in `src/shared/sync/types.ts` (`ProtocolId`, `ProviderCapabilities`, `RemoteFeed`, `RemoteEntry`, `RemoteState`, `StateChange`, the sync constants). An adapter maps wire data into them; no provider field name appears outside its folder. The engine branches on `ProviderCapabilities` flags and the renderer on descriptor data (`isSyncable`; capabilities live in main), never on a provider id.
+- Descriptors: `src/shared/sync/services.ts` (`SERVICES`, one data row per product with its protocol, auth, server rule and form fields; `isSyncable`, `serviceOf`). The add-account form and account subtitles read it. Registry: `src/main/sync/protocols/index.ts` (`PROTOCOLS`, one adapter factory per `ProtocolId`). These two are the only lists of providers.
+- Transport: `transport.ts` (`createSyncTransport`) is the one client for every adapter, bound per account to one origin: https, redirects refused, no credentials in the address, size and time limits, the sync's abort signal, and big-integer-lossless JSON parsing. Failures are `SyncHttpError` (a code, plus `retryAfterMs` for 429 and 503), never a message from below. Auth strategies are in `auth/` (`basic`, `tokenHeader`) and apply the secret to each request, so an adapter never reads it.
+- Engine: `engine.ts` (`createSyncEngine`) is the template method for one sync, in the fixed order push, structure, entries, state, save. Each write is one synchronous SQLite transaction; the cursor is saved after each page of entries; a flag from the service is never written over a field with a queued local change. Remote ids it cannot place come back as `unplaceable` and are passed in again as `skipIds`. Delta and snapshot state are both reconciled (`src/shared/sync/reconcile.ts`); structure is pull-only (`structure.ts`).
+- Service: `service.ts` (`createSyncService`) decides when to sync. One queue per account (a second request joins the running sync), Needs sign-in after `sync-auth` or with no saved secret, `retry_after` respected by automatic syncs, a debounced push (`onQueued`), and `syncAll` runs after each refresh run through the refresh service's `afterRun` (wired in `src/main/index.ts`).
+- Database: `src/main/db/sync.ts` holds `sync_state` (cursor, token, validators, last run, error, `retry_after`) and the `sync_outbox`. The outbox row is queued in the same transaction as the article write in `src/main/db/articles.ts`, and only for a real change on a synced account's article. It is pushed as a target value (set semantics), never a toggle.
+- Ids: `src/shared/sync/ids.ts` (`localFeedId`, `localArticleId`, `localFolderId`, `remoteIdOf`) build and parse local ids from an account id and a remote id; remote ids are strings and may exceed 2^53 or contain `:`.
+- Bridge: `RavenApi.sync` is handled in `src/main/sync/ipc.ts`, with `accounts.ts` reading the saved account list. The secret `account.<id>` is written only by `sync:verifyAndSave`, after `verify` succeeds, and never comes back. `libraryIpc.ts` drops changes to a synced account's feeds and folders (structure comes from the service).
+- Renderer: `stores/sync.ts` (status per account, sign-in, Sync now), `library.reloadAccount` (reloads one account's metadata after its sync), and Settings › Feeds & folders is read-only for a synced account.
+- Testing: `src/main/sync/testing/` has `MockAccount` (a neutral account of feeds, folders, entries, unread and starred) and `fakeProvider.ts` (snapshot and delta, no wire format). `src/main/sync/providerContract.ts` is the shared contract suite every adapter passes with no provider-specific assertion. Feedbin has its own mock server (`protocols/feedbin/mockFeedbin.ts`, on undici's `MockAgent`) and recorded fixtures in `protocols/feedbin/__fixtures__/`. `engine.test.ts` and `service.test.ts` write to a real database, so they run under `npm run test:db`, not `npm test`. `sync.arch.test.ts` guards the boundary: provider ids, endpoints and wire field names stay in an adapter folder and `services.ts`. Tests never call a real service.
+
+**Adding a sync provider.**
+
+1. Same protocol as an existing adapter: add a `SERVICES` row (set its `protocol`) and its strings in all 15 catalogs. Nothing else changes.
+2. New protocol: add `ProtocolId` to `src/shared/sync/types.ts`, an adapter in `src/main/sync/protocols/<id>/` (mapping wire data into the `Remote*` types, its quirks kept inside), a mock server for it with recorded fixtures (secrets stripped), and one line in `PROTOCOLS`. If the auth is new, add a strategy in `auth/` and a case in `defaultTransportFor`. Then run it through `runProviderContract` against a `MockAccount`.
+3. Nothing in `engine.ts`, `service.ts`, `src/main/db/`, the bridge, the stores or the components changes. Anything beyond the port is a port change and gets its own spec delta. Check `sync.arch.test.ts` and `npm run test:db` pass.
 
 **Full article and code blocks.**
 
@@ -130,6 +149,7 @@ Adding a capability means touching all three, plus `src/renderer/src/lib/backend
 - `?refresh=running`, `?refresh=updated`, `?refresh=failed` (the sidebar foot while feeds refresh, after a run, and with failing feeds)
 - `?catchup=loading|streaming|done|stopped|error|truncated|uncited|stale|nothing` (Catch up on a fake bridge: nothing is stored or sent; `&source=folder:<id>` picks the source, `&catchuperror=<code>` the error, `&catchupback=1` opens an article from a chip)
 - `?view=settings&section=ai&ai=off|nokey|saved|testerror|keychain` (Settings › AI on a fake in-memory bridge: nothing is stored or sent)
+- `?sync=syncing|synced|failed|signin|unsupported` (a demo Feedbin account, or Miniflux for `unsupported`, open on a fake sync bridge: nothing is stored or sent; `&syncerror=<code>` picks the error for `failed`, default `sync-server`)
 
 The file's header comment lists them all. Add a parameter there when a new state is hard to reach by hand.
 

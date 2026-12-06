@@ -86,7 +86,9 @@
       "showAll": "Afficher tous les articles",
       "nothingTitle": "Rien ici pour l’instant",
       "nothingFavourites": "Marquez un article d’une étoile pendant la lecture pour le garder ici.",
-      "nothingSource": "Les articles de cette source apparaîtront ici dès leur arrivée."
+      "nothingSource": "Les articles de cette source apparaîtront ici dès leur arrivée.",
+      "syncFirstTitle": "{name} n’a pas encore été synchronisé",
+      "syncFirstBody": "Les articles de {host} apparaîtront ici après la première synchronisation."
     },
     "catchUp": {
       "one": "Rattraper {count} non lu",
@@ -119,7 +121,11 @@
     "ai-refused": "Le fournisseur a refusé de répondre à cela.",
     "ai-model-unavailable": "Ce modèle n’est pas disponible avec votre clé.",
     "ai-empty": "Le modèle a terminé sans rien écrire. Un modèle qui raisonne longuement peut avoir besoin d’un budget plus large.",
-    "keychain-unavailable": "Le trousseau de votre système n’est pas disponible, donc Raven ne peut pas stocker la clé en toute sécurité."
+    "keychain-unavailable": "Le trousseau de votre système n’est pas disponible, donc Raven ne peut pas stocker la clé en toute sécurité.",
+    "sync-auth": "Le service n’a pas accepté les identifiants de connexion.",
+    "sync-rate-limit": "Le service a demandé à Raven de ralentir. Raven réessaiera plus tard.",
+    "sync-server": "Le service a rencontré un problème de son côté. Réessayez plus tard.",
+    "sync-bad-response": "Le service a répondu par quelque chose que Raven n’a pas compris."
   },
   "shell": {
     "sidebar": {
@@ -149,7 +155,6 @@
       "importingInto": "Importation dans Local",
       "importingFeeds": "Importation des flux",
       "importProgress": "{status} · {done} sur {total}",
-      "syncNotConnected": "{account} · synchronisation non connectée",
       "sampleLibrary": "Bibliothèque d’exemple",
       "yourLibrary": "Votre bibliothèque",
       "paused": "En pause",
@@ -165,7 +170,16 @@
       },
       "refreshManual": "{library} · actualisation manuelle",
       "refreshNever": "{library} · pas encore actualisé",
-      "refreshSyncAccount": "L’actualisation n’est pas encore disponible pour les comptes de synchronisation"
+      "refreshSyncAccount": "L’actualisation n’est pas encore disponible pour les comptes de synchronisation",
+      "syncing": "{account} · synchronisation…",
+      "synced": "{account} · synchronisé {time}",
+      "syncNever": "{account} · pas encore synchronisé",
+      "syncFailed": "Impossible de synchroniser {account}. {problem}",
+      "syncSignIn": "{account} nécessite une nouvelle connexion.",
+      "syncUnsupported": "{account} · la synchronisation n’est pas encore disponible pour {service}",
+      "syncAccount": "Synchroniser {account}",
+      "syncSettings": "Réglages du compte",
+      "addFeedOnService": "Ajoutez des flux à {account} sur {service}."
     },
     "accounts": {
       "local": "Local",
@@ -177,7 +191,8 @@
         "other": "{count} non lus"
       },
       "addAccount": "Ajouter un compte…",
-      "manageAccounts": "Gérer les comptes…"
+      "manageAccounts": "Gérer les comptes…",
+      "needsSignIn": "Connexion requise"
     },
     "resizeSidebar": "Redimensionner la barre latérale",
     "resizeList": "Redimensionner la liste d’articles"
@@ -252,7 +267,9 @@
       "notConnected": "{name} n’est pas encore connecté. Ses flux apparaîtront ici une fois la synchronisation connectée.",
       "noFeeds": "Vous ne suivez encore aucun flux. Ajoutez-en un pour commencer.",
       "foldersDescription": "Supprimer un dossier ne vous désabonne jamais : ses flux passent dans Sans dossier.",
-      "noFolders": "Aucun dossier pour l’instant."
+      "noFolders": "Aucun dossier pour l’instant.",
+      "managedOnService": "Les abonnements et les dossiers de ce compte sont gérés sur {service}.",
+      "openService": "Ouvrir {service}"
     },
     "export": {
       "title": "Exporter au format OPML",
@@ -457,7 +474,30 @@
       "removeAccount": "Supprimer le compte…",
       "removeTitle": "Supprimer {name} ?",
       "removeDescription": "Raven oublie ce compte, supprime sa clé de votre trousseau et retire sa bibliothèque de cet ordinateur. Rien ne change sur {host}.",
-      "removeConfirm": "Supprimer le compte"
+      "removeConfirm": "Supprimer le compte",
+      "verifying": "Vérification…",
+      "credentialsRejected": "{service} n’a pas accepté ces informations. Vérifiez-les et réessayez.",
+      "lastSynced": "Dernière synchronisation {time}",
+      "neverSynced": "Pas encore synchronisé",
+      "syncingNow": "Synchronisation…",
+      "syncFailed": "La dernière synchronisation ne s’est pas terminée. {problem}",
+      "pendingChanges": {
+        "one": "{count} modification en attente d’envoi",
+        "many": "{count} modifications en attente d’envoi",
+        "other": "{count} modifications en attente d’envoi"
+      },
+      "syncNow": "Synchroniser maintenant",
+      "signInAgain": "Se reconnecter",
+      "signInTitle": "Reconnexion à {name}",
+      "signInDescription": "Saisissez vos informations {service} actuelles. Raven les vérifie auprès de {host} avant de les enregistrer.",
+      "needsSignIn": "{service} n’accepte plus les informations enregistrées. Reconnectez-vous pour continuer la synchronisation.",
+      "syncUnavailable": "La synchronisation n’est pas encore disponible pour {service}.",
+      "syncingDescription": "Votre compte {service}. Raven garde une copie de sa bibliothèque sur cet ordinateur et renvoie à {host} ce que vous lisez et marquez d’une étoile.",
+      "removePending": {
+        "one": "{count} modification pas encore envoyée sera abandonnée.",
+        "many": "{count} modifications pas encore envoyées seront abandonnées.",
+        "other": "{count} modifications pas encore envoyées seront abandonnées."
+      }
     },
     "ai": {
       "title": "IA",

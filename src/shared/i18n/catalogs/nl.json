@@ -80,7 +80,9 @@
       "showAll": "Alle artikelen tonen",
       "nothingTitle": "Hier is nog niets",
       "nothingFavourites": "Geef een artikel een ster tijdens het lezen om het hier te bewaren.",
-      "nothingSource": "Artikelen uit deze bron verschijnen hier zodra ze binnenkomen."
+      "nothingSource": "Artikelen uit deze bron verschijnen hier zodra ze binnenkomen.",
+      "syncFirstTitle": "{name} is nog niet gesynchroniseerd",
+      "syncFirstBody": "Artikelen van {host} verschijnen hier na de eerste synchronisatie."
     },
     "catchUp": {
       "one": "Bijpraten over {count} ongelezen",
@@ -112,7 +114,11 @@
     "ai-refused": "De aanbieder wilde hier niet op antwoorden.",
     "ai-model-unavailable": "Dit model is niet beschikbaar met je sleutel.",
     "ai-empty": "Het model is klaar zonder iets te schrijven. Een model dat uitgebreid redeneert, heeft misschien een groter budget nodig.",
-    "keychain-unavailable": "De sleutelhanger van je systeem is niet beschikbaar, dus Raven kan de sleutel niet veilig opslaan."
+    "keychain-unavailable": "De sleutelhanger van je systeem is niet beschikbaar, dus Raven kan de sleutel niet veilig opslaan.",
+    "sync-auth": "De dienst heeft de inloggegevens niet geaccepteerd.",
+    "sync-rate-limit": "De dienst vroeg Raven om te vertragen. Raven probeert het later opnieuw.",
+    "sync-server": "De dienst had een probleem aan zijn kant. Probeer het later opnieuw.",
+    "sync-bad-response": "De dienst antwoordde met iets wat Raven niet begreep."
   },
   "shell": {
     "sidebar": {
@@ -142,7 +148,6 @@
       "importingInto": "Importeren in het lokale account",
       "importingFeeds": "Feeds importeren",
       "importProgress": "{status} · {done} van {total}",
-      "syncNotConnected": "{account} · synchronisatie niet verbonden",
       "sampleLibrary": "Voorbeeldbibliotheek",
       "yourLibrary": "Je bibliotheek",
       "paused": "Gepauzeerd",
@@ -157,7 +162,16 @@
       },
       "refreshManual": "{library} · handmatig vernieuwen",
       "refreshNever": "{library} · nog niet vernieuwd",
-      "refreshSyncAccount": "Vernieuwen is nog niet beschikbaar voor synchronisatieaccounts"
+      "refreshSyncAccount": "Vernieuwen is nog niet beschikbaar voor synchronisatieaccounts",
+      "syncing": "{account} · synchroniseren…",
+      "synced": "{account} · gesynchroniseerd {time}",
+      "syncNever": "{account} · nog niet gesynchroniseerd",
+      "syncFailed": "{account} kon niet worden gesynchroniseerd. {problem}",
+      "syncSignIn": "{account} vraagt je om opnieuw in te loggen.",
+      "syncUnsupported": "{account} · synchronisatie is nog niet beschikbaar voor {service}",
+      "syncAccount": "{account} synchroniseren",
+      "syncSettings": "Accountinstellingen",
+      "addFeedOnService": "Voeg feeds voor {account} toe op {service}."
     },
     "accounts": {
       "local": "Lokaal",
@@ -168,7 +182,8 @@
         "other": "{count} ongelezen"
       },
       "addAccount": "Account toevoegen…",
-      "manageAccounts": "Accounts beheren…"
+      "manageAccounts": "Accounts beheren…",
+      "needsSignIn": "Inloggen nodig"
     },
     "resizeSidebar": "Grootte van zijbalk aanpassen",
     "resizeList": "Grootte van artikellijst aanpassen"
@@ -237,7 +252,9 @@
       "notConnected": "{name} is nog niet gekoppeld. De feeds verschijnen hier zodra synchronisatie is gekoppeld.",
       "noFeeds": "Je volgt nog geen feeds. Voeg er een toe om te beginnen.",
       "foldersDescription": "Een map verwijderen beëindigt nooit je abonnementen: de feeds gaan naar Zonder map.",
-      "noFolders": "Nog geen mappen."
+      "noFolders": "Nog geen mappen.",
+      "managedOnService": "Abonnementen en mappen van dit account worden beheerd op {service}.",
+      "openService": "{service} openen"
     },
     "export": {
       "title": "Exporteren naar OPML",
@@ -434,7 +451,28 @@
       "removeAccount": "Account verwijderen…",
       "removeTitle": "{name} verwijderen?",
       "removeDescription": "Raven vergeet dit account, verwijdert de sleutel uit je sleutelhanger en haalt de bibliotheek ervan van deze computer. Er verandert niets op {host}.",
-      "removeConfirm": "Account verwijderen"
+      "removeConfirm": "Account verwijderen",
+      "verifying": "Controleren…",
+      "credentialsRejected": "{service} heeft deze gegevens niet geaccepteerd. Controleer ze en probeer het opnieuw.",
+      "lastSynced": "Laatst gesynchroniseerd {time}",
+      "neverSynced": "Nog niet gesynchroniseerd",
+      "syncingNow": "Synchroniseren…",
+      "syncFailed": "De laatste synchronisatie is niet voltooid. {problem}",
+      "pendingChanges": {
+        "one": "{count} wijziging wacht om te worden verzonden",
+        "other": "{count} wijzigingen wachten om te worden verzonden"
+      },
+      "syncNow": "Nu synchroniseren",
+      "signInAgain": "Opnieuw inloggen",
+      "signInTitle": "Opnieuw inloggen bij {name}",
+      "signInDescription": "Voer je huidige gegevens voor {service} in. Raven controleert ze bij {host} voordat ze worden opgeslagen.",
+      "needsSignIn": "{service} accepteert de opgeslagen gegevens niet meer. Log opnieuw in om te blijven synchroniseren.",
+      "syncUnavailable": "Synchronisatie is nog niet beschikbaar voor {service}.",
+      "syncingDescription": "Je {service}-account. Raven bewaart een kopie van de bibliotheek op deze computer en stuurt wat je leest en met een ster markeert terug naar {host}.",
+      "removePending": {
+        "one": "{count} wijziging die nog niet is verzonden wordt verwijderd.",
+        "other": "{count} wijzigingen die nog niet zijn verzonden worden verwijderd."
+      }
     },
     "ai": {
       "title": "AI",

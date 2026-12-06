@@ -15,6 +15,7 @@ import { accountLabel, accountSubtitleMessage, localize } from '@/lib/accounts'
 import { truncTitle as vTruncTitle } from '@/lib/truncTitle'
 import { useLibraryStore } from '@/stores/library'
 import { useSettingsStore } from '@/stores/settings'
+import { useSyncStore } from '@/stores/sync'
 import { useUiStore } from '@/stores/ui'
 import AccountMark from './AccountMark.vue'
 
@@ -23,6 +24,8 @@ import AccountMark from './AccountMark.vue'
 const ui = useUiStore()
 const library = useLibraryStore()
 const settings = useSettingsStore()
+const sync = useSyncStore()
+const needsSignIn = (id: string): boolean => sync.statusOf(id)?.phase === 'needs-sign-in'
 const { accounts, current } = useAccounts()
 const { t, format } = useI18n()
 const nameOf = (entry: (typeof accounts.value)[number]): string => localize(t, accountLabel(entry))
@@ -71,6 +74,14 @@ function addAccount(): void {
             <span v-trunc-title class="block truncate text-[12px] text-muted-foreground">{{
               localize(t, accountSubtitleMessage(a))
             }}</span>
+          </span>
+          <span
+            v-if="needsSignIn(a.id)"
+            :data-needs-sign-in="a.id"
+            class="inline-flex shrink-0 items-center gap-1.5 text-[12px] text-warning"
+          >
+            <span class="size-1.5 rounded-full bg-warning" aria-hidden="true" />
+            {{ t('shell.accounts.needsSignIn') }}
           </span>
           <span
             v-if="library.accountSummary(a.id).unread"

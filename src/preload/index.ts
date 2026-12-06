@@ -61,6 +61,20 @@ const api: RavenApi = {
       }
     }
   },
+  sync: {
+    verifyAndSave: (input) => ipcRenderer.invoke('sync:verifyAndSave', input),
+    syncNow: (accountId) => ipcRenderer.invoke('sync:syncNow', accountId),
+    status: () => ipcRenderer.invoke('sync:status'),
+    setAccounts: (accounts) => ipcRenderer.invoke('sync:setAccounts', accounts),
+    onStatus: (listener) => {
+      const handler = (_event: unknown, status: Parameters<typeof listener>[0]): void =>
+        listener(status)
+      ipcRenderer.on('sync:status', handler)
+      return () => {
+        ipcRenderer.removeListener('sync:status', handler)
+      }
+    }
+  },
   libraryProblem: () => ipcRenderer.invoke('library:problem'),
   openExternal: (url) => ipcRenderer.invoke('shell:open-external', url),
   fetchText: (url, options) => ipcRenderer.invoke('net:fetch-text', url, options),

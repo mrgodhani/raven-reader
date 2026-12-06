@@ -16,7 +16,12 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.test.ts'],
     // Database tests need Electron's Node for the native module: `npm run test:db`.
-    exclude: ['src/main/db/**', 'node_modules/**'],
+    exclude: [
+      'src/main/db/**',
+      'src/main/sync/engine.test.ts',
+      'src/main/sync/service.test.ts',
+      'node_modules/**'
+    ],
     restoreMocks: true
   }
 })

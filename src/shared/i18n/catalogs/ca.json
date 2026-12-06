@@ -86,7 +86,9 @@
       "showAll": "Mostrar tots els articles",
       "nothingTitle": "Encara no hi ha res",
       "nothingFavourites": "Marca un article amb una estrella mentre llegeixes per conservar-lo aquí.",
-      "nothingSource": "Els articles d’aquesta font apareixeran aquí quan arribin."
+      "nothingSource": "Els articles d’aquesta font apareixeran aquí quan arribin.",
+      "syncFirstTitle": "{name} encara no s’ha sincronitzat",
+      "syncFirstBody": "Els articles de {host} apareixeran aquí després de la primera sincronització."
     },
     "catchUp": {
       "one": "Posa’m al dia amb {count} sense llegir",
@@ -119,7 +121,11 @@
     "ai-refused": "El proveïdor ha declinat respondre això.",
     "ai-model-unavailable": "Aquest model no està disponible amb la teva clau.",
     "ai-empty": "El model ha acabat sense escriure res. Un model que raona molt pot necessitar un pressupost més gran.",
-    "keychain-unavailable": "El clauer del sistema no està disponible, així que Raven no pot desar la clau de manera segura."
+    "keychain-unavailable": "El clauer del sistema no està disponible, així que Raven no pot desar la clau de manera segura.",
+    "sync-auth": "El servei no ha acceptat les dades d’inici de sessió.",
+    "sync-rate-limit": "El servei ha demanat a Raven que vagi més a poc a poc. Raven ho tornarà a provar més tard.",
+    "sync-server": "El servei ha tingut un problema pel seu cantó. Torna-ho a provar més tard.",
+    "sync-bad-response": "El servei ha respost amb alguna cosa que Raven no ha entès."
   },
   "shell": {
     "sidebar": {
@@ -149,7 +155,6 @@
       "importingInto": "Important a Local",
       "importingFeeds": "Important canals",
       "importProgress": "{status} · {done} de {total}",
-      "syncNotConnected": "{account} · sincronització no connectada",
       "sampleLibrary": "Biblioteca d’exemple",
       "yourLibrary": "La vostra biblioteca",
       "paused": "En pausa",
@@ -165,7 +170,16 @@
       },
       "refreshManual": "{library} · actualització manual",
       "refreshNever": "{library} · encara sense actualitzar",
-      "refreshSyncAccount": "L’actualització encara no està disponible per als comptes de sincronització"
+      "refreshSyncAccount": "L’actualització encara no està disponible per als comptes de sincronització",
+      "syncing": "{account} · sincronitzant…",
+      "synced": "{account} · sincronitzat {time}",
+      "syncNever": "{account} · encara sense sincronitzar",
+      "syncFailed": "No s’ha pogut sincronitzar {account}. {problem}",
+      "syncSignIn": "{account} necessita que tornis a iniciar la sessió.",
+      "syncUnsupported": "{account} · la sincronització encara no està disponible per a {service}",
+      "syncAccount": "Sincronitza {account}",
+      "syncSettings": "Configuració del compte",
+      "addFeedOnService": "Afegeix canals a {account} a {service}."
     },
     "accounts": {
       "local": "Local",
@@ -177,7 +191,8 @@
         "other": "{count} sense llegir"
       },
       "addAccount": "Afegir compte…",
-      "manageAccounts": "Gestionar comptes…"
+      "manageAccounts": "Gestionar comptes…",
+      "needsSignIn": "Cal iniciar la sessió"
     },
     "resizeSidebar": "Canviar la mida de la barra lateral",
     "resizeList": "Canviar la mida de la llista d’articles"
@@ -252,7 +267,9 @@
       "notConnected": "{name} encara no està connectat. Els seus canals apareixeran aquí quan es connecti la sincronització.",
       "noFeeds": "Encara no seguiu cap canal. Afegiu-ne un per començar.",
       "foldersDescription": "Eliminar una carpeta mai no us dona de baixa: els seus canals passen a Sense carpeta.",
-      "noFolders": "Encara no hi ha carpetes."
+      "noFolders": "Encara no hi ha carpetes.",
+      "managedOnService": "Les subscripcions i les carpetes d’aquest compte es gestionen a {service}.",
+      "openService": "Obre {service}"
     },
     "export": {
       "title": "Exportar a OPML",
@@ -457,7 +474,30 @@
       "removeAccount": "Eliminar el compte…",
       "removeTitle": "Eliminar {name}?",
       "removeDescription": "Raven oblida aquest compte, n’elimina la clau del clauer i en treu la biblioteca d’aquest ordinador. No canvia res a {host}.",
-      "removeConfirm": "Eliminar el compte"
+      "removeConfirm": "Eliminar el compte",
+      "verifying": "Comprovant…",
+      "credentialsRejected": "{service} no ha acceptat aquestes dades. Revisa-les i torna-ho a provar.",
+      "lastSynced": "Última sincronització {time}",
+      "neverSynced": "Encara sense sincronitzar",
+      "syncingNow": "Sincronitzant…",
+      "syncFailed": "L’última sincronització no s’ha acabat. {problem}",
+      "pendingChanges": {
+        "one": "{count} canvi pendent d’enviar",
+        "many": "{count} canvis pendents d’enviar",
+        "other": "{count} canvis pendents d’enviar"
+      },
+      "syncNow": "Sincronitza ara",
+      "signInAgain": "Torna a iniciar la sessió",
+      "signInTitle": "Torna a iniciar la sessió a {name}",
+      "signInDescription": "Introdueix les teves dades actuals de {service}. Raven les comprova amb {host} abans de desar-les.",
+      "needsSignIn": "{service} ha deixat d’acceptar les dades desades. Torna a iniciar la sessió per continuar sincronitzant.",
+      "syncUnavailable": "La sincronització encara no està disponible per a {service}.",
+      "syncingDescription": "El teu compte de {service}. Raven en guarda una còpia de la biblioteca en aquest ordinador i envia a {host} el que llegeixes i marques amb estrella.",
+      "removePending": {
+        "one": "Es descartarà {count} canvi que encara no s’ha enviat.",
+        "many": "Es descartaran {count} canvis que encara no s’han enviat.",
+        "other": "Es descartaran {count} canvis que encara no s’han enviat."
+      }
     },
     "ai": {
       "title": "IA",

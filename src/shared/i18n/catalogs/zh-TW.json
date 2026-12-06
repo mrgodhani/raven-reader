@@ -74,7 +74,9 @@
       "showAll": "顯示所有文章",
       "nothingTitle": "這裡還沒有內容",
       "nothingFavourites": "閱讀時為文章加上星號，即可保存在這裡。",
-      "nothingSource": "此來源的文章送達後會顯示在這裡。"
+      "nothingSource": "此來源的文章送達後會顯示在這裡。",
+      "syncFirstTitle": "{name}尚未同步",
+      "syncFirstBody": "首次同步後，{host}的文章會顯示在這裡。"
     },
     "catchUp": {
       "other": "回顧 {count} 篇未讀"
@@ -105,7 +107,11 @@
     "ai-refused": "服務供應商拒絕回答此內容。",
     "ai-model-unavailable": "你的金鑰無法使用此模型。",
     "ai-empty": "模型結束時沒有寫出任何內容。長時間推理的模型可能需要更大的額度。",
-    "keychain-unavailable": "系統鑰匙圈無法使用，因此 Raven 無法安全地儲存金鑰。"
+    "keychain-unavailable": "系統鑰匙圈無法使用，因此 Raven 無法安全地儲存金鑰。",
+    "sync-auth": "服務未接受登入資訊。",
+    "sync-rate-limit": "服務要求 Raven 放慢速度。Raven 稍後會重試。",
+    "sync-server": "服務端發生問題。請稍後再試。",
+    "sync-bad-response": "服務回應了 Raven 無法理解的內容。"
   },
   "shell": {
     "sidebar": {
@@ -135,7 +141,6 @@
       "importingInto": "正在匯入到「本機」",
       "importingFeeds": "正在匯入訂閱源",
       "importProgress": "{status} · {done} / {total}",
-      "syncNotConnected": "{account} · 同步未連線",
       "sampleLibrary": "範例資料庫",
       "yourLibrary": "你的資料庫",
       "paused": "已暫停",
@@ -149,7 +154,16 @@
       },
       "refreshManual": "{library} · 手動重新整理",
       "refreshNever": "{library} · 尚未重新整理",
-      "refreshSyncAccount": "同步帳號暫不支援重新整理"
+      "refreshSyncAccount": "同步帳號暫不支援重新整理",
+      "syncing": "{account} · 正在同步…",
+      "synced": "{account} · {time}已同步",
+      "syncNever": "{account} · 尚未同步",
+      "syncFailed": "無法同步{account}。{problem}",
+      "syncSignIn": "{account}需要重新登入。",
+      "syncUnsupported": "{account} · 暫不支援同步{service}",
+      "syncAccount": "同步{account}",
+      "syncSettings": "帳號設定",
+      "addFeedOnService": "請在{service}上向{account}新增訂閱源。"
     },
     "accounts": {
       "local": "本機",
@@ -159,7 +173,8 @@
         "other": "{count} 篇未讀"
       },
       "addAccount": "新增帳號…",
-      "manageAccounts": "管理帳號…"
+      "manageAccounts": "管理帳號…",
+      "needsSignIn": "需要登入"
     },
     "resizeSidebar": "調整側邊欄大小",
     "resizeList": "調整文章列表大小"
@@ -222,7 +237,9 @@
       "notConnected": "{name}尚未連線。同步連線後，它的訂閱源會顯示在這裡。",
       "noFeeds": "你還沒有訂閱任何訂閱源。新增一個即可開始。",
       "foldersDescription": "刪除資料夾不會取消訂閱：其中的訂閱源會移到「未分類」。",
-      "noFolders": "還沒有資料夾。"
+      "noFolders": "還沒有資料夾。",
+      "managedOnService": "此帳號的訂閱和資料夾在{service}上管理。",
+      "openService": "開啟{service}"
     },
     "export": {
       "title": "匯出為 OPML",
@@ -411,7 +428,26 @@
       "removeAccount": "移除帳號…",
       "removeTitle": "移除 {name}？",
       "removeDescription": "Raven 會忘記此帳號，從鑰匙圈中刪除它的金鑰，並從這台電腦上移除它的資料庫。{host} 上不會有任何變化。",
-      "removeConfirm": "移除帳號"
+      "removeConfirm": "移除帳號",
+      "verifying": "正在檢查…",
+      "credentialsRejected": "{service}不接受這些資訊。請檢查後再試一次。",
+      "lastSynced": "上次同步 {time}",
+      "neverSynced": "尚未同步",
+      "syncingNow": "正在同步…",
+      "syncFailed": "上次同步未完成。{problem}",
+      "pendingChanges": {
+        "other": "有 {count} 項變更等待傳送"
+      },
+      "syncNow": "立即同步",
+      "signInAgain": "重新登入",
+      "signInTitle": "重新登入{name}",
+      "signInDescription": "請輸入目前的{service}資訊。Raven 會先向{host}核對，再儲存。",
+      "needsSignIn": "{service}不再接受已儲存的資訊。請重新登入以繼續同步。",
+      "syncUnavailable": "暫不支援同步{service}。",
+      "syncingDescription": "你的{service}帳號。Raven 會在這台電腦上保留它的資料庫副本，並把你讀過和加星號的內容傳回{host}。",
+      "removePending": {
+        "other": "{count} 項尚未傳送的變更將被捨棄。"
+      }
     },
     "ai": {
       "title": "AI",

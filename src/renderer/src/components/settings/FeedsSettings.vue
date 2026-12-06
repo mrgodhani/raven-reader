@@ -36,6 +36,7 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { hostnameOf } from '@shared/url'
+import { SERVICES, isSyncable } from '@shared/sync/services'
 import { useI18n } from '@/composables/useI18n'
 import { describeStoredError } from '@/lib/errorText'
 import { normalizeText } from '@/lib/search'
@@ -47,7 +48,7 @@ import { useAccounts } from '@/composables/useAccounts'
 import { accountSubtitleMessage, localize } from '@/lib/accounts'
 import { isMac } from '@/composables/useApp'
 import { useSettingsStore } from '@/stores/settings'
-import { saveOpmlFile, showSavedFile } from '@/lib/backend'
+import { openExternal, saveOpmlFile, showSavedFile } from '@/lib/backend'
 import { serializeOpml } from '@/lib/opml'
 
 const ALL = '__all'
@@ -71,6 +72,15 @@ const confirm = ref<
 
 const settings = useSettingsStore()
 const { accounts, current, hasSyncAccounts, canAddFeeds } = useAccounts()
+
+// A syncable account's structure belongs to its service: V1 adapters write none of it
+// (capabilities.structureWrite is empty), so the table is for looking, not editing.
+const service = computed(() =>
+  current.value.kind === 'sync' && isSyncable(current.value.account.service)
+    ? SERVICES[current.value.account.service]
+    : null
+)
+const readOnly = computed(() => service.value !== null)
 
 const unfiled = computed(() => t('shell.sidebar.unfiled'))
 const folderName = (id: string | null): string =>
@@ -256,6 +266,23 @@ function openFolderDialog(id: string | null): void {
       </template>
     </SettingsHeader>
 
+    <p
+      v-if="service"
+      data-managed-on-service
+      class="pb-3 text-[13px] text-pretty text-muted-foreground"
+    >
+      {{ t('settings.feeds.managedOnService', { service: service.name }) }}
+      <button
+        v-if="service.helpUrl"
+        type="button"
+        data-action="open-service"
+        class="rounded-sm text-foreground underline underline-offset-2 hover:text-foreground/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        @click="openExternal(service.helpUrl)"
+      >
+        {{ t('settings.feeds.openService', { service: service.name }) }}
+      </button>
+    </p>
+
     <div class="flex items-center gap-2 pb-3">
       <div class="relative flex-1">
         <Search
@@ -350,6 +377,7 @@ function openFolderDialog(id: string | null): void {
             <th class="w-10 ps-3">
               <Checkbox
                 :model-value="allSelected"
+                :disabled="readOnly"
                 data-action="select-all"
                 :aria-label="t('settings.feeds.selectAll')"
                 @update:model-value="toggleAll"
@@ -372,6 +400,7 @@ function openFolderDialog(id: string | null): void {
             <td class="ps-3">
               <Checkbox
                 :model-value="selected.has(feed.id)"
+                :disabled="readOnly"
                 :data-select-feed="feed.id"
                 :aria-label="t('settings.feeds.selectFeed', { title: feed.title })"
                 @update:model-value="toggle(feed.id)"
@@ -411,7 +440,7 @@ function openFolderDialog(id: string | null): void {
               </span>
             </td>
             <td>
-              <DropdownMenu>
+              <DropdownMenu v-if="!readOnly">
                 <DropdownMenuTrigger as-child>
                   <Button
                     variant="ghost"
@@ -470,6 +499,7 @@ function openFolderDialog(id: string | null): void {
               variant="ghost"
               size="sm"
               class="h-7 text-muted-foreground"
+              :disabled="readOnly"
               @click="openFolderDialog(folder.id)"
               ><Pencil /> {{ t('dialogs.folder.rename') }}</Button
             >
@@ -477,6 +507,7 @@ function openFolderDialog(id: string | null): void {
               variant="ghost"
               size="sm"
               class="h-7 text-muted-foreground hover:text-destructive"
+              :disabled="readOnly"
               @click="confirm = { kind: 'folder', id: folder.id, name: folder.name }"
             >
               <Trash2 /> {{ t('settings.feeds.deleteFolder') }}

@@ -20,6 +20,11 @@
 // ignored), &catchuperror=<code> picks the error for catchup=error (any ai-* code, check-failed or
 // save-failed; default ai-overloaded), and &catchupback=1 then opens the first cited article as a
 // chip would, so it shows Back to catch-up. The table is the source's newest unread articles.
+// &sync=syncing|synced|failed|signin|unsupported opens a demo Feedbin account as the open account
+// in that sync state, on a fake sync bridge (nothing is stored or sent; Sync now does nothing, and
+// any credentials are accepted without being kept): syncing now, synced five minutes ago, failed
+// with three changes waiting (&syncerror=<sync-* code or any other error code except http>; default
+// sync-server), needing sign-in, and, for unsupported, a demo Miniflux account as the open account.
 // Loaded only when import.meta.env.DEV, so it never ships in a production build.
 import type { Pinia } from 'pinia'
 import type { RefreshStatus, SyncAccount } from '@shared/types'
@@ -38,6 +43,7 @@ import { useRefreshStore } from '@/stores/refresh'
 import { isErrorCode, type CodedError } from '@shared/errors'
 import type { AiModel } from '@shared/ai/types'
 import type { RavenApi } from '@shared/types'
+import type { AccountSyncStatus } from '@shared/sync/types'
 import { useAiStore } from '@/stores/ai'
 import { applyCatchUpPreview } from './catchUpPreview'
 
@@ -204,6 +210,104 @@ export function previewAiBridge(state: AiPreview): RavenApi['ai'] {
   return bridge
 }
 
+export type SyncPreview = 'syncing' | 'synced' | 'failed' | 'signin' | 'unsupported'
+
+/** The sync state a `?sync=` value asks for, or null. */
+export function parseSyncParam(search: string): SyncPreview | null {
+  const value = new URLSearchParams(search).get('sync')
+  return value === 'syncing' ||
+    value === 'synced' ||
+    value === 'failed' ||
+    value === 'signin' ||
+    value === 'unsupported'
+    ? value
+    : null
+}
+
+/** The error `?syncerror=` names (`http` needs a status, so it and unknown values fall back). */
+export function parseSyncErrorParam(search: string): CodedError {
+  const code = new URLSearchParams(search).get('syncerror')
+  return isErrorCode(code) && code !== 'http' ? { code } : { code: 'sync-server' }
+}
+
+/** The account a sync preview opens: Miniflux for `unsupported`, otherwise Feedbin. */
+export function syncPreviewAccountId(state: SyncPreview): string {
+  return state === 'unsupported' ? 'miniflux-demo' : 'feedbin-demo'
+}
+
+/** What the demo accounts report in each sync state. */
+export function previewSyncStatuses(
+  state: SyncPreview,
+  error: CodedError = { code: 'sync-server' },
+  now: Date = new Date()
+): AccountSyncStatus[] {
+  const ago = new Date(now.getTime() - 5 * 60_000).toISOString()
+  const status = (
+    accountId: string,
+    phase: AccountSyncStatus['phase'],
+    extra: Partial<AccountSyncStatus> = {}
+  ): AccountSyncStatus => ({
+    accountId,
+    phase,
+    lastSyncAt: ago,
+    error: null,
+    pending: 0,
+    ...extra
+  })
+  switch (state) {
+    case 'syncing':
+      return [status('feedbin-demo', 'syncing')]
+    case 'synced':
+      return [status('feedbin-demo', 'synced')]
+    case 'failed':
+      return [status('feedbin-demo', 'failed', { error, pending: 3 })]
+    case 'signin':
+      return [status('feedbin-demo', 'needs-sign-in', { lastSyncAt: null })]
+    case 'unsupported':
+      return [
+        status('feedbin-demo', 'synced'),
+        status('miniflux-demo', 'unsupported', { lastSyncAt: null })
+      ]
+  }
+}
+
+/** A sync bridge that answers one state from memory: nothing is stored, sent or synced. */
+export function previewSyncBridge(statuses: AccountSyncStatus[]): RavenApi['sync'] {
+  return {
+    verifyAndSave: async () => ({ ok: true }),
+    syncNow: async () => undefined,
+    status: async () => statuses.map((s) => ({ ...s })),
+    setAccounts: async () => undefined,
+    onStatus: (listener) => {
+      for (const s of statuses) listener({ ...s })
+      return () => undefined
+    }
+  }
+}
+
+/**
+ * Makes `window.api.sync` the fake, which is where `syncBridge()` looks. In a plain browser there
+ * is no `window.api`, so a minimal one is made; `openExternal` is kept working as in the browser.
+ */
+function installSyncBridge(bridge: RavenApi['sync']): void {
+  const w = window as unknown as { api?: Partial<RavenApi> }
+  try {
+    if (w.api) {
+      w.api.sync = bridge
+    } else {
+      w.api = {
+        sync: bridge,
+        openExternal: async (url: string) => {
+          window.open(url, '_blank', 'noopener,noreferrer')
+          return true
+        }
+      }
+    }
+  } catch {
+    // A frozen bridge (the real preload) can't be replaced; the preview then shows the real one.
+  }
+}
+
 export async function applyPreviewParams(pinia: Pinia, search: string): Promise<void> {
   const params = new URLSearchParams(search)
   if (![...params.keys()].length) return
@@ -223,6 +327,18 @@ export async function applyPreviewParams(pinia: Pinia, search: string): Promise<
     for (const demo of DEMO_ACCOUNTS) {
       if (!settings.state.accounts.some((a) => a.id === demo.id)) settings.state.accounts.push(demo)
     }
+  }
+  const syncState = parseSyncParam(search)
+  if (syncState) {
+    installSyncBridge(
+      previewSyncBridge(previewSyncStatuses(syncState, parseSyncErrorParam(search)))
+    )
+    const ids = syncState === 'unsupported' ? ['feedbin-demo', 'miniflux-demo'] : ['feedbin-demo']
+    for (const demo of DEMO_ACCOUNTS) {
+      if (ids.includes(demo.id) && !settings.state.accounts.some((a) => a.id === demo.id))
+        settings.state.accounts.push(demo)
+    }
+    ui.switchAccount(syncPreviewAccountId(syncState))
   }
   const account = params.get('account')
   if (account && (account === 'local' || settings.state.accounts.some((a) => a.id === account)))

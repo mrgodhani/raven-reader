@@ -1,15 +1,14 @@
 // Accounts, Reeder-style: the library on this computer is the Local account, and each sync
 // account (Miniflux, FreshRSS, Feedbin) keeps its own feeds and folders beside it.
 import { msg, type Message, type Translate } from '@shared/i18n/translate'
+import { SERVICES } from '@shared/sync/services'
 import type { LibraryMeta, LibraryState, SyncAccount, SyncService } from '@shared/types'
 
 export const LOCAL_ACCOUNT = 'local'
 
-export const SERVICE_NAMES: Record<SyncService, string> = {
-  miniflux: 'Miniflux',
-  freshrss: 'FreshRSS',
-  feedbin: 'Feedbin'
-}
+export const SERVICE_NAMES = Object.fromEntries(
+  Object.values(SERVICES).map((s) => [s.id, s.name])
+) as Record<SyncService, string>
 
 export type AccountEntry =
   | { id: typeof LOCAL_ACCOUNT; kind: 'local'; name: string }
@@ -76,7 +75,9 @@ export function defaultAccountName(
 
 /** Where the account lives, as the reader would recognise it. */
 export function accountHost(account: SyncAccount): string {
-  if (account.service === 'feedbin') return 'feedbin.com'
+  // A fixed service shows its public site: the API origin without its leading `api.`.
+  const { server } = SERVICES[account.service]
+  if (server.kind === 'fixed') return new URL(server.origin).hostname.replace(/^api\./, '')
   try {
     return new URL(account.serverUrl).hostname
   } catch {

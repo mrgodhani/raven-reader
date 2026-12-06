@@ -1,7 +1,7 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { ERROR_CODES } from '../shared/errors'
-import type { LibraryBackend } from '../shared/types'
+import type { LibraryBackend, LibraryMeta, MetaChange } from '../shared/types'
 import { createLibraryHandlers } from './libraryIpc'
 
 function stub(): { lib: LibraryBackend; calls: Record<string, unknown[][]> } {
@@ -454,6 +454,140 @@ describe('library bridge handlers', () => {
   it('takes no arguments for loadMeta', async () => {
     const { lib } = stub()
     await expect(createLibraryHandlers(lib).loadMeta()).resolves.toEqual({ folders: [], feeds: [] })
+  })
+})
+
+describe('structure of synced accounts', () => {
+  // `feedbin-a1` syncs; `miniflux-b2` has no adapter, so its rows stay the reader's to edit.
+  const SYNCED = 'feedbin-a1'
+  const isSyncedAccount = (id: string): boolean => id === SYNCED
+  const meta: LibraryMeta = {
+    folders: [
+      { id: 'local-folder', name: 'Mine' },
+      // Not shaped like a sync id: only the stored row says whose it is.
+      { id: 'legacy-folder', name: 'Tech', accountId: SYNCED },
+      { id: 'mini-folder', name: 'M', accountId: 'miniflux-b2' }
+    ],
+    feeds: [
+      { ...(feed as LibraryMeta['feeds'][number]), id: 'local-feed' },
+      { ...(feed as LibraryMeta['feeds'][number]), id: 'legacy-feed', accountId: SYNCED },
+      { ...(feed as LibraryMeta['feeds'][number]), id: 'mini-feed', accountId: 'miniflux-b2' }
+    ]
+  }
+  const empty = { upsertFolders: [], deleteFolderIds: [], upsertFeeds: [], deleteFeedIds: [] }
+
+  function setup(): {
+    h: ReturnType<typeof createLibraryHandlers>
+    calls: Record<string, unknown[][]>
+  } {
+    const { lib, calls } = stub()
+    lib.loadMeta = async () => {
+      ;(calls.loadMeta ??= []).push([])
+      return meta
+    }
+    return { h: createLibraryHandlers(lib, { isSyncedAccount }), calls }
+  }
+  const sent = (calls: Record<string, unknown[][]>): MetaChange =>
+    calls.applyMetaChange[0][0] as MetaChange
+
+  it('drops upserts that name a synced account, and keeps the rest', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { h, calls } = setup()
+    await h.applyMetaChange({
+      ...empty,
+      upsertFolders: [
+        { id: 'new-local', name: 'N' },
+        { id: 'sneaky', name: 'S', accountId: SYNCED }
+      ],
+      upsertFeeds: [
+        { ...feed, id: 'f-local' },
+        { ...feed, id: 'f-sneaky', accountId: SYNCED },
+        { ...feed, id: 'f-mini', accountId: 'miniflux-b2' }
+      ]
+    })
+    expect(sent(calls).upsertFolders.map((f) => f.id)).toEqual(['new-local'])
+    expect(sent(calls).upsertFeeds.map((f) => f.id)).toEqual(['f-local', 'f-mini'])
+    expect(warn).toHaveBeenCalledTimes(1)
+    // The warning names no ids, titles or addresses.
+    expect(JSON.stringify(warn.mock.calls)).not.toMatch(/sneaky|feedbin|a\.example/)
+    warn.mockRestore()
+  })
+
+  it('drops an upsert that would move a synced row out of its account', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { h, calls } = setup()
+    await h.applyMetaChange({
+      ...empty,
+      upsertFolders: [{ id: 'legacy-folder', name: 'Renamed' }],
+      upsertFeeds: [{ ...feed, id: 'legacy-feed', title: 'Renamed' }]
+    })
+    // Nothing is left to apply, so nothing is written.
+    expect(calls.applyMetaChange).toBeUndefined()
+    warn.mockRestore()
+  })
+
+  it('attributes a deletion by the stored row’s account', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { h, calls } = setup()
+    await h.applyMetaChange({
+      ...empty,
+      deleteFolderIds: ['local-folder', 'legacy-folder', 'mini-folder'],
+      deleteFeedIds: ['local-feed', 'legacy-feed', 'mini-feed', 'missing']
+    })
+    expect(sent(calls).deleteFolderIds).toEqual(['local-folder', 'mini-folder'])
+    expect(sent(calls).deleteFeedIds).toEqual(['local-feed', 'mini-feed', 'missing'])
+    warn.mockRestore()
+  })
+
+  it('attributes a deletion by its sync id when the row isn’t stored (yet)', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { h, calls } = setup()
+    await h.applyMetaChange({
+      ...empty,
+      deleteFolderIds: [`${SYNCED}:d:Tech`, 'miniflux-b2:d:M'],
+      deleteFeedIds: [`${SYNCED}:f:123`, 'local-feed'],
+      upsertFeeds: [{ ...feed, id: `${SYNCED}:f:456` }]
+    })
+    expect(sent(calls).deleteFolderIds).toEqual(['miniflux-b2:d:M'])
+    expect(sent(calls).deleteFeedIds).toEqual(['local-feed'])
+    expect(sent(calls).upsertFeeds).toEqual([])
+    warn.mockRestore()
+  })
+
+  it('passes Local changes through untouched, and reads nothing for an empty change', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { h, calls } = setup()
+    await h.applyMetaChange(empty)
+    expect(calls.loadMeta).toBeUndefined()
+    expect(calls.applyMetaChange).toHaveLength(1)
+    const local = {
+      upsertFolders: [{ id: 'local-folder', name: 'Renamed' }],
+      deleteFolderIds: ['x'],
+      upsertFeeds: [{ ...feed, id: 'local-feed' }],
+      deleteFeedIds: ['y']
+    }
+    await h.applyMetaChange(local)
+    expect(calls.applyMetaChange[1][0]).toEqual(local)
+    expect(warn).not.toHaveBeenCalled()
+    warn.mockRestore()
+  })
+
+  it('checks nothing without the option, as before sync', async () => {
+    const { lib, calls } = stub()
+    await createLibraryHandlers(lib).applyMetaChange({
+      ...empty,
+      upsertFeeds: [{ ...feed, accountId: SYNCED }],
+      deleteFeedIds: [`${SYNCED}:f:1`]
+    })
+    expect(calls.loadMeta).toBeUndefined()
+    expect(sent(calls).upsertFeeds).toHaveLength(1)
+    expect(sent(calls).deleteFeedIds).toHaveLength(1)
+  })
+
+  it('still lets a synced account’s data be removed', async () => {
+    const { h, calls } = setup()
+    await h.removeAccountData(SYNCED)
+    expect(calls.removeAccountData).toEqual([[SYNCED]])
   })
 })
 

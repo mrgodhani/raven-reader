@@ -24,7 +24,9 @@ export function registerIpc(
   /** Translates in the language current at the time of each call, for the file dialogs. */
   t: Translate,
   /** The OS languages as read at startup, before anything changes the environment they come from. */
-  preferred: () => readonly string[] = () => app.getPreferredSystemLanguages()
+  preferred: () => readonly string[] = () => app.getPreferredSystemLanguages(),
+  /** True for a syncing account, whose feeds and folders the renderer may not change. */
+  isSyncedAccount: (accountId: string) => boolean = () => false
 ): { secrets: SecretStore } {
   const store = createJsonStore(join(userDataDir, 'raven'))
   const secrets = createSecretStore({
@@ -50,13 +52,16 @@ export function registerIpc(
     return store.write(key, value)
   })
 
-  for (const [name, handler] of Object.entries(createLibraryHandlers(library))) {
+  for (const [name, handler] of Object.entries(
+    createLibraryHandlers(library, { isSyncedAccount })
+  )) {
     ipcMain.handle(`library:${name}`, (_e, ...args: unknown[]) => handler(...args))
   }
 
   ipcMain.handle('library:problem', () => libraryProblem)
 
-  // The `ai.` names are refused here: an AI key is written only through `ai:saveKey`.
+  // The `ai.` and `account.` names are refused here: an AI key is written only through
+  // `ai:saveKey`, a sync account's secret only through `sync:verifyAndSave`.
   const secretHandlers = createSecretsHandlers(secrets)
   ipcMain.handle('secrets:set', (_e, name: unknown, value: unknown) =>
     secretHandlers.set(name, value)

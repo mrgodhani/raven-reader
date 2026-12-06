@@ -2,6 +2,7 @@
 // one is checked here and rebuilt from known fields before it reaches the database. Kept free of
 // Electron imports so it can be tested in plain Node; ipc.ts registers these on ipcMain.
 import { ERROR_CODES, isHttpStatus, type CodedError } from '../shared/errors'
+import { remoteIdOf } from '../shared/sync/ids'
 import { isSafeExternalUrl } from '../shared/url'
 import type {
   ArticleFilter,
@@ -326,14 +327,68 @@ function feedCheck(v: unknown): FeedCheckResult {
   return fail('check')
 }
 
+export interface LibraryHandlerOptions {
+  /**
+   * True for an account whose service syncs: its feeds and folders come from the service, so the
+   * renderer may not create, change, move or delete them. Default: none.
+   */
+  isSyncedAccount?: (accountId: string) => boolean
+}
+
+/**
+ * Drops the rows of a change that touch a synced account's structure. A row is that account's when
+ * the change names it (`accountId`), when the stored row is its (an upsert can't move a row out of
+ * its account), or when its id is a sync id (`<account>:f|d:…`), which covers a row the sync is
+ * writing at this moment. Deletions carry ids only, so the stored rows are read once, and only
+ * when the change has rows at all.
+ */
+const rowCount = (c: MetaChange): number =>
+  c.upsertFolders.length + c.deleteFolderIds.length + c.upsertFeeds.length + c.deleteFeedIds.length
+
+async function withoutSyncedRows(
+  library: LibraryBackend,
+  change: MetaChange,
+  isSynced: (accountId: string) => boolean
+): Promise<MetaChange> {
+  if (rowCount(change) === 0) return change
+  const meta = await library.loadMeta()
+  const folderAccount = new Map(meta.folders.map((f) => [f.id, f.accountId]))
+  const feedAccount = new Map(meta.feeds.map((f) => [f.id, f.accountId]))
+  const synced = (
+    rowId: string,
+    stored: Map<string, string | undefined>,
+    named?: string
+  ): boolean => {
+    const bySyncId = remoteIdOf(rowId)?.accountId
+    return [named, stored.get(rowId), bySyncId].some((a) => a !== undefined && isSynced(a))
+  }
+  return {
+    upsertFolders: change.upsertFolders.filter((f) => !synced(f.id, folderAccount, f.accountId)),
+    deleteFolderIds: change.deleteFolderIds.filter((id) => !synced(id, folderAccount)),
+    upsertFeeds: change.upsertFeeds.filter((f) => !synced(f.id, feedAccount, f.accountId)),
+    deleteFeedIds: change.deleteFeedIds.filter((id) => !synced(id, feedAccount))
+  }
+}
+
 /**
  * One handler per LibraryBackend method. The clock is never taken from the renderer: the
  * optional `now` of importItems and applyFeedCheck is for tests, so it is dropped here.
  */
-export function createLibraryHandlers(library: LibraryBackend): LibraryHandlers {
+export function createLibraryHandlers(
+  library: LibraryBackend,
+  { isSyncedAccount }: LibraryHandlerOptions = {}
+): LibraryHandlers {
   return {
     loadMeta: () => library.loadMeta(),
-    applyMetaChange: async (change) => library.applyMetaChange(metaChange(change)),
+    applyMetaChange: async (raw) => {
+      const change = metaChange(raw)
+      if (!isSyncedAccount) return library.applyMetaChange(change)
+      const kept = await withoutSyncedRows(library, change, isSyncedAccount)
+      if (rowCount(kept) === rowCount(change)) return library.applyMetaChange(change)
+      // The log names no ids, titles or addresses.
+      console.warn('[library] Ignored changes to a synced account’s feeds or folders')
+      if (rowCount(kept) > 0) await library.applyMetaChange(kept)
+    },
     counts: async (q) => {
       const o = object(q, 'counts')
       return library.counts({ account: id(o.account, 'account'), today: today(o.today) })

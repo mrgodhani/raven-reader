@@ -80,7 +80,9 @@
       "showAll": "Show all articles",
       "nothingTitle": "Nothing here yet",
       "nothingFavourites": "Star an article while reading to keep it here.",
-      "nothingSource": "Articles from this source will appear here once they arrive."
+      "nothingSource": "Articles from this source will appear here once they arrive.",
+      "syncFirstTitle": "{name} hasn’t synced yet",
+      "syncFirstBody": "Articles from {host} appear here after the first sync."
     },
     "catchUp": {
       "one": "Catch up on {count} unread",
@@ -112,7 +114,11 @@
     "ai-refused": "The provider declined to answer this.",
     "ai-model-unavailable": "This model isn’t available with your key.",
     "ai-empty": "The model finished without writing anything. A model that reasons at length may need a larger budget.",
-    "keychain-unavailable": "Your system keychain isn’t available, so Raven can’t store the key safely."
+    "keychain-unavailable": "Your system keychain isn’t available, so Raven can’t store the key safely.",
+    "sync-auth": "The service didn’t accept the sign-in details.",
+    "sync-rate-limit": "The service asked Raven to slow down. Raven will try again later.",
+    "sync-server": "The service had a problem on its side. Try again later.",
+    "sync-bad-response": "The service answered with something Raven didn’t understand."
   },
   "shell": {
     "sidebar": {
@@ -142,7 +148,6 @@
       "importingInto": "Importing into Local",
       "importingFeeds": "Importing feeds",
       "importProgress": "{status} · {done} of {total}",
-      "syncNotConnected": "{account} · sync not connected",
       "sampleLibrary": "Sample library",
       "yourLibrary": "Your library",
       "paused": "Paused",
@@ -157,7 +162,16 @@
       },
       "refreshManual": "{library} · manual refresh",
       "refreshNever": "{library} · not refreshed yet",
-      "refreshSyncAccount": "Refresh isn’t available for sync accounts yet"
+      "refreshSyncAccount": "Refresh isn’t available for sync accounts yet",
+      "syncing": "{account} · syncing…",
+      "synced": "{account} · synced {time}",
+      "syncNever": "{account} · not synced yet",
+      "syncFailed": "Couldn’t sync {account}. {problem}",
+      "syncSignIn": "{account} needs you to sign in again.",
+      "syncUnsupported": "{account} · sync isn’t available for {service} yet",
+      "syncAccount": "Sync {account}",
+      "syncSettings": "Account settings",
+      "addFeedOnService": "Add feeds to {account} on {service}."
     },
     "accounts": {
       "local": "Local",
@@ -168,7 +182,8 @@
         "other": "{count} unread"
       },
       "addAccount": "Add account…",
-      "manageAccounts": "Manage accounts…"
+      "manageAccounts": "Manage accounts…",
+      "needsSignIn": "Needs sign-in"
     },
     "resizeSidebar": "Resize sidebar",
     "resizeList": "Resize article list"
@@ -237,7 +252,9 @@
       "notConnected": "{name} isn’t connected yet. Its feeds appear here once sync is connected.",
       "noFeeds": "You don’t follow any feeds yet. Add one to get started.",
       "foldersDescription": "Deleting a folder never unsubscribes you: its feeds move to Unfiled.",
-      "noFolders": "No folders yet."
+      "noFolders": "No folders yet.",
+      "managedOnService": "Subscriptions and folders for this account are managed on {service}.",
+      "openService": "Open {service}"
     },
     "export": {
       "title": "Export to OPML",
@@ -434,7 +451,28 @@
       "removeAccount": "Remove account…",
       "removeTitle": "Remove {name}?",
       "removeDescription": "Raven forgets this account, deletes its key from your keychain and removes its library from this computer. Nothing changes on {host}.",
-      "removeConfirm": "Remove account"
+      "removeConfirm": "Remove account",
+      "verifying": "Checking…",
+      "credentialsRejected": "{service} didn’t accept these details. Check them and try again.",
+      "lastSynced": "Last synced {time}",
+      "neverSynced": "Not synced yet",
+      "syncingNow": "Syncing…",
+      "syncFailed": "The last sync didn’t finish. {problem}",
+      "pendingChanges": {
+        "one": "{count} change waiting to be sent",
+        "other": "{count} changes waiting to be sent"
+      },
+      "syncNow": "Sync now",
+      "signInAgain": "Sign in again",
+      "signInTitle": "Sign in to {name} again",
+      "signInDescription": "Enter your current {service} details. Raven checks them with {host} before saving them.",
+      "needsSignIn": "{service} stopped accepting the saved details. Sign in again to keep syncing.",
+      "syncUnavailable": "Sync isn’t available for {service} yet.",
+      "syncingDescription": "Your {service} account. Raven keeps a copy of its library on this computer and sends what you read and star back to {host}.",
+      "removePending": {
+        "one": "{count} change that hasn’t been sent yet will be discarded.",
+        "other": "{count} changes that haven’t been sent yet will be discarded."
+      }
     },
     "ai": {
       "title": "AI",

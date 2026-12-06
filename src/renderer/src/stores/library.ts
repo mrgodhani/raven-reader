@@ -16,7 +16,7 @@ import { useI18n } from '@/composables/useI18n'
 import { defaultLibraryBackend } from '@/lib/backend'
 import * as ops from '@/lib/library'
 import { diffMeta, isEmptyChange } from '@/lib/metaDiff'
-import { LOCAL_ACCOUNT, withoutAccount, scopeLibrary } from '@/lib/accounts'
+import { LOCAL_ACCOUNT, accountOf, withoutAccount, scopeLibrary } from '@/lib/accounts'
 import { localDayRange } from '@/lib/time'
 import type { DiscoveredFeed } from '@/lib/discovery'
 import { applyImport, type ImportPlan } from '@/lib/opml'
@@ -401,6 +401,30 @@ export const useLibraryStore = defineStore('library', () => {
     await refreshCounts()
   }
 
+  /**
+   * Takes one sync account's folders and feeds as the library now holds them, after a sync. Unlike
+   * a refresh, feeds come and go here, so that account's slice is replaced whole. The reader's flags
+   * for its articles are dropped so lists read the synced state, unless a change is still being
+   * saved. Assigns `lib` directly, so no change is sent back to the backend.
+   */
+  async function reloadAccount(accountId: string): Promise<void> {
+    if (accountId === LOCAL_ACCOUNT) return
+    const fresh = await enqueue((b) => b.loadMeta())
+    if (!fresh) return
+    const mine = (item: { accountId?: string }): boolean => accountOf(item) === accountId
+    lib.value = {
+      ...lib.value,
+      folders: [...lib.value.folders.filter((f) => !mine(f)), ...fresh.folders.filter(mine)],
+      feeds: [...lib.value.feeds.filter((f) => !mine(f)), ...fresh.feeds.filter(mine)]
+    }
+    if (pendingWrites === 0) {
+      const prefix = `${accountId}:`
+      for (const id of [...flags.keys()]) if (id.startsWith(prefix)) flags.delete(id)
+    }
+    articlesVersion.value++
+    await refreshCounts()
+  }
+
   /** Runs a call on the library after every write made so far; undefined when there is no library. */
   const run = enqueue
 
@@ -444,6 +468,7 @@ export const useLibraryStore = defineStore('library', () => {
     importPlan,
     recordCheck,
     reloadAfterRefresh,
+    reloadAccount,
     run,
     moveSelected,
     deleteSelected

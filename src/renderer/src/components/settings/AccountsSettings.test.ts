@@ -1,6 +1,8 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { reactive } from 'vue'
+import type { AccountSyncStatus } from '@shared/sync/types'
 import type { SyncAccount } from '@shared/types'
 import { createMemoryBackend } from '@/lib/persist'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
@@ -15,6 +17,63 @@ const secrets = {
   delete: vi.fn(async () => undefined)
 }
 
+// The sync store is mocked with the contract's shape; the bridge underneath is not reached.
+const hoisted = vi.hoisted(() => ({ statuses: {} as Record<string, unknown> }))
+const sync = {
+  verifyAndSave: vi.fn(async (...args: unknown[]) => ({ ok: args.length >= 0 }) as unknown),
+  syncNow: vi.fn(async (...args: unknown[]) => void args.length),
+  pushAccounts: vi.fn(async () => undefined)
+}
+vi.mock('@/stores/sync', () => ({
+  useSyncStore: () => ({
+    ...sync,
+    get statuses() {
+      return hoisted.statuses
+    },
+    statusOf: (id: string) => hoisted.statuses[id]
+  })
+}))
+const statuses = reactive(hoisted.statuses) as Record<string, AccountSyncStatus>
+hoisted.statuses = statuses
+const setStatus = (s: Partial<AccountSyncStatus> & { accountId: string }): void => {
+  statuses[s.accountId] = reactive({
+    phase: 'idle',
+    lastSyncAt: null,
+    error: null,
+    pending: 0,
+    ...s
+  }) as AccountSyncStatus
+}
+
+// A service with no adapter, to check what the form shows for one.
+vi.mock('@shared/sync/services', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@shared/sync/services')>()
+  const SERVICES = {
+    ...actual.SERVICES,
+    testsvc: {
+      id: 'testsvc',
+      name: 'Testsvc',
+      protocol: null,
+      auth: 'basic',
+      server: { kind: 'fixed', origin: 'https://api.testsvc.example' },
+      fields: {
+        blurb: 'settings.accounts.blurbMiniflux',
+        secret: 'settings.accounts.apiKey',
+        enterSecret: 'settings.accounts.enterApiKey',
+        username: 'settings.accounts.email',
+        enterUsername: 'settings.accounts.enterEmail'
+      }
+    }
+  }
+  return {
+    ...actual,
+    SERVICES,
+    serviceOf: (id: string) => (SERVICES as Record<string, unknown>)[id],
+    isSyncable: (id: string) =>
+      (SERVICES as Record<string, { protocol: unknown }>)[id].protocol !== null
+  }
+})
+
 const work: SyncAccount = {
   id: 'miniflux-1',
   service: 'miniflux',
@@ -28,7 +87,12 @@ beforeEach(async () => {
   setActivePinia(createPinia())
   secrets.set.mockClear()
   secrets.delete.mockClear()
-  ;(window as unknown as { api: unknown }).api = { platform: 'darwin', secrets }
+  sync.verifyAndSave.mockReset()
+  sync.verifyAndSave.mockResolvedValue({ ok: true })
+  sync.syncNow.mockClear()
+  sync.pushAccounts.mockClear()
+  for (const k of Object.keys(statuses)) delete statuses[k]
+  ;(window as unknown as { api: unknown }).api = { platform: 'darwin', secrets, sync: {} }
   await useSettingsStore().init(createMemoryBackend())
   await useLibraryStore().init(await sampleLibraryBackend())
 })
@@ -78,11 +142,20 @@ describe('AccountsSettings', () => {
       'https://home.example.com'
     ])
     expect(settings.state.accounts.map((a) => a.name)).toEqual([undefined, 'Miniflux 2'])
-    expect(secrets.set).toHaveBeenCalledTimes(2)
+    // The secret goes to the main process, which checks it and keeps it; the renderer never writes it.
+    expect(sync.verifyAndSave).toHaveBeenCalledTimes(2)
+    expect(sync.verifyAndSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        service: 'miniflux',
+        serverUrl: 'https://home.example.com',
+        secret: 'key-123'
+      })
+    )
+    expect(secrets.set).not.toHaveBeenCalled()
 
     const addFeedbin = async (): Promise<void> => {
       await w.get('[data-action="add-account"]').trigger('click')
-      await w.findAll('[role="radio"]')[2].trigger('click')
+      await w.findAll('[role="radio"]')[2].trigger('click') // Feedbin
       await flushPromises()
       await w.get('#sync-user').setValue('me@example.com')
       await w.get('#sync-secret').setValue('pw')
@@ -94,6 +167,22 @@ describe('AccountsSettings', () => {
     await addFeedbin()
     expect(settings.state.accounts).toHaveLength(3)
     expect(w.text()).toContain('This account is already in Raven.')
+    w.unmount()
+  })
+
+  it('adds nothing when the main process refuses the sign-in', async () => {
+    sync.verifyAndSave.mockResolvedValueOnce({ ok: false, error: { code: 'sync-auth' } } as never)
+    sync.verifyAndSave.mockResolvedValueOnce({
+      ok: false,
+      error: { code: 'keychain-unavailable' }
+    } as never)
+    const w = mountPage()
+    await addMiniflux(w, 'home.example.com')
+    expect(w.text()).toContain('Miniflux didn’t accept these details')
+    await w.get('[data-add-account-form]').trigger('submit')
+    await flushPromises()
+    expect(w.text()).toContain('your system keychain isn’t available')
+    expect(useSettingsStore().state.accounts).toEqual([])
     w.unmount()
   })
 
@@ -148,6 +237,180 @@ describe('AccountsSettings', () => {
     const w = mountPage()
     expect(w.find('[data-add-account-form]').exists()).toBe(true)
     expect(useUiStore().addAccountRequested).toBe(false)
+    w.unmount()
+  })
+
+  it('renders the add form from the registry, so a descriptor added there appears with its fields', async () => {
+    const w = mountPage()
+    await w.get('[data-action="add-account"]').trigger('click')
+    const radios = w.findAll('[role="radio"]')
+    expect(radios).toHaveLength(4)
+    await radios[3].trigger('click')
+    await flushPromises()
+    expect(w.text()).toContain('Testsvc')
+    expect(w.find('#sync-server').exists()).toBe(false) // fixed server
+    expect(w.find('#sync-user').exists()).toBe(true)
+    await w.get('#sync-user').setValue('me@example.com')
+    await w.get('#sync-secret').setValue('k')
+    await w.get('[data-add-account-form]').trigger('submit')
+    await flushPromises()
+    expect(sync.verifyAndSave).toHaveBeenCalledWith(
+      expect.objectContaining({ service: 'testsvc', serverUrl: 'https://api.testsvc.example' })
+    )
+    w.unmount()
+  })
+
+  it('shows Checking… while verifying and says why in place on a network error', async () => {
+    let finish!: (v: unknown) => void
+    sync.verifyAndSave.mockReturnValueOnce(new Promise((r) => (finish = r)))
+    const w = mountPage()
+    await w.get('[data-action="add-account"]').trigger('click')
+    await w.findAll('[role="radio"]')[2].trigger('click') // Feedbin: has an adapter
+    await flushPromises()
+    await w.get('#sync-user').setValue('me@example.com')
+    await w.get('#sync-secret').setValue('k')
+    await w.get('[data-add-account-form]').trigger('submit')
+    expect(w.get('[data-add-account-form] button[type="submit"]').text()).toBe('Checking…')
+    finish({ ok: false, error: { code: 'timeout' } })
+    await flushPromises()
+    expect(w.get('[data-add-account-form]').text()).not.toContain('Checking…')
+    expect(w.find('[role="alert"]').exists()).toBe(true)
+    expect(useSettingsStore().state.accounts).toEqual([])
+    expect(sync.pushAccounts).not.toHaveBeenCalled()
+    w.unmount()
+  })
+
+  it('says Saving…, not Checking…, for a service without an adapter, which checks nothing', async () => {
+    let finish!: (v: unknown) => void
+    sync.verifyAndSave.mockReturnValueOnce(new Promise((r) => (finish = r)))
+    const w = mountPage()
+    await w.get('[data-action="add-account"]').trigger('click')
+    await w.get('#sync-server').setValue('home.example.com')
+    await w.get('#sync-secret').setValue('k')
+    await w.get('[data-add-account-form]').trigger('submit')
+    expect(w.get('[data-add-account-form] button[type="submit"]').text()).toBe('Saving…')
+    finish({ ok: true })
+    await flushPromises()
+    w.unmount()
+  })
+
+  it('on success sends the account list, then starts the first sync for a syncable service only', async () => {
+    const w = mountPage()
+    await w.get('[data-action="add-account"]').trigger('click')
+    await w.findAll('[role="radio"]')[2].trigger('click')
+    await flushPromises()
+    await w.get('#sync-user').setValue('me@example.com')
+    await w.get('#sync-secret').setValue('pw')
+    await w.get('[data-add-account-form]').trigger('submit')
+    await flushPromises()
+    const id = useSettingsStore().state.accounts[0].id
+    expect(sync.pushAccounts).toHaveBeenCalledTimes(1)
+    expect(sync.syncNow).toHaveBeenCalledWith(id)
+    w.unmount()
+    const w2 = mountPage()
+    sync.syncNow.mockClear()
+    await addMiniflux(w2, 'home.example.com') // no adapter yet
+    expect(sync.pushAccounts).toHaveBeenCalledTimes(2)
+    expect(sync.syncNow).not.toHaveBeenCalled()
+    w2.unmount()
+  })
+
+  const feedbin: SyncAccount = {
+    id: 'feedbin-1',
+    service: 'feedbin',
+    serverUrl: 'https://api.feedbin.com',
+    username: 'me@example.com',
+    hasSecret: true,
+    addedAt: '2026-11-29T10:00:00Z'
+  }
+
+  it('shows the sync state, pending count and Sync now for a syncable account', async () => {
+    useSettingsStore().state.accounts.push({ ...feedbin })
+    setStatus({
+      accountId: 'feedbin-1',
+      phase: 'synced',
+      lastSyncAt: new Date(Date.now() - 5 * 60_000).toISOString(),
+      pending: 3
+    })
+    const w = mountPage()
+    await w.get('[data-account-row="feedbin-1"]').trigger('click')
+    const text = w.get('[data-account-details]').text()
+    expect(text).toContain('Last synced 5 min ago')
+    expect(text).toContain('3 changes waiting to be sent')
+    await w.get('[data-action="sync-now"]').trigger('click')
+    expect(sync.syncNow).toHaveBeenCalledWith('feedbin-1')
+    statuses['feedbin-1'].phase = 'syncing'
+    await flushPromises()
+    expect(w.get('[data-action="sync-now"]').attributes('disabled')).toBeDefined()
+    expect(w.get('[data-account-details]').text()).toContain('Syncing…')
+    w.unmount()
+  })
+
+  it('says the account has not synced, and why a sync failed', async () => {
+    useSettingsStore().state.accounts.push({ ...feedbin })
+    const w = mountPage()
+    await w.get('[data-account-row="feedbin-1"]').trigger('click')
+    expect(w.get('[data-sync-status]').text()).toBe('Not synced yet')
+    setStatus({ accountId: 'feedbin-1', phase: 'failed', error: { code: 'timeout' } })
+    await flushPromises()
+    expect(w.get('[data-sync-status]').text()).toContain('The last sync didn’t finish.')
+    w.unmount()
+  })
+
+  it('signs in again with the same account id and does not start a sync itself', async () => {
+    useSettingsStore().state.accounts.push({ ...feedbin })
+    setStatus({ accountId: 'feedbin-1', phase: 'needs-sign-in' })
+    const w = mountPage()
+    await w.get('[data-account-row="feedbin-1"]').trigger('click')
+    expect(w.get('[data-sync-status]').text()).toContain('stopped accepting')
+    await w.get('[data-action="sign-in-again"]').trigger('click')
+    await w.get('#signin-secret').setValue('new-pw')
+    await w.get('[data-sign-in-form]').trigger('submit')
+    await flushPromises()
+    expect(sync.verifyAndSave).toHaveBeenCalledWith(
+      expect.objectContaining({ accountId: 'feedbin-1', service: 'feedbin', secret: 'new-pw' })
+    )
+    expect(sync.syncNow).not.toHaveBeenCalled()
+    expect(w.find('[data-sign-in-form]').exists()).toBe(false)
+    w.unmount()
+  })
+
+  it('keeps the sign-in form open and explains when the new details are refused', async () => {
+    useSettingsStore().state.accounts.push({ ...feedbin })
+    setStatus({ accountId: 'feedbin-1', phase: 'needs-sign-in' })
+    sync.verifyAndSave.mockResolvedValueOnce({ ok: false, error: { code: 'sync-auth' } })
+    const w = mountPage()
+    await w.get('[data-account-row="feedbin-1"]').trigger('click')
+    await w.get('[data-action="sign-in-again"]').trigger('click')
+    await w.get('#signin-secret').setValue('bad')
+    await w.get('[data-sign-in-form]').trigger('submit')
+    await flushPromises()
+    expect(w.get('[data-sign-in-form]').text()).toContain('Feedbin didn’t accept these details')
+    w.unmount()
+  })
+
+  it('says sync is unavailable for a service with no adapter', async () => {
+    useSettingsStore().state.accounts.push({ ...work })
+    const w = mountPage()
+    await w.get('[data-account-row="miniflux-1"]').trigger('click')
+    expect(w.get('[data-sync-unavailable]').text()).toContain(
+      'Sync isn’t available for Miniflux yet'
+    )
+    expect(w.find('[data-action="sync-now"]').exists()).toBe(false)
+    w.unmount()
+  })
+
+  it('mentions unsent changes in the remove dialog when there are any', async () => {
+    useSettingsStore().state.accounts.push({ ...feedbin })
+    setStatus({ accountId: 'feedbin-1', phase: 'synced', pending: 1 })
+    const w = mountPage()
+    await w.get('[data-account-row="feedbin-1"]').trigger('click')
+    await w.get('[data-action="remove-account"]').trigger('click')
+    await vi.waitFor(() =>
+      expect(document.body.textContent).toContain(
+        '1 change that hasn’t been sent yet will be discarded.'
+      )
+    )
     w.unmount()
   })
 })

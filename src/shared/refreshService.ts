@@ -16,6 +16,12 @@ export interface RefreshServiceDeps {
   broadcast(status: RefreshStatus): void
   /** Called once per distinct unusable cron expression, which then runs as the default interval. */
   onInvalidCron?(cron: string): void
+  /**
+   * Runs after the Local run, inside the same run (sync of every signed-in account), before the
+   * last-run time is saved. The run, and so no-overlap, lasts until it settles. A throw is logged
+   * and doesn't stop the last-run time being saved.
+   */
+  afterRun?: () => Promise<void>
 }
 
 export interface RefreshService {
@@ -45,6 +51,8 @@ export function createRefreshService(deps: RefreshServiceDeps): RefreshService {
   let timer: unknown = null
   let dueAt: Date | null = null
   let status: RefreshStatus = { phase: 'idle', done: 0, total: 0, failed: 0, lastRunAt: null }
+  /** The whole run (Local, then `afterRun`, then saving), while one is going. */
+  let current: Promise<void> | null = null
   const warnedCrons = new Set<string>()
 
   const publish = (next: Partial<RefreshStatus>): void => {
@@ -58,6 +66,7 @@ export function createRefreshService(deps: RefreshServiceDeps): RefreshService {
   })
 
   const ticking = (): boolean => refreshTicking({ prefs, windowOpen })
+  const busy = (): boolean => current !== null
 
   function clear(): void {
     if (timer !== null) deps.clearTimer(timer)
@@ -67,7 +76,7 @@ export function createRefreshService(deps: RefreshServiceDeps): RefreshService {
 
   function reschedule(): void {
     clear()
-    if (!started || !ticking() || runner.running) return
+    if (!started || !ticking() || busy()) return
     const now = deps.now()
     const due = nextRunAt(prefs, now, lastRunAt)
     if (!due) return
@@ -86,15 +95,20 @@ export function createRefreshService(deps: RefreshServiceDeps): RefreshService {
     // A long wait was taken in steps: not due yet, so wait again.
     if (due && due.getTime() - now.getTime() > TOLERANCE_MS) return reschedule()
     // A run still going means this one is skipped, not queued.
-    if (runner.running) return
+    if (busy()) return
     void runNow()
   }
 
   async function runNow(): Promise<void> {
-    if (runner.running) {
-      await runner.run().catch(() => {})
-      return
-    }
+    if (current) return current
+    current = runOnce().finally(() => {
+      current = null
+      reschedule()
+    })
+    return current
+  }
+
+  async function runOnce(): Promise<void> {
     clear()
     publish({ phase: 'running', done: 0, total: 0, failed: 0 })
     try {
@@ -106,16 +120,22 @@ export function createRefreshService(deps: RefreshServiceDeps): RefreshService {
     // Counts stay as the last progress reported them, so the footer can say how it went.
     lastRunAt = ended
     publish({ phase: 'idle', lastRunAt: ended.toISOString() })
+    if (deps.afterRun) {
+      try {
+        await deps.afterRun()
+      } catch (error) {
+        console.warn('The step after refresh failed', error)
+      }
+    }
     try {
       await deps.saveLastRunAt(ended.toISOString())
     } catch (error) {
       console.warn('Couldn’t save when refresh last ran', error)
     }
-    reschedule()
   }
 
   function dueNow(): boolean {
-    return ticking() && !runner.running && isDueAtLaunch(prefs, deps.now(), lastRunAt)
+    return ticking() && !busy() && isDueAtLaunch(prefs, deps.now(), lastRunAt)
   }
 
   function checkCron(): void {

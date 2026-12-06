@@ -8,6 +8,7 @@ import { sampleLibraryBackend } from '@/lib/sampleBackend'
 import { useLibraryStore } from './library'
 import { useRefreshStore } from './refresh'
 import { useSettingsStore } from './settings'
+import { useSyncStore } from './sync'
 
 const idle = (over: Partial<RefreshStatus> = {}): RefreshStatus => ({
   phase: 'idle',
@@ -93,22 +94,40 @@ describe('refresh store', () => {
     expect(driver.now).toHaveBeenCalledTimes(1)
   })
 
-  it('Refresh now does nothing in a sync account, which has nothing to refresh yet', async () => {
+  const account = (service: 'miniflux' | 'feedbin') => ({
+    id: `${service}-1`,
+    service,
+    serverUrl: 'https://r.example',
+    username: '',
+    hasSecret: true,
+    addedAt: '2026-11-29T10:00:00Z'
+  })
+
+  it('Refresh now does nothing in a sync account whose service has no adapter', async () => {
     const { driver } = fakeDriver()
     const settings = useSettingsStore()
-    settings.state.accounts.push({
-      id: 'mf',
-      service: 'miniflux',
-      serverUrl: 'https://r.example',
-      username: '',
-      hasSecret: true,
-      addedAt: '2026-11-29T10:00:00Z'
-    })
-    settings.state.account = 'mf'
+    settings.state.accounts.push(account('miniflux'))
+    settings.state.account = 'miniflux-1'
     const store = useRefreshStore()
     await store.init(driver)
+    const syncNow = vi.spyOn(useSyncStore(), 'syncNow').mockResolvedValue()
     expect(store.canRefresh).toBe(false)
     await store.refreshNow()
+    expect(driver.now).not.toHaveBeenCalled()
+    expect(syncNow).not.toHaveBeenCalled()
+  })
+
+  it('Refresh now syncs a syncable account instead of running the Local refresh', async () => {
+    const { driver } = fakeDriver()
+    const settings = useSettingsStore()
+    settings.state.accounts.push(account('feedbin'))
+    settings.state.account = 'feedbin-1'
+    const store = useRefreshStore()
+    await store.init(driver)
+    const syncNow = vi.spyOn(useSyncStore(), 'syncNow').mockResolvedValue()
+    expect(store.canRefresh).toBe(true)
+    await store.refreshNow()
+    expect(syncNow).toHaveBeenCalledWith('feedbin-1')
     expect(driver.now).not.toHaveBeenCalled()
   })
 

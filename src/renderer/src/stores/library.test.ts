@@ -384,6 +384,69 @@ describe('after a refresh ran outside the store', () => {
   })
 })
 
+describe('reloadAccount', () => {
+  const remoteFeed = (over: Record<string, unknown> = {}) => ({
+    id: 'miniflux-1:f:1',
+    accountId: 'miniflux-1',
+    title: 'Synced feed',
+    url: 'https://example.com/feed',
+    siteUrl: 'https://example.com',
+    folderId: null,
+    color: '#7a7a7a',
+    kind: 'article' as const,
+    status: 'ok' as const,
+    ...over
+  })
+
+  it('replaces that account’s folders and feeds and leaves the rest, sending no change back', async () => {
+    const library = useLibraryStore()
+    const local = library.lib.feeds.filter((f) => !f.accountId).length
+    const stale = remoteFeed({ id: 'miniflux-1:f:old', title: 'Gone' })
+    library.lib = { ...library.lib, feeds: [...library.lib.feeds, stale] }
+    const fresh = remoteFeed()
+    vi.spyOn(backend, 'loadMeta').mockResolvedValue({
+      folders: library.lib.folders,
+      feeds: [...library.lib.feeds.filter((f) => !f.accountId), fresh]
+    } as never)
+    const apply = vi.spyOn(backend, 'applyMetaChange')
+    const version = library.articlesVersion
+    await library.reloadAccount('miniflux-1')
+    const remote = library.lib.feeds.filter((f) => f.accountId === 'miniflux-1')
+    expect(remote.map((f) => f.id)).toEqual([fresh.id])
+    expect(library.lib.feeds.filter((f) => !f.accountId)).toHaveLength(local)
+    expect(library.articlesVersion).toBe(version + 1)
+    expect(apply).not.toHaveBeenCalled()
+  })
+
+  it('forgets that account’s remembered flags, and only its own', async () => {
+    const library = useLibraryStore()
+    library.noteFlags([
+      { id: 'miniflux-1:a', read: true, favourite: false },
+      { id: 'local-article', read: true, favourite: false }
+    ] as never)
+    await library.reloadAccount('miniflux-1')
+    expect(library.stateFor('miniflux-1:a').read).toBe(false)
+    expect(library.stateFor('local-article').read).toBe(true)
+  })
+
+  it('keeps the flags while a write is still being saved', async () => {
+    const library = useLibraryStore()
+    library.noteFlags([{ id: 'miniflux-1:a', read: true, favourite: false }] as never)
+    let release: () => void = () => {}
+    vi.spyOn(backend, 'setRead')
+      .mockImplementationOnce(() => new Promise<void>((resolve) => (release = resolve)))
+      .mockResolvedValue(undefined)
+    library.setRead('other', true)
+    await flushPromises()
+    const done = library.reloadAccount('miniflux-1')
+    // A write made after the reload was asked for is still queued when the reload finishes.
+    library.setRead('other2', true)
+    release()
+    await done
+    expect(library.stateFor('miniflux-1:a').read).toBe(true)
+  })
+})
+
 describe('setReadMany', () => {
   it('is exported and sets many flags at once', async () => {
     const library = useLibraryStore()

@@ -28,6 +28,7 @@ function setup(
     lastRunAt?: string | null
     windowOpen?: boolean
     feeds?: () => Promise<RefreshableFeed[]>
+    afterRun?: () => Promise<void>
   } = {}
 ) {
   let saved: string | null = options.lastRunAt ?? null
@@ -56,6 +57,7 @@ function setup(
     },
     broadcast: (s) => broadcasts.push(s),
     onInvalidCron,
+    ...(options.afterRun ? { afterRun: options.afterRun } : {}),
     runnerDeps: {
       feeds: options.feeds ?? (async () => [{ id: 'f1', url: 'https://a.example/feed' }]),
       fetch,
@@ -239,5 +241,57 @@ describe('refresh service', () => {
     service.stop()
     await vi.advanceTimersByTimeAsync(60 * MIN)
     expect(fetch).not.toHaveBeenCalled()
+  })
+})
+
+describe('refresh service: afterRun (sync after Local)', () => {
+  it('runs after the Local run and before the last-run time is saved', async () => {
+    const seen: Array<{ fetches: number; saved: string | null }> = []
+    let probe = (): void => {}
+    const { service, fetch, saved } = setup(interval(30), {
+      lastRunAt: iso(1 * MIN),
+      afterRun: async () => probe()
+    })
+    probe = () => seen.push({ fetches: fetch.mock.calls.length, saved: saved() })
+    await service.start()
+    const before = saved()
+    await service.refreshNow()
+    expect(seen).toEqual([{ fetches: 1, saved: before }])
+    expect(saved()).toBe(new Date().toISOString())
+    expect(service.status().phase).toBe('idle')
+  })
+
+  it('a failing afterRun is logged and the last-run time is still saved', async () => {
+    const afterRun = vi.fn(async () => {
+      throw new Error('sync broke')
+    })
+    const { service, saved } = setup(interval(30), { lastRunAt: iso(1 * MIN), afterRun })
+    await service.start()
+    await service.refreshNow()
+    expect(afterRun).toHaveBeenCalledTimes(1)
+    expect(saved()).toBe(new Date().toISOString())
+    expect(console.warn).toHaveBeenCalled()
+    expect(service.status().phase).toBe('idle')
+  })
+
+  it('never overlaps: Refresh now during afterRun joins the run', async () => {
+    let release!: () => void
+    const afterRun = vi.fn(() => new Promise<void>((r) => (release = r)))
+    const { service, fetch, saved } = setup(interval(15), { lastRunAt: iso(1 * MIN), afterRun })
+    await service.start()
+    const first = service.refreshNow()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(afterRun).toHaveBeenCalledTimes(1)
+    const second = service.refreshNow()
+    // A due timer while afterRun is still going is skipped, not queued.
+    await vi.advanceTimersByTimeAsync(20 * MIN)
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(afterRun).toHaveBeenCalledTimes(1)
+    const savedBefore = saved()
+    release()
+    await Promise.all([first, second])
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(afterRun).toHaveBeenCalledTimes(1)
+    expect(saved()).not.toBe(savedBefore)
   })
 })

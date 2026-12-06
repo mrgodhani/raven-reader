@@ -14,7 +14,11 @@ import {
   parseFullParam,
   parseLangParam,
   parseRefreshParam,
-  previewAiBridge
+  parseSyncErrorParam,
+  parseSyncParam,
+  previewAiBridge,
+  previewSyncBridge,
+  previewSyncStatuses
 } from './preview'
 
 describe('parseLangParam', () => {
@@ -122,5 +126,56 @@ describe('?catchup= in applyPreviewParams', () => {
     expect(useSettingsStore(pinia).state.theme).toBe('dark')
     expect(ui.catchUp).toEqual({ kind: 'all' })
     expect(useAiDigestStore(pinia).stateByKey(ui.catchUpKey!).phase).toBe('done')
+  })
+})
+
+describe('sync preview', () => {
+  it.each(['syncing', 'synced', 'failed', 'signin', 'unsupported'])('parses sync=%s', (v) => {
+    expect(parseSyncParam(`?sync=${v}`)).toBe(v)
+  })
+
+  it.each(['?sync=other', '?sync=', '?theme=dark'])('ignores %j', (s) => {
+    expect(parseSyncParam(s)).toBeNull()
+  })
+
+  it('names the error, defaulting to sync-server', () => {
+    expect(parseSyncErrorParam('?syncerror=sync-auth')).toEqual({ code: 'sync-auth' })
+    expect(parseSyncErrorParam('?syncerror=http')).toEqual({ code: 'sync-server' })
+    expect(parseSyncErrorParam('?syncerror=nope')).toEqual({ code: 'sync-server' })
+    expect(parseSyncErrorParam('')).toEqual({ code: 'sync-server' })
+  })
+
+  it('failed carries the error and pending changes; the others none', () => {
+    const [failed] = previewSyncStatuses('failed', { code: 'sync-auth' })
+    expect(failed).toMatchObject({ phase: 'failed', error: { code: 'sync-auth' }, pending: 3 })
+    expect(previewSyncStatuses('synced')[0]).toMatchObject({ phase: 'synced', pending: 0 })
+    expect(previewSyncStatuses('signin')[0].phase).toBe('needs-sign-in')
+    expect(previewSyncStatuses('unsupported').map((s) => s.phase)).toEqual([
+      'synced',
+      'unsupported'
+    ])
+  })
+
+  it('the fake bridge answers the state and keeps nothing', async () => {
+    const bridge = previewSyncBridge(previewSyncStatuses('syncing'))
+    expect((await bridge.status())[0].phase).toBe('syncing')
+    expect(await bridge.verifyAndSave({} as never)).toEqual({ ok: true })
+    const seen: string[] = []
+    bridge.onStatus((s) => seen.push(s.phase))
+    expect(seen).toEqual(['syncing'])
+  })
+
+  it('opens the demo Feedbin account behind window.api.sync', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const settings = useSettingsStore(pinia)
+    await settings.init(createMemoryBackend())
+    await applyPreviewParams(pinia, '?sync=failed&syncerror=sync-rate-limit')
+    expect(settings.state.account).toBe('feedbin-demo')
+    const api = (window as unknown as { api: { sync: { status(): Promise<unknown[]> } } }).api
+    expect(await api.sync.status()).toEqual([
+      expect.objectContaining({ phase: 'failed', error: { code: 'sync-rate-limit' } })
+    ])
+    delete (window as unknown as { api?: unknown }).api
   })
 })

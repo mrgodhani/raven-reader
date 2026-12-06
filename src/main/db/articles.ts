@@ -1,6 +1,6 @@
 // Articles: import, paging, search, reading state and counts. List queries select light
 // columns only; the body is read by `getArticle` when an article is opened.
-import { and, desc, eq, inArray, isNull, ne, or, sql, type SQL } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNotNull, isNull, ne, or, sql, type SQL } from 'drizzle-orm'
 import { articleId, feedAfterCheck, newArticles, readingMinutes } from '../../shared/articles'
 import { foldForIndex, normalizeText } from '../../shared/text'
 import type {
@@ -19,7 +19,7 @@ import type {
 } from '../../shared/types'
 import type { Db } from './index'
 import { chunks, feedFromRow, feedToRow } from './library'
-import { articles, feeds, meta } from './schema'
+import { articles, feeds, meta, syncOutbox } from './schema'
 
 /** What the read and insert helpers need, so a transaction works as well as the database. */
 type Executor = Pick<Db, 'select' | 'insert'>
@@ -266,23 +266,127 @@ export function counts(db: Db, { account, today }: CountsQuery): Counts {
 
 // ---- Reading state ----
 
-export function setRead(db: Db, ids: string[], read: boolean): void {
-  db.transaction((tx) => {
-    for (const part of chunks(ids)) {
-      tx.update(articles).set({ isRead: read }).where(inArray(articles.id, part)).run()
+/** An open transaction: reading-state writes and their outbox entries always share one. */
+type Tx = Pick<Db, 'select' | 'insert' | 'update' | 'delete'>
+
+const outboxKey = (accountId: string, articleId: string): string => `${accountId}\u0000${articleId}`
+
+type OutboxField = (typeof syncOutbox.$inferSelect)['field']
+
+/**
+ * Queues the changed articles of sync feeds, in the caller's transaction. A queued row exists
+ * only while the value differs from what the service last confirmed, so a change to an article
+ * that already has one cancels it; otherwise the new target value is queued. Local articles
+ * (no `account_id`) queue nothing. Adds each account whose outbox changed to `queued`.
+ */
+function queueChanges(
+  tx: Tx,
+  changedIds: string[],
+  field: OutboxField,
+  value: boolean,
+  queued: Set<string> | undefined
+): void {
+  const queuedAt = new Date().toISOString()
+  for (const part of chunks(changedIds)) {
+    const targets = tx
+      .select({ articleId: articles.id, accountId: feeds.accountId })
+      .from(articles)
+      .innerJoin(feeds, eq(articles.feedId, feeds.id))
+      .where(and(inArray(articles.id, part), isNotNull(feeds.accountId)))
+      .all() as { articleId: string; accountId: string }[]
+    if (targets.length === 0) continue
+    const existing = new Set(
+      tx
+        .select({ accountId: syncOutbox.accountId, articleId: syncOutbox.articleId })
+        .from(syncOutbox)
+        .where(
+          and(
+            eq(syncOutbox.field, field),
+            inArray(
+              syncOutbox.articleId,
+              targets.map((t) => t.articleId)
+            )
+          )
+        )
+        .all()
+        .map((r) => outboxKey(r.accountId, r.articleId))
+    )
+    const cancelled = new Map<string, string[]>()
+    const added: (typeof syncOutbox.$inferInsert)[] = []
+    for (const t of targets) {
+      queued?.add(t.accountId)
+      if (existing.has(outboxKey(t.accountId, t.articleId))) {
+        const ids = cancelled.get(t.accountId) ?? []
+        ids.push(t.articleId)
+        cancelled.set(t.accountId, ids)
+      } else {
+        added.push({ accountId: t.accountId, articleId: t.articleId, field, value, queuedAt })
+      }
     }
+    for (const [accountId, ids] of cancelled) {
+      tx.delete(syncOutbox)
+        .where(
+          and(
+            eq(syncOutbox.accountId, accountId),
+            eq(syncOutbox.field, field),
+            inArray(syncOutbox.articleId, ids)
+          )
+        )
+        .run()
+    }
+    // Five columns per row: a chunk of 500 stays well under SQLite's bound-value limit.
+    if (added.length) tx.insert(syncOutbox).values(added).run()
+  }
+}
+
+/** Sets `is_read` on the rows whose value really changes, queues them, and returns their ids. */
+function writeRead(
+  tx: Tx,
+  ids: string[],
+  read: boolean,
+  queued: Set<string> | undefined
+): string[] {
+  const changed: string[] = []
+  for (const part of chunks(ids)) {
+    for (const r of tx
+      .update(articles)
+      .set({ isRead: read })
+      .where(and(inArray(articles.id, part), ne(articles.isRead, read)))
+      .returning({ id: articles.id })
+      .all()) {
+      changed.push(r.id)
+    }
+  }
+  queueChanges(tx, changed, 'read', read, queued)
+  return changed
+}
+
+/**
+ * Marks articles read or unread. Changes of sync articles are queued in the same transaction;
+ * the accounts whose outbox changed are added to `queued`, for a push after commit.
+ */
+export function setRead(db: Db, ids: string[], read: boolean, queued?: Set<string>): void {
+  db.transaction((tx) => {
+    writeRead(tx, ids, read, queued)
   })
 }
 
-/** Returns the new favourite value; an unknown id changes nothing and reads as not a favourite. */
-export function toggleFavourite(db: Db, id: string): boolean {
-  const row = db
-    .update(articles)
-    .set({ isFavourite: sql`not ${articles.isFavourite}` })
-    .where(eq(articles.id, id))
-    .returning({ favourite: articles.isFavourite })
-    .get()
-  return row?.favourite ?? false
+/**
+ * Returns the new favourite value; an unknown id changes nothing and reads as not a favourite.
+ * A sync article's change is queued in the same transaction, its account added to `queued`.
+ */
+export function toggleFavourite(db: Db, id: string, queued?: Set<string>): boolean {
+  return db.transaction((tx) => {
+    const row = tx
+      .update(articles)
+      .set({ isFavourite: sql`not ${articles.isFavourite}` })
+      .where(eq(articles.id, id))
+      .returning({ favourite: articles.isFavourite })
+      .get()
+    if (!row) return false
+    queueChanges(tx, [id], 'favourite', row.favourite, queued)
+    return row.favourite
+  })
 }
 
 /** Saves the page's full text and its reading time; content_html stays as the feed sent it. */
@@ -296,8 +400,9 @@ export function setFullContent(db: Db, id: string, html: string): void {
 /**
  * Marks every unread article the filter's view holds. Like the unread count, search and the open
  * article's exemption don't narrow it. Returns the ids it changed, so Undo is setRead(ids, false).
+ * Sync articles are queued in the same transaction, their accounts added to `queued`.
  */
-export function markAllRead(db: Db, filter: ArticleFilter): string[] {
+export function markAllRead(db: Db, filter: ArticleFilter, queued?: Set<string>): string[] {
   return db.transaction((tx) => {
     const where = filterCondition(
       tx,
@@ -311,9 +416,8 @@ export function markAllRead(db: Db, filter: ArticleFilter): string[] {
       .where(where)
       .all()
       .map((r) => r.id)
-    for (const part of chunks(ids)) {
-      tx.update(articles).set({ isRead: true }).where(inArray(articles.id, part)).run()
-    }
+    // All of them are unread inside this transaction, so every one changes and is queued.
+    writeRead(tx, ids, true, queued)
     return ids
   })
 }

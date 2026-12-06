@@ -8,7 +8,12 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
-    include: ['src/main/db/**/*.test.ts'],
+    // The sync engine's and sync service's tests write to a real database too.
+    include: [
+      'src/main/db/**/*.test.ts',
+      'src/main/sync/engine.test.ts',
+      'src/main/sync/service.test.ts'
+    ],
     // One file at a time, so the performance gates aren't measured while other files compete for the CPU.
     fileParallelism: false,
     restoreMocks: true

@@ -12,6 +12,7 @@ import { useAiStore } from './stores/ai'
 import { useRefreshStore } from './stores/refresh'
 import { announceLibraryProblem } from './stores/saveNotice'
 import { useSettingsStore } from './stores/settings'
+import { useSyncStore } from './stores/sync'
 
 const app = createApp(App)
 const pinia = createPinia()
@@ -33,6 +34,10 @@ if (import.meta.env.DEV) {
   const { applyPreviewParams } = await import('./dev/preview')
   await applyPreviewParams(pinia, window.location.search)
 }
+
+// Tells the main process which sync accounts exist and follows their progress. After the dev preview,
+// whose `?sync=` states install a fake bridge the store must talk to.
+await useSyncStore(pinia).init()
 
 app.mount('#app')
 announceLibraryProblem(libraryProblem).catch((error) => console.error(error))

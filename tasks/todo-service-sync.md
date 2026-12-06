@@ -6,7 +6,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
 
 ## Wave 0 (3 agents)
 
-- [ ] T0 [Sonnet]: Sync contracts, service registry and bridge stubs
+- [x] T0 [Sonnet]: Sync contracts, service registry and bridge stubs
   - Acceptance:
     - `src/shared/sync/types.ts` holds the port's neutral types, capabilities, constants, `AccountSyncStatus` and `SyncPhase`, with `parseAccountRefs` and `parseVerifyInput`. The validators rebuild from known fields only and reject unknown services, account ids over 200 characters, and secrets over 4,096 characters.
     - `src/shared/sync/services.ts` holds `SERVICES` (Feedbin → protocol `feedbin`, fixed `https://api.feedbin.com`; Miniflux and FreshRSS → protocol `null`), `serviceOf` and `isSyncable`. `lib/accounts.ts` takes `SERVICE_NAMES` and `accountHost` from it, with behaviour unchanged.
@@ -17,7 +17,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
   - Depends on: none
   - Files: `src/shared/sync/types.ts` (+ test), `src/shared/sync/services.ts` (+ test), `src/main/sync/protocols/types.ts`, `src/shared/types.ts`, `src/preload/index.ts`, `src/renderer/src/lib/backend.ts` (+ test), `src/renderer/src/lib/accounts.ts`, plus one-line stubs in existing `RavenApi` fakes. That's over five files, because the contract must land at once to typecheck.
 
-- [ ] T1 [Sonnet]: `sync_state` and `sync_outbox` tables and their migration
+- [x] T1 [Sonnet]: `sync_state` and `sync_outbox` tables and their migration
   - Acceptance:
     - `schema.ts` declares the tables with the spec's columns: `sync_state` keyed by `account_id`; `sync_outbox` keyed by `(account_id, article_id, field)`, with `field` in `read`/`favourite`, `value` boolean, `queued_at` not null, and an index on `account_id`.
     - `npx drizzle-kit generate` writes `drizzle/0004_*.sql`, its snapshot and the journal entry. The SQL is read and looks right. No released migration is edited.
@@ -26,7 +26,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
   - Depends on: none
   - Files: `src/main/db/schema.ts`, `drizzle/0004_*.sql`, `drizzle/meta/*`, `src/main/db/schema.test.ts`
 
-- [ ] T2 [Sonnet]: `sync-*` error codes and their messages
+- [x] T2 [Sonnet]: `sync-*` error codes and their messages
   - Acceptance:
     - `ERROR_CODES` gains `sync-auth`, `sync-rate-limit`, `sync-server` and `sync-bad-response`, each with a message key.
     - The messages are written in `en.json` first, then in all 14 other catalogs as drafts, in plain, specific sentences that never quote a service's own text. `TRANSLATING.md` status rows are updated.
@@ -37,7 +37,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
 
 ## Wave 1 (5 agents)
 
-- [ ] P1 [Sonnet]: Local ⇄ remote ids
+- [x] P1 [Sonnet]: Local ⇄ remote ids
   - Acceptance:
     - `src/shared/sync/ids.ts` implements the plan's contract. Remote ids are escaped so `:` and `%` can't collide. `remoteIdOf` returns `null` for Local ids and malformed input.
     - Round-trip tests cover integers, 64-bit decimal strings above 2^53, hex and ObjectId strings, ids containing `:`, and folder names containing `:` and non-Latin text (E5).
@@ -45,7 +45,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
   - Depends on: T0
   - Files: `src/shared/sync/ids.ts` (+ test)
 
-- [ ] P2 [Opus]: Reconciliation (snapshot and delta)
+- [x] P2 [Opus]: Reconciliation (snapshot and delta)
   - Acceptance:
     - `src/shared/sync/reconcile.ts` exports `reconcileSnapshot(local, snapshot, pending)` and `reconcileDelta(local, delta, pending)`. Both return `{ read, unread, favourite, unfavourite }` lists of local article ids and never touch an id in `pending` (keyed `id|field`).
     - Snapshot: read = not in `unread`; favourite = in `starred`. Ids present remotely but not locally are returned separately as `missing`, for `entriesByIds`.
@@ -55,7 +55,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
   - Depends on: T0
   - Files: `src/shared/sync/reconcile.ts` (+ test)
 
-- [ ] P3 [Sonnet]: Structure → `MetaChange`
+- [x] P3 [Sonnet]: Structure → `MetaChange`
   - Acceptance:
     - `src/shared/sync/structure.ts` exports `structureChange(accountId, current: LibraryMeta, remote: RemoteFeed[]): MetaChange`, touching only that account's feeds and folders.
     - A feed in several folders goes in the first, alphabetically, by a locale-independent case fold. A feed in none is unfiled. Folders no feed uses are deleted. Renames and moves are upserts. Feeds missing remotely are deleted. Icons are kept when the service sends none.
@@ -65,7 +65,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
   - Depends on: T0, P1 (ids; P3 may stub with the contract until P1 lands in the same wave)
   - Files: `src/shared/sync/structure.ts` (+ test)
 
-- [ ] P4 [Opus]: Restricted transport and auth strategies
+- [x] P4 [Opus]: Restricted transport and auth strategies
   - Acceptance:
     - `createSyncTransport({ origin, auth, dispatcher?, allowPrivateHost? })` sends only to `origin`, which must be https when the descriptor's server is fixed. It refuses redirects (an error, never followed), URLs with credentials, other hosts and ports, bodies over `SYNC_MAX_BODY_BYTES`, and requests past `SYNC_TIMEOUT_MS`, and it honours the abort signal.
     - Status mapping: `401`/`403` → `sync-auth`; `429` → `sync-rate-limit` with `retryAfterMs` from `Retry-After` (seconds or HTTP date, else the default); `5xx` → `sync-server`; network failures → `network` or `timeout`; `304` is returned as `notModified`, not as an error.
@@ -75,7 +75,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
   - Depends on: T0
   - Files: `src/main/sync/transport.ts` (+ test), `src/main/sync/auth/basic.ts`, `src/main/sync/auth/tokenHeader.ts`, `src/main/sync/auth/types.ts`, `src/main/sync/auth/auth.test.ts`
 
-- [ ] P5 [Sonnet]: Sync state and outbox queries
+- [x] P5 [Sonnet]: Sync state and outbox queries
   - Acceptance:
     - `src/main/db/sync.ts` implements the plan's contract over T1's tables.
     - `removeAccountData` in `repository.ts` also deletes the account's `sync_state` and `sync_outbox` rows, in its existing transaction.
@@ -86,7 +86,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
 
 ## Wave 2 (2 agents)
 
-- [ ] P6 [Opus]: Queue local changes in the same transaction
+- [x] P6 [Opus]: Queue local changes in the same transaction
   - Acceptance:
     - `setRead`, `toggleFavourite` and `markAllRead` in `src/main/db/articles.ts` change only rows whose value really changes. In the same transaction, they queue each changed article of a feed that has an `account_id` in `sync_outbox`: insert the target value, or delete the row if one exists (a second change returns the value to the one last confirmed by the service).
     - Local articles queue nothing. `repository.ts` calls an injected `onQueued(accountIds)` after commit, for the debounced push.
@@ -96,7 +96,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
   - Depends on: P5
   - Files: `src/main/db/articles.ts`, `src/main/db/articles.test.ts`, `src/main/db/repository.ts`, `src/main/db/repository.test.ts`
 
-- [ ] C1 [Opus]: Provider contract suite, `MockAccount` and fake provider
+- [x] C1 [Opus]: Provider contract suite, `MockAccount` and fake provider
   - Acceptance:
     - `src/main/sync/testing/mockAccount.ts` is a neutral account model (feeds with folder names, entries with `created` order, unread and starred sets, changes since a token) with helpers to mutate it.
     - `src/main/sync/providerContract.ts` exports `runProviderContract(name, makeHarness)`. The harness supplies the provider, a transport over its mock interceptors, the `MockAccount`, and a way to inject failures. Cases are the spec's list: verify; `sync-auth`; structure and `not-modified`; paging to the end; resuming from a mid-run cursor; snapshot or delta state matching the account; push set semantics (the same change twice gives the same result); `gone`; `429` with `Retry-After`; `5xx`; malformed body → `sync-bad-response`; ids above 2^53. It has no protocol-specific assertion.
@@ -107,7 +107,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
 
 ## Wave 3 (2 agents)
 
-- [ ] F1 [Opus]: Feedbin adapter
+- [x] F1 [Opus]: Feedbin adapter
   - Acceptance:
     - `src/main/sync/protocols/feedbin/` holds:
       - `adapter.ts`: spec 22–30, with capabilities as in spec 23;
@@ -121,7 +121,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
   - Depends on: C1, P1
   - Files: `src/main/sync/protocols/feedbin/adapter.ts`, `map.ts`, `mockFeedbin.ts`, `__fixtures__/*`, `feedbin.test.ts`, `src/main/sync/protocols/index.ts`
 
-- [ ] E1 [Opus]: Sync engine (template method)
+- [x] E1 [Opus]: Sync engine (template method)
   - Acceptance:
     - `createSyncEngine(deps)` runs one sync of one account (spec 5–9): push in `maxPushBatch` batches and drop accepted and gone ids; structure → `structureChange` → `applyMetaChange`; entries page by page, saving articles and then the cursor in one transaction per page; state by snapshot (with `entriesByIds` for missing ids, in `maxFetchByIds` batches) or by delta (saving the token); finally the last-sync time.
     - The first sync's `from` is now minus `FIRST_SYNC_DAYS`. Articles are written with `localArticleId` and the Local article rules in `src/shared/articles.ts`. The feed kind is inferred from entries.
@@ -133,7 +133,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
 
 ## Wave 4 (2 agents)
 
-- [ ] E2 [Opus]: Sync service and the refresh hook
+- [x] E2 [Opus]: Sync service and the refresh hook
   - Acceptance:
     - `createSyncService(deps)` keeps one queue per account (never two syncs of one account at once; accounts independent).
       - `syncAll()` syncs every account whose service `isSyncable` and that isn't in Needs sign-in.
@@ -145,11 +145,12 @@ Each task is run by one subagent on the model named in its title, test-first. A 
     - `setAccounts(refs)` adds and removes accounts, and cancels a removed account's running sync.
     - `createRefreshService` gains optional `afterRun`, awaited after the Local run inside `runNow` (no-overlap holds; existing tests unchanged; a new test shows the order and that an `afterRun` failure doesn't stop `lastRunAt` being saved).
     - Fake timers cover debounce, back-off, and one account failing while another succeeds.
+    - **Ids that can't be placed** (found in E1): in snapshot mode, unread or starred ids whose feed isn't in the account (Feedbin keeps stars from unsubscribed feeds) would be fetched again on every sync. The engine gains an optional `skipIds` input and reports `unplaceable` remote ids in its outcome. The service keeps them per account in memory, so they cost one fetch per launch, not one per sync, and the six-request no-change sync holds. A test covers both.
   - Verify: `npx vitest run src/main/sync/service.test.ts src/shared/refreshService.test.ts`
   - Depends on: E1
-  - Files: `src/main/sync/service.ts` (+ test), `src/shared/refreshService.ts`, `src/shared/refreshService.test.ts`
+  - Files: `src/main/sync/service.ts` (+ test), `src/shared/refreshService.ts`, `src/shared/refreshService.test.ts`, `src/main/sync/engine.ts` and `engine.test.ts` (the `skipIds` / `unplaceable` addition only)
 
-- [ ] I1 [Opus]: IPC, secret routing, saved accounts, and wiring
+- [x] I1 [Opus]: IPC, secret routing, saved accounts, and wiring
   - Acceptance:
     - `src/main/sync/ipc.ts` validates every argument (`parseVerifyInput`, `parseAccountRefs`, account ids) and registers `sync:verifyAndSave`, `sync:syncNow`, `sync:status` and `sync:setAccounts`.
       - `verifyAndSave`: for a syncable service, it builds the transport and adapter and calls `verify`, and on success writes `account.<id>`. For `protocol: null` it only writes the secret. It never returns or logs the secret.
@@ -163,12 +164,12 @@ Each task is run by one subagent on the model named in its title, test-first. A 
 
 ## Checkpoint (after wave 4)
 
-- [ ] All four checks pass. The engine syncs the fake provider in both modes, and Feedbin passes the contract.
-- [ ] Review with the human if the port changed shape during waves 2 to 4.
+- [x] All four checks pass. The engine syncs the fake provider in both modes, and Feedbin passes the contract.
+- [x] Review with the human if the port changed shape during waves 2 to 4. (It didn't: E2 added `skipIds` and `unplaceable` to the engine's own input and outcome, not to `SyncProvider`.)
 
 ## Wave 5 (5 agents)
 
-- [ ] R1 [Sonnet]: Sync store, sidebar foot, Refresh button, library reload
+- [x] R1 [Sonnet]: Sync store, sidebar foot, Refresh button, library reload
   - Acceptance:
     - `stores/sync.ts` (`useSyncStore`) holds per-account status from `status()` and `onStatus`, pushes `setAccounts` on load and on every change to `settings.state.accounts`, and exposes `syncNow`.
     - `library.reloadAccount(id)` behaves as the plan describes and sends no `MetaChange`, asserted.
@@ -176,26 +177,30 @@ Each task is run by one subagent on the model named in its title, test-first. A 
     - The sidebar foot shows spec 15's states with the plan's keys, and `syncNotConnected` is removed.
   - Verify: `npx vitest run src/renderer/src/stores/sync.test.ts src/renderer/src/stores/library.test.ts src/renderer/src/stores/refresh.test.ts src/renderer/src/components/shell/Sidebar.test.ts`
   - Depends on: I1
-  - Files: `src/renderer/src/stores/sync.ts` (+ test), `src/renderer/src/stores/library.ts` (+ test), `src/renderer/src/stores/refresh.ts` (+ test), `src/renderer/src/components/shell/Sidebar.vue` (+ test)
+  - Files: `src/renderer/src/stores/sync.ts` (+ test), `src/renderer/src/stores/library.ts` (+ test), `src/renderer/src/stores/refresh.ts` (+ test), `src/renderer/src/components/shell/Sidebar.vue` (+ test), `src/renderer/src/main.ts` (calls the sync store's `init`)
 
-- [ ] R2 [Sonnet]: Settings › Accounts from the registry
+- [x] R2 [Sonnet]: Settings › Accounts from the registry
   - Acceptance:
     - The add-account form is rendered from `SERVICES` (fields, labels, fixed server, help link), replacing the component's own `SERVICES` table. A test-only descriptor injected in a test appears with its fields (E4).
     - Save calls `sync.verifyAndSave`, shows "Checking…" while it runs, saves nothing and says why on `sync-auth` or a network error, and adds the account only on `ok`.
     - Details show the last sync time, the pending count, Sync now, Needs sign-in with Sign in again (which reuses verify), and the unavailable state for services without an adapter. The remove dialog mentions changes that will be discarded when there are any.
   - Verify: `npx vitest run src/renderer/src/components/settings/AccountsSettings.test.ts`
   - Depends on: R1 (store contract only; it can mock the store and run in the same wave)
+  - Note (from T0): the descriptor's `fields` are `blurb`, `secret`, `enterSecret`, `username?` and `enterUsername?`. The component's own table names them `secretLabel`, `userLabel` and `enterUser`, and is removed here.
+  - Note (from I1): `verifyAndSave` already runs from this form (interim), and the main process refuses it with `keychain-unavailable` before asking the service when the keychain would keep the secret as plain text. Main registers an account only through `sync.setAccounts`, and `setAccounts` doesn't start a sync. So after a new account is saved, the store must send the account list and then call `sync.syncNow(id)` (behaviour 1: the first sync starts on success). Sign in again needs neither: main calls `signedIn` itself.
   - Files: `src/renderer/src/components/settings/AccountsSettings.vue` (+ test)
 
-- [ ] R3 [Sonnet]: Feeds & folders read-only for sync accounts
+- [x] R3 [Sonnet]: Feeds & folders read-only for sync accounts
   - Acceptance:
     - When the open account's service has an empty `structureWrite`, `FeedsSettings` shows its feeds and folders with selection, move, edit, delete and folder controls disabled. One line reads `settings.feeds.managedOnService`, with a link from the descriptor's `helpUrl` opened through the existing safe-external path.
     - Local is unchanged.
-  - Verify: `npx vitest run src/renderer/src/components/settings/FeedsSettings.test.ts`
+    - The article list's empty state for a syncable account before its first sync reads `list.empty.syncFirstTitle` and `syncFirstBody`, not the not-connected copy, which stays for services without an adapter.
+    - The account switcher marks an account in Needs sign-in with `shell.accounts.needsSignIn` (behaviour 3).
+  - Verify: `npx vitest run src/renderer/src/components/settings/FeedsSettings.test.ts src/renderer/src/components/reader/ArticleList.test.ts src/renderer/src/components/shell`
   - Depends on: T0
-  - Files: `src/renderer/src/components/settings/FeedsSettings.vue` (+ test)
+  - Files: `src/renderer/src/components/settings/FeedsSettings.vue`, `components/reader/ArticleList.vue`, `components/shell/AccountSwitcher.vue` (+ tests)
 
-- [ ] R4 [Sonnet]: Strings for R1 to R3
+- [x] R4 [Sonnet]: Strings for R1 to R3
   - Acceptance:
     - The plan's keys are written in `en.json` first, then in all 14 other catalogs as drafts, with plurals where marked. `syncNotConnected` is removed from every catalog. `TRANSLATING.md` status rows are updated.
     - Parity, plural, placeholder and punctuation checks pass once R1 to R3 land (the orchestrator runs them at the end of the wave).
@@ -203,7 +208,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
   - Depends on: T2
   - Files: `src/shared/i18n/catalogs/*.json`, `src/shared/i18n/TRANSLATING.md`
 
-- [ ] R5 [Sonnet]: Dev preview states
+- [x] R5 [Sonnet]: Dev preview states
   - Acceptance:
     - `?sync=syncing|synced|failed|signin|unsupported` (with `&syncerror=<code>`) opens a demo Feedbin account on a fake `sync` bridge where nothing is stored or sent, documented in the file's header comment and in CLAUDE.md's list.
   - Verify: `npx vitest run src/renderer/src/dev`
@@ -212,7 +217,7 @@ Each task is run by one subagent on the model named in its title, test-first. A 
 
 ## Wave 6 (3 agents)
 
-- [ ] A1 [Sonnet]: Architecture test for the provider boundary
+- [x] A1 [Sonnet]: Architecture test for the provider boundary
   - Acceptance:
     - `src/main/sync/sync.arch.test.ts` implements E1:
       - Feedbin's endpoint paths (`/v2/`) and wire field names (`feed_id`, `created_at`, `unread_entries`, `starred_entries`, `taggings`) appear only under `src/main/sync/protocols/feedbin/` and in fixtures.
@@ -223,14 +228,14 @@ Each task is run by one subagent on the model named in its title, test-first. A 
   - Depends on: wave 5
   - Files: `src/main/sync/sync.arch.test.ts`
 
-- [ ] X1 [Sonnet]: Performance gate
+- [x] X1 [Sonnet]: Performance gate
   - Acceptance:
     - A database test syncs 5,000 unread entries into an account through the engine with `fakeProvider` on a library already holding 50,000 Local articles. The list and count queries stay within the existing `perf.test.ts` targets.
   - Verify: `npm run test:db -- src/main/db/perf.test.ts`
   - Depends on: E1
   - Files: `src/main/db/perf.test.ts`
 
-- [ ] D1 [Haiku]: Docs
+- [x] D1 [Haiku]: Docs
   - Acceptance:
     - `CLAUDE.md` gains a **Sync** architecture section (port, registry, engine, outbox, transport, where things live) and an "Adding a sync provider" checklist matching the spec (E6). Its Accounts section stops saying sync isn't wired.
     - `PRODUCT.md`'s build status says Feedbin sync is built and the smoke check is open.
@@ -240,5 +245,5 @@ Each task is run by one subagent on the model named in its title, test-first. A 
 
 ## Checkpoint (complete)
 
-- [ ] Every spec criterion passes except 12. All four checks are green.
+- [x] Every spec criterion passes except 12. All four checks are green.
 - [ ] Smoke check (user): add a real Feedbin account. Confirm the first sync, then a read and a star in both directions, then Needs sign-in after changing the password on feedbin.com. Record real responses with the secret stripped, and correct any fixture that differs.

@@ -16,6 +16,8 @@ import {
   Trash2
 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
+import { errorMessage } from '@shared/errors'
+import { isSyncable } from '@shared/sync/services'
 import type { Feed, SourceView } from '@shared/types'
 import ravenMark from '@/assets/brand/raven-mark.svg'
 import ConfirmDialog from '@/components/dialogs/ConfirmDialog.vue'
@@ -34,13 +36,14 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useAccounts } from '@/composables/useAccounts'
 import { isMac } from '@/composables/useApp'
 import { useI18n } from '@/composables/useI18n'
-import { accountLabel, localize } from '@/lib/accounts'
+import { SERVICE_NAMES, accountLabel, localize } from '@/lib/accounts'
 import { describeSchedule } from '@/lib/cron'
 import { describeStoredError } from '@/lib/errorText'
 import { formatAgo } from '@/lib/time'
 import { truncTitle as vTruncTitle } from '@/lib/truncTitle'
 import { useLibraryStore } from '@/stores/library'
 import { useSettingsStore } from '@/stores/settings'
+import { useSyncStore } from '@/stores/sync'
 import { useUiStore } from '@/stores/ui'
 import { useOpmlImportStore } from '@/stores/opmlImport'
 import { useRefreshStore } from '@/stores/refresh'
@@ -49,6 +52,7 @@ const ui = useUiStore()
 const library = useLibraryStore()
 const settings = useSettingsStore()
 const refresh = useRefreshStore()
+const sync = useSyncStore()
 const mac = isMac()
 // The macOS window buttons sit at the physical top-left. In a left-to-right layout that is over the
 // sidebar, which keeps a title-bar band for them; in right-to-left the sidebar is on the right and
@@ -57,11 +61,26 @@ const lightsOverSidebar = computed(() => mac && dir.value !== 'rtl')
 const { t, format, dir, locale } = useI18n()
 const { current, hasSyncAccounts, canAddFeeds } = useAccounts()
 const currentName = computed(() => localize(t, accountLabel(current.value)))
-const addFeedTip = computed(() =>
-  canAddFeeds.value
-    ? t('shell.sidebar.addFeed')
+/** The open account when it is a sync account, with its service's name and whether it can sync. */
+const syncAccount = computed(() => {
+  const entry = current.value
+  if (entry.kind !== 'sync') return null
+  return {
+    id: entry.id,
+    service: SERVICE_NAMES[entry.account.service],
+    syncable: isSyncable(entry.account.service)
+  }
+})
+const addFeedTip = computed(() => {
+  if (canAddFeeds.value) return t('shell.sidebar.addFeed')
+  const account = syncAccount.value
+  return account?.syncable
+    ? t('shell.sidebar.addFeedOnService', {
+        account: currentName.value,
+        service: account.service
+      })
     : t('shell.sidebar.addFeedNeedsSync', { account: currentName.value })
-)
+})
 // Tooltips open on the side the content continues, which flips in a right-to-left language.
 const endSide = computed(() => (dir.value === 'rtl' ? 'left' : 'right'))
 function addFeed(): void {
@@ -140,6 +159,43 @@ function deleteFolder(): void {
 }
 
 const importer = useOpmlImportStore()
+/** What a sync account is doing, from the status the main process last reported. */
+function syncLine(account: { id: string; service: string; syncable: boolean }): string {
+  const name = currentName.value
+  if (!account.syncable)
+    return t('shell.sidebar.syncUnsupported', { account: name, service: account.service })
+  const status = sync.statusOf(account.id)
+  switch (status?.phase) {
+    case 'syncing':
+      return t('shell.sidebar.syncing', { account: name })
+    case 'needs-sign-in':
+      return t('shell.sidebar.syncSignIn', { account: name })
+    case 'failed':
+      return t('shell.sidebar.syncFailed', {
+        account: name,
+        problem: status.error ? t(errorMessage(status.error)) : ''
+      }).trim()
+    case 'unsupported':
+      return t('shell.sidebar.syncUnsupported', { account: name, service: account.service })
+  }
+  if (status?.lastSyncAt) {
+    const time = formatAgo(new Date(status.lastSyncAt), new Date(), locale.value, {
+      t,
+      format: format.value
+    })
+    return t('shell.sidebar.synced', { account: name, time })
+  }
+  return t('shell.sidebar.syncNever', { account: name })
+}
+
+/** A failed or signed-out account points to where it can be put right. */
+const syncSettingsLink = computed(() => {
+  const account = syncAccount.value
+  if (!account?.syncable || importer.phase === 'importing') return false
+  const phase = sync.statusOf(account.id)?.phase
+  return phase === 'failed' || phase === 'needs-sign-in'
+})
+
 const statusLine = computed(() => {
   if (importer.phase === 'importing') {
     // Imports always go to Local; from a sync account, say where they're landing.
@@ -153,9 +209,7 @@ const statusLine = computed(() => {
       total: format.value.number(importer.progress.total)
     })
   }
-  if (current.value.kind === 'sync') {
-    return t('shell.sidebar.syncNotConnected', { account: currentName.value })
-  }
+  if (syncAccount.value) return syncLine(syncAccount.value)
   if (refresh.running) {
     const { done, total } = refresh.status
     const status = t('shell.sidebar.refreshing')
@@ -196,9 +250,12 @@ function showFailing(): void {
   ui.openSettings('feeds')
 }
 
-const refreshTip = computed(() =>
-  refresh.canRefresh ? t('shell.sidebar.refreshFeeds') : t('shell.sidebar.refreshSyncAccount')
-)
+const refreshTip = computed(() => {
+  if (!refresh.canRefresh) return t('shell.sidebar.refreshSyncAccount')
+  return syncAccount.value
+    ? t('shell.sidebar.syncAccount', { account: currentName.value })
+    : t('shell.sidebar.refreshFeeds')
+})
 
 const feedTip = (feed: Feed): string =>
   feed.lastError !== undefined
@@ -483,6 +540,16 @@ const feedTip = (feed: Feed): string =>
             >
               {{ failingNote }}
             </button></template
+          ><template v-if="syncSettingsLink"
+            >{{ ' · '
+            }}<button
+              type="button"
+              data-action="sync-settings"
+              class="rounded-sm text-start underline-offset-2 hover:text-foreground hover:underline"
+              @click="ui.openSettings('sync')"
+            >
+              {{ t('shell.sidebar.syncSettings') }}
+            </button></template
           ></span
         >
       </p>
@@ -508,7 +575,7 @@ const feedTip = (feed: Feed): string =>
                 data-action="refresh"
                 :disabled="!refresh.canRefresh"
                 :aria-busy="refresh.running"
-                :aria-label="t('shell.sidebar.refreshFeeds')"
+                :aria-label="refreshTip"
                 @click="refresh.refreshNow()"
               >
                 <RefreshCw class="size-3.5" :class="refresh.running ? 'animate-spin' : ''" />

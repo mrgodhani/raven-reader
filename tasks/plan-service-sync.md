@@ -23,7 +23,7 @@ The same rules as `tasks/plan-ai-digest.md`:
 - Every task is test-first and runs only its own test files.
 - At the end of each wave the orchestrator runs `npm test`, `npm run test:db`, `npm run typecheck` and `npm run lint`.
 - Subagents do not commit. The orchestrator commits once per green wave.
-- Branch: `claude/pensive-ptolemy-koclca` (PR #58), which already holds the spec. Squash-merged.
+- Branch: `claude/service-sync-179648373918507` (PR #59). The spec, plan and task list are on `main` (#58). Squash-merged.
 
 Approving this plan approves running it this way.
 
@@ -119,11 +119,13 @@ setAccounts(accounts: SyncAccountRef[]): Promise<void>
 onStatus(listener: (s: AccountSyncStatus) => void): () => void
 ```
 
-**String keys (fixed so R4 can write them in parallel with R1 to R3):**
+**String keys (fixed so R4 can write them in parallel with R1 to R3).** The English is in `en.json` from the start of wave 5:
 
-- `shell.sidebar.syncing`, `shell.sidebar.synced`, `shell.sidebar.syncFailed`, `shell.sidebar.syncSignIn`, `shell.sidebar.syncUnsupported` (replaces `syncNotConnected`), `shell.sidebar.syncAccount` (the Refresh tooltip).
-- `settings.accounts.verifying`, `settings.accounts.credentialsRejected`, `settings.accounts.lastSynced`, `settings.accounts.neverSynced`, `settings.accounts.pendingChanges` (plural), `settings.accounts.syncNow`, `settings.accounts.signInAgain`, `settings.accounts.needsSignIn`, `settings.accounts.syncUnavailable`, `settings.accounts.removePending` (plural).
+- `shell.sidebar.syncing`, `synced`, `syncNever`, `syncFailed`, `syncSignIn`, `syncUnsupported` (these replace `syncNotConnected`), `syncAccount` (the Refresh tooltip), `syncSettings` (the link to Settings › Accounts), `addFeedOnService`.
+- `shell.accounts.needsSignIn` (the account switcher's badge).
+- `settings.accounts.verifying`, `credentialsRejected`, `lastSynced`, `neverSynced`, `syncingNow`, `syncFailed`, `pendingChanges` (plural), `syncNow`, `signInAgain`, `signInTitle`, `signInDescription`, `needsSignIn`, `syncUnavailable`, `syncingDescription`, `removePending` (plural).
 - `settings.feeds.managedOnService`, `settings.feeds.openService`.
+- `list.empty.syncFirstTitle`, `list.empty.syncFirstBody` (a sync account's list before its first sync).
 - `sync.preview.*`: none, because preview text reuses the keys above.
 
 ## Waves
@@ -156,6 +158,16 @@ onStatus(listener: (s: AccountSyncStatus) => void): () => void
 | A renderer `MetaChange` overwrites synced structure                                | Med    | The Feeds & folders UI is read-only for sync accounts (R3). `libraryIpc` refuses upserts and deletes of feeds and folders whose account is syncable (I1). Reloads assign rather than diff (R1).     |
 | A refresh run gets longer because sync now runs inside it                          | Low    | Sync is one request at a time per account, and no-change syncs cost six requests. The footer status for Local is published before sync starts.                                                      |
 | Feedbin's `since` behaviour (created_at, microseconds) duplicates or skips entries | Med    | The cursor is the exact server string, saved after each stored page. The engine test resumes after every page (spec criterion 5).                                                                   |
+
+## Known limitations (found while building; not in V1 unless noted)
+
+- **Unplaceable ids** (fixed in E2): unread or starred ids whose feed isn't in the account are remembered in memory per account, so they are fetched once per launch, not on every sync.
+- **Delta-mode first sync** (for `sync-miniflux`): the port's delta state can't name missing ids, so a delta provider's first sync brings only the 30-day window, not "all unread and starred". The Miniflux spec must close this, for example with an adapter-side first-sync fetch of unread and starred entries. That is a port change, so it needs a spec delta.
+- **Entries of a feed subscribed between the structure and entries steps** are skipped, and the cursor moves past them. In snapshot mode, unread or starred ones come back through `entriesByIds` on the next sync; read ones are lost. This is rare and acceptable for V1.
+- **YouTube entries from a sync service** aren't recognised as YouTube video, because Local only does that from a feed's own YouTube tags. Deferred.
+- Queueing only real changes (P6) makes Local's mark all read + Undo of 11,372 articles about 20% slower: 640 ms to 775 ms locally. It has no target. Its perf test now has an explicit 30 s timeout, because on CI runners it takes 3 to 5 s, even on `main`, and was failing on Vitest's default 5 s.
+- The renderer can't read an adapter's `structureWrite` (capabilities live in main), so Feeds & folders is read-only for any service with an adapter (R3). True for every V1 adapter; an adapter that gains structure writes needs a capabilities field on its descriptor.
+- Unread counts at launch are slower in the app than `perf.test.ts` shows, and that predates sync. The app never runs `ANALYZE`; the perf test does. With no statistics, Local counts on 50,000 articles take about 121 ms locally (38 ms with them), and about 151 ms once a 5,000-entry sync account is added. With statistics and the sync account, the planner scans `articles_feed_recent` and takes about 108 ms. An index on `articles (is_read, feed_id)` brings Local and sync-account counts to about 20 ms either way. That needs a migration, so it's proposed as its own change, not part of this one. X1's gates (Local open, sync account open) pass locally at about 110 ms and 25 ms against 200 ms.
 
 ## Open questions
 

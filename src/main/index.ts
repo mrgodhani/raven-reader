@@ -54,6 +54,34 @@ import { createTrayController } from './refresh/tray'
 import { openWorkerTransport } from './refresh/workerWindow'
 import { createJsonStore } from './store'
 import { createMenuController } from './menu'
+import { isSyncable } from '../shared/sync/services'
+import type { SyncAccountRef } from '../shared/sync/types'
+import { readSavedAccounts } from './sync/accounts'
+import { createSyncHandlers, registerSyncIpc } from './sync/ipc'
+import { PROTOCOLS } from './sync/protocols'
+import {
+  createSyncService,
+  defaultTransportFor,
+  type SyncService as SyncEngineService
+} from './sync/service'
+
+/**
+ * Stands in for the sync service when the library couldn't be opened normally: nothing is saved
+ * this session, so nothing is synced, and a new account can't be checked (a service without an
+ * adapter only stores its secret, which still works).
+ */
+function inertSyncService(): SyncEngineService {
+  return {
+    setAccounts: () => {},
+    syncAll: async () => {},
+    syncNow: async () => {},
+    onQueued: () => {},
+    status: () => [],
+    verify: async () => ({ ok: false, error: { code: 'save-failed' } }),
+    signedIn: () => {},
+    stop: () => {}
+  }
+}
 
 function createWindow(onClosed: () => void = () => {}): BrowserWindow {
   const mac = process.platform === 'darwin'
@@ -149,7 +177,12 @@ app.whenReady().then(() => {
     return
   }
   const { db, problem } = opened
-  const library = createLibraryRepository(db)
+  // Account sync. The service is created once the secret store exists (below); the repository
+  // reports queued read and favourite changes to it through this late-bound reference.
+  const sync: { service?: SyncEngineService } = {}
+  const library = createLibraryRepository(db, {
+    onQueued: (accountIds) => sync.service?.onQueued(accountIds)
+  })
 
   // Background refresh. The timer, the checks and the saving live here so they carry on with no
   // window; parsing runs in a hidden window that reuses the reader's own parser.
@@ -183,6 +216,8 @@ app.whenReady().then(() => {
       parse: parser.parse,
       record: async (check) => (await library.applyFeedCheck(check)).added
     },
+    // Every run, scheduled, from the tray or by hand, syncs the accounts after Local refresh.
+    afterRun: () => sync.service?.syncAll() ?? Promise.resolve(),
     loadLastRunAt: () => library.lastRefreshAt(),
     saveLastRunAt: (iso) => library.setLastRefreshAt(iso),
     broadcast: (status) => {
@@ -255,10 +290,15 @@ app.whenReady().then(() => {
 
   app.on('will-quit', () => {
     refresh.stop()
+    sync.service?.stop()
     parser.close()
     tray.hide()
     closeDb(db)
   })
+  // The accounts main syncs: read from settings.json now, replaced whenever the renderer sends its list.
+  let syncAccounts: SyncAccountRef[] = readSavedAccounts(userData)
+  const isSyncedAccount = (accountId: string): boolean =>
+    syncAccounts.some((a) => a.id === accountId && isSyncable(a.service))
   const { secrets } = registerIpc(
     userData,
     library,
@@ -269,7 +309,46 @@ app.whenReady().then(() => {
       tray.relabel()
     },
     language.t,
-    () => preferredLanguages
+    () => preferredLanguages,
+    isSyncedAccount
+  )
+  const keychainIsUsable = (): boolean =>
+    keychainUsable({
+      platform: process.platform,
+      encryptionAvailable: safeStorage.isEncryptionAvailable(),
+      linuxBackend:
+        process.platform === 'linux' ? safeStorage.getSelectedStorageBackend() : undefined
+    })
+  const engine: SyncEngineService = refreshEnabled
+    ? createSyncService({
+        db,
+        providers: PROTOCOLS,
+        transportFor: defaultTransportFor,
+        readSecret: (accountId) => secrets.get(`account.${accountId}`),
+        now: () => new Date(),
+        setTimer: (fn, ms) => setTimeout(fn, ms),
+        clearTimer: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+        broadcast: (status) => {
+          for (const window of mainWindows) window.webContents.send('sync:status', status)
+        },
+        initialAccounts: syncAccounts
+      })
+    : inertSyncService()
+  sync.service = engine
+  registerSyncIpc(
+    ipcMain,
+    createSyncHandlers({
+      service: {
+        ...engine,
+        setAccounts: (refs) => {
+          syncAccounts = refs
+          engine.setAccounts(refs)
+        }
+      },
+      secrets,
+      accounts: () => syncAccounts,
+      keychainUsable: keychainIsUsable
+    })
   )
   // AI: bring your own key. Calls go from here, never from the renderer, and nothing is sent until
   // the reader acts. The service reads the saved preferences now; the renderer reports changes.
@@ -279,13 +358,7 @@ app.whenReady().then(() => {
     transport: createTransport(),
     secrets,
     prefs: () => aiPrefs,
-    keychainUsable: () =>
-      keychainUsable({
-        platform: process.platform,
-        encryptionAvailable: safeStorage.isEncryptionAvailable(),
-        linuxBackend:
-          process.platform === 'linux' ? safeStorage.getSelectedStorageBackend() : undefined
-      })
+    keychainUsable: keychainIsUsable
   })
   const aiJobs = createAiJobs({
     generate: aiService.generate,

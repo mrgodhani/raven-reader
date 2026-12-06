@@ -1,10 +1,13 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import type { RefreshStatus } from '@shared/types'
+import { isSyncable } from '@shared/sync/services'
+import { LOCAL_ACCOUNT } from '@/lib/accounts'
 import { ravenApi } from '@/lib/backend'
 import { bridgeDriver, webDriver, type RefreshDriver } from '@/lib/refreshDriver'
 import { useLibraryStore } from './library'
 import { useSettingsStore } from './settings'
+import { useSyncStore } from './sync'
 
 const IDLE: RefreshStatus = { phase: 'idle', done: 0, total: 0, failed: 0, lastRunAt: null }
 
@@ -16,14 +19,26 @@ const IDLE: RefreshStatus = { phase: 'idle', done: 0, total: 0, failed: 0, lastR
 export const useRefreshStore = defineStore('refresh', () => {
   const settings = useSettingsStore()
   const library = useLibraryStore()
+  const sync = useSyncStore()
   const status = ref<RefreshStatus>({ ...IDLE })
   let driver: RefreshDriver | null = null
   let stopListening: (() => void) | null = null
   let stopWatch: (() => void) | null = null
 
-  const running = computed(() => status.value.phase === 'running')
-  /** Only the Local library has anything to refresh yet. */
-  const canRefresh = computed(() => settings.state.account === 'local')
+  /** The open sync account, when its service has an adapter. */
+  const syncAccount = computed(() => {
+    const account = settings.state.accounts.find((a) => a.id === settings.state.account)
+    return account && isSyncable(account.service) ? account : null
+  })
+  const running = computed(() =>
+    syncAccount.value
+      ? sync.statusOf(syncAccount.value.id)?.phase === 'syncing'
+      : status.value.phase === 'running'
+  )
+  /** Local, and any sync account whose service has an adapter. */
+  const canRefresh = computed(
+    () => settings.state.account === LOCAL_ACCOUNT || syncAccount.value !== null
+  )
   /** Feeds in the open account whose last check failed. */
   const failingFeeds = computed(() => library.view.feeds.filter((f) => f.status === 'error').length)
 
@@ -46,8 +61,12 @@ export const useRefreshStore = defineStore('refresh', () => {
   }
 
   async function refreshNow(): Promise<void> {
-    if (!driver || !canRefresh.value) return
-    await driver.now()
+    if (!canRefresh.value) return
+    if (syncAccount.value) {
+      await sync.syncNow(syncAccount.value.id)
+      return
+    }
+    await driver?.now()
   }
 
   function dispose(): void {

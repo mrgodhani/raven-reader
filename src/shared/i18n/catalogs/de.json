@@ -80,7 +80,9 @@
       "showAll": "Alle Artikel anzeigen",
       "nothingTitle": "Noch nichts hier",
       "nothingFavourites": "Markieren Sie beim Lesen einen Artikel mit einem Stern, um ihn hier zu behalten.",
-      "nothingSource": "Artikel aus dieser Quelle erscheinen hier, sobald sie eintreffen."
+      "nothingSource": "Artikel aus dieser Quelle erscheinen hier, sobald sie eintreffen.",
+      "syncFirstTitle": "{name} wurde noch nicht synchronisiert",
+      "syncFirstBody": "Artikel von {host} erscheinen hier nach der ersten Synchronisierung."
     },
     "catchUp": {
       "one": "Überblick über {count} ungelesenen Artikel",
@@ -112,7 +114,11 @@
     "ai-refused": "Der Anbieter hat es abgelehnt, darauf zu antworten.",
     "ai-model-unavailable": "Dieses Modell ist mit Ihrem Schlüssel nicht verfügbar.",
     "ai-empty": "Das Modell hat nichts geschrieben. Ein Modell, das ausgiebig nachdenkt, braucht möglicherweise ein größeres Budget.",
-    "keychain-unavailable": "Der Schlüsselbund Ihres Systems ist nicht verfügbar, daher kann Raven den Schlüssel nicht sicher speichern."
+    "keychain-unavailable": "Der Schlüsselbund Ihres Systems ist nicht verfügbar, daher kann Raven den Schlüssel nicht sicher speichern.",
+    "sync-auth": "Der Dienst hat die Anmeldedaten nicht akzeptiert.",
+    "sync-rate-limit": "Der Dienst hat Raven gebeten, langsamer zu machen. Raven versucht es später erneut.",
+    "sync-server": "Beim Dienst ist ein Problem aufgetreten. Versuchen Sie es später erneut.",
+    "sync-bad-response": "Der Dienst hat mit etwas geantwortet, das Raven nicht versteht."
   },
   "shell": {
     "sidebar": {
@@ -142,7 +148,6 @@
       "importingInto": "Import in das lokale Konto",
       "importingFeeds": "Feeds werden importiert",
       "importProgress": "{status} · {done} von {total}",
-      "syncNotConnected": "{account} · Synchronisierung nicht verbunden",
       "sampleLibrary": "Beispielbibliothek",
       "yourLibrary": "Ihre Bibliothek",
       "paused": "Pausiert",
@@ -157,7 +162,16 @@
       },
       "refreshManual": "{library} · manuelle Aktualisierung",
       "refreshNever": "{library} · noch nicht aktualisiert",
-      "refreshSyncAccount": "Die Aktualisierung ist für Synchronisierungskonten noch nicht verfügbar"
+      "refreshSyncAccount": "Die Aktualisierung ist für Synchronisierungskonten noch nicht verfügbar",
+      "syncing": "{account} · wird synchronisiert…",
+      "synced": "{account} · synchronisiert {time}",
+      "syncNever": "{account} · noch nicht synchronisiert",
+      "syncFailed": "{account} konnte nicht synchronisiert werden. {problem}",
+      "syncSignIn": "{account} erfordert eine erneute Anmeldung.",
+      "syncUnsupported": "{account} · Synchronisierung ist für {service} noch nicht verfügbar",
+      "syncAccount": "{account} synchronisieren",
+      "syncSettings": "Kontoeinstellungen",
+      "addFeedOnService": "Feeds zu {account} fügen Sie auf {service} hinzu."
     },
     "accounts": {
       "local": "Lokal",
@@ -168,7 +182,8 @@
         "other": "{count} ungelesen"
       },
       "addAccount": "Konto hinzufügen…",
-      "manageAccounts": "Konten verwalten…"
+      "manageAccounts": "Konten verwalten…",
+      "needsSignIn": "Anmeldung nötig"
     },
     "resizeSidebar": "Größe der Seitenleiste ändern",
     "resizeList": "Größe der Artikelliste ändern"
@@ -199,10 +214,10 @@
       "cantReach": "Nicht erreichbar",
       "bulkActions": "Mehrfachaktionen",
       "selected": "{count} ausgewählt",
-      "moveTo": "Verschieben nach …",
+      "moveTo": "Verschieben nach…",
       "moveToFolder": "In Ordner verschieben",
-      "export": "Exportieren …",
-      "delete": "Löschen …",
+      "export": "Exportieren…",
+      "delete": "Löschen…",
       "deleteFolder": "Löschen",
       "clearSelection": "Auswahl aufheben",
       "selectAll": "Alle Feeds auswählen",
@@ -211,7 +226,7 @@
       "selectFeed": "{title} auswählen",
       "ok": "OK",
       "rowActions": "Aktionen für {title}",
-      "edit": "Bearbeiten …",
+      "edit": "Bearbeiten…",
       "moved": {
         "one": "{count} Feed nach {folder} verschoben",
         "other": "{count} Feeds nach {folder} verschoben"
@@ -237,7 +252,9 @@
       "notConnected": "{name} ist noch nicht verbunden. Die Feeds erscheinen hier, sobald die Synchronisierung verbunden ist.",
       "noFeeds": "Sie folgen noch keinen Feeds. Fügen Sie einen hinzu, um loszulegen.",
       "foldersDescription": "Das Löschen eines Ordners beendet kein Abonnement: Seine Feeds wandern zu „Ohne Ordner“.",
-      "noFolders": "Noch keine Ordner."
+      "noFolders": "Noch keine Ordner.",
+      "managedOnService": "Abos und Ordner dieses Kontos werden auf {service} verwaltet.",
+      "openService": "{service} öffnen"
     },
     "export": {
       "title": "Als OPML exportieren",
@@ -246,8 +263,8 @@
       "everything": "Alles",
       "chooseFolders": "Ordner auswählen",
       "exportButton": {
-        "one": "{count} Feed exportieren …",
-        "other": "{count} Feeds exportieren …"
+        "one": "{count} Feed exportieren…",
+        "other": "{count} Feeds exportieren…"
       },
       "exported": {
         "one": "{count} Feed exportiert",
@@ -264,7 +281,7 @@
       "importDescription": "Feedly, Inoreader, NetNewsWire, Miniflux und die meisten Reader exportieren OPML. Ordner werden nach Namen zugeordnet, fehlende werden angelegt.",
       "importDescriptionSync": "Feedly, Inoreader, NetNewsWire, Miniflux und die meisten Reader exportieren OPML. Ordner werden nach Namen zugeordnet, fehlende werden angelegt. Importierte Feeds werden zu „Lokal“ hinzugefügt.",
       "drop": "OPML-Datei hierher ziehen",
-      "chooseFile": "Datei auswählen …",
+      "chooseFile": "Datei auswählen…",
       "fileHint": "{opml} oder {xml}, bis 5 MB",
       "errors": {
         "tooLarge": "Die Datei ist größer als 5 MB und damit zu groß für einen OPML-Export.",
@@ -431,10 +448,31 @@
       "keychain": "Im Schlüsselbund Ihres Systems verschlüsselt",
       "missingSecret": "Fehlt. Entfernen Sie dieses Konto und fügen Sie es erneut hinzu.",
       "openInReader": "Im Lesebereich öffnen",
-      "removeAccount": "Konto entfernen …",
+      "removeAccount": "Konto entfernen…",
       "removeTitle": "{name} entfernen?",
       "removeDescription": "Raven vergisst dieses Konto, löscht seinen Schlüssel aus Ihrem Schlüsselbund und entfernt seine Bibliothek von diesem Computer. Auf {host} ändert sich nichts.",
-      "removeConfirm": "Konto entfernen"
+      "removeConfirm": "Konto entfernen",
+      "verifying": "Wird geprüft…",
+      "credentialsRejected": "{service} hat diese Angaben nicht akzeptiert. Prüfen Sie sie und versuchen Sie es erneut.",
+      "lastSynced": "Zuletzt synchronisiert {time}",
+      "neverSynced": "Noch nicht synchronisiert",
+      "syncingNow": "Wird synchronisiert…",
+      "syncFailed": "Die letzte Synchronisierung wurde nicht abgeschlossen. {problem}",
+      "pendingChanges": {
+        "one": "{count} Änderung wartet auf das Senden",
+        "other": "{count} Änderungen warten auf das Senden"
+      },
+      "syncNow": "Jetzt synchronisieren",
+      "signInAgain": "Erneut anmelden",
+      "signInTitle": "Erneut bei {name} anmelden",
+      "signInDescription": "Geben Sie Ihre aktuellen Zugangsdaten für {service} ein. Raven prüft sie mit {host}, bevor sie gespeichert werden.",
+      "needsSignIn": "{service} akzeptiert die gespeicherten Zugangsdaten nicht mehr. Melden Sie sich erneut an, um weiter zu synchronisieren.",
+      "syncUnavailable": "Die Synchronisierung ist für {service} noch nicht verfügbar.",
+      "syncingDescription": "Ihr {service}-Konto. Raven behält eine Kopie seiner Bibliothek auf diesem Computer und sendet, was Sie lesen und mit einem Stern markieren, zurück an {host}.",
+      "removePending": {
+        "one": "{count} noch nicht gesendete Änderung wird verworfen.",
+        "other": "{count} noch nicht gesendete Änderungen werden verworfen."
+      }
     },
     "ai": {
       "title": "KI",
@@ -461,12 +499,12 @@
         "title": "API-Schlüssel",
         "label": "API-Schlüssel für {provider}",
         "save": "Schlüssel speichern",
-        "checking": "Wird geprüft …",
+        "checking": "Wird geprüft…",
         "getKey": "Schlüssel bei {provider} holen",
         "rejected": "{provider} hat diesen Schlüssel nicht akzeptiert.",
         "saved": "In Ihrem System-Schlüsselbund gespeichert",
-        "replace": "Schlüssel ersetzen …",
-        "remove": "Schlüssel entfernen …",
+        "replace": "Schlüssel ersetzen…",
+        "remove": "Schlüssel entfernen…",
         "removeTitle": "Schlüssel für {provider} entfernen?",
         "removeBody": "Der Schlüssel wird aus dem Schlüsselbund auf diesem Computer gelöscht. Bei {provider} funktioniert er weiter, bis Sie ihn dort widerrufen.",
         "removeConfirm": "Schlüssel entfernen"
@@ -475,7 +513,7 @@
         "title": "Modell",
         "placeholder": "Modell auswählen",
         "search": "Modelle suchen",
-        "loading": "Modelle werden geladen …",
+        "loading": "Modelle werden geladen…",
         "empty": "Mit diesem Schlüssel sind keine Textmodelle verfügbar.",
         "noMatch": "Keine Modelle passen zu „{query}“",
         "suggested": "Empfohlen",
@@ -485,7 +523,7 @@
       },
       "test": {
         "button": "Verbindung testen",
-        "testing": "Wird getestet …",
+        "testing": "Wird getestet…",
         "ok": "{model} hat in {time} geantwortet"
       },
       "language": {

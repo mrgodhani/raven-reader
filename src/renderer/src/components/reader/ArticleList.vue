@@ -26,6 +26,7 @@ import {
   ContextMenuTrigger
 } from '@/components/ui/context-menu'
 import { openExternal } from '@/lib/backend'
+import { isSyncable } from '@shared/sync/services'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useAccounts } from '@/composables/useAccounts'
 import { useSourceTitle } from '@/composables/useApp'
@@ -37,6 +38,7 @@ import { useAiStore } from '@/stores/ai'
 import { useArticleListStore } from '@/stores/articleList'
 import { useLibraryStore } from '@/stores/library'
 import { useSettingsStore } from '@/stores/settings'
+import { useSyncStore } from '@/stores/sync'
 import { useUiStore } from '@/stores/ui'
 import ArticleRow from './ArticleRow.vue'
 import ListDisplayMenu from './ListDisplayMenu.vue'
@@ -112,11 +114,17 @@ function clearSearch(): void {
 }
 
 const { current } = useAccounts()
+const sync = useSyncStore()
 
 const empty = computed(() => {
   if (!list.loaded || articles.value.length) return null
-  // A sync account stays empty until sync is connected, and says so rather than looking broken.
-  if (current.value.kind === 'sync' && !library.view.feeds.length) return 'not-connected'
+  // A sync account says why it is empty rather than looking broken: its first sync hasn't
+  // run, or (no adapter yet) sync isn't connected.
+  if (current.value.kind === 'sync') {
+    if (!isSyncable(current.value.account.service)) {
+      if (!library.view.feeds.length) return 'not-connected'
+    } else if (!sync.statusOf(current.value.id)?.lastSyncAt) return 'sync-first'
+  }
   if (ui.query.trim()) return 'search'
   if (settings.state.unreadOnly && library.view.feeds.length) return 'caught-up'
   return 'nothing'
@@ -288,6 +296,23 @@ const empty = computed(() => {
           </p>
           <p class="mt-1 max-w-72 text-[13px] text-pretty text-muted-foreground">
             {{ t('list.empty.notConnectedBody', { host: accountHost(current.account) }) }}
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            class="mt-4"
+            data-action="open-local"
+            @click="ui.switchAccount(LOCAL_ACCOUNT)"
+            >{{ t('list.empty.openLocal') }}</Button
+          >
+        </template>
+        <template v-else-if="empty === 'sync-first' && current.kind === 'sync'">
+          <CloudOff class="mb-3 size-6 text-muted-foreground" aria-hidden="true" />
+          <p class="text-[14px] font-medium text-balance">
+            {{ t('list.empty.syncFirstTitle', { name: current.name }) }}
+          </p>
+          <p class="mt-1 max-w-72 text-[13px] text-pretty text-muted-foreground">
+            {{ t('list.empty.syncFirstBody', { host: accountHost(current.account) }) }}
           </p>
           <Button
             variant="outline"

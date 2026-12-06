@@ -2,22 +2,12 @@
 // Articles aren't here: they live in the library backend and are read a page at a time.
 import type { Feed, LibraryMeta, MediaKind } from '@shared/types'
 import { foldName } from '@shared/i18n/format'
+import { colorFor } from '@shared/feedColor'
 import type { MessageKey } from '@shared/i18n/translate'
 import { canonicalFeedKey, hostnameOf, isSafeExternalUrl, normalizeFeedUrl } from '@shared/url'
 
 export type LibraryResult<E extends string> =
   { ok: true; state: LibraryMeta; id: string } | { ok: false; error: E }
-
-const FEED_COLORS = [
-  '#B4462E',
-  '#2F5D8A',
-  '#7A6A3A',
-  '#3F6E4E',
-  '#4A4F7A',
-  '#8A3A6A',
-  '#2E7D7A',
-  '#9A5B2C'
-]
 
 export function feedMap(lib: LibraryMeta): Map<string, Feed> {
   return new Map(lib.feeds.map((f) => [f.id, f]))
@@ -87,11 +77,7 @@ export const folderNameProblem = (error: 'empty' | 'duplicate'): MessageKey =>
   error === 'empty' ? 'dialogs.folder.emptyName' : 'dialogs.folder.duplicateName'
 
 /** The tile colour a feed gets when it has no favicon; stable per host. */
-export function colorFor(seed: string): string {
-  let h = 0
-  for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0
-  return FEED_COLORS[h % FEED_COLORS.length]
-}
+export { colorFor }
 
 export function addFeed(
   lib: LibraryMeta,

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { SecretStore } from './secrets'
-import { createSecretsHandlers, isAiSecret } from './secretsIpc'
+import { createSecretsHandlers, isAccountSecret, isAiSecret } from './secretsIpc'
 
 function fakeStore(): SecretStore & { map: Map<string, string> } {
   const map = new Map<string, string>()
@@ -41,6 +41,33 @@ describe('secrets handlers', () => {
     store.map.set('ai.openai', 'sk-12345678')
     await createSecretsHandlers(store).delete('ai.openai')
     expect(store.map.has('ai.openai')).toBe(true)
+  })
+
+  it.each(['account.feedbin-m1x2', 'account.miniflux-1', 'account'])(
+    'refuses to write the sync account key %s (only sync.verifyAndSave writes it)',
+    async (name) => {
+      const store = fakeStore()
+      expect(await createSecretsHandlers(store).set(name, 'pw')).toEqual({
+        ok: false,
+        error: 'invalid-name'
+      })
+      expect(store.map.size).toBe(0)
+    }
+  )
+
+  it('still deletes a removed sync account’s key', async () => {
+    const store = fakeStore()
+    store.map.set('account.feedbin-m1x2', 'pw')
+    await createSecretsHandlers(store).delete('account.feedbin-m1x2')
+    expect(store.map.has('account.feedbin-m1x2')).toBe(false)
+  })
+
+  it('does not mistake a similar name for the account namespace', () => {
+    expect(isAccountSecret('account.x')).toBe(true)
+    expect(isAccountSecret('account')).toBe(true)
+    expect(isAccountSecret('accounts.x')).toBe(false)
+    expect(isAccountSecret('account-miniflux')).toBe(false)
+    expect(isAccountSecret('my.account.x')).toBe(false)
   })
 
   it('does not mistake a similar name for the namespace', async () => {

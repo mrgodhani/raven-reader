@@ -86,7 +86,9 @@
       "showAll": "Mostrar todos os artigos",
       "nothingTitle": "Nada aqui ainda",
       "nothingFavourites": "Marque um artigo com uma estrela durante a leitura para mantê-lo aqui.",
-      "nothingSource": "Os artigos desta fonte aparecerão aqui quando chegarem."
+      "nothingSource": "Os artigos desta fonte aparecerão aqui quando chegarem.",
+      "syncFirstTitle": "{name} ainda não foi sincronizado",
+      "syncFirstBody": "Os artigos de {host} aparecem aqui depois da primeira sincronização."
     },
     "catchUp": {
       "one": "Atualizar com {count} não lido",
@@ -119,7 +121,11 @@
     "ai-refused": "O provedor recusou-se a responder a isto.",
     "ai-model-unavailable": "Este modelo não está disponível com a sua chave.",
     "ai-empty": "O modelo terminou sem escrever nada. Um modelo que raciocina por muito tempo pode precisar de um orçamento maior.",
-    "keychain-unavailable": "O chaveiro do sistema não está disponível, então o Raven não pode guardar a chave com segurança."
+    "keychain-unavailable": "O chaveiro do sistema não está disponível, então o Raven não pode guardar a chave com segurança.",
+    "sync-auth": "O serviço não aceitou os dados de login.",
+    "sync-rate-limit": "O serviço pediu ao Raven que fosse mais devagar. O Raven tentará de novo mais tarde.",
+    "sync-server": "O serviço teve um problema do lado dele. Tente novamente mais tarde.",
+    "sync-bad-response": "O serviço respondeu com algo que o Raven não entendeu."
   },
   "shell": {
     "sidebar": {
@@ -149,7 +155,6 @@
       "importingInto": "Importando para Local",
       "importingFeeds": "Importando feeds",
       "importProgress": "{status} · {done} de {total}",
-      "syncNotConnected": "{account} · sincronização não conectada",
       "sampleLibrary": "Biblioteca de exemplo",
       "yourLibrary": "Sua biblioteca",
       "paused": "Em pausa",
@@ -165,7 +170,16 @@
       },
       "refreshManual": "{library} · atualização manual",
       "refreshNever": "{library} · ainda não atualizado",
-      "refreshSyncAccount": "A atualização ainda não está disponível para contas de sincronização"
+      "refreshSyncAccount": "A atualização ainda não está disponível para contas de sincronização",
+      "syncing": "{account} · sincronizando…",
+      "synced": "{account} · sincronizado {time}",
+      "syncNever": "{account} · ainda não sincronizado",
+      "syncFailed": "Não foi possível sincronizar {account}. {problem}",
+      "syncSignIn": "{account} precisa que você entre de novo.",
+      "syncUnsupported": "{account} · a sincronização ainda não está disponível para {service}",
+      "syncAccount": "Sincronizar {account}",
+      "syncSettings": "Configurações da conta",
+      "addFeedOnService": "Adicione feeds a {account} em {service}."
     },
     "accounts": {
       "local": "Local",
@@ -177,7 +191,8 @@
         "other": "{count} não lidos"
       },
       "addAccount": "Adicionar conta…",
-      "manageAccounts": "Gerenciar contas…"
+      "manageAccounts": "Gerenciar contas…",
+      "needsSignIn": "Precisa entrar de novo"
     },
     "resizeSidebar": "Redimensionar a barra lateral",
     "resizeList": "Redimensionar a lista de artigos"
@@ -252,7 +267,9 @@
       "notConnected": "{name} ainda não está conectada. Os feeds dela aparecem aqui quando a sincronização for conectada.",
       "noFeeds": "Você ainda não segue nenhum feed. Adicione um para começar.",
       "foldersDescription": "Excluir uma pasta nunca cancela suas inscrições: os feeds dela passam para Sem pasta.",
-      "noFolders": "Ainda não há pastas."
+      "noFolders": "Ainda não há pastas.",
+      "managedOnService": "As assinaturas e pastas desta conta são gerenciadas em {service}.",
+      "openService": "Abrir {service}"
     },
     "export": {
       "title": "Exportar para OPML",
@@ -457,7 +474,30 @@
       "removeAccount": "Remover conta…",
       "removeTitle": "Remover {name}?",
       "removeDescription": "O Raven esquece esta conta, exclui a chave dela do seu chaveiro e remove a biblioteca dela deste computador. Nada muda em {host}.",
-      "removeConfirm": "Remover conta"
+      "removeConfirm": "Remover conta",
+      "verifying": "Verificando…",
+      "credentialsRejected": "{service} não aceitou estes dados. Confira-os e tente de novo.",
+      "lastSynced": "Última sincronização {time}",
+      "neverSynced": "Ainda não sincronizado",
+      "syncingNow": "Sincronizando…",
+      "syncFailed": "A última sincronização não terminou. {problem}",
+      "pendingChanges": {
+        "one": "{count} alteração aguardando envio",
+        "many": "{count} alterações aguardando envio",
+        "other": "{count} alterações aguardando envio"
+      },
+      "syncNow": "Sincronizar agora",
+      "signInAgain": "Entrar de novo",
+      "signInTitle": "Entrar de novo em {name}",
+      "signInDescription": "Informe seus dados atuais de {service}. O Raven os confere com {host} antes de salvá-los.",
+      "needsSignIn": "{service} parou de aceitar os dados salvos. Entre de novo para continuar sincronizando.",
+      "syncUnavailable": "A sincronização ainda não está disponível para {service}.",
+      "syncingDescription": "Sua conta {service}. O Raven mantém uma cópia da biblioteca dela neste computador e envia de volta a {host} o que você lê e marca com estrela.",
+      "removePending": {
+        "one": "{count} alteração que ainda não foi enviada será descartada.",
+        "many": "{count} alterações que ainda não foram enviadas serão descartadas.",
+        "other": "{count} alterações que ainda não foram enviadas serão descartadas."
+      }
     },
     "ai": {
       "title": "IA",

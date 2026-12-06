@@ -40,7 +40,11 @@ describe('ERROR_CODES', () => {
       'ai-refused',
       'ai-model-unavailable',
       'ai-empty',
-      'keychain-unavailable'
+      'keychain-unavailable',
+      'sync-auth',
+      'sync-rate-limit',
+      'sync-server',
+      'sync-bad-response'
     ])
   })
 
