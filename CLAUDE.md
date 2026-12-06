@@ -167,7 +167,7 @@ The file's header comment lists them all. Add a parameter there when a new state
 A release is a version bump merged to `master`; `.github/workflows/release.yml` tags and publishes it (README › Releasing has the detail). To cut one:
 
 1. Branch off `master`, then run `npm run release:patch`, `release:minor` or `release:major` (`release:pre` gives `x.y.z-beta.n`, published as a pre-release). These only edit `package.json` and `package-lock.json`: no commit and no tag, because the workflow creates the tag on the built commit. Never run `git tag` or `npm version` without `--no-git-tag-version`.
-2. Commit the two files (message: `Release <version>`), open a PR into `master` and merge it once CI passes. Never reuse a version.
+2. Commit the two files (message: `chore(release): <version>`), open a PR into `master` and merge it once CI passes. Never reuse a version.
 3. Watch the Release run in Actions. After changing the build or signing secrets, try a dry run first (Actions › Release › Run workflow, `dry_run`).
 
 ## Internationalisation
@@ -183,6 +183,13 @@ Raven ships 15 interface languages (`SPEC-i18n.md`; `src/shared/i18n/TRANSLATING
 
 ## Conventions
 
+- Commit messages and PR titles follow Conventional Commits (`spec/SPEC-conventional-commits.md`). Agents and humans alike:
+  - Header: `type(scope): subject`, with `type` one of `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build`, `ci`, `chore`, `revert`, `style`; an optional lowercase kebab-case `scope` (`sync`, `ai`, `proxy`, `refresh`, `db`, `i18n`, `ui`, `reader`, `settings`, `release`, `deps`); an imperative lowercase subject with no trailing period; at most 100 characters.
+  - Mark a breaking change with `!` after the type or scope, or a `BREAKING CHANGE:` footer. Put a blank line before a body or footer; keep body lines to 100 characters.
+  - The PR title is the squash commit on `master`, so it follows the same format. Never use titles like `Fixes` or `Package update`.
+  - Keep the attribution trailer (`Co-Authored-By: …`) as the last footer.
+  - Enforcement: a Husky `commit-msg` hook runs commitlint (`commitlint.config.mjs`) on every commit; CI checks only the PR title (`.github/workflows/pr-title.yml`). Keep the type list in both in step; a test in `scripts/commitlint.config.test.ts` checks it.
+  - Never skip the check with `--no-verify`, and never rewrite history to change old messages.
 - Imports: `@/` is the renderer `src`, `@shared/` is `src/shared`. Icons come from `@lucide/vue` (not `lucide-vue-next`), and `cn` from `@/lib/utils` (the shadcn CLI once imported a stray npm package called `cn`).
 - shadcn-vue primitives live in `components/ui/` and use reka-ui v2's `modelValue` / `update:modelValue` APIs.
 - The shadcn CLI writes physical `left`/`right` utilities (`pl-8`, `left-2`, `ml-auto`, `text-left`, `translate-x-*`). After regenerating or adding a primitive, convert them to logical ones (`ps-`, `start-`, `ms-auto`, `text-start`) and give a horizontal transform an `rtl:` counterpart. `i18n.arch.test.ts` fails on any that remain. Popup entry animations keyed to a physical side (`data-[side=left]:…`) are correct as they are.
