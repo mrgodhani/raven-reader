@@ -2,7 +2,7 @@
 
 Status: proposed (2026-11-29)
 
-Raven Reader's interface is English only. This spec adds 15 interface languages, the same set the old Raven Reader (github.com/hello-efficiency-inc/raven-reader, archived 2023, MIT) shipped translation files for. Arabic is laid out right to left. It covers what the reader sees and chooses, the translation system that both processes use, formatting, right-to-left layout, typography by script, and the design rules DESIGN.md must record. It inherits commands, conventions and boundaries from `CLAUDE.md` unless stated here.
+Raven Reader's interface is English only. This spec adds 15 interface languages, the same set the old Raven Reader (this repository’s history before v2, at the `v1-final` tag, MIT) shipped translation files for. Arabic is laid out right to left. It covers what the reader sees and chooses, the translation system that both processes use, formatting, right-to-left layout, typography by script, and the design rules DESIGN.md must record. It inherits commands, conventions and boundaries from `CLAUDE.md` unless stated here.
 
 One spec, not a capability map: language choice, catalogs, formatting, RTL and the menu bar have one consumer (the reader) and one data path (the resolved language), and none ships usefully without the others.
 

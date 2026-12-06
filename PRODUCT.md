@@ -28,6 +28,7 @@ A Reeder-class reader for macOS and Linux that is local-first: subscriptions, re
 - Light and dark appearance are both required. Dark mode is a first-class theme, not an afterthought.
 - Layout is a Slack-like three-pane window, and every pane is resizable: sources (feeds and folders) | article list | reading pane.
 - Content arrives from many publishers in inconsistent shapes: some items carry full text and images, others only an excerpt, an audio enclosure or a video.
+- Repository (decided 2026-12-06): Raven Reader v2 is a rewrite that replaces the earlier app in the same repository, now `mrgodhani/raven-reader` (moved from `hello-efficiency-inc/raven-reader` by a transfer, which keeps its stars, issues and releases). The earlier app’s history stays in the log and is tagged `v1-final`. v2 does not read v1’s data; v1 readers move their feeds with OPML export and import.
 
 ## Capabilities and Constraints
 

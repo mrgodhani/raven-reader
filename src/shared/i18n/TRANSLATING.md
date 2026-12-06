@@ -73,7 +73,7 @@ A reviewer records their name and the date under “Reviewed by” and sets the 
 
 ## 3. Glossary
 
-Use these terms everywhere a concept appears. A wrong term should be changed here first, then in every string that uses it. The reference was the old app’s translations (`public/locales/*/translation.json` in hello-efficiency-inc/raven-reader, MIT): its term is kept wherever it’s idiomatic.
+Use these terms everywhere a concept appears. A wrong term should be changed here first, then in every string that uses it. The reference was the old app’s translations (`public/locales/*/translation.json` in this repository’s history, at the `v1-final` tag, MIT): its term is kept wherever it’s idiomatic.
 
 - Verbs are shown in the form a button or menu item uses in that language (section 4). Where a row has two forms, the second is the noun (“Import & export” as a section name).
 - Terms are in lower case except where the language’s grammar capitalises them (German nouns). In use, labels start with a capital (sentence case).

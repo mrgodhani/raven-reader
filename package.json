@@ -1,6 +1,6 @@
 {
   "name": "raven-reader",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "A calm, local-first desktop reader for RSS, podcasts and YouTube.",
   "main": "./out/main/index.js",
   "author": "example.com",
