@@ -14,6 +14,7 @@ import type { CodedError } from './errors'
 import type { LocaleCode } from './i18n/locales'
 import type { UiLocale } from './i18n/pseudo'
 import type { AccountSyncStatus, SyncAccountRef, VerifyInput } from './sync/types'
+import type { UpdatePrefs, UpdateStatus } from './update'
 
 export type ThemeMode = 'system' | 'light' | 'dark'
 
@@ -91,6 +92,8 @@ export interface Settings {
   refresh: RefreshPrefs
   ai: AiPrefs
   proxy: ProxyPrefs
+  /** Application updates from GitHub Releases (spec/SPEC-auto-update.md). */
+  updates: UpdatePrefs
   accounts: SyncAccount[]
   /** The account open in the reader: 'local' or a sync account's id. */
   account: string
@@ -417,6 +420,23 @@ export interface RavenApi {
     digestLatest(request: DigestRequest): Promise<DigestRecord | null>
     /** Calls back on every job event; returns the way to stop listening. */
     onJob(listener: (event: AiJobEvent) => void): () => void
+  }
+  /**
+   * Application updates, owned by the main process. Absent under dev:web, which has none. No
+   * call takes an address: the release page is built in main from the version it found.
+   */
+  update: {
+    status(): Promise<UpdateStatus>
+    /** Checks now, or joins the check already running. Works with automatic checks off. */
+    check(): Promise<void>
+    /** Restarts into a downloaded update; ignored unless one is ready. */
+    install(): Promise<void>
+    /** Tells the main process the update preferences, at startup and whenever they change. */
+    setPrefs(prefs: UpdatePrefs): Promise<void>
+    /** Opens the release page of the version on offer, or of the running version. */
+    openReleasePage(): Promise<void>
+    /** Calls back on every status change; returns the way to stop listening. */
+    onStatus(listener: (status: UpdateStatus) => void): () => void
   }
   /** Account sync, owned by the main process. The secret goes out through verifyAndSave once and never comes back. */
   sync: {

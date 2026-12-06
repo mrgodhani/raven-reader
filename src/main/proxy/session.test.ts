@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from 'vitest'
 import type { ProxyPrefs } from '../../shared/types'
 import {
   applyProxyToSession,
+  applyProxyToSessions,
   BLOCKED_RULES,
+  proxyBlocked,
   proxyCredentialsFor,
   sessionProxyConfig
 } from './session'
@@ -60,6 +62,27 @@ describe('applyProxyToSession', () => {
     const setProxy = vi.fn().mockResolvedValue(undefined)
     await applyProxyToSession({ setProxy }, prefs({ mode: 'none' }))
     expect(setProxy).toHaveBeenCalledWith({ mode: 'direct' })
+  })
+})
+
+describe('applyProxyToSessions', () => {
+  it('gives every session the same config, including a blocked one', async () => {
+    const reader = vi.fn().mockResolvedValue(undefined)
+    const updater = vi.fn().mockResolvedValue(undefined)
+    const blocked = prefs({ protocol: 'socks5', username: 'me' })
+    await applyProxyToSessions([{ setProxy: reader }, { setProxy: updater }], blocked)
+    expect(reader).toHaveBeenCalledWith({ mode: 'fixed_servers', proxyRules: BLOCKED_RULES })
+    expect(updater).toHaveBeenCalledWith({ mode: 'fixed_servers', proxyRules: BLOCKED_RULES })
+  })
+})
+
+describe('proxyBlocked', () => {
+  it('is true only when the settings can’t be used, so requests are refused on purpose', () => {
+    expect(proxyBlocked(prefs())).toBe(false)
+    expect(proxyBlocked(prefs({ mode: 'none' }))).toBe(false)
+    expect(proxyBlocked(prefs({ mode: 'system' }))).toBe(false)
+    expect(proxyBlocked(prefs({ host: '' }))).toBe(true)
+    expect(proxyBlocked(prefs({ protocol: 'socks5', hasPassword: true }))).toBe(true)
   })
 })
 

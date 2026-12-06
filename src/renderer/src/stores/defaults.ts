@@ -21,6 +21,7 @@ export function defaultSettings(): Settings {
       hasPassword: false,
       bypass: 'localhost, 127.0.0.1'
     },
+    updates: { autoCheck: true },
     accounts: [],
     account: 'local',
     layout: { sidebar: 18, list: 30 },
