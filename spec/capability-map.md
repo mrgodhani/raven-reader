@@ -4,6 +4,8 @@ Status: approved 2026-12-01 for `feed-refresh` only. `service-sync` is deferred 
 
 Update 2026-12-05: `service-sync` is split so that providers plug into one engine (spec: `spec/SPEC-service-sync.md`, proposed).
 
+Update 2026-12-06: `sync-miniflux` then `sync-greader` (FreshRSS) are specified together as one delta, because both need the same small port change (spec: `spec/SPEC-sync-miniflux-greader.md`, proposed).
+
 | Module id       | Responsibility                                                                                                                           | Depends on     |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
 | `sync-engine`   | Provider port, service registry, engine (push → structure → entries → state), outbox, transport, contract suite, sync status and screens | `feed-refresh` |
