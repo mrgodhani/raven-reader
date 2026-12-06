@@ -60,7 +60,13 @@ export const ERROR_CODES = [
   /** The sync service had a problem on its side (a 5xx). */
   'sync-server',
   /** The sync service answered with something Raven couldn't understand. */
-  'sync-bad-response'
+  'sync-bad-response',
+  /** The proxy the reader chose couldn't be reached (refused, reset or timed out). */
+  'proxy-unreachable',
+  /** The proxy refused the sign-in (a 407, or SOCKS5 authentication refused). */
+  'proxy-auth',
+  /** A proxy is wanted but the settings can't be used (no host or port, or an answer Raven can't run). */
+  'proxy-config'
 ] as const
 
 export type ErrorCode = (typeof ERROR_CODES)[number]

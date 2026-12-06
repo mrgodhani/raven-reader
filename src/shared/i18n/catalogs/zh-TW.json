@@ -111,7 +111,10 @@
     "sync-auth": "服務未接受登入資訊。",
     "sync-rate-limit": "服務要求 Raven 放慢速度。Raven 稍後會重試。",
     "sync-server": "服務端發生問題。請稍後再試。",
-    "sync-bad-response": "服務回應了 Raven 無法理解的內容。"
+    "sync-bad-response": "服務回應了 Raven 無法理解的內容。",
+    "proxy-unreachable": "Raven 無法連線到你的代理伺服器。請在代理伺服器設定中檢查其位址。",
+    "proxy-auth": "你的代理伺服器拒絕了登入。請在代理伺服器設定中檢查使用者名稱與密碼。",
+    "proxy-config": "代理伺服器設定不完整或不受支援。請檢查後再試一次。"
   },
   "shell": {
     "sidebar": {
@@ -320,7 +323,7 @@
       "announceDone": "匯入完成。"
     },
     "header": {
-      "notice": "這裡的所有設定都會儲存。同步和代理伺服器尚未連線，因此尋找和新增訂閱源會直接連線，不使用你的代理伺服器設定。"
+      "notice": "這裡的所有內容都會儲存。"
     },
     "refresh": {
       "description": "Raven 多久檢查一次你的訂閱源是否有新文章。同步帳號暫不重新整理。",
@@ -339,7 +342,7 @@
       "keepRunningHint": "Raven 會留在選單列或系統匣中，並依排程檢查你的訂閱源。若要停止，請從它的選單中結束。"
     },
     "proxy": {
-      "description": "讓 Raven 的訂閱源和同步要求經由代理伺服器傳送，例如在公司網路中。在瀏覽器中開啟文章不受影響。",
+      "description": "讓 Raven 的請求經由代理伺服器，例如在工作網路中：訂閱來源、同步帳號、AI、背景更新，以及文章中的圖片與媒體。在瀏覽器中開啟文章不受影響。",
       "noneLabel": "不使用代理伺服器",
       "noneHint": "直接連線",
       "systemLabel": "使用系統代理伺服器",
@@ -364,7 +367,9 @@
       "noSecureStorage": "這裡無法使用安全儲存空間。請以桌面 App 開啟 Raven 來儲存密碼。",
       "keychainUnavailable": "無法安全地儲存密碼：系統鑰匙圈無法使用。",
       "passwordSaved": "代理伺服器密碼已儲存到你的鑰匙圈",
-      "passwordRemoved": "代理伺服器密碼已移除"
+      "passwordRemoved": "代理伺服器密碼已移除",
+      "socksMedia": "圖片與媒體無法使用 SOCKS5 密碼，因此設定密碼期間不會載入。",
+      "needsDesktop": "代理伺服器設定需要桌面應用程式。在這裡不會生效。"
     },
     "appearance": {
       "description": "變更會立即生效，並在你下次開啟 Raven 時保留。",
@@ -452,7 +457,7 @@
     "ai": {
       "title": "AI",
       "description": "由你選擇的模型，使用你自己的金鑰撰寫摘要與回顧。",
-      "notice": "AI 要求會略過你的代理伺服器設定，直接傳送給服務供應商。",
+      "notice": "AI 請求會遵循你的代理伺服器設定。",
       "enable": {
         "label": "使用 AI 功能",
         "sent": "Raven 會傳送你要摘要或回顧的文章標題與內文。",

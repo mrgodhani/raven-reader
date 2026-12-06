@@ -9,6 +9,7 @@ import { initI18n } from './composables/useI18n'
 import { libraryProblem } from './lib/backend'
 import { useLibraryStore } from './stores/library'
 import { useAiStore } from './stores/ai'
+import { useProxyStore } from './stores/proxy'
 import { useRefreshStore } from './stores/refresh'
 import { announceLibraryProblem } from './stores/saveNotice'
 import { useSettingsStore } from './stores/settings'
@@ -27,6 +28,8 @@ await initI18n()
 await useLibraryStore(pinia).init()
 // Tells the main process the schedule and follows its progress.
 await useRefreshStore(pinia).init()
+// Tells the main process the proxy choice, now and whenever it changes.
+useProxyStore(pinia).init()
 // Tells the main process the AI preferences. Nothing is sent to a provider until the reader acts.
 await useAiStore(pinia).init()
 

@@ -4,6 +4,8 @@ import { Agent, fetch as undiciFetch } from 'undici'
 import type { CodedError } from '../shared/errors'
 import type { FetchResult } from '../shared/types'
 import { isPrivateHost, isSafeExternalUrl } from '../shared/url'
+import { ProxyConfigError, proxyErrorCode } from './proxy/errors'
+import { proxyRouter } from './proxy/router'
 
 const USER_AGENT = 'RavenReader/1.0 (+https://ravenreader.app)'
 const ACCEPT =
@@ -193,6 +195,8 @@ export async function fetchText(url: string, options: FetchOptions = {}): Promis
   if (isHeaderValue(ifNoneMatch)) validators['If-None-Match'] = ifNoneMatch
   if (isHeaderValue(ifModifiedSince)) validators['If-Modified-Since'] = ifModifiedSince
   const firstOrigin = originOf(url)
+  // Whether the hop in flight goes through a proxy, so a failure can be read as the proxy's.
+  let viaProxy = false
   try {
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
       if (!isSafeExternalUrl(current)) return fail({ code: 'not-web-address' }, 0, current)
@@ -209,13 +213,24 @@ export async function fetchText(url: string, options: FetchOptions = {}): Promis
           ...(originOf(current) === firstOrigin ? validators : {})
         }
       }
-      // The real path connects through the guarded lookup; tests inject their own fetch.
-      const res = fetchImpl
-        ? await fetchImpl(current, init)
-        : ((await undiciFetch(current, {
-            ...init,
-            dispatcher: agentFor(allowedHost)
-          })) as unknown as Response)
+      // The real path picks its connection per hop: direct (through the guarded lookup), or the
+      // reader's proxy. The address the reader typed on their own network is always direct. Tests
+      // inject their own fetch.
+      let res: Response
+      if (fetchImpl) {
+        res = await fetchImpl(current, init)
+      } else {
+        const direct = (): Agent => agentFor(allowedHost)
+        const choice =
+          host === allowedHost
+            ? { dispatcher: direct(), proxied: false }
+            : await proxyRouter().choose(current, direct)
+        viaProxy = choice.proxied
+        res = (await undiciFetch(current, {
+          ...init,
+          dispatcher: choice.dispatcher
+        })) as unknown as Response
+      }
       const location = res.headers.get('location')
       if (res.status >= 300 && res.status < 400 && location) {
         await res.body?.cancel()
@@ -258,9 +273,12 @@ export async function fetchText(url: string, options: FetchOptions = {}): Promis
     return fail({ code: 'too-many-redirects' }, 0, current)
   } catch (error) {
     if (causeCode(error) === PRIVATE_REFUSED) return fail({ code: 'private-network' })
+    if (error instanceof ProxyConfigError) return fail({ code: 'proxy-config' })
     if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
       return fail({ code: 'timeout' })
     }
+    const proxyCode = viaProxy ? proxyErrorCode(error) : null
+    if (proxyCode) return fail({ code: proxyCode })
     logFailure(current, error)
     return fail({ code: 'network' })
   }

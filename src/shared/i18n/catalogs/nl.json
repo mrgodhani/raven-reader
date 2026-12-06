@@ -118,7 +118,10 @@
     "sync-auth": "De dienst heeft de inloggegevens niet geaccepteerd.",
     "sync-rate-limit": "De dienst vroeg Raven om te vertragen. Raven probeert het later opnieuw.",
     "sync-server": "De dienst had een probleem aan zijn kant. Probeer het later opnieuw.",
-    "sync-bad-response": "De dienst antwoordde met iets wat Raven niet begreep."
+    "sync-bad-response": "De dienst antwoordde met iets wat Raven niet begreep.",
+    "proxy-unreachable": "Raven kon je proxy niet bereiken. Controleer het adres in de proxy-instellingen.",
+    "proxy-auth": "Je proxy heeft de aanmelding geweigerd. Controleer de gebruikersnaam en het wachtwoord in de proxy-instellingen.",
+    "proxy-config": "Je proxy-instellingen zijn onvolledig of worden niet ondersteund. Controleer ze en probeer het opnieuw."
   },
   "shell": {
     "sidebar": {
@@ -343,7 +346,7 @@
       "announceDone": "Import voltooid."
     },
     "header": {
-      "notice": "Alles hier wordt bewaard. Synchronisatie en de proxy zijn nog niet gekoppeld, dus feeds zoeken en toevoegen maakt rechtstreeks verbinding, zonder je proxyinstellingen."
+      "notice": "Alles hier wordt bewaard."
     },
     "refresh": {
       "description": "Hoe vaak Raven je feeds controleert op nieuwe artikelen. Synchronisatieaccounts worden nog niet vernieuwd.",
@@ -362,7 +365,7 @@
       "keepRunningHint": "Raven blijft in de menubalk of het systeemvak en controleert je feeds volgens schema. Stop via het menu van het pictogram."
     },
     "proxy": {
-      "description": "Stuur de feed- en synchronisatieverzoeken van Raven via een proxy, bijvoorbeeld op een werknetwerk. Artikelen openen in je browser blijft ongewijzigd.",
+      "description": "Laat de verzoeken van Raven via een proxy lopen, bijvoorbeeld op een bedrijfsnetwerk: feeds, synchronisatieaccounts, AI, verversen op de achtergrond en de afbeeldingen en media in artikelen. Artikelen openen in je browser blijft ongewijzigd.",
       "noneLabel": "Geen proxy",
       "noneHint": "Rechtstreeks verbinden",
       "systemLabel": "Systeemproxy gebruiken",
@@ -387,7 +390,9 @@
       "noSecureStorage": "Veilige opslag is hier niet beschikbaar. Open Raven als desktopapp om een wachtwoord te bewaren.",
       "keychainUnavailable": "Het wachtwoord kon niet veilig worden bewaard: de sleutelhanger van je systeem is niet beschikbaar.",
       "passwordSaved": "Proxywachtwoord bewaard in je sleutelhanger",
-      "passwordRemoved": "Proxywachtwoord verwijderd"
+      "passwordRemoved": "Proxywachtwoord verwijderd",
+      "socksMedia": "Afbeeldingen en media kunnen geen SOCKS5-wachtwoord gebruiken en worden dus niet geladen zolang er een is ingesteld.",
+      "needsDesktop": "Proxy-instellingen werken alleen in de desktop-app. Hier hebben ze geen effect."
     },
     "appearance": {
       "description": "Wijzigingen gelden direct en blijven bewaard wanneer je Raven de volgende keer opent.",
@@ -477,7 +482,7 @@
     "ai": {
       "title": "AI",
       "description": "Samenvattingen en updates, geschreven door een model naar keuze, met je eigen sleutel.",
-      "notice": "AI-verzoeken gaan rechtstreeks naar de aanbieder, zonder je proxy-instellingen.",
+      "notice": "AI-verzoeken volgen je proxy-instellingen.",
       "enable": {
         "label": "AI-functies gebruiken",
         "sent": "Raven stuurt de titels en teksten mee van de artikelen die je samenvat of waarvan je een update wilt.",

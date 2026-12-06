@@ -17,11 +17,13 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { useI18n } from '@/composables/useI18n'
 import { ravenApi } from '@/lib/backend'
+import { useProxyStore } from '@/stores/proxy'
 import { useSettingsStore } from '@/stores/settings'
 import SettingsHeader from './SettingsHeader.vue'
 
 const { t } = useI18n()
 const settings = useSettingsStore()
+const proxyStore = useProxyStore()
 const EXAMPLE_HOST = 'proxy.example.com' // a host name, the same in every language
 const EXAMPLE_PORT = '8080'
 const modes = [
@@ -31,6 +33,11 @@ const modes = [
 ] as const
 const proxy = computed(() => settings.state.proxy)
 const manual = computed(() => proxy.value.mode === 'manual')
+// Chromium can't send a SOCKS5 password, so article images and media don't load behind one.
+const socksLogin = computed(
+  () =>
+    proxy.value.protocol === 'socks5' && (proxy.value.username !== '' || proxy.value.hasPassword)
+)
 
 const portText = ref(proxy.value.port === null ? '' : String(proxy.value.port))
 const password = ref('')
@@ -83,6 +90,7 @@ async function removePassword(): Promise<void> {
     <SettingsHeader
       :title="t('settings.nav.proxy')"
       :description="t('settings.proxy.description')"
+      :notice="proxyStore.isDesktop() ? undefined : t('settings.proxy.needsDesktop')"
     />
 
     <RadioGroup v-model="proxy.mode" class="grid gap-2" :aria-label="t('settings.nav.proxy')">
@@ -172,6 +180,9 @@ async function removePassword(): Promise<void> {
           </form>
           <p v-if="passwordError" class="text-[12px] text-destructive" role="alert">
             {{ passwordError }}
+          </p>
+          <p v-if="socksLogin" class="text-[12px] text-muted-foreground">
+            {{ t('settings.proxy.socksMedia') }}
           </p>
         </div>
       </div>

@@ -52,6 +52,6 @@ describe('SettingsPage', () => {
     await flushPromises()
     expect(useUiStore().settingsSection).toBe('ai')
     expect(wrapper.text()).toContain('Summaries and catch-ups, written by a model you choose')
-    expect(wrapper.text()).toContain('AI requests go straight to the provider')
+    expect(wrapper.text()).toContain('AI requests follow your proxy settings')
   })
 })

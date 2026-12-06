@@ -128,7 +128,7 @@ Test-first with Vitest, as the project mandates.
 ## Out of Scope (Deferred)
 
 - `service-sync` (Miniflux, FreshRSS, Feedbin): its own spec, built after this.
-- Proxy support for refresh fetches: the proxy setting is still not wired anywhere.
+- Proxy support for refresh fetches: done in `spec/SPEC-proxy.md`.
 - Notifications for new articles, per-feed refresh intervals, and refreshing a single feed from its context menu.
 - Launch-at-login so background refresh survives a reboot.
 - Fetching each new article's full page during refresh.

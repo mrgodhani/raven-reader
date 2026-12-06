@@ -1,6 +1,6 @@
 # Spec Delta: Proxy support — V1
 
-Status: proposed
+Status: implemented (2026-12-06). Open questions 1 to 3 were answered with the recommendations given; question 4 (a Test proxy button) stays deferred.
 
 Module id: `proxy` (one capability, so no capability map; see Phase 0 of the spec-driven workflow). Single module, no dependents.
 

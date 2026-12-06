@@ -16,6 +16,8 @@ import {
 } from '../../shared/sync/types'
 import { isPrivateHost } from '../../shared/url'
 import { guardedLookup } from '../fetch'
+import { ProxyConfigError, proxyErrorCode } from '../proxy/errors'
+import { proxyRouter } from '../proxy/router'
 import type { AuthStrategy } from './auth/types'
 import type { SyncHttp, SyncRequest, SyncResponse } from './protocols/types'
 
@@ -314,7 +316,6 @@ export function createSyncTransport(options: SyncTransportOptions): SyncHttp {
   const now = options.now ?? Date.now
   const allowedHost = scopedPrivateHost(options.origin, options.allowPrivateHost)
   const parsed = parseOrigin(options.origin, options.requireHttps ?? true, allowedHost)
-  const dispatcher = options.dispatcher ?? agentFor(allowedHost)
 
   /** One HTTP exchange under its own time limit, joined with the caller's signal. */
   async function exchange(
@@ -333,7 +334,19 @@ export function createSyncTransport(options: SyncTransportOptions): SyncHttp {
     const onAbort = (): void => controller.abort()
     caller?.addEventListener('abort', onAbort, { once: true })
     let stream: BodyStream | undefined
+    let viaProxy = false
     try {
+      // The connection is chosen per request: a test's dispatcher, the account's own private server
+      // (always direct), or whatever the reader's proxy choice says.
+      let dispatcher: Dispatcher
+      if (options.dispatcher) dispatcher = options.dispatcher
+      else if (allowedHost !== null && url.hostname === allowedHost)
+        dispatcher = agentFor(allowedHost)
+      else {
+        const choice = await proxyRouter().choose(url.href, () => agentFor(allowedHost))
+        dispatcher = choice.dispatcher
+        viaProxy = choice.proxied
+      }
       const res = await request(url, {
         method,
         headers,
@@ -361,8 +374,12 @@ export function createSyncTransport(options: SyncTransportOptions): SyncHttp {
     } catch (error) {
       if (caller?.aborted) throw abortError()
       if (error instanceof SyncHttpError) throw error
+      if (error instanceof ProxyConfigError) throw fail({ code: 'proxy-config' })
       const codes = causeCodes(error)
-      if (timedOut || codes.some((c) => TIMEOUT_CODES.has(c))) throw fail({ code: 'timeout' })
+      if (timedOut) throw fail({ code: 'timeout' })
+      const proxyCode = viaProxy ? proxyErrorCode(error) : null
+      if (proxyCode) throw fail({ code: proxyCode })
+      if (codes.some((c) => TIMEOUT_CODES.has(c))) throw fail({ code: 'timeout' })
       if (codes.includes(PRIVATE_REFUSED)) throw fail({ code: 'private-network' })
       throw fail({ code: 'network' })
     } finally {

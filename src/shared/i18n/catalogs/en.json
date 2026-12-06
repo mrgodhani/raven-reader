@@ -118,7 +118,10 @@
     "sync-auth": "The service didn’t accept the sign-in details.",
     "sync-rate-limit": "The service asked Raven to slow down. Raven will try again later.",
     "sync-server": "The service had a problem on its side. Try again later.",
-    "sync-bad-response": "The service answered with something Raven didn’t understand."
+    "sync-bad-response": "The service answered with something Raven didn’t understand.",
+    "proxy-unreachable": "Raven couldn’t reach your proxy. Check its address in your proxy settings.",
+    "proxy-auth": "Your proxy refused the sign-in. Check the username and password in your proxy settings.",
+    "proxy-config": "Your proxy settings are incomplete or not supported. Check them and try again."
   },
   "shell": {
     "sidebar": {
@@ -343,7 +346,7 @@
       "announceDone": "Import finished."
     },
     "header": {
-      "notice": "Everything here is saved. Sync and the proxy aren’t connected yet, so finding and adding feeds connects directly, without your proxy settings."
+      "notice": "Everything here is saved."
     },
     "refresh": {
       "description": "How often Raven checks your feeds for new articles. Sync accounts aren’t refreshed yet.",
@@ -362,7 +365,7 @@
       "keepRunningHint": "Raven stays in the menu bar or system tray and checks your feeds on schedule. Quit it from its menu to stop."
     },
     "proxy": {
-      "description": "Route Raven’s feed and sync requests through a proxy, for example on a work network. Opening articles in your browser isn’t affected.",
+      "description": "Route Raven’s requests through a proxy, for example on a work network: feeds, sync accounts, AI, background refresh, and the images and media in articles. Opening articles in your browser isn’t affected.",
       "noneLabel": "No proxy",
       "noneHint": "Connect directly",
       "systemLabel": "Use system proxy",
@@ -387,7 +390,9 @@
       "noSecureStorage": "Secure storage isn’t available here. Open Raven as the desktop app to save a password.",
       "keychainUnavailable": "Couldn’t save the password securely: your system keychain isn’t available.",
       "passwordSaved": "Proxy password saved to your keychain",
-      "passwordRemoved": "Proxy password removed"
+      "passwordRemoved": "Proxy password removed",
+      "socksMedia": "Images and media can’t use a SOCKS5 password, so they won’t load while one is set.",
+      "needsDesktop": "Proxy settings need the desktop app. They don’t apply here."
     },
     "appearance": {
       "description": "Changes apply straight away and are remembered the next time you open Raven.",
@@ -477,7 +482,7 @@
     "ai": {
       "title": "AI",
       "description": "Summaries and catch-ups, written by a model you choose, using your own key.",
-      "notice": "AI requests go straight to the provider, without your proxy settings.",
+      "notice": "AI requests follow your proxy settings.",
       "enable": {
         "label": "Use AI features",
         "sent": "Raven sends the titles and text of the articles you summarise or catch up on.",

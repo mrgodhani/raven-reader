@@ -6,7 +6,7 @@ A calm, local-first desktop reader for RSS and Atom feeds, podcasts and YouTube 
 
 Product truth lives in [PRODUCT.md](PRODUCT.md).
 
-> **Current phase:** the library is stored in a local SQLite database and a real profile starts empty (a sample library is available to developers with `npm run dev:sample`). Feed refresh works for the Local library (on the schedule from Settings, at launch, from the sidebar button, and in the background with the window closed). Miniflux/FreshRSS/Feedbin sync and the proxy can be configured in Settings, but are not connected yet.
+> **Current phase:** the library is stored in a local SQLite database and a real profile starts empty (a sample library is available to developers with `npm run dev:sample`). Feed refresh works for the Local library (on the schedule from Settings, at launch, from the sidebar button, and in the background with the window closed). Feedbin sync works; Miniflux and FreshRSS can be configured in Settings but are not connected yet. The proxy (Settings › Proxy) applies to every request: feeds, sync, AI, background refresh, and article images and media.
 
 ## Commands
 

@@ -132,7 +132,10 @@
     "sync-auth": "Usługa nie przyjęła danych logowania.",
     "sync-rate-limit": "Usługa poprosiła Ravena o zwolnienie tempa. Raven spróbuje ponownie później.",
     "sync-server": "Usługa miała problem po swojej stronie. Spróbuj ponownie później.",
-    "sync-bad-response": "Usługa odpowiedziała czymś, czego Raven nie zrozumiał."
+    "sync-bad-response": "Usługa odpowiedziała czymś, czego Raven nie zrozumiał.",
+    "proxy-unreachable": "Raven nie mógł połączyć się z Twoim proxy. Sprawdź jego adres w ustawieniach proxy.",
+    "proxy-auth": "Twoje proxy odrzuciło logowanie. Sprawdź nazwę użytkownika i hasło w ustawieniach proxy.",
+    "proxy-config": "Ustawienia proxy są niekompletne lub nieobsługiwane. Sprawdź je i spróbuj ponownie."
   },
   "shell": {
     "sidebar": {
@@ -389,7 +392,7 @@
       "announceDone": "Import zakończony."
     },
     "header": {
-      "notice": "Wszystko tutaj jest zapisywane. Synchronizacja i proxy nie są jeszcze połączone, więc wyszukiwanie i dodawanie kanałów łączy się bezpośrednio, bez Twoich ustawień proxy."
+      "notice": "Wszystko tutaj jest zapisywane."
     },
     "refresh": {
       "description": "Jak często Raven sprawdza, czy Twoje kanały mają nowe artykuły. Konta synchronizacji nie są jeszcze odświeżane.",
@@ -408,7 +411,7 @@
       "keepRunningHint": "Raven pozostaje na pasku menu lub w obszarze powiadomień i sprawdza Twoje kanały zgodnie z harmonogramem. Aby go zatrzymać, wybierz Zakończ w jego menu."
     },
     "proxy": {
-      "description": "Kieruj żądania kanałów i synchronizacji Raven przez serwer proxy, na przykład w sieci firmowej. Otwieranie artykułów w przeglądarce nie jest objęte tym ustawieniem.",
+      "description": "Kieruj zapytania Ravena przez serwer proxy, na przykład w sieci firmowej: kanały, konta synchronizacji, AI, odświeżanie w tle oraz obrazy i multimedia w artykułach. Otwieranie artykułów w przeglądarce nie jest objęte.",
       "noneLabel": "Bez proxy",
       "noneHint": "Łącz bezpośrednio",
       "systemLabel": "Użyj proxy systemowego",
@@ -433,7 +436,9 @@
       "noSecureStorage": "Bezpieczne przechowywanie nie jest tu dostępne. Otwórz Raven jako aplikację na komputer, aby zapisać hasło.",
       "keychainUnavailable": "Nie udało się bezpiecznie zapisać hasła: pęk kluczy systemu jest niedostępny.",
       "passwordSaved": "Hasło proxy zapisano w pęku kluczy",
-      "passwordRemoved": "Usunięto hasło proxy"
+      "passwordRemoved": "Usunięto hasło proxy",
+      "socksMedia": "Obrazy i multimedia nie mogą używać hasła SOCKS5, więc nie wczytują się, dopóki jest ustawione.",
+      "needsDesktop": "Ustawienia proxy wymagają aplikacji na komputer. Tutaj nie działają."
     },
     "appearance": {
       "description": "Zmiany działają od razu i są zapamiętywane przy następnym otwarciu Raven.",
@@ -527,7 +532,7 @@
     "ai": {
       "title": "SI",
       "description": "Streszczenia i podsumowania pisane przez wybrany przez Ciebie model, z Twoim własnym kluczem.",
-      "notice": "Zapytania do SI trafiają prosto do dostawcy, z pominięciem Twoich ustawień proxy.",
+      "notice": "Zapytania AI korzystają z Twoich ustawień proxy.",
       "enable": {
         "label": "Używaj funkcji SI",
         "sent": "Raven wysyła tytuły i treść artykułów, które streszczasz lub podsumowujesz.",

@@ -118,7 +118,10 @@
     "sync-auth": "Der Dienst hat die Anmeldedaten nicht akzeptiert.",
     "sync-rate-limit": "Der Dienst hat Raven gebeten, langsamer zu machen. Raven versucht es später erneut.",
     "sync-server": "Beim Dienst ist ein Problem aufgetreten. Versuchen Sie es später erneut.",
-    "sync-bad-response": "Der Dienst hat mit etwas geantwortet, das Raven nicht versteht."
+    "sync-bad-response": "Der Dienst hat mit etwas geantwortet, das Raven nicht versteht.",
+    "proxy-unreachable": "Raven konnte Ihren Proxy nicht erreichen. Prüfen Sie die Adresse in den Proxy-Einstellungen.",
+    "proxy-auth": "Ihr Proxy hat die Anmeldung abgelehnt. Prüfen Sie Benutzername und Passwort in den Proxy-Einstellungen.",
+    "proxy-config": "Ihre Proxy-Einstellungen sind unvollständig oder werden nicht unterstützt. Prüfen Sie sie und versuchen Sie es erneut."
   },
   "shell": {
     "sidebar": {
@@ -343,7 +346,7 @@
       "announceDone": "Import abgeschlossen."
     },
     "header": {
-      "notice": "Alles hier wird gespeichert. Synchronisierung und der Proxy sind noch nicht angebunden, daher verbindet sich das Suchen und Hinzufügen von Feeds direkt, ohne Ihre Proxy-Einstellungen."
+      "notice": "Alles hier wird gespeichert."
     },
     "refresh": {
       "description": "Wie oft Raven Ihre Feeds auf neue Artikel prüft. Synchronisierungskonten werden noch nicht aktualisiert.",
@@ -362,7 +365,7 @@
       "keepRunningHint": "Raven bleibt in der Menüleiste oder im Infobereich und prüft Ihre Feeds nach Zeitplan. Zum Beenden wählen Sie „Beenden“ in seinem Menü."
     },
     "proxy": {
-      "description": "Leitet die Feed- und Synchronisierungsanfragen von Raven über einen Proxy, zum Beispiel in einem Firmennetzwerk. Das Öffnen von Artikeln in Ihrem Browser ist davon nicht betroffen.",
+      "description": "Leiten Sie die Anfragen von Raven über einen Proxy, zum Beispiel in einem Firmennetz: Feeds, Sync-Konten, KI, Aktualisierung im Hintergrund sowie Bilder und Medien in Artikeln. Das Öffnen von Artikeln in Ihrem Browser ist nicht betroffen.",
       "noneLabel": "Kein Proxy",
       "noneHint": "Direkt verbinden",
       "systemLabel": "System-Proxy verwenden",
@@ -387,7 +390,9 @@
       "noSecureStorage": "Sicherer Speicher ist hier nicht verfügbar. Öffnen Sie Raven als Desktop-App, um ein Passwort zu speichern.",
       "keychainUnavailable": "Das Passwort konnte nicht sicher gespeichert werden: Der Schlüsselbund Ihres Systems ist nicht verfügbar.",
       "passwordSaved": "Proxy-Passwort im Schlüsselbund gespeichert",
-      "passwordRemoved": "Proxy-Passwort entfernt"
+      "passwordRemoved": "Proxy-Passwort entfernt",
+      "socksMedia": "Bilder und Medien können kein SOCKS5-Passwort verwenden und werden daher nicht geladen, solange eines gesetzt ist.",
+      "needsDesktop": "Proxy-Einstellungen gibt es nur in der Desktop-App. Hier haben sie keine Wirkung."
     },
     "appearance": {
       "description": "Änderungen gelten sofort und bleiben beim nächsten Öffnen von Raven erhalten.",
@@ -477,7 +482,7 @@
     "ai": {
       "title": "KI",
       "description": "Zusammenfassungen und Überblicke, geschrieben von einem Modell Ihrer Wahl, mit Ihrem eigenen Schlüssel.",
-      "notice": "KI-Anfragen gehen direkt an den Anbieter, ohne Ihre Proxy-Einstellungen.",
+      "notice": "KI-Anfragen folgen Ihren Proxy-Einstellungen.",
       "enable": {
         "label": "KI-Funktionen verwenden",
         "sent": "Raven sendet die Titel und Texte der Artikel, die Sie zusammenfassen oder von denen Sie einen Überblick wollen.",

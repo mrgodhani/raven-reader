@@ -8,6 +8,8 @@ import { AI_PROVIDERS } from '../../shared/ai/types'
 import { PROVIDER_INFO } from '../../shared/ai/providers'
 import type { CodedError } from '../../shared/errors'
 import { guardedLookup } from '../fetch'
+import { ProxyConfigError, proxyErrorCode } from '../proxy/errors'
+import { proxyRouter } from '../proxy/router'
 import type { HttpRequest, SseEvent } from './adapters/types'
 import { parseSse } from './sse'
 
@@ -172,25 +174,52 @@ function parseBody(text: string | null): unknown {
   }
 }
 
-function defaultSend(dispatcher: Dispatcher, limits: TransportLimits): Send {
-  return async (req, signal) => {
-    const res = await request(req.url, {
-      method: req.method,
-      headers: req.headers,
-      body: req.body,
-      dispatcher,
-      signal,
-      // undici's request() follows no redirects, so a 3xx comes back as a status. The guard owns the
-      // time limits; undici's own are left wide.
-      headersTimeout: limits.totalMs,
-      bodyTimeout: limits.totalMs
-    })
-    return {
-      status: res.statusCode,
-      body: res.body as AsyncIterable<Uint8Array>,
-      close: () => {
-        res.body.destroy()
+/**
+ * The real send. With a `dispatcher` (tests) it uses that; otherwise each request picks its own
+ * connection: direct through the guarded lookup, or the reader's proxy. A proxy that is wanted and
+ * can't be used is a coded failure, never a direct connection.
+ */
+function defaultSend(dispatcher: Dispatcher | undefined, limits: TransportLimits): Send {
+  let direct: Agent | undefined
+  const directAgent = (): Agent =>
+    (direct ??= new Agent({
+      connect: {
+        lookup: guardedLookup(null) as unknown as LookupFunction,
+        timeout: limits.connectMs
       }
+    }))
+  return async (req, signal) => {
+    let proxied = false
+    try {
+      let use = dispatcher
+      if (!use) {
+        const choice = await proxyRouter().choose(req.url, directAgent)
+        use = choice.dispatcher
+        proxied = choice.proxied
+      }
+      const res = await request(req.url, {
+        method: req.method,
+        headers: req.headers,
+        body: req.body,
+        dispatcher: use,
+        signal,
+        // undici's request() follows no redirects, so a 3xx comes back as a status. The guard owns the
+        // time limits; undici's own are left wide.
+        headersTimeout: limits.totalMs,
+        bodyTimeout: limits.totalMs
+      })
+      return {
+        status: res.statusCode,
+        body: res.body as AsyncIterable<Uint8Array>,
+        close: () => {
+          res.body.destroy()
+        }
+      }
+    } catch (error) {
+      if (error instanceof ProxyConfigError) throw new TransportFailure({ code: 'proxy-config' })
+      const code = proxied && !signal.aborted ? proxyErrorCode(error) : null
+      if (code) throw new TransportFailure({ code })
+      throw error
     }
   }
 }
@@ -199,18 +228,7 @@ export function createTransport(
   options: { dispatcher?: Dispatcher; limits?: Partial<TransportLimits>; send?: Send } = {}
 ): Transport {
   const limits = { ...DEFAULT_LIMITS, ...options.limits }
-  const send =
-    options.send ??
-    defaultSend(
-      options.dispatcher ??
-        new Agent({
-          connect: {
-            lookup: guardedLookup(null) as unknown as LookupFunction,
-            timeout: limits.connectMs
-          }
-        }),
-      limits
-    )
+  const send = options.send ?? defaultSend(options.dispatcher, limits)
 
   async function* bytesOf(res: RawResponse, guard: Guard, max: number): AsyncGenerator<Uint8Array> {
     let size = 0

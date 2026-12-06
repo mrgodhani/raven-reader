@@ -125,7 +125,10 @@
     "sync-auth": "Le service n’a pas accepté les identifiants de connexion.",
     "sync-rate-limit": "Le service a demandé à Raven de ralentir. Raven réessaiera plus tard.",
     "sync-server": "Le service a rencontré un problème de son côté. Réessayez plus tard.",
-    "sync-bad-response": "Le service a répondu par quelque chose que Raven n’a pas compris."
+    "sync-bad-response": "Le service a répondu par quelque chose que Raven n’a pas compris.",
+    "proxy-unreachable": "Raven n’a pas pu joindre votre proxy. Vérifiez son adresse dans les réglages du proxy.",
+    "proxy-auth": "Votre proxy a refusé l’identification. Vérifiez le nom d’utilisateur et le mot de passe dans les réglages du proxy.",
+    "proxy-config": "Vos réglages de proxy sont incomplets ou non pris en charge. Vérifiez-les puis réessayez."
   },
   "shell": {
     "sidebar": {
@@ -366,7 +369,7 @@
       "announceDone": "Importation terminée."
     },
     "header": {
-      "notice": "Tout ce qui se trouve ici est enregistré. La synchronisation et le proxy ne sont pas encore connectés ; la recherche et l’ajout de flux se connectent donc directement, sans vos réglages de proxy."
+      "notice": "Tout ce qui se trouve ici est enregistré."
     },
     "refresh": {
       "description": "La fréquence à laquelle Raven vérifie si vos flux contiennent de nouveaux articles. Les comptes de synchronisation ne sont pas encore actualisés.",
@@ -385,7 +388,7 @@
       "keepRunningHint": "Raven reste dans la barre des menus ou la zone de notification et vérifie vos flux selon le calendrier. Quittez-le depuis son menu pour l’arrêter."
     },
     "proxy": {
-      "description": "Faites passer les requêtes de flux et de synchronisation de Raven par un proxy, par exemple sur un réseau d’entreprise. L’ouverture des articles dans votre navigateur n’est pas concernée.",
+      "description": "Faites passer les requêtes de Raven par un proxy, par exemple sur un réseau d’entreprise : flux, comptes de synchronisation, IA, actualisation en arrière-plan, ainsi que les images et médias des articles. L’ouverture des articles dans votre navigateur n’est pas concernée.",
       "noneLabel": "Aucun proxy",
       "noneHint": "Se connecter directement",
       "systemLabel": "Utiliser le proxy du système",
@@ -410,7 +413,9 @@
       "noSecureStorage": "Le stockage sécurisé n’est pas disponible ici. Ouvrez Raven en tant qu’application de bureau pour enregistrer un mot de passe.",
       "keychainUnavailable": "Impossible d’enregistrer le mot de passe de façon sécurisée : le trousseau de votre système n’est pas disponible.",
       "passwordSaved": "Mot de passe du proxy enregistré dans votre trousseau",
-      "passwordRemoved": "Mot de passe du proxy supprimé"
+      "passwordRemoved": "Mot de passe du proxy supprimé",
+      "socksMedia": "Les images et médias ne peuvent pas utiliser un mot de passe SOCKS5 ; ils ne se chargent donc pas tant qu’il est défini.",
+      "needsDesktop": "Les réglages de proxy nécessitent l’application de bureau. Ils n’ont aucun effet ici."
     },
     "appearance": {
       "description": "Les changements s’appliquent immédiatement et sont conservés à la prochaine ouverture de Raven.",
@@ -502,7 +507,7 @@
     "ai": {
       "title": "IA",
       "description": "Des résumés et des mises à jour rédigés par un modèle de votre choix, avec votre propre clé.",
-      "notice": "Les requêtes d’IA vont directement au fournisseur, sans passer par vos réglages de proxy.",
+      "notice": "Les requêtes d’IA suivent vos réglages de proxy.",
       "enable": {
         "label": "Utiliser les fonctions d’IA",
         "sent": "Raven envoie les titres et le texte des articles que vous résumez ou dont vous voulez un récapitulatif.",

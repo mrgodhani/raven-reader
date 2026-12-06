@@ -2,6 +2,9 @@
 import { inspect } from 'node:util'
 import { MockAgent } from 'undici'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ProxyPrefs } from '../../shared/types'
+import { createProxyRouter, useProxyRouter } from '../proxy/router'
+import { closedPort, startHttpProxy, startOrigin, startSocks5 } from '../proxy/testing/servers'
 import type { HttpRequest, SseEvent } from './adapters/types'
 import {
   TransportFailure,
@@ -319,5 +322,86 @@ describe('transport limits', () => {
     controller.abort()
     const e = (await result) as Error
     expect(e.name).toBe('AbortError')
+  })
+})
+
+describe('AI transport through a proxy', () => {
+  const cleanup: (() => Promise<void>)[] = []
+  afterEach(async () => {
+    useProxyRouter(null)
+    for (const c of cleanup.splice(0)) await c()
+  })
+  const track = <T extends { close(): Promise<void> }>(s: T): T => {
+    cleanup.push(s.close)
+    return s
+  }
+  const prefs = (over: Partial<ProxyPrefs>): ProxyPrefs => ({
+    mode: 'manual',
+    protocol: 'http',
+    host: '127.0.0.1',
+    port: 1,
+    username: '',
+    hasPassword: false,
+    bypass: 'localhost, 127.0.0.1',
+    ...over
+  })
+  function install(p: ProxyPrefs, password?: string): void {
+    const router = createProxyRouter({
+      getPassword: async () => password,
+      resolveSystem: async () => 'DIRECT'
+    })
+    router.setPrefs(p)
+    useProxyRouter(router)
+    cleanup.push(() => router.close())
+  }
+  const URL_ = 'https://api.anthropic.com/v1/models'
+  const failure = async (promise: Promise<unknown>): Promise<TransportFailure> => {
+    const e = await promise.catch((x: unknown) => x)
+    expect(e).toBeInstanceOf(TransportFailure)
+    return e as TransportFailure
+  }
+
+  it('asks the proxy to tunnel to the provider’s host, and never connects directly', async () => {
+    const origin = track(await startOrigin()) // plain http: the TLS hello fails, which is fine here
+    const proxy = track(await startHttpProxy(origin.port))
+    install(prefs({ port: proxy.port }))
+    await failure(createTransport().getJson(get(URL_)))
+    expect(proxy.seen.connects).toEqual(['api.anthropic.com:443'])
+  })
+
+  it('goes through a SOCKS5 proxy by host name', async () => {
+    const origin = track(await startOrigin())
+    const proxy = track(await startSocks5(origin.port))
+    install(prefs({ protocol: 'socks5', port: proxy.port }))
+    await failure(createTransport().getJson(get(URL_)))
+    expect(proxy.seen.targets).toEqual(['api.anthropic.com:443'])
+  })
+
+  it('gives proxy-unreachable, proxy-auth and proxy-config as the failure code', async () => {
+    install(prefs({ port: await closedPort() }))
+    expect((await failure(createTransport().getJson(get(URL_)))).error).toEqual({
+      code: 'proxy-unreachable'
+    })
+    const origin = track(await startOrigin())
+    const proxy = track(await startHttpProxy(origin.port, { username: 'u', password: 'right' }))
+    install(prefs({ port: proxy.port, username: 'u', hasPassword: true }), 'wrong-pw')
+    const refused = await failure(
+      drain(createTransport().stream(post(URL_), new AbortController().signal))
+    )
+    expect(refused.error).toEqual({ code: 'proxy-auth' })
+    expect(everything(refused)).not.toContain('wrong-pw')
+    expect(everything(refused)).not.toContain(KEY)
+    install(prefs({ host: '' }))
+    expect((await failure(createTransport().getJson(get(URL_)))).error).toEqual({
+      code: 'proxy-config'
+    })
+  })
+
+  it('does not treat the caller stopping as a proxy failure', async () => {
+    install(prefs({ port: await closedPort() }))
+    const controller = new AbortController()
+    controller.abort()
+    const events = await drain(createTransport().stream(post(URL_), controller.signal))
+    expect(events).toEqual([])
   })
 })

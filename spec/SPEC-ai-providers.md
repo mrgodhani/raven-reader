@@ -275,7 +275,7 @@ Test-first with Vitest, as the project mandates. Network tests use `undici`'s ow
 - A different model for each feature.
 - Token, cost or usage display.
 - Reasoning-effort and thinking controls.
-- Proxy support for AI requests, which waits on the proxy being wired at all.
+- Proxy support for AI requests: done in `spec/SPEC-proxy.md`.
 - OpenAI organisation and project headers, and several keys per provider.
 
 ## Decisions at approval (2026-12-02)

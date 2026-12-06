@@ -1,6 +1,11 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import type { ProxyPrefs } from '../shared/types'
 import { fetchText, guardedLookup } from './fetch'
+import { createProxyRouter, useProxyRouter } from './proxy/router'
+import { closedPort, startHttpProxy, startOrigin } from './proxy/testing/servers'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -432,3 +437,131 @@ describe('private access stays with the address the reader gave', () => {
     expect(err?.code).toBe('RAVEN_PRIVATE')
   })
 })
+
+describe('fetchText through a proxy', () => {
+  const cleanup: (() => Promise<void>)[] = []
+  afterEach(async () => {
+    useProxyRouter(null)
+    for (const c of cleanup.splice(0)) await c()
+  })
+
+  const prefs = (over: Partial<ProxyPrefs>): ProxyPrefs => ({
+    mode: 'manual',
+    protocol: 'http',
+    host: '127.0.0.1',
+    port: 1,
+    username: '',
+    hasPassword: false,
+    bypass: 'localhost, 127.0.0.1',
+    ...over
+  })
+  function install(p: ProxyPrefs, password?: string): void {
+    const router = createProxyRouter({
+      getPassword: async () => password,
+      resolveSystem: async () => 'DIRECT'
+    })
+    router.setPrefs(p)
+    useProxyRouter(router)
+    cleanup.push(() => router.close())
+  }
+  const track = <T extends { close(): Promise<void> }>(s: T): T => {
+    cleanup.push(s.close)
+    return s
+  }
+
+  it('reaches a host only the proxy can resolve, and the proxy sees the address', async () => {
+    const origin = track(await startOrigin('<rss/>'))
+    const proxy = track(await startHttpProxy(origin.port))
+    install(prefs({ port: proxy.port }))
+    const result = await fetchText(`http://feeds.example.test:${origin.port}/feed`)
+    expect(result).toMatchObject({ ok: true, status: 200, body: '<rss/>' })
+    expect(proxy.seen.connects).toEqual([`feeds.example.test:${origin.port}`])
+  })
+
+  it('still refuses a local-network address by name, and the proxy sees nothing', async () => {
+    const proxy = track(await startHttpProxy(1))
+    install(prefs({ port: proxy.port }))
+    const result = await fetchText('http://192.168.1.5/feed')
+    expect(result).toMatchObject({ ok: false, error: { code: 'private-network' } })
+    expect(proxy.seen.connects).toEqual([])
+  })
+
+  it('connects directly for a typed local-network address, never through the proxy', async () => {
+    const origin = track(await startOrigin('direct'))
+    const proxy = track(await startHttpProxy(origin.port))
+    install(prefs({ port: proxy.port, bypass: '' }))
+    const result = await fetchText(`http://127.0.0.1:${origin.port}/feed`, { allowPrivate: true })
+    expect(result).toMatchObject({ ok: true, body: 'direct' })
+    expect(proxy.seen.connects).toEqual([])
+  })
+
+  it('never asks the router about the address the reader typed, even a non-loopback one', async () => {
+    const router = createProxyRouter({
+      getPassword: async () => undefined,
+      resolveSystem: async () => 'DIRECT'
+    })
+    router.setPrefs(prefs({ port: 9, bypass: '' }))
+    const choose = vi.spyOn(router, 'choose')
+    useProxyRouter(router)
+    cleanup.push(() => router.close())
+    quietWarnings()
+    await fetchText('http://192.168.1.5:9/feed', { allowPrivate: true, timeoutMs: 500 })
+    expect(choose).not.toHaveBeenCalled()
+  })
+
+  it('gives proxy-unreachable for a closed proxy and proxy-auth for a refusal, never going direct', async () => {
+    const origin = track(await startOrigin())
+    install(prefs({ port: await closedPort() }))
+    expect(await fetchText(`http://feeds.example.test:${origin.port}/f`)).toMatchObject({
+      ok: false,
+      error: { code: 'proxy-unreachable' }
+    })
+    const proxy = track(await startHttpProxy(origin.port, { username: 'u', password: 'right' }))
+    install(prefs({ port: proxy.port, username: 'u', hasPassword: true }), 'wrong-secret')
+    const warn = quietWarnings()
+    const refused = await fetchText(`http://feeds.example.test:${origin.port}/f`)
+    expect(refused).toMatchObject({ ok: false, error: { code: 'proxy-auth' } })
+    expect(JSON.stringify([refused, warn.mock.calls])).not.toContain('wrong-secret')
+    expect(origin.seen.requests).toBe(0)
+  })
+
+  it('gives proxy-config for an unusable manual proxy', async () => {
+    install(prefs({ host: '' }))
+    expect(await fetchText('https://feeds.example.test/f')).toMatchObject({
+      ok: false,
+      error: { code: 'proxy-config' }
+    })
+  })
+
+  it('chooses again at every redirect hop', async () => {
+    // The proxy forwards to a site that bounces to a host on the bypass list.
+    const site = track(await startRedirector('http://direct.test:9/next'))
+    const proxy = track(await startHttpProxy(site.port))
+    const router = createProxyRouter({
+      getPassword: async () => undefined,
+      resolveSystem: async () => 'DIRECT'
+    })
+    router.setPrefs(prefs({ port: proxy.port, bypass: 'direct.test' }))
+    const choose = vi.spyOn(router, 'choose')
+    useProxyRouter(router)
+    cleanup.push(() => router.close())
+    quietWarnings()
+    await fetchText(`http://a.example.test:${site.port}/start`)
+    const hosts = choose.mock.calls.map((call) => new URL(call[0]).hostname)
+    expect(hosts).toEqual(['a.example.test', 'direct.test'])
+    // Only the first hop went through the proxy.
+    expect(proxy.seen.connects).toEqual([`a.example.test:${site.port}`])
+  })
+})
+
+/** A server whose every answer is a redirect, standing in for a site that bounces to another host. */
+async function startRedirector(to: string): Promise<{ port: number; close(): Promise<void> }> {
+  const server = createServer((_req, res) => {
+    res.writeHead(302, { location: to }).end()
+  })
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()))
+  return {
+    port: (server.address() as AddressInfo).port,
+    close: () => new Promise((resolve) => server.close(() => resolve()))
+  }
+}

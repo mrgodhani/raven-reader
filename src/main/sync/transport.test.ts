@@ -8,7 +8,10 @@ import {
   SYNC_MAX_BODY_BYTES,
   SYNC_TIMEOUT_MS
 } from '../../shared/sync/types'
+import type { ProxyPrefs } from '../../shared/types'
 import { guardedLookup } from '../fetch'
+import { createProxyRouter, useProxyRouter } from '../proxy/router'
+import { closedPort, startHttpProxy, startOrigin, startSocks5 } from '../proxy/testing/servers'
 import { basicAuth } from './auth/basic'
 import { tokenHeaderAuth } from './auth/tokenHeader'
 import type { AuthStrategy } from './auth/types'
@@ -732,5 +735,111 @@ describe('retry-after and the private-host policy', () => {
     const none = scopedPrivateHost('https://rss.example.test', null)
     expect((await look(none, 'rss.example.test', '10.0.0.2'))?.code).toBe('RAVEN_PRIVATE')
     expect(await look(none, 'rss.example.test', '93.184.216.34')).toBeNull()
+  })
+})
+
+describe('sync transport through a proxy', () => {
+  const cleanup: (() => Promise<void>)[] = []
+  afterEach(async () => {
+    useProxyRouter(null)
+    for (const c of cleanup.splice(0)) await c()
+  })
+  const track = <T extends { close(): Promise<void> }>(s: T): T => {
+    cleanup.push(s.close)
+    return s
+  }
+  const prefs = (over: Partial<ProxyPrefs>): ProxyPrefs => ({
+    mode: 'manual',
+    protocol: 'http',
+    host: '127.0.0.1',
+    port: 1,
+    username: '',
+    hasPassword: false,
+    bypass: 'localhost, 127.0.0.1',
+    ...over
+  })
+  function install(p: ProxyPrefs, password?: string): void {
+    const router = createProxyRouter({
+      getPassword: async () => password,
+      resolveSystem: async () => 'DIRECT'
+    })
+    router.setPrefs(p)
+    useProxyRouter(router)
+    cleanup.push(() => router.close())
+  }
+  // No test dispatcher: the transport asks the router, as it does in the app.
+  const viaRouter = (port: number) =>
+    make({ origin: `http://sync.example.test:${port}`, requireHttps: false, dispatcher: undefined })
+
+  it('reaches the service through an HTTP proxy and a SOCKS5 proxy', async () => {
+    const origin = track(await startOrigin('{"ok":true}'))
+    const http = track(await startHttpProxy(origin.port))
+    const socks = track(await startSocks5(origin.port))
+    install(prefs({ port: http.port }))
+    expect((await viaRouter(origin.port).request(get('/v1/me'))).status).toBe(200)
+    install(prefs({ protocol: 'socks5', port: socks.port }))
+    expect((await viaRouter(origin.port).request(get('/v1/me'))).status).toBe(200)
+    expect(http.seen.connects).toHaveLength(1)
+    expect(socks.seen.targets).toEqual([`sync.example.test:${origin.port}`])
+  })
+
+  it('gives proxy-unreachable and proxy-auth, and the service sees nothing', async () => {
+    const origin = track(await startOrigin())
+    install(prefs({ port: await closedPort() }))
+    expect(codeOf(await caught(viaRouter(origin.port).request(get('/v1/me'))))).toEqual({
+      code: 'proxy-unreachable'
+    })
+    const proxy = track(await startHttpProxy(origin.port, { username: 'u', password: 'right' }))
+    install(prefs({ port: proxy.port, username: 'u', hasPassword: true }), 'wrong')
+    const refused = await caught(viaRouter(origin.port).request(get('/v1/me')))
+    expect(codeOf(refused)).toEqual({ code: 'proxy-auth' })
+    expectNoSecret(refused)
+    expect(origin.seen.requests).toBe(0)
+  })
+
+  it('gives proxy-config for an unusable manual proxy', async () => {
+    install(prefs({ host: '' }))
+    expect(codeOf(await caught(viaRouter(9).request(get('/v1/me'))))).toEqual({
+      code: 'proxy-config'
+    })
+  })
+
+  it('never asks the router about the account’s own private server, even a non-loopback one', async () => {
+    const router = createProxyRouter({
+      getPassword: async () => undefined,
+      resolveSystem: async () => 'DIRECT'
+    })
+    router.setPrefs(prefs({ port: 9, bypass: '' }))
+    const choose = vi.spyOn(router, 'choose')
+    useProxyRouter(router)
+    cleanup.push(() => router.close())
+    // The address may be unroutable (CI), so stop the request ourselves; the router is asked,
+    // or not, before any connection is tried.
+    const stop = new AbortController()
+    setTimeout(() => stop.abort(), 100)
+    await caught(
+      make({
+        origin: 'http://192.168.1.5:9',
+        requireHttps: false,
+        allowPrivateHost: '192.168.1.5',
+        dispatcher: undefined,
+        signal: stop.signal
+      }).request(get('/v1/me'))
+    )
+    expect(choose).not.toHaveBeenCalled()
+  })
+
+  it('connects directly to the account’s own private server', async () => {
+    const origin = track(await startOrigin('{}'))
+    const proxy = track(await startHttpProxy(origin.port))
+    install(prefs({ port: proxy.port, bypass: '' }))
+    const res = await make({
+      origin: `http://127.0.0.1:${origin.port}`,
+      requireHttps: false,
+      allowPrivateHost: '127.0.0.1',
+      dispatcher: undefined
+    }).request(get('/v1/me'))
+    expect(res.status).toBe(200)
+    expect(proxy.seen.connects).toEqual([])
   })
 })

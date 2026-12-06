@@ -125,7 +125,10 @@
     "sync-auth": "O serviço não aceitou os dados de login.",
     "sync-rate-limit": "O serviço pediu ao Raven que fosse mais devagar. O Raven tentará de novo mais tarde.",
     "sync-server": "O serviço teve um problema do lado dele. Tente novamente mais tarde.",
-    "sync-bad-response": "O serviço respondeu com algo que o Raven não entendeu."
+    "sync-bad-response": "O serviço respondeu com algo que o Raven não entendeu.",
+    "proxy-unreachable": "O Raven não conseguiu alcançar seu proxy. Confira o endereço nos ajustes do proxy.",
+    "proxy-auth": "Seu proxy recusou o login. Confira o usuário e a senha nos ajustes do proxy.",
+    "proxy-config": "Os ajustes do proxy estão incompletos ou não são compatíveis. Confira-os e tente de novo."
   },
   "shell": {
     "sidebar": {
@@ -366,7 +369,7 @@
       "announceDone": "Importação concluída."
     },
     "header": {
-      "notice": "Tudo aqui é salvo. A sincronização e o proxy ainda não estão conectados, então buscar e adicionar feeds conecta diretamente, sem as suas configurações de proxy."
+      "notice": "Tudo aqui é salvo."
     },
     "refresh": {
       "description": "Com que frequência o Raven verifica se há artigos novos nos seus feeds. As contas de sincronização ainda não são atualizadas.",
@@ -385,7 +388,7 @@
       "keepRunningHint": "O Raven fica na barra de menus ou na bandeja do sistema e verifica seus feeds conforme o agendamento. Saia pelo menu dele para parar."
     },
     "proxy": {
-      "description": "Direcione as solicitações de feeds e de sincronização do Raven por um proxy, por exemplo em uma rede de trabalho. Abrir artigos no navegador não é afetado.",
+      "description": "Envie as solicitações do Raven por um proxy, por exemplo em uma rede de trabalho: feeds, contas de sincronização, IA, atualização em segundo plano e as imagens e mídias dos artigos. Abrir artigos no seu navegador não é afetado.",
       "noneLabel": "Sem proxy",
       "noneHint": "Conectar diretamente",
       "systemLabel": "Usar o proxy do sistema",
@@ -410,7 +413,9 @@
       "noSecureStorage": "O armazenamento seguro não está disponível aqui. Abra o Raven como aplicativo para desktop para salvar uma senha.",
       "keychainUnavailable": "Não foi possível salvar a senha com segurança: o chaveiro do seu sistema não está disponível.",
       "passwordSaved": "Senha do proxy salva no seu chaveiro",
-      "passwordRemoved": "Senha do proxy removida"
+      "passwordRemoved": "Senha do proxy removida",
+      "socksMedia": "Imagens e mídias não podem usar uma senha SOCKS5, então não são carregadas enquanto houver uma definida.",
+      "needsDesktop": "Os ajustes do proxy exigem o app para computador. Aqui eles não têm efeito."
     },
     "appearance": {
       "description": "As alterações valem na hora e são lembradas na próxima vez que você abrir o Raven.",
@@ -502,7 +507,7 @@
     "ai": {
       "title": "IA",
       "description": "Resumos e atualizações escritos por um modelo que você escolhe, com a sua própria chave.",
-      "notice": "As solicitações de IA vão direto ao provedor, sem as suas configurações de proxy.",
+      "notice": "As solicitações de IA seguem os ajustes do seu proxy.",
       "enable": {
         "label": "Usar recursos de IA",
         "sent": "O Raven envia os títulos e o texto dos artigos que você resume ou dos quais quer uma atualização.",

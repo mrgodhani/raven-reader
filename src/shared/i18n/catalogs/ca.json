@@ -125,7 +125,10 @@
     "sync-auth": "El servei no ha acceptat les dades d’inici de sessió.",
     "sync-rate-limit": "El servei ha demanat a Raven que vagi més a poc a poc. Raven ho tornarà a provar més tard.",
     "sync-server": "El servei ha tingut un problema pel seu cantó. Torna-ho a provar més tard.",
-    "sync-bad-response": "El servei ha respost amb alguna cosa que Raven no ha entès."
+    "sync-bad-response": "El servei ha respost amb alguna cosa que Raven no ha entès.",
+    "proxy-unreachable": "Raven no ha pogut connectar amb el servidor intermediari. Comproveu-ne l’adreça als paràmetres del proxy.",
+    "proxy-auth": "El servidor intermediari ha rebutjat l’inici de sessió. Comproveu el nom d’usuari i la contrasenya als paràmetres del proxy.",
+    "proxy-config": "Els paràmetres del proxy són incomplets o no es poden fer servir. Comproveu-los i torneu-ho a provar."
   },
   "shell": {
     "sidebar": {
@@ -366,7 +369,7 @@
       "announceDone": "Importació acabada."
     },
     "header": {
-      "notice": "Tot el que hi ha aquí es desa. La sincronització i el proxy encara no estan connectats; per això, cercar i afegir canals es connecta directament, sense la vostra configuració del proxy."
+      "notice": "Tot el que hi ha aquí es desa."
     },
     "refresh": {
       "description": "Cada quant Raven comprova si hi ha articles nous als vostres canals. Els comptes de sincronització encara no s’actualitzen.",
@@ -385,7 +388,7 @@
       "keepRunningHint": "Raven es queda a la barra de menús o a la safata del sistema i comprova els vostres canals segons la planificació. Sortiu des del seu menú per aturar-lo."
     },
     "proxy": {
-      "description": "Encamineu les sol·licituds de canals i de sincronització de Raven a través d’un proxy, per exemple en una xarxa de feina. Obrir articles al navegador no es veu afectat.",
+      "description": "Feu passar les sol·licituds de Raven per un proxy, per exemple en una xarxa de feina: canals, comptes de sincronització, IA, actualització en segon pla i les imatges i els recursos multimèdia dels articles. Obrir articles al navegador no es veu afectat.",
       "noneLabel": "Sense proxy",
       "noneHint": "Connectar directament",
       "systemLabel": "Usar el proxy del sistema",
@@ -410,7 +413,9 @@
       "noSecureStorage": "L’emmagatzematge segur no és disponible aquí. Obriu Raven com a aplicació d’escriptori per desar una contrasenya.",
       "keychainUnavailable": "No s’ha pogut desar la contrasenya de manera segura: el clauer del sistema no és disponible.",
       "passwordSaved": "S’ha desat la contrasenya del proxy al clauer",
-      "passwordRemoved": "S’ha eliminat la contrasenya del proxy"
+      "passwordRemoved": "S’ha eliminat la contrasenya del proxy",
+      "socksMedia": "Les imatges i els recursos multimèdia no poden fer servir una contrasenya SOCKS5, així que no es carreguen mentre n’hi hagi una de definida.",
+      "needsDesktop": "Els paràmetres del proxy requereixen l’aplicació d’escriptori. Aquí no tenen cap efecte."
     },
     "appearance": {
       "description": "Els canvis s’apliquen a l’instant i es recorden la propera vegada que obriu Raven.",
@@ -502,7 +507,7 @@
     "ai": {
       "title": "IA",
       "description": "Resums i repassos escrits per un model que triïs, amb la teva pròpia clau.",
-      "notice": "Les sol·licituds d’IA van directament al proveïdor, sense la configuració del servidor intermediari.",
+      "notice": "Les sol·licituds d’IA segueixen els paràmetres del proxy.",
       "enable": {
         "label": "Fes servir les funcions d’IA",
         "sent": "Raven envia els títols i el text dels articles que resumeixes o repasses.",

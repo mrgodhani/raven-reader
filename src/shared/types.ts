@@ -395,6 +395,11 @@ export interface RavenApi {
     /** Tells the main process the schedule, at startup and whenever the reader changes it. */
     setPrefs(prefs: RefreshPrefs): Promise<void>
   }
+  /** The proxy, applied by the main process to every request. Absent under dev:web, which has none. */
+  proxy: {
+    /** Tells the main process the choice, at startup and whenever the reader changes it or its password. */
+    setPrefs(prefs: ProxyPrefs): Promise<void>
+  }
   /** Bring-your-own-key AI. The main process holds the keys; the renderer can write one only through saveKey. */
   ai: {
     status(): Promise<AiStatus>

@@ -118,7 +118,10 @@
     "sync-auth": "Hizmet oturum açma bilgilerini kabul etmedi.",
     "sync-rate-limit": "Hizmet Raven’dan yavaşlamasını istedi. Raven daha sonra yeniden deneyecek.",
     "sync-server": "Hizmetin kendi tarafında bir sorun oluştu. Daha sonra yeniden deneyin.",
-    "sync-bad-response": "Hizmet, Raven’ın anlamadığı bir yanıt verdi."
+    "sync-bad-response": "Hizmet, Raven’ın anlamadığı bir yanıt verdi.",
+    "proxy-unreachable": "Raven proxy’nize ulaşamadı. Adresi proxy ayarlarından kontrol edin.",
+    "proxy-auth": "Proxy’niz oturum açmayı reddetti. Kullanıcı adını ve parolayı proxy ayarlarından kontrol edin.",
+    "proxy-config": "Proxy ayarlarınız eksik veya desteklenmiyor. Kontrol edip yeniden deneyin."
   },
   "shell": {
     "sidebar": {
@@ -343,7 +346,7 @@
       "announceDone": "İçe aktarma bitti."
     },
     "header": {
-      "notice": "Buradaki her şey kaydedilir. Eşzamanlama ve proxy henüz bağlı değil; bu yüzden besleme bulma ve ekleme, proxy ayarlarınız kullanılmadan doğrudan bağlanır."
+      "notice": "Buradaki her şey kaydedilir."
     },
     "refresh": {
       "description": "Raven’ın beslemelerinizde yeni makale olup olmadığını ne sıklıkla denetlediği. Eşzamanlama hesapları henüz yenilenmiyor.",
@@ -362,7 +365,7 @@
       "keepRunningHint": "Raven menü çubuğunda veya sistem tepsisinde kalır ve beslemelerinizi zamanlamaya göre denetler. Durdurmak için menüsünden çıkın."
     },
     "proxy": {
-      "description": "Raven’ın besleme ve eşzamanlama isteklerini, örneğin bir iş ağında, bir proxy üzerinden yönlendirin. Makaleleri tarayıcınızda açmak etkilenmez.",
+      "description": "Raven’ın isteklerini bir proxy üzerinden geçirin, örneğin iş ağında: akışlar, eşitleme hesapları, yapay zekâ, arka planda yenileme ile makalelerdeki görseller ve medya. Makaleleri tarayıcınızda açmak bundan etkilenmez.",
       "noneLabel": "Proxy yok",
       "noneHint": "Doğrudan bağlan",
       "systemLabel": "Sistem proxy’sini kullan",
@@ -387,7 +390,9 @@
       "noSecureStorage": "Güvenli depolama burada kullanılamıyor. Parolayı kaydetmek için Raven’ı masaüstü uygulaması olarak açın.",
       "keychainUnavailable": "Parola güvenli biçimde kaydedilemedi: sisteminizin anahtar zinciri kullanılamıyor.",
       "passwordSaved": "Proxy parolası anahtar zincirinize kaydedildi",
-      "passwordRemoved": "Proxy parolası kaldırıldı"
+      "passwordRemoved": "Proxy parolası kaldırıldı",
+      "socksMedia": "Görseller ve medya SOCKS5 parolası kullanamaz, bu yüzden bir parola ayarlıyken yüklenmez.",
+      "needsDesktop": "Proxy ayarları masaüstü uygulamasını gerektirir. Burada etkili değildir."
     },
     "appearance": {
       "description": "Değişiklikler hemen uygulanır ve Raven’ı bir sonraki açışınızda hatırlanır.",
@@ -477,7 +482,7 @@
     "ai": {
       "title": "Yapay zekâ",
       "description": "Seçtiğiniz bir modelin kendi anahtarınızla yazdığı özetler ve toparlamalar.",
-      "notice": "Yapay zekâ istekleri vekil sunucu ayarlarınız kullanılmadan doğrudan sağlayıcıya gider.",
+      "notice": "Yapay zekâ istekleri proxy ayarlarınızı izler.",
       "enable": {
         "label": "Yapay zekâ özelliklerini kullan",
         "sent": "Raven, özetlediğiniz veya toparlattığınız makalelerin başlıklarını ve metnini gönderir.",

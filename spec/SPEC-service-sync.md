@@ -45,7 +45,7 @@ Correct any of these before planning starts.
 5. **Pending local changes win until the service has accepted them.** After that, the service is the authority on read and starred state.
 6. **Articles are never pruned** while their feed is still subscribed. A feed that disappears from the service is removed, with its articles.
 7. **The service fetches the feeds; Raven doesn't.** Full article still uses Raven's own page fetch.
-8. **The proxy setting isn't used,** as everywhere else in the app today.
+8. **The proxy setting isn't used** at the time of writing. `spec/SPEC-proxy.md` later wired it into the sync transport.
 
 ## Design
 
@@ -395,7 +395,7 @@ const flags =
 - **Writing structure to a service:** subscribe (including Feedbin's `300 Multiple Choices` picker), unsubscribe, rename, move, and folder create, rename and delete. The port reserves `structureWrite` for it.
 - **Feedbin extras with no Raven counterpart yet:** saved searches, recently read, updated entries and content diffs, Pages, and the full-content extractor.
 - **Moving feeds between accounts,** and importing OPML into a service.
-- **Pruning old read articles,** a separate schedule per account, and syncing through the proxy.
+- **Pruning old read articles,** a separate schedule per account. (Syncing through the proxy was done in `spec/SPEC-proxy.md`.)
 - **Plain http and LAN servers** for user-hosted services. The framework supports them; each later spec decides.
 
 ## Decisions (2026-12-05, answering the open questions)

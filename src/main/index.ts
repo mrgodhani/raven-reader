@@ -40,6 +40,10 @@ import { readSavedAiPrefs } from './ai/prefs'
 import { createAiService } from './ai/service'
 import { createTransport } from './ai/transport'
 import { fetchText } from './fetch'
+import { createProxyHandlers, registerProxyIpc } from './proxy/ipc'
+import { readSavedProxyPrefs } from './proxy/prefs'
+import { createProxyRouter, useProxyRouter } from './proxy/router'
+import { applyProxyToSession, proxyCredentialsFor } from './proxy/session'
 import { registerIpc } from './ipc'
 import {
   linuxTraySupported,
@@ -137,7 +141,7 @@ const preferredLanguages = readPreferredLanguages(() => app.getPreferredSystemLa
 const startLocale = resolveStartupLocale(readSavedLanguage(userData), preferredLanguages)
 if (process.platform === 'linux') applyChromiumLanguage(startLocale, app.commandLine, process.env)
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   electronApp.setAppUserModelId('app.ravenreader')
 
   // YouTube's privacy-enhanced player refuses embeds without a referrer; file:// pages send none.
@@ -312,6 +316,42 @@ app.whenReady().then(() => {
     () => preferredLanguages,
     isSyncedAccount
   )
+  // The proxy. Every request the main process makes asks this router, and Chromium's own session
+  // (images, media, embeds) follows the same choice. The saved choice is read now, before a window
+  // exists, so a scheduled refresh with the window closed uses it. The password stays in the keychain
+  // and is read when a proxy connection is built.
+  let proxyPrefs = readSavedProxyPrefs(userData)
+  const proxy = createProxyRouter({
+    getPassword: () => secrets.get('proxy.password'),
+    resolveSystem: (url) => session.defaultSession.resolveProxy(url)
+  })
+  proxy.setPrefs(proxyPrefs)
+  useProxyRouter(proxy)
+  const applyProxy = (prefs: typeof proxyPrefs): Promise<void> => {
+    proxyPrefs = prefs
+    proxy.setPrefs(prefs)
+    return applyProxyToSession(session.defaultSession, prefs).catch((error: unknown) => {
+      console.warn('Couldn’t apply the proxy to the reader’s content', error)
+    })
+  }
+  const proxyApplied = applyProxy(proxyPrefs)
+  registerProxyIpc(
+    ipcMain,
+    createProxyHandlers((prefs) => void applyProxy(prefs))
+  )
+  // The configured proxy asking for a login; a site's own prompt or any other proxy is left alone.
+  app.on('login', (event, _contents, _request, authInfo, callback) => {
+    const who = proxyCredentialsFor(proxyPrefs, authInfo)
+    if (!who) return
+    event.preventDefault()
+    void (async () => {
+      const password = who.needsPassword
+        ? await secrets.get('proxy.password').catch(() => undefined)
+        : ''
+      callback(who.username, password ?? '')
+    })()
+  })
+  app.on('will-quit', () => void proxy.close())
   const keychainIsUsable = (): boolean =>
     keychainUsable({
       platform: process.platform,
@@ -390,6 +430,7 @@ app.whenReady().then(() => {
       syncTray()
     }
   })
+  await proxyApplied
   openMainWindow()
   if (refreshEnabled) {
     void refresh.start()

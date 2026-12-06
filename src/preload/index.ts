@@ -43,6 +43,9 @@ const api: RavenApi = {
     },
     setPrefs: (prefs) => ipcRenderer.invoke('refresh:setPrefs', prefs)
   },
+  proxy: {
+    setPrefs: (prefs) => ipcRenderer.invoke('proxy:setPrefs', prefs)
+  },
   ai: {
     status: () => ipcRenderer.invoke('ai:status'),
     setPrefs: (prefs) => ipcRenderer.invoke('ai:setPrefs', prefs),
