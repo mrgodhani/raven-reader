@@ -19,6 +19,7 @@
     "dev": "electron-vite dev",
     "dev:sample": "RAVEN_PROFILE=sample electron-vite dev",
     "build": "npm run typecheck && electron-vite build",
+    "prepare": "husky",
     "postinstall": "install-electron && electron-builder install-app-deps",
     "build:unpack": "npm run build && electron-builder --dir",
     "build:win": "npm run build && electron-builder --win",
@@ -54,6 +55,10 @@
     "vue-sonner": "^2.0.9"
   },
   "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@commitlint/lint": "^21.3.0",
+    "@commitlint/load": "^21.3.0",
     "@electron-toolkit/eslint-config-prettier": "3.0.1",
     "@electron-toolkit/eslint-config-ts": "^4.0.0",
     "@electron-toolkit/tsconfig": "^2.0.0",
@@ -68,6 +73,7 @@
     "electron-vite": "^6.0.0",
     "eslint": "^10.16.0",
     "eslint-plugin-vue": "^10.13.0",
+    "husky": "^9.1.7",
     "jsdom": "^29.1.1",
     "prettier": "^3.10.2",
     "tailwindcss": "^4.3.5",
