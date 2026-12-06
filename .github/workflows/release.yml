@@ -1,0 +1,210 @@
+name: Release
+
+# Every push to master checks package.json's version. If no v<version> tag exists, the
+# workflow builds macOS (arm64, x64) and Linux (x64, arm64) and publishes one GitHub Release.
+# If the tag exists, only the `version` job runs. See spec/SPEC-release-pipeline.md.
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Build and sign everything and check the installers, but publish nothing
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Two merges queue; a release in progress is never cancelled.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.info.outputs.version }}
+      tag: ${{ steps.info.outputs.tag }}
+      should_release: ${{ steps.info.outputs.should_release }}
+      prerelease: ${{ steps.info.outputs.prerelease }}
+      previous_tag: ${{ steps.info.outputs.previous_tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - id: info
+        run: node scripts/release-version.mjs
+
+  # The same checks as ci.yml, run on the commit that is about to be released.
+  verify:
+    needs: version
+    if: needs.version.outputs.should_release == 'true' || inputs.dry_run
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/electron
+          key: electron-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run test:db -- --exclude src/main/db/perf.test.ts
+
+  # One native runner per architecture, so better-sqlite3 is built for the machine it runs on.
+  build:
+    needs: [version, verify]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: mac-arm64, runner: macos-latest, platform: mac, args: '--mac --arm64' }
+          - { name: mac-x64, runner: macos-15-intel, platform: mac, args: '--mac --x64' }
+          - { name: linux-x64, runner: ubuntu-latest, platform: linux, args: '--linux --x64' }
+          - {
+              name: linux-arm64,
+              runner: ubuntu-24.04-arm,
+              platform: linux,
+              args: '--linux --arm64'
+            }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/electron
+            ~/Library/Caches/electron
+          key: electron-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+      - name: Install snapcraft
+        if: matrix.platform == 'linux'
+        run: sudo snap install snapcraft --classic
+      - run: npm ci
+      - run: npm run build
+
+      - name: Check macOS signing secrets
+        if: matrix.platform == 'mac'
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          for name in CSC_LINK CSC_KEY_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Repository secret $name is not set; refusing to build an unsigned macOS app."
+              exit 1
+            fi
+          done
+
+      - name: Build, sign and notarize (macOS)
+        if: matrix.platform == 'mac'
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          BUILDER_ARGS: ${{ matrix.args }}
+        run: |
+          # BUILDER_ARGS is two flags (for example --mac --arm64), so it is deliberately unquoted.
+          # shellcheck disable=SC2086
+          npx electron-builder $BUILDER_ARGS --publish never
+
+      - name: Build (Linux)
+        if: matrix.platform == 'linux'
+        env:
+          BUILDER_ARGS: ${{ matrix.args }}
+        run: |
+          # BUILDER_ARGS is two flags (for example --mac --arm64), so it is deliberately unquoted.
+          # shellcheck disable=SC2086
+          npx electron-builder $BUILDER_ARGS --publish never
+
+      # latest*.yml is not published yet: auto-update is not wired, and the two macOS
+      # builds would both produce latest-mac.yml.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-${{ matrix.name }}
+          if-no-files-found: error
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/*.AppImage
+            dist/*.deb
+            dist/*.snap
+            dist/*.blockmap
+
+  release:
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: release-files
+
+      - name: Verify installers
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          ls -l release-files
+          node scripts/release-files.mjs "$VERSION" release-files
+
+      - name: Publish GitHub Release
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+          TAG: ${{ needs.version.outputs.tag }}
+          PREVIOUS_TAG: ${{ needs.version.outputs.previous_tag }}
+          PRERELEASE: ${{ needs.version.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          # A merge that landed while this run was building may have released the same version.
+          if git ls-remote --exit-code --tags "https://github.com/${GITHUB_REPOSITORY}.git" "refs/tags/${TAG}" >/dev/null 2>&1; then
+            echo "::error::Tag ${TAG} already exists; not publishing."
+            exit 1
+          fi
+          args=(--target "$GITHUB_SHA" --title "Raven Reader ${VERSION}")
+          if [ -n "$PREVIOUS_TAG" ]; then
+            # Notes list the PRs merged since the previous v2 release, grouped by .github/release.yml.
+            args+=(--generate-notes --notes-start-tag "$PREVIOUS_TAG")
+          else
+            args+=(--notes-file .github/first-release-notes.md)
+          fi
+          if [ "$PRERELEASE" = "true" ]; then
+            args+=(--prerelease)
+          fi
+          gh release create "$TAG" "${args[@]}" release-files/*

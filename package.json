@@ -3,8 +3,12 @@
   "version": "2.0.0",
   "description": "A calm, local-first desktop reader for RSS, podcasts and YouTube.",
   "main": "./out/main/index.js",
-  "author": "example.com",
-  "homepage": "https://electron-vite.org",
+  "author": "Meet Godhani",
+  "homepage": "https://github.com/mrgodhani/raven-reader",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mrgodhani/raven-reader.git"
+  },
   "scripts": {
     "format": "prettier --write .",
     "lint": "eslint --cache .",
@@ -18,7 +22,7 @@
     "postinstall": "install-electron && electron-builder install-app-deps",
     "build:unpack": "npm run build && electron-builder --dir",
     "build:win": "npm run build && electron-builder --win",
-    "build:mac": "npm run build && electron-builder --mac",
+    "build:mac": "npm run build && electron-builder --mac -c.mac.notarize=false",
     "build:linux": "npm run build && electron-builder --linux",
     "test": "vitest run",
     "test:db": "ELECTRON_RUN_AS_NODE=1 electron node_modules/vitest/vitest.mjs run --config vitest.db.config.mts",
@@ -69,7 +73,8 @@
     "vitest": "^5.1.2",
     "vue": "^3.5.47",
     "vue-eslint-parser": "^10.5.1",
-    "vue-tsc": "^3.4.0"
+    "vue-tsc": "^3.4.0",
+    "yaml": "^2.9.1"
   },
   "productName": "Raven Reader",
   "overrides": {

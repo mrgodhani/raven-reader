@@ -1,0 +1,209 @@
+// @vitest-environment node
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { parse } from 'yaml'
+
+const read = (file: string): string => readFileSync(resolve(__dirname, '..', file), 'utf8')
+const builder = parse(read('electron-builder.yml'))
+const pkg = JSON.parse(read('package.json'))
+
+type Target = string | { target: string; arch?: string[] }
+const archesOf = (targets: Target[], name: string): string[] => {
+  const t = targets.find((x) => (typeof x === 'string' ? x : x.target) === name)
+  return !t || typeof t === 'string' ? [] : (t.arch ?? [])
+}
+
+describe('electron-builder.yml', () => {
+  it('publishes to this repository on GitHub, not a placeholder host', () => {
+    expect(builder.publish).toMatchObject({
+      provider: 'github',
+      owner: 'mrgodhani',
+      repo: 'raven-reader'
+    })
+    expect(read('electron-builder.yml')).not.toMatch(/example\.com|electronjs\.org/)
+  })
+
+  it('builds dmg and zip for arm64 and x64 on macOS', () => {
+    for (const name of ['dmg', 'zip']) {
+      expect(archesOf(builder.mac.target, name).sort()).toEqual(['arm64', 'x64'])
+    }
+  })
+
+  it('builds AppImage, deb and snap for x64 and arm64 on Linux', () => {
+    for (const name of ['AppImage', 'deb', 'snap']) {
+      expect(archesOf(builder.linux.target, name).sort()).toEqual(['arm64', 'x64'])
+    }
+  })
+
+  it('notarizes the macOS build', () => {
+    expect(builder.mac.notarize).toBe(true)
+  })
+
+  it('puts the architecture in every artifact name that would otherwise collide', () => {
+    const names = [builder.mac.artifactName, builder.appImage.artifactName]
+    for (const name of names) expect(name).toContain('${arch}')
+    // A dmg-specific name would override the mac-wide one and drop the architecture.
+    expect(builder.dmg?.artifactName ?? builder.mac.artifactName).toContain('${arch}')
+  })
+
+  it('does not build for Windows in the release targets', () => {
+    expect(builder.win?.target).toBeUndefined()
+  })
+})
+
+describe('package.json metadata', () => {
+  it('names a real author and the repository', () => {
+    expect(pkg.author).toBe('Meet Godhani')
+    expect(pkg.homepage).toBe('https://github.com/mrgodhani/raven-reader')
+    expect(pkg.repository).toMatchObject({ url: expect.stringContaining('mrgodhani/raven-reader') })
+  })
+
+  it('has a Linux maintainer for the deb', () => {
+    expect(builder.linux.maintainer).toContain('Meet Godhani')
+  })
+})
+
+describe('ci.yml', () => {
+  const ci = parse(read('.github/workflows/ci.yml'))
+
+  it('runs on pull requests into and pushes to master, the default branch', () => {
+    expect(ci.on.pull_request.branches).toEqual(['master'])
+    expect(ci.on.push.branches).toEqual(['master'])
+  })
+
+  it('lints the workflow files themselves', () => {
+    const steps = JSON.stringify(ci.jobs.actionlint?.steps ?? [])
+    expect(steps).toContain('actionlint')
+  })
+})
+
+describe('release.yml', () => {
+  const text = read('.github/workflows/release.yml')
+  const wf = parse(text)
+  const stepsOf = (job: string): Array<Record<string, string>> => wf.jobs[job].steps
+  const uses = (): string[] =>
+    Object.values<{ steps?: Array<{ uses?: string }> }>(wf.jobs).flatMap((j) =>
+      (j.steps ?? []).map((s) => s.uses ?? '').filter(Boolean)
+    )
+
+  it('runs on pushes to master and on manual dispatch with a dry-run switch', () => {
+    expect(wf.on.push.branches).toEqual(['master'])
+    expect(wf.on.workflow_dispatch.inputs.dry_run.type).toBe('boolean')
+  })
+
+  it('queues releases instead of cancelling or racing them', () => {
+    expect(wf.concurrency['cancel-in-progress']).toBe(false)
+  })
+
+  it('reads by default and writes only in the release job', () => {
+    expect(wf.permissions).toEqual({ contents: 'read' })
+    const writers = Object.entries<{ permissions?: Record<string, string> }>(wf.jobs)
+      .filter(([, job]) => job.permissions?.contents === 'write')
+      .map(([name]) => name)
+    expect(writers).toEqual(['release'])
+  })
+
+  it('orders the jobs version, verify, build, release', () => {
+    expect(wf.jobs.verify.needs).toContain('version')
+    expect(wf.jobs.build.needs).toEqual(expect.arrayContaining(['version', 'verify']))
+    expect(wf.jobs.release.needs).toContain('build')
+  })
+
+  it('builds each architecture on a native runner and finishes every leg', () => {
+    expect(wf.jobs.build.strategy['fail-fast']).toBe(false)
+    const legs = wf.jobs.build.strategy.matrix.include as Array<{ runner: string; args: string }>
+    expect(legs.map((l) => `${l.runner} ${l.args}`).sort()).toEqual([
+      'macos-15-intel --mac --x64',
+      'macos-latest --mac --arm64',
+      'ubuntu-24.04-arm --linux --arm64',
+      'ubuntu-latest --linux --x64'
+    ])
+  })
+
+  it('never publishes from a build leg and never gives it a GitHub token', () => {
+    const build = JSON.stringify(wf.jobs.build)
+    expect(build).toContain('--publish never')
+    expect(build).not.toMatch(/GH_TOKEN|GITHUB_TOKEN/)
+  })
+
+  it('hands the Apple secrets only to the macOS build step', () => {
+    const withSecrets = stepsOf('build').filter((s) => JSON.stringify(s).includes('secrets.'))
+    expect(withSecrets.length).toBeGreaterThan(0)
+    for (const step of withSecrets) expect(step.if).toContain('mac')
+    expect(JSON.stringify(wf.jobs.verify)).not.toContain('secrets.')
+    expect(JSON.stringify(wf.jobs.release)).not.toMatch(/secrets\.(CSC|APPLE)/)
+  })
+
+  it('names a missing signing secret instead of building unsigned', () => {
+    for (const name of [
+      'CSC_LINK',
+      'CSC_KEY_PASSWORD',
+      'APPLE_ID',
+      'APPLE_APP_SPECIFIC_PASSWORD',
+      'APPLE_TEAM_ID'
+    ]) {
+      expect(text).toContain(name)
+    }
+  })
+
+  it('pins every action to a full commit SHA', () => {
+    expect(uses().length).toBeGreaterThan(0)
+    for (const u of uses()) expect(u).toMatch(/^[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/)
+  })
+
+  it('skips building when the version is already released, unless it is a dry run', () => {
+    expect(wf.jobs.verify.if).toContain('should_release')
+    expect(wf.jobs.verify.if).toContain('dry_run')
+  })
+
+  it('stops before tagging on a dry run and checks the file set first', () => {
+    const steps = stepsOf('release')
+    const names = steps.map((s) => s.name)
+    const check = names.findIndex((n) => /installers/i.test(n))
+    const publish = steps.findIndex((s) => s.run?.includes('gh release create'))
+    expect(check).toBeGreaterThanOrEqual(0)
+    expect(publish).toBeGreaterThan(check)
+    expect(steps[publish].if).toContain('dry_run')
+  })
+
+  it('writes release notes from merged PRs, from the previous v2 tag', () => {
+    expect(text).toContain('--generate-notes')
+    expect(text).toContain('--notes-start-tag')
+    expect(text).toContain('--notes-file')
+  })
+
+  it('tags the commit that was built', () => {
+    expect(text).toContain('--target "$GITHUB_SHA"')
+  })
+
+  it('passes workflow data to scripts through env, not string interpolation', () => {
+    for (const job of Object.values<{ steps?: Array<{ run?: string }> }>(wf.jobs)) {
+      for (const step of job.steps ?? []) {
+        expect(step.run ?? '').not.toMatch(/\$\{\{\s*(needs|inputs|github\.event)/)
+      }
+    }
+  })
+})
+
+describe('release notes', () => {
+  it('groups PRs by label', () => {
+    const notes = parse(read('.github/release.yml'))
+    expect(notes.changelog.exclude.labels).toContain('skip-changelog')
+    const byTitle = Object.fromEntries(
+      notes.changelog.categories.map((c: { title: string; labels: string[] }) => [
+        c.title,
+        c.labels
+      ])
+    )
+    expect(byTitle['Features']).toContain('enhancement')
+    expect(byTitle['Fixes']).toContain('bug')
+    expect(byTitle['Security']).toContain('security')
+    expect(byTitle['Dependencies']).toContain('dependencies')
+    expect(Object.values(byTitle).flat()).toContain('*')
+  })
+
+  it('has fixed text for the first v2 release', () => {
+    expect(read('.github/first-release-notes.md')).toMatch(/Raven Reader 2/)
+  })
+})

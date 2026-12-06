@@ -1,6 +1,6 @@
 # Raven Reader
 
-[![CI](https://github.com/mrgodhani/raven-reader/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mrgodhani/raven-reader/actions/workflows/ci.yml)
+[![CI](https://github.com/mrgodhani/raven-reader/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/mrgodhani/raven-reader/actions/workflows/ci.yml)
 
 A calm, local-first desktop reader for RSS and Atom feeds, podcasts and YouTube channels, for macOS and Linux. Built with Electron, Vue 3, TypeScript, Tailwind CSS and shadcn-vue.
 
@@ -19,7 +19,7 @@ npm test             # unit and component tests (Vitest)
 npm run test:db      # database tests (Electron's Node)
 npm run typecheck    # TypeScript, main and renderer
 npm run lint         # ESLint + Prettier
-npm run build:mac    # package for macOS
+npm run build:mac    # package for macOS (signed if your keychain has a certificate; not notarized)
 npm run build:linux  # package for Linux (AppImage, snap, deb)
 ```
 
@@ -27,7 +27,7 @@ npm run build:linux  # package for Linux (AppImage, snap, deb)
 
 ## Continuous integration
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request into `main` and every push to `main`. Each job runs the matching npm script on Linux with the Node version in `.nvmrc`:
+GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request into `master` and every push to `master`. Each job runs the matching npm script on Linux with the Node version in `.nvmrc`:
 
 | Job | Runs |
 | --- | --- |
@@ -36,8 +36,38 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request into `mai
 | `db-tests` | `npm run test:db`, without the performance tests |
 | `db-perf` | the 50,000-article performance gates in `src/main/db/perf.test.ts` |
 | `build` | `npx electron-vite build` |
+| `actionlint` | lints every workflow file in `.github/workflows/` |
 
 Run the same checks locally before pushing. To block merging on a red check, mark `lint-and-typecheck`, `unit-tests`, `db-tests` and `build` as required in the repository's branch protection (Settings → Branches). `db-perf` is deliberately not required: its timings come close to their limits on shared runners. If it fails, re-run it once and compare with `npm run test:db` locally; don't loosen the thresholds to get green.
+
+## Releasing
+
+Releases are cut by `.github/workflows/release.yml` on every push to `master`. It reads the version in `package.json`; if no `v<version>` tag exists yet, it publishes a GitHub Release, and otherwise it stops after that check.
+
+**To ship a release, bump `version` in `package.json` in a pull request and merge it.** Never reuse a version: the tag decides, and an existing tag is never moved or overwritten. A version with a suffix, such as `2.1.0-beta.1`, is published as a pre-release.
+
+What a release run does:
+
+1. `version` reads `package.json` and the existing tags (`scripts/release-version.mjs`).
+2. `verify` runs lint, typecheck, `npm test` and `npm run test:db` on the commit being released.
+3. `build` runs four legs, each on a native runner so `better-sqlite3` matches its architecture: macOS arm64 and x64 (`.dmg`, `.zip`, signed and notarized) and Linux x64 and arm64 (`.AppImage`, `.deb`, `.snap`). A failed leg stops the release.
+4. `release` checks that every installer is present (`scripts/release-files.mjs`), then creates the tag on the commit that was built and publishes the Release with the files attached. This is the only job with write access.
+
+Release notes are generated from the pull requests merged since the previous `v2.*` release, grouped by label (`enhancement`, `bug`, `security`, `dependencies`; the rest under Other changes). Add the `skip-changelog` label to leave a pull request out. The first release, 2.0.0, uses the fixed text in `.github/first-release-notes.md`.
+
+**Repository secrets** (Settings → Secrets and variables → Actions) for the macOS legs. A missing one fails the build with its name rather than producing an unsigned app:
+
+| Secret | What |
+| --- | --- |
+| `CSC_LINK` | Developer ID Application certificate (`.p12`), base64-encoded |
+| `CSC_KEY_PASSWORD` | the `.p12` password |
+| `APPLE_ID` | Apple ID used to notarize |
+| `APPLE_APP_SPECIFIC_PASSWORD` | app-specific password for that Apple ID |
+| `APPLE_TEAM_ID` | the developer team ID |
+
+**Dry run.** Actions → Release → Run workflow with `dry_run` ticked builds, signs and notarizes every target and checks the installers, but publishes nothing. Use it after changing the build or the secrets.
+
+Not yet in place: auto-update (the app does not check for new versions, and `latest*.yml` is not published), Windows builds, and the Snap Store.
 
 ## Where things live
 
