@@ -42,6 +42,11 @@ export default defineConfig(
     rules: { '@typescript-eslint/explicit-function-return-type': 'off' }
   },
   {
+    // Build and release scripts are plain JavaScript; the TypeScript return-type rule has no syntax for them.
+    files: ['scripts/**/*.mjs'],
+    rules: { '@typescript-eslint/explicit-function-return-type': 'off' }
+  },
+  {
     // The bundled catalogs hold all fifteen languages for the main process. The renderer loads one
     // at a time (catalogs/index.ts), so it must not pull them all into its bundle.
     files: ['src/renderer/**/*.{ts,vue}'],
