@@ -6,3 +6,8 @@ out
 *.log*
 *.tsbuildinfo
 __pycache__/
+
+# Planning documents kept locally, not in the repository
+/tasks/
+/spec/
+/SPEC*.md
