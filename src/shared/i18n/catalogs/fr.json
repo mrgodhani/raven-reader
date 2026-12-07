@@ -129,7 +129,10 @@
     "sync-not-found": "Raven n’a pas trouvé le service à cette adresse. Vérifiez l’adresse du serveur.",
     "proxy-unreachable": "Raven n’a pas pu joindre votre proxy. Vérifiez son adresse dans les réglages du proxy.",
     "proxy-auth": "Votre proxy a refusé l’identification. Vérifiez le nom d’utilisateur et le mot de passe dans les réglages du proxy.",
-    "proxy-config": "Vos réglages de proxy sont incomplets ou non pris en charge. Vérifiez-les puis réessayez."
+    "proxy-config": "Vos réglages de proxy sont incomplets ou non pris en charge. Vérifiez-les puis réessayez.",
+    "update-signature": "La mise à jour n’a pas passé sa vérification de sécurité, Raven ne l’a donc pas installée.",
+    "update-disk": "Raven n’a pas pu enregistrer la mise à jour. Vérifiez qu’il reste de l’espace disque et que Raven peut écrire dans le dossier où il est installé.",
+    "update-failed": "La mise à jour a rencontré un problème. Réessayez plus tard."
   },
   "shell": {
     "sidebar": {
@@ -183,7 +186,11 @@
       "syncUnsupported": "{account} · la synchronisation n’est pas encore disponible pour {service}",
       "syncAccount": "Synchroniser {account}",
       "syncSettings": "Réglages du compte",
-      "addFeedOnService": "Ajoutez des flux à {account} sur {service}."
+      "addFeedOnService": "Ajoutez des flux à {account} sur {service}.",
+      "updateReady": "La version {version} est prête",
+      "updateAvailable": "La version {version} est disponible",
+      "updateRestart": "Redémarrer pour mettre à jour",
+      "updateDownload": "Télécharger"
     },
     "accounts": {
       "local": "Local",
@@ -211,7 +218,8 @@
       "refresh": "Calendrier d’actualisation",
       "appearance": "Apparence",
       "proxy": "Proxy",
-      "ai": "IA"
+      "ai": "IA",
+      "about": "À propos"
     },
     "feeds": {
       "description": "{feeds} dans {folders}. Sélectionnez-en plusieurs pour les déplacer ou les supprimer ensemble.",
@@ -564,6 +572,35 @@
         "article": "La langue de chaque article"
       },
       "desktopOnly": "L’IA nécessite l’application de bureau, car les clés sont conservées dans le trousseau du système."
+    },
+    "about": {
+      "description": "Votre version de Raven Reader, et comment elle reste à jour.",
+      "notice": "Pour vérifier, Raven demande à GitHub la dernière version. Rien sur vous ni sur votre bibliothèque n’est envoyé.",
+      "version": "Version {version}",
+      "updates": "Mises à jour",
+      "upToDate": "Raven Reader est à jour.",
+      "lastChecked": "Dernière vérification {ago}",
+      "neverChecked": "Raven Reader n’a pas encore recherché de mises à jour.",
+      "checking": "Recherche de mises à jour…",
+      "downloading": "Téléchargement de la version {version}…",
+      "downloadProgress": "Progression du téléchargement",
+      "ready": "La version {version} est prête.",
+      "readyHint": "Elle s’installe quand vous redémarrez Raven Reader, ou la prochaine fois que vous le quittez.",
+      "restart": "Redémarrer pour mettre à jour",
+      "importRunning": "Redémarrez une fois l’importation terminée.",
+      "available": "La version {version} est disponible.",
+      "availableDeb": "Cette copie a été installée depuis un paquet .deb, elle ne peut donc pas se mettre à jour seule.",
+      "availableSnap": "Cette copie a été installée comme paquet snap, elle ne peut donc pas se mettre à jour seule.",
+      "download": "Télécharger depuis GitHub",
+      "failed": "Impossible de rechercher des mises à jour.",
+      "tryAgain": "Réessayer",
+      "check": "Rechercher des mises à jour",
+      "disabledDev": "Les mises à jour ne sont recherchées que dans une copie installée de Raven Reader.",
+      "disabledWeb": "Les mises à jour nécessitent l’application de bureau.",
+      "releaseNotes": "Notes de version",
+      "autoCheck": "Rechercher automatiquement les mises à jour",
+      "autoCheckHint": "Raven Reader interroge GitHub au lancement et toutes les 6 heures, et télécharge les nouvelles versions en arrière-plan.",
+      "autoCheckHintNotify": "Raven Reader interroge GitHub au lancement et toutes les 6 heures."
     }
   },
   "reader": {

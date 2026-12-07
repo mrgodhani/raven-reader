@@ -9,6 +9,7 @@ import type {
   SaveFileResult
 } from '@shared/types'
 import { createSampleLibrary } from '@shared/sample'
+import type { UpdateStatus } from '@shared/update'
 import { createMemoryLibrary } from './libraryBackend'
 import { createLocalStorageBackend, type StorageBackend } from './persist'
 
@@ -121,6 +122,41 @@ export function syncBridge(): RavenApi['sync'] {
     syncNow: (accountId) => real.syncNow(accountId),
     status: () => real.status(),
     setAccounts: (accounts) => real.setAccounts(plain(accounts)),
+    onStatus: (listener) => real.onStatus(listener)
+  }
+}
+
+/** What the update bridge says outside the desktop app: there is nothing to update. */
+export const WEB_UPDATE_STATUS: UpdateStatus = {
+  phase: 'disabled',
+  reason: 'web',
+  current: '',
+  mode: 'none',
+  kind: 'unpackaged'
+}
+
+/**
+ * The update bridge: the real one under Electron, with prefs as plain data, and a stub under
+ * dev:web, where there is no main process to update.
+ */
+export function updateBridge(): RavenApi['update'] {
+  const real = ravenApi()?.update
+  if (!real) {
+    return {
+      status: async () => WEB_UPDATE_STATUS,
+      check: async () => undefined,
+      install: async () => undefined,
+      setPrefs: async () => undefined,
+      openReleasePage: async () => undefined,
+      onStatus: () => () => undefined
+    }
+  }
+  return {
+    status: () => real.status(),
+    check: () => real.check(),
+    install: () => real.install(),
+    setPrefs: (prefs) => real.setPrefs({ autoCheck: prefs.autoCheck }),
+    openReleasePage: () => real.openReleasePage(),
     onStatus: (listener) => real.onStatus(listener)
   }
 }

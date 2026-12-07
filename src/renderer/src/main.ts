@@ -14,6 +14,7 @@ import { useRefreshStore } from './stores/refresh'
 import { announceLibraryProblem } from './stores/saveNotice'
 import { useSettingsStore } from './stores/settings'
 import { useSyncStore } from './stores/sync'
+import { useUpdateStore } from './stores/update'
 
 const app = createApp(App)
 const pinia = createPinia()
@@ -41,6 +42,9 @@ if (import.meta.env.DEV) {
 // Tells the main process which sync accounts exist and follows their progress. After the dev preview,
 // whose `?sync=` states install a fake bridge the store must talk to.
 await useSyncStore(pinia).init()
+// Follows application updates and tells the main process whether to check automatically. After
+// the dev preview, whose `?update=` states install a fake bridge.
+await useUpdateStore(pinia).init()
 
 app.mount('#app')
 announceLibraryProblem(libraryProblem).catch((error) => console.error(error))

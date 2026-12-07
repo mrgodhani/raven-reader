@@ -7,6 +7,7 @@ import { useAiDigestStore } from '@/stores/aiDigest'
 import { useLibraryStore } from '@/stores/library'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
+import { useUpdateStore } from '@/stores/update'
 import { LOCALES } from '@shared/i18n/locales'
 import {
   applyPreviewParams,
@@ -194,5 +195,21 @@ describe('sync preview', () => {
     restoreAdapters()
     expect(isSyncable('miniflux')).toBe(true)
     delete (window as unknown as { api?: unknown }).api
+  })
+})
+
+describe('?update= in applyPreviewParams', () => {
+  it('starts the update store on the fake bridge in the state named', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    await useSettingsStore().init(createMemoryBackend())
+    await useLibraryStore().init(await sampleLibraryBackend())
+    await applyPreviewParams(pinia, '?update=available&updatekind=snap')
+    try {
+      await useUpdateStore().init()
+      expect(useUpdateStore().status).toMatchObject({ phase: 'available', kind: 'snap' })
+    } finally {
+      delete (window as unknown as { api?: unknown }).api
+    }
   })
 })

@@ -5,7 +5,7 @@ import { useLibraryStore } from './library'
 import { useSettingsStore } from './settings'
 
 export type SettingsSection =
-  'feeds' | 'import' | 'sync' | 'refresh' | 'appearance' | 'ai' | 'proxy'
+  'feeds' | 'import' | 'sync' | 'refresh' | 'appearance' | 'ai' | 'proxy' | 'about'
 
 /** Session-only interface state: what is open, selected and toggled right now. */
 export const useUiStore = defineStore('ui', () => {

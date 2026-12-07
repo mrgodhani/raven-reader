@@ -1,7 +1,8 @@
 name: Release
 
 # Every push to master checks package.json's version. If no v<version> tag exists, the
-# workflow builds macOS (arm64, x64) and Linux (x64, arm64) and publishes one GitHub Release.
+# workflow builds macOS (arm64, x64) and Linux (x64, arm64) and publishes one GitHub Release,
+# with the latest*.yml metadata the app's auto-update reads (spec/SPEC-auto-update.md).
 # If the tag exists, only the `version` job runs. See spec/SPEC-release-pipeline.md.
 on:
   push:
@@ -74,13 +75,26 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: mac-arm64, runner: macos-latest, platform: mac, args: '--mac --arm64' }
-          - { name: mac-x64, runner: macos-15-intel, platform: mac, args: '--mac --x64' }
-          - { name: linux-x64, runner: ubuntu-latest, platform: linux, args: '--linux --x64' }
+          - {
+              name: mac-arm64,
+              runner: macos-latest,
+              platform: mac,
+              arch: arm64,
+              args: '--mac --arm64'
+            }
+          - { name: mac-x64, runner: macos-15-intel, platform: mac, arch: x64, args: '--mac --x64' }
+          - {
+              name: linux-x64,
+              runner: ubuntu-latest,
+              platform: linux,
+              arch: x64,
+              args: '--linux --x64'
+            }
           - {
               name: linux-arm64,
               runner: ubuntu-24.04-arm,
               platform: linux,
+              arch: arm64,
               args: '--linux --arm64'
             }
     steps:
@@ -142,8 +156,15 @@ jobs:
           # shellcheck disable=SC2086
           npx electron-builder $BUILDER_ARGS --publish never
 
-      # latest*.yml is not published yet: auto-update is not wired, and the two macOS
-      # builds would both produce latest-mac.yml.
+      # Both macOS legs write latest-mac.yml; each keeps its own copy under its architecture's
+      # name, and the release job merges them into one. Linux already writes distinct names
+      # (latest-linux.yml for x64, latest-linux-arm64.yml for arm64).
+      - name: Name the macOS update metadata by architecture
+        if: matrix.platform == 'mac'
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: mv dist/latest-mac.yml "dist/latest-mac-${ARCH}.yml"
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist-${{ matrix.name }}
@@ -155,6 +176,7 @@ jobs:
             dist/*.deb
             dist/*.snap
             dist/*.blockmap
+            dist/latest*.yml
 
   release:
     needs: [version, build]
@@ -175,7 +197,11 @@ jobs:
           merge-multiple: true
           path: release-files
 
-      - name: Verify installers
+      # electron-updater reads latest-mac.yml; it must list both architectures' zips.
+      - name: Merge the macOS update metadata
+        run: node scripts/merge-mac-update-info.mjs release-files
+
+      - name: Verify installers and update metadata
         env:
           VERSION: ${{ needs.version.outputs.version }}
         run: |

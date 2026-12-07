@@ -129,7 +129,10 @@
     "sync-not-found": "Raven no ha trobat el servei en aquesta adreça. Comprova l’adreça del servidor.",
     "proxy-unreachable": "Raven no ha pogut connectar amb el servidor intermediari. Comproveu-ne l’adreça als paràmetres del proxy.",
     "proxy-auth": "El servidor intermediari ha rebutjat l’inici de sessió. Comproveu el nom d’usuari i la contrasenya als paràmetres del proxy.",
-    "proxy-config": "Els paràmetres del proxy són incomplets o no es poden fer servir. Comproveu-los i torneu-ho a provar."
+    "proxy-config": "Els paràmetres del proxy són incomplets o no es poden fer servir. Comproveu-los i torneu-ho a provar.",
+    "update-signature": "L’actualització no ha superat la comprovació de seguretat, així que Raven no l’ha instal·lat.",
+    "update-disk": "Raven no ha pogut desar l’actualització. Comproveu que hi hagi espai lliure al disc i que Raven pugui escriure a la carpeta on està instal·lat.",
+    "update-failed": "Alguna cosa ha fallat amb l’actualització. Torneu-ho a provar més tard."
   },
   "shell": {
     "sidebar": {
@@ -183,7 +186,11 @@
       "syncUnsupported": "{account} · la sincronització encara no està disponible per a {service}",
       "syncAccount": "Sincronitza {account}",
       "syncSettings": "Configuració del compte",
-      "addFeedOnService": "Afegeix canals a {account} a {service}."
+      "addFeedOnService": "Afegeix canals a {account} a {service}.",
+      "updateReady": "La versió {version} està a punt",
+      "updateAvailable": "La versió {version} està disponible",
+      "updateRestart": "Reiniciar per actualitzar",
+      "updateDownload": "Baixar"
     },
     "accounts": {
       "local": "Local",
@@ -211,7 +218,8 @@
       "refresh": "Programació d’actualització",
       "appearance": "Aparença",
       "proxy": "Proxy",
-      "ai": "IA"
+      "ai": "IA",
+      "about": "Quant a"
     },
     "feeds": {
       "description": "{feeds} en {folders}. Seleccioneu-ne diversos per moure’ls o eliminar-los junts.",
@@ -564,6 +572,35 @@
         "article": "La llengua de cada article"
       },
       "desktopOnly": "La IA necessita l’aplicació d’escriptori, perquè les claus es guarden al clauer del sistema."
+    },
+    "about": {
+      "description": "La vostra versió de Raven Reader i com es manté al dia.",
+      "notice": "Per comprovar-ho, es demana a GitHub la darrera versió. No s’envia res sobre vós ni sobre la vostra biblioteca.",
+      "version": "Versió {version}",
+      "updates": "Actualitzacions",
+      "upToDate": "Raven Reader està al dia.",
+      "lastChecked": "Última comprovació: {ago}",
+      "neverChecked": "Raven Reader encara no ha comprovat si hi ha actualitzacions.",
+      "checking": "S’està comprovant si hi ha actualitzacions…",
+      "downloading": "S’està baixant la versió {version}…",
+      "downloadProgress": "Progrés de la baixada",
+      "ready": "La versió {version} està a punt.",
+      "readyHint": "S’instal·larà quan reinicieu Raven Reader, o la propera vegada que en sortiu.",
+      "restart": "Reiniciar per actualitzar",
+      "importRunning": "Reinicieu quan acabi la importació.",
+      "available": "La versió {version} està disponible.",
+      "availableDeb": "Aquesta còpia es va instal·lar des d’un paquet .deb, així que no es pot actualitzar sola.",
+      "availableSnap": "Aquesta còpia es va instal·lar com a paquet snap, així que no es pot actualitzar sola.",
+      "download": "Baixar de GitHub",
+      "failed": "No s’ha pogut comprovar si hi ha actualitzacions.",
+      "tryAgain": "Tornar-ho a provar",
+      "check": "Comprovar si hi ha actualitzacions",
+      "disabledDev": "Les actualitzacions només es comproven en una còpia instal·lada de Raven Reader.",
+      "disabledWeb": "Les actualitzacions necessiten l’aplicació d’escriptori.",
+      "releaseNotes": "Notes de la versió",
+      "autoCheck": "Comprovar automàticament si hi ha actualitzacions",
+      "autoCheckHint": "Raven Reader consulta GitHub en obrir-se i cada 6 hores, i baixa les versions noves en segon pla.",
+      "autoCheckHintNotify": "Raven Reader consulta GitHub en obrir-se i cada 6 hores."
     }
   },
   "reader": {

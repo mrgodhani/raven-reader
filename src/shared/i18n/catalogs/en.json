@@ -122,7 +122,10 @@
     "sync-not-found": "Raven couldn’t find the service at that address. Check the server address.",
     "proxy-unreachable": "Raven couldn’t reach your proxy. Check its address in your proxy settings.",
     "proxy-auth": "Your proxy refused the sign-in. Check the username and password in your proxy settings.",
-    "proxy-config": "Your proxy settings are incomplete or not supported. Check them and try again."
+    "proxy-config": "Your proxy settings are incomplete or not supported. Check them and try again.",
+    "update-signature": "The update didn’t pass its security check, so Raven didn’t install it.",
+    "update-disk": "Raven couldn’t save the update. Check that there’s free disk space and that Raven can write to the folder it’s installed in.",
+    "update-failed": "Something went wrong with the update. Try again later."
   },
   "shell": {
     "sidebar": {
@@ -175,7 +178,11 @@
       "syncUnsupported": "{account} · sync isn’t available for {service} yet",
       "syncAccount": "Sync {account}",
       "syncSettings": "Account settings",
-      "addFeedOnService": "Add feeds to {account} on {service}."
+      "addFeedOnService": "Add feeds to {account} on {service}.",
+      "updateReady": "Version {version} is ready",
+      "updateAvailable": "Version {version} is available",
+      "updateRestart": "Restart to update",
+      "updateDownload": "Download"
     },
     "accounts": {
       "local": "Local",
@@ -202,7 +209,8 @@
       "refresh": "Refresh schedule",
       "appearance": "Appearance",
       "proxy": "Proxy",
-      "ai": "AI"
+      "ai": "AI",
+      "about": "About"
     },
     "feeds": {
       "description": "{feeds} in {folders}. Select several to move or delete them together.",
@@ -539,6 +547,35 @@
         "article": "Each article’s own language"
       },
       "desktopOnly": "AI needs the desktop app, because keys are kept in your system keychain."
+    },
+    "about": {
+      "description": "Your version of Raven Reader, and how it stays up to date.",
+      "notice": "Checking asks GitHub for the latest release. Nothing about you or your library is sent.",
+      "version": "Version {version}",
+      "updates": "Updates",
+      "upToDate": "Raven Reader is up to date.",
+      "lastChecked": "Last checked {ago}",
+      "neverChecked": "Raven Reader hasn’t checked for updates yet.",
+      "checking": "Checking for updates…",
+      "downloading": "Downloading version {version}…",
+      "downloadProgress": "Download progress",
+      "ready": "Version {version} is ready.",
+      "readyHint": "It installs when you restart Raven Reader, or the next time you quit.",
+      "restart": "Restart to update",
+      "importRunning": "Restart after the import finishes.",
+      "available": "Version {version} is available.",
+      "availableDeb": "This copy was installed from a .deb package, so it can’t update itself.",
+      "availableSnap": "This copy was installed as a snap package, so it can’t update itself.",
+      "download": "Download from GitHub",
+      "failed": "Couldn’t check for updates.",
+      "tryAgain": "Try again",
+      "check": "Check for updates",
+      "disabledDev": "Updates are checked only in an installed copy of Raven Reader.",
+      "disabledWeb": "Updates need the desktop app.",
+      "releaseNotes": "Release notes",
+      "autoCheck": "Check for updates automatically",
+      "autoCheckHint": "Raven Reader checks GitHub at launch and every 6 hours, and downloads new versions in the background.",
+      "autoCheckHintNotify": "Raven Reader checks GitHub at launch and every 6 hours."
     }
   },
   "reader": {

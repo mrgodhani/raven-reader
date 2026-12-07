@@ -48,7 +48,10 @@ describe('ERROR_CODES', () => {
       'sync-not-found',
       'proxy-unreachable',
       'proxy-auth',
-      'proxy-config'
+      'proxy-config',
+      'update-signature',
+      'update-disk',
+      'update-failed'
     ])
   })
 

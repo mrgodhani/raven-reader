@@ -1,3 +1,7 @@
-provider: generic
-url: https://example.com/auto-updates
+# Used only by a development build started with RAVEN_UPDATE_DEV=1 (forceDevUpdateConfig), to
+# check against the real releases. A packaged app reads app-update.yml, which electron-builder
+# writes from `publish` in electron-builder.yml.
+provider: github
+owner: mrgodhani
+repo: raven-reader
 updaterCacheDirName: raven-reader-updater

@@ -1,8 +1,9 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AccountSyncStatus } from '@shared/sync/types'
-import type { Feed, SyncAccount } from '@shared/types'
+import type { Feed, RavenApi, SyncAccount } from '@shared/types'
+import type { UpdatePhase, UpdateStatus } from '@shared/update'
 import { createMemoryLibrary } from '@/lib/libraryBackend'
 import { createMemoryBackend } from '@/lib/persist'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
@@ -13,6 +14,7 @@ import { useRefreshStore } from '@/stores/refresh'
 import { useSettingsStore } from '@/stores/settings'
 import { useSyncStore } from '@/stores/sync'
 import { useUiStore } from '@/stores/ui'
+import { useUpdateStore } from '@/stores/update'
 import Sidebar from './Sidebar.vue'
 
 // These tests include a service with no adapter; Miniflux stands in as one.
@@ -396,5 +398,97 @@ describe('Sidebar sync account foot', () => {
     expect(add.attributes('aria-disabled')).toBe('true')
     await add.trigger('click')
     expect(useUiStore().addFeedOpen).toBe(false)
+  })
+})
+
+describe('Sidebar update line', () => {
+  const status = (phase: UpdatePhase, over: Partial<UpdateStatus> = {}): UpdateStatus =>
+    ({ ...phase, current: '2.0.0', mode: 'auto', kind: 'mac', ...over }) as UpdateStatus
+
+  let emit: (s: UpdateStatus) => void = () => {}
+  let bridge: Record<'install' | 'openReleasePage', ReturnType<typeof vi.fn>>
+
+  async function withUpdate(initial: UpdateStatus) {
+    const fake = {
+      status: vi.fn(async () => initial),
+      check: vi.fn(async () => undefined),
+      install: vi.fn(async () => undefined),
+      setPrefs: vi.fn(async () => undefined),
+      openReleasePage: vi.fn(async () => undefined),
+      onStatus: vi.fn((cb: (s: UpdateStatus) => void) => {
+        emit = cb
+        return () => undefined
+      })
+    }
+    bridge = fake
+    ;(window as unknown as { api: Partial<RavenApi> }).api = { update: fake as never }
+    await useUpdateStore().init()
+    const w = mountSidebar()
+    await flushPromises()
+    return w
+  }
+
+  afterEach(() => {
+    delete (window as unknown as { api?: unknown }).api
+  })
+
+  const line = (w: ReturnType<typeof mountSidebar>) => w.find('[data-update-line]')
+
+  it('offers to restart into a downloaded update, above the status line', async () => {
+    const w = await withUpdate(status({ phase: 'ready', version: '2.1.0' }))
+    expect(line(w).text().replace(/\s+/g, ' ')).toBe('Version 2.1.0 is ready · Restart to update')
+    const footer = w.get('footer').element
+    const order = [...footer.querySelectorAll('[data-update-line], [data-sync-status]')]
+    expect(order[0].hasAttribute('data-update-line')).toBe(true)
+    await w.get('[data-action="sidebar-restart-to-update"]').trigger('click')
+    expect(bridge.install).toHaveBeenCalled()
+  })
+
+  it('links a version it can’t install to the release page', async () => {
+    const w = await withUpdate(
+      status({ phase: 'available', version: '2.1.0' }, { mode: 'notify', kind: 'deb' })
+    )
+    expect(line(w).text().replace(/\s+/g, ' ')).toBe('Version 2.1.0 is available · Download')
+    await w.get('[data-action="sidebar-download-update"]').trigger('click')
+    expect(bridge.openReleasePage).toHaveBeenCalled()
+  })
+
+  it.each<UpdatePhase>([
+    { phase: 'idle', lastCheckedAt: '2026-12-06T11:00:00Z' },
+    { phase: 'checking', lastCheckedAt: null },
+    { phase: 'downloading', version: '2.1.0', percent: 40 },
+    { phase: 'error', error: { code: 'network' }, lastCheckedAt: null },
+    { phase: 'disabled', reason: 'dev' }
+  ])('stays out of the way while $phase', async (phase) => {
+    const w = await withUpdate(status(phase))
+    expect(line(w).exists()).toBe(false)
+  })
+
+  it('holds off restarting while an OPML import runs', async () => {
+    const w = await withUpdate(status({ phase: 'ready', version: '2.1.0' }))
+    useOpmlImportStore().phase = 'importing'
+    await flushPromises()
+    const restart = w.get('[data-action="sidebar-restart-to-update"]')
+    expect(restart.attributes('disabled')).toBeDefined()
+    await restart.trigger('click')
+    expect(bridge.install).not.toHaveBeenCalled()
+  })
+
+  it('announces a new version once, politely', async () => {
+    const w = await withUpdate(status({ phase: 'checking', lastCheckedAt: null }))
+    const live = () => w.get('[data-update-announcement]')
+    expect(live().attributes('aria-live')).toBe('polite')
+    expect(live().text()).toBe('')
+    emit(status({ phase: 'available', version: '2.1.0' }, { mode: 'notify', kind: 'deb' }))
+    await flushPromises()
+    expect(live().text()).toBe('Version 2.1.0 is available.')
+    // A notify-mode re-check reports the same version again: nothing new to announce.
+    emit(status({ phase: 'checking', lastCheckedAt: null }, { mode: 'notify', kind: 'deb' }))
+    emit(status({ phase: 'available', version: '2.1.0' }, { mode: 'notify', kind: 'deb' }))
+    await flushPromises()
+    expect(live().text()).toBe('Version 2.1.0 is available.')
+    emit(status({ phase: 'available', version: '2.2.0' }, { mode: 'notify', kind: 'deb' }))
+    await flushPromises()
+    expect(live().text()).toBe('Version 2.2.0 is available.')
   })
 })

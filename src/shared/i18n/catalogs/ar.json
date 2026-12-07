@@ -150,7 +150,10 @@
     "sync-not-found": "لم يجد Raven الخدمة على هذا العنوان. تحقّق من عنوان الخادم.",
     "proxy-unreachable": "تعذّر على Raven الوصول إلى الوكيل. تحقّق من عنوانه في إعدادات الوكيل.",
     "proxy-auth": "رفض الوكيل تسجيل الدخول. تحقّق من اسم المستخدم وكلمة المرور في إعدادات الوكيل.",
-    "proxy-config": "إعدادات الوكيل غير مكتملة أو غير مدعومة. تحقّق منها وأعد المحاولة."
+    "proxy-config": "إعدادات الوكيل غير مكتملة أو غير مدعومة. تحقّق منها وأعد المحاولة.",
+    "update-signature": "لم يجتز التحديث فحص الأمان، لذا لم يثبّته Raven.",
+    "update-disk": "تعذّر على Raven حفظ التحديث. تحقّق من وجود مساحة فارغة على القرص ومن أن Raven يستطيع الكتابة في المجلد المثبّت فيه.",
+    "update-failed": "حدث خطأ في التحديث. حاول مرة أخرى لاحقًا."
   },
   "shell": {
     "sidebar": {
@@ -207,7 +210,11 @@
       "syncUnsupported": "{account} · المزامنة غير متاحة لـ{service} بعد",
       "syncAccount": "مزامنة {account}",
       "syncSettings": "إعدادات الحساب",
-      "addFeedOnService": "أضف الخلاصات إلى {account} على {service}."
+      "addFeedOnService": "أضف الخلاصات إلى {account} على {service}.",
+      "updateReady": "الإصدار {version} جاهز",
+      "updateAvailable": "الإصدار {version} متاح",
+      "updateRestart": "إعادة التشغيل للتحديث",
+      "updateDownload": "التنزيل"
     },
     "accounts": {
       "local": "محلي",
@@ -238,7 +245,8 @@
       "refresh": "جدول التحديث",
       "appearance": "المظهر",
       "proxy": "الوكيل",
-      "ai": "الذكاء الاصطناعي"
+      "ai": "الذكاء الاصطناعي",
+      "about": "حول"
     },
     "feeds": {
       "description": "{feeds} في {folders}. حدّد عدة عناصر لنقلها أو حذفها معًا.",
@@ -639,6 +647,35 @@
         "article": "لغة كل مقالة"
       },
       "desktopOnly": "يحتاج الذكاء الاصطناعي إلى تطبيق سطح المكتب، لأن المفاتيح تُحفظ في سلسلة مفاتيح النظام."
+    },
+    "about": {
+      "description": "إصدار Raven Reader لديك، وكيف يبقى محدّثًا.",
+      "notice": "يسأل الفحص GitHub عن أحدث إصدار. لا يُرسَل أي شيء عنك أو عن مكتبتك.",
+      "version": "الإصدار {version}",
+      "updates": "التحديثات",
+      "upToDate": "Raven Reader محدّث.",
+      "lastChecked": "آخر فحص {ago}",
+      "neverChecked": "لم يفحص Raven Reader التحديثات بعد.",
+      "checking": "جارٍ البحث عن تحديثات…",
+      "downloading": "جارٍ تنزيل الإصدار {version}…",
+      "downloadProgress": "تقدّم التنزيل",
+      "ready": "الإصدار {version} جاهز.",
+      "readyHint": "يُثبَّت عند إعادة تشغيل Raven Reader، أو في المرة القادمة التي تغلقه فيها.",
+      "restart": "إعادة التشغيل للتحديث",
+      "importRunning": "أعد التشغيل بعد انتهاء الاستيراد.",
+      "available": "الإصدار {version} متاح.",
+      "availableDeb": "ثُبّتت هذه النسخة من حزمة deb، لذا لا يمكنها تحديث نفسها.",
+      "availableSnap": "ثُبّتت هذه النسخة كحزمة snap، لذا لا يمكنها تحديث نفسها.",
+      "download": "التنزيل من GitHub",
+      "failed": "تعذّر البحث عن تحديثات.",
+      "tryAgain": "إعادة المحاولة",
+      "check": "البحث عن تحديثات",
+      "disabledDev": "لا يُبحث عن التحديثات إلا في نسخة مثبّتة من Raven Reader.",
+      "disabledWeb": "تحتاج التحديثات إلى تطبيق سطح المكتب.",
+      "releaseNotes": "ملاحظات الإصدار",
+      "autoCheck": "البحث عن التحديثات تلقائيًا",
+      "autoCheckHint": "يتحقق Raven Reader من GitHub عند التشغيل وكل 6 ساعات، وينزّل الإصدارات الجديدة في الخلفية.",
+      "autoCheckHintNotify": "يتحقق Raven Reader من GitHub عند التشغيل وكل 6 ساعات."
     }
   },
   "reader": {

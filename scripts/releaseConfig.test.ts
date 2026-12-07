@@ -64,6 +64,17 @@ describe('package.json metadata', () => {
   })
 })
 
+describe('dev-app-update.yml', () => {
+  it('points development update checks at this repository’s releases', () => {
+    expect(parse(read('dev-app-update.yml'))).toMatchObject({
+      provider: 'github',
+      owner: 'mrgodhani',
+      repo: 'raven-reader'
+    })
+    expect(read('dev-app-update.yml')).not.toContain('example.com')
+  })
+})
+
 describe('ci.yml', () => {
   const ci = parse(read('.github/workflows/ci.yml'))
 
@@ -165,6 +176,44 @@ describe('release.yml', () => {
     expect(check).toBeGreaterThanOrEqual(0)
     expect(publish).toBeGreaterThan(check)
     expect(steps[publish].if).toContain('dry_run')
+  })
+
+  describe('update metadata', () => {
+    const legs = (): Array<{ name: string; platform: string; arch?: string }> =>
+      wf.jobs.build.strategy.matrix.include
+
+    it('gives each macOS leg its own latest-mac file so the two never collide', () => {
+      for (const leg of legs().filter((l) => l.platform === 'mac')) {
+        expect(leg.name).toBe(`mac-${leg.arch}`)
+      }
+      const rename = stepsOf('build').find((s) => s.run?.includes('latest-mac-'))
+      expect(rename?.if).toBe("matrix.platform == 'mac'")
+      expect(rename?.run).toContain('mv dist/latest-mac.yml "dist/latest-mac-${ARCH}.yml"')
+      expect(JSON.stringify(rename?.env)).toContain('matrix.arch')
+    })
+
+    it('uploads the update metadata from every leg', () => {
+      const upload = stepsOf('build').find((s) => s.uses?.startsWith('actions/upload-artifact'))
+      expect(String((upload as unknown as { with: { path: string } }).with.path)).toContain(
+        'dist/latest*.yml'
+      )
+      const rename = stepsOf('build').findIndex((s) => s.run?.includes('latest-mac-'))
+      const uploadAt = stepsOf('build').findIndex((s) =>
+        s.uses?.startsWith('actions/upload-artifact')
+      )
+      expect(rename).toBeGreaterThanOrEqual(0)
+      expect(uploadAt).toBeGreaterThan(rename)
+    })
+
+    it('merges latest-mac.yml, then checks everything, then publishes', () => {
+      const steps = stepsOf('release')
+      const merge = steps.findIndex((s) => s.run?.includes('merge-mac-update-info.mjs'))
+      const check = steps.findIndex((s) => s.run?.includes('release-files.mjs'))
+      const publish = steps.findIndex((s) => s.run?.includes('gh release create'))
+      expect(merge).toBeGreaterThanOrEqual(0)
+      expect(check).toBeGreaterThan(merge)
+      expect(publish).toBeGreaterThan(check)
+    })
   })
 
   it('writes release notes from merged PRs, from the previous v2 tag', () => {

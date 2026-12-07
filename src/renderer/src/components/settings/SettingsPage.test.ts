@@ -46,12 +46,22 @@ describe('SettingsPage', () => {
       'Refresh schedule',
       'Appearance',
       'AI',
-      'Proxy'
+      'Proxy',
+      'About'
     ])
     await wrapper.findAll('nav li button')[5].trigger('click')
     await flushPromises()
     expect(useUiStore().settingsSection).toBe('ai')
     expect(wrapper.text()).toContain('Summaries and catch-ups, written by a model you choose')
     expect(wrapper.text()).toContain('AI requests follow your proxy settings')
+  })
+
+  it('ends with About, which shows the version and updates', async () => {
+    wrapper = mount(SettingsPage, { attachTo: document.body })
+    const buttons = wrapper.findAll('nav li button')
+    await buttons[buttons.length - 1].trigger('click')
+    await flushPromises()
+    expect(useUiStore().settingsSection).toBe('about')
+    expect(wrapper.text()).toContain('Your version of Raven Reader, and how it stays up to date.')
   })
 })

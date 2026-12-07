@@ -38,6 +38,22 @@ export function applyProxyToSession(session: SessionLike, prefs: ProxyPrefs): Pr
   return session.setProxy(sessionProxyConfig(prefs))
 }
 
+/**
+ * The same choice for several sessions: the reader's content and electron-updater's own
+ * partition, so an update never connects directly when a proxy is set.
+ */
+export async function applyProxyToSessions(
+  sessions: SessionLike[],
+  prefs: ProxyPrefs
+): Promise<void> {
+  await Promise.all(sessions.map((session) => applyProxyToSession(session, prefs)))
+}
+
+/** The settings can't be used, so Chromium's sessions are pointed at nothing on purpose. */
+export function proxyBlocked(prefs: ProxyPrefs): boolean {
+  return sessionProxyConfig(prefs).proxyRules === BLOCKED_RULES
+}
+
 export interface AuthChallenge {
   isProxy: boolean
   host: string

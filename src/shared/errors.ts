@@ -68,7 +68,13 @@ export const ERROR_CODES = [
   /** The proxy refused the sign-in (a 407, or SOCKS5 authentication refused). */
   'proxy-auth',
   /** A proxy is wanted but the settings can't be used (no host or port, or an answer Raven can't run). */
-  'proxy-config'
+  'proxy-config',
+  /** A downloaded update failed its hash or code-signature check, so it wasn't installed. */
+  'update-signature',
+  /** The update couldn't be written (no disk space, or no permission where Raven is installed). */
+  'update-disk',
+  /** The update failed for any other reason. */
+  'update-failed'
 ] as const
 
 export type ErrorCode = (typeof ERROR_CODES)[number]

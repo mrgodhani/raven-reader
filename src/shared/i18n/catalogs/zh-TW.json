@@ -115,7 +115,10 @@
     "sync-not-found": "Raven 在該位址找不到服務。請檢查伺服器位址。",
     "proxy-unreachable": "Raven 無法連線到你的代理伺服器。請在代理伺服器設定中檢查其位址。",
     "proxy-auth": "你的代理伺服器拒絕了登入。請在代理伺服器設定中檢查使用者名稱與密碼。",
-    "proxy-config": "代理伺服器設定不完整或不受支援。請檢查後再試一次。"
+    "proxy-config": "代理伺服器設定不完整或不受支援。請檢查後再試一次。",
+    "update-signature": "更新未通過安全性檢查，因此 Raven 沒有安裝它。",
+    "update-disk": "Raven 無法儲存更新。請檢查磁碟是否有可用空間，以及 Raven 能否寫入其安裝所在的資料夾。",
+    "update-failed": "更新時發生問題。請稍後再試一次。"
   },
   "shell": {
     "sidebar": {
@@ -167,7 +170,11 @@
       "syncUnsupported": "{account} · 暫不支援同步{service}",
       "syncAccount": "同步{account}",
       "syncSettings": "帳號設定",
-      "addFeedOnService": "請在{service}上向{account}新增訂閱源。"
+      "addFeedOnService": "請在{service}上向{account}新增訂閱源。",
+      "updateReady": "版本 {version} 已準備就緒",
+      "updateAvailable": "有新版本 {version} 可用",
+      "updateRestart": "重新啟動以更新",
+      "updateDownload": "下載"
     },
     "accounts": {
       "local": "本機",
@@ -193,7 +200,8 @@
       "refresh": "重新整理排程",
       "appearance": "外觀",
       "proxy": "代理伺服器",
-      "ai": "AI"
+      "ai": "AI",
+      "about": "關於"
     },
     "feeds": {
       "description": "{feeds}，位於 {folders}中。選取多個即可一起移動或刪除。",
@@ -514,6 +522,35 @@
         "article": "每篇文章本身的語言"
       },
       "desktopOnly": "AI 需要桌面版應用程式，因為金鑰儲存在系統鑰匙圈中。"
+    },
+    "about": {
+      "description": "你的 Raven Reader 版本，以及它如何保持最新。",
+      "notice": "檢查時會向 GitHub 詢問最新版本。不會傳送任何關於你或你的資料庫的資訊。",
+      "version": "版本 {version}",
+      "updates": "更新",
+      "upToDate": "Raven Reader 已是最新版本。",
+      "lastChecked": "上次檢查：{ago}",
+      "neverChecked": "Raven Reader 尚未檢查更新。",
+      "checking": "正在檢查更新…",
+      "downloading": "正在下載版本 {version}…",
+      "downloadProgress": "下載進度",
+      "ready": "版本 {version} 已準備就緒。",
+      "readyHint": "重新啟動 Raven Reader 或下次結束時將安裝此更新。",
+      "restart": "重新啟動以更新",
+      "importRunning": "請在匯入完成後重新啟動。",
+      "available": "有新版本 {version} 可用。",
+      "availableDeb": "此副本是透過 .deb 套件安裝的，因此無法自行更新。",
+      "availableSnap": "此副本是以 snap 套件安裝的，因此無法自行更新。",
+      "download": "從 GitHub 下載",
+      "failed": "無法檢查更新。",
+      "tryAgain": "再試一次",
+      "check": "檢查更新",
+      "disabledDev": "只有已安裝的 Raven Reader 才會檢查更新。",
+      "disabledWeb": "更新需要桌面應用程式。",
+      "releaseNotes": "版本說明",
+      "autoCheck": "自動檢查更新",
+      "autoCheckHint": "Raven Reader 會在啟動時及每 6 小時向 GitHub 檢查一次，並在背景下載新版本。",
+      "autoCheckHintNotify": "Raven Reader 會在啟動時及每 6 小時向 GitHub 檢查一次。"
     }
   },
   "reader": {

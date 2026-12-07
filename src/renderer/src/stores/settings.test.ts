@@ -191,3 +191,24 @@ describe('settings store: AI preferences', () => {
     })
   })
 })
+
+describe('settings store: updates', () => {
+  it('checks for updates automatically unless the reader turned it off', async () => {
+    const fresh = useSettingsStore()
+    await fresh.init(createMemoryBackend({ settings: { theme: 'dark' } }))
+    expect(fresh.state.updates).toEqual({ autoCheck: true })
+
+    setActivePinia(createPinia())
+    const off = useSettingsStore()
+    await off.init(createMemoryBackend({ settings: { updates: { autoCheck: false } } }))
+    expect(off.state.updates).toEqual({ autoCheck: false })
+  })
+
+  it('repairs a bad saved value', async () => {
+    const store = useSettingsStore()
+    await store.init(
+      createMemoryBackend({ settings: { updates: { autoCheck: 'no', channel: 'beta' } } })
+    )
+    expect(store.state.updates).toEqual({ autoCheck: true })
+  })
+})

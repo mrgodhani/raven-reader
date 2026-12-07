@@ -46,6 +46,21 @@ const api: RavenApi = {
   proxy: {
     setPrefs: (prefs) => ipcRenderer.invoke('proxy:setPrefs', prefs)
   },
+  update: {
+    status: () => ipcRenderer.invoke('update:status'),
+    check: () => ipcRenderer.invoke('update:check'),
+    install: () => ipcRenderer.invoke('update:install'),
+    setPrefs: (prefs) => ipcRenderer.invoke('update:setPrefs', prefs),
+    openReleasePage: () => ipcRenderer.invoke('update:openReleasePage'),
+    onStatus: (listener) => {
+      const handler = (_event: unknown, status: Parameters<typeof listener>[0]): void =>
+        listener(status)
+      ipcRenderer.on('update:status', handler)
+      return () => {
+        ipcRenderer.removeListener('update:status', handler)
+      }
+    }
+  },
   ai: {
     status: () => ipcRenderer.invoke('ai:status'),
     setPrefs: (prefs) => ipcRenderer.invoke('ai:setPrefs', prefs),

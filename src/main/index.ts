@@ -43,7 +43,7 @@ import { fetchText } from './fetch'
 import { createProxyHandlers, registerProxyIpc } from './proxy/ipc'
 import { readSavedProxyPrefs } from './proxy/prefs'
 import { createProxyRouter, useProxyRouter } from './proxy/router'
-import { applyProxyToSession, proxyCredentialsFor } from './proxy/session'
+import { applyProxyToSessions, proxyBlocked, proxyCredentialsFor } from './proxy/session'
 import { registerIpc } from './ipc'
 import {
   linuxTraySupported,
@@ -57,6 +57,13 @@ import { createRefreshService } from '../shared/refreshService'
 import { createTrayController } from './refresh/tray'
 import { openWorkerTransport } from './refresh/workerWindow'
 import { createJsonStore } from './store'
+import { updateModeFor, type InstallKind } from '../shared/update'
+import { detectInstallKind } from './update/installKind'
+import { createUpdateHandlers, registerUpdateIpc } from './update/ipc'
+import { createLatestVersion } from './update/latestVersion'
+import { readSavedUpdatePrefs } from './update/prefs'
+import { createUpdateService } from './update/service'
+import { UPDATER_SESSION, createElectronUpdater, electronAutoUpdater } from './update/updater'
 import { createMenuController } from './menu'
 import { isSyncable } from '../shared/sync/services'
 import type { SyncAccountRef } from '../shared/sync/types'
@@ -327,11 +334,17 @@ app.whenReady().then(async () => {
   })
   proxy.setPrefs(proxyPrefs)
   useProxyRouter(proxy)
+  // electron-updater sends its requests through its own partition, opened here with the same
+  // options it uses, so the proxy covers update checks and downloads too.
+  const proxiedSessions = (): Electron.Session[] => [
+    session.defaultSession,
+    session.fromPartition(UPDATER_SESSION, { cache: false })
+  ]
   const applyProxy = (prefs: typeof proxyPrefs): Promise<void> => {
     proxyPrefs = prefs
     proxy.setPrefs(prefs)
-    return applyProxyToSession(session.defaultSession, prefs).catch((error: unknown) => {
-      console.warn('Couldn’t apply the proxy to the reader’s content', error)
+    return applyProxyToSessions(proxiedSessions(), prefs).catch((error: unknown) => {
+      console.warn('Couldn’t apply the proxy to the reader’s content and updates', error)
     })
   }
   const proxyApplied = applyProxy(proxyPrefs)
@@ -340,16 +353,23 @@ app.whenReady().then(async () => {
     createProxyHandlers((prefs) => void applyProxy(prefs))
   )
   // The configured proxy asking for a login; a site's own prompt or any other proxy is left alone.
-  app.on('login', (event, _contents, _request, authInfo, callback) => {
+  // Returns whether it answered.
+  const answerProxyLogin = (
+    authInfo: Electron.AuthInfo,
+    callback: (username?: string, password?: string) => void
+  ): boolean => {
     const who = proxyCredentialsFor(proxyPrefs, authInfo)
-    if (!who) return
-    event.preventDefault()
+    if (!who) return false
     void (async () => {
       const password = who.needsPassword
         ? await secrets.get('proxy.password').catch(() => undefined)
         : ''
       callback(who.username, password ?? '')
     })()
+    return true
+  }
+  app.on('login', (event, _contents, _request, authInfo, callback) => {
+    if (answerProxyLogin(authInfo, callback)) event.preventDefault()
   })
   app.on('will-quit', () => void proxy.close())
   const keychainIsUsable = (): boolean =>
@@ -422,6 +442,57 @@ app.whenReady().then(async () => {
     })
   )
   app.on('will-quit', () => aiJobs.cancelAll())
+  // Application updates from GitHub Releases. macOS and the AppImage download quietly and install
+  // on restart or quit; a .deb or snap only learns of a new version. Development builds never
+  // check unless started with RAVEN_UPDATE_DEV=1.
+  let updateKind: InstallKind
+  try {
+    updateKind = detectInstallKind({
+      platform: process.platform,
+      isPackaged: app.isPackaged,
+      env: process.env
+    })
+  } catch {
+    updateKind = 'unpackaged'
+  }
+  const savedUpdateState = (await noticeStore.read('update-state').catch(() => undefined)) as
+    { lastCheckedAt?: unknown } | undefined
+  const updates = createUpdateService({
+    kind: updateKind,
+    current: app.getVersion(),
+    port:
+      updateModeFor(updateKind) === 'auto'
+        ? createElectronUpdater(electronAutoUpdater(), {
+            current: app.getVersion(),
+            dev: !app.isPackaged,
+            onLogin: (authInfo, callback) => {
+              if (!answerProxyLogin(authInfo, callback)) callback()
+            }
+          })
+        : undefined,
+    latestVersion: createLatestVersion(fetchText),
+    prefs: readSavedUpdatePrefs(userData),
+    lastCheckedAt:
+      typeof savedUpdateState?.lastCheckedAt === 'string' ? savedUpdateState.lastCheckedAt : null,
+    saveLastCheckedAt: (iso) => {
+      noticeStore.write('update-state', { lastCheckedAt: iso }).catch((error: unknown) => {
+        console.warn('Couldn’t save when updates were last checked', error)
+      })
+    },
+    proxyBlocked: () => proxyBlocked(proxyPrefs),
+    now: () => new Date(),
+    setTimer: (fn, ms) => setTimeout(fn, ms),
+    clearTimer: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+    broadcast: (status) => {
+      for (const window of mainWindows) window.webContents.send('update:status', status)
+    },
+    log: (message, error) => console.warn(message, error ?? '')
+  })
+  registerUpdateIpc(
+    ipcMain,
+    createUpdateHandlers(updates, (url) => shell.openExternal(url))
+  )
+  app.on('will-quit', () => updates.stop())
   registerRefreshIpc({
     ...refresh,
     setPrefs: (prefs) => {
@@ -436,6 +507,8 @@ app.whenReady().then(async () => {
     void refresh.start()
     powerMonitor.on('resume', () => refresh.resume())
   }
+  updates.start()
+  powerMonitor.on('resume', () => updates.resume())
 
   app.on('activate', () => {
     if (mainWindows.size === 0) openMainWindow()
