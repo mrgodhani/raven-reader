@@ -1,7 +1,8 @@
 // The Catch-up digest contracts, shared by the main process, the preload bridge and the renderer.
 // Validators rebuild every value from known fields; anything unusable gives null.
-import { isLocaleCode, type LocaleCode } from '../i18n/locales'
+import { isLocaleCode } from '../i18n/locales'
 import type { SourceView } from '../types'
+import type { AiOutputLanguage } from './language'
 import { MAX_MODEL_ID_LENGTH, isAiProvider, type AiProvider } from './types'
 
 export const MAX_DIGEST_ITEMS = 100
@@ -15,7 +16,7 @@ const MAX_ID = 200
 const MAX_ARTICLE_ID = 500
 const MAX_DATE = 40
 
-export type DigestLanguage = 'article' | LocaleCode
+export type DigestLanguage = AiOutputLanguage
 
 /** What the renderer asks for. `today` only for the Today source: the local day as UTC instants. */
 export interface DigestRequest {

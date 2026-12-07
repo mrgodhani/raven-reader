@@ -636,6 +636,7 @@
       "bionic": "{#b}Bio{/b}nica",
       "bionicTip": "Lettura bionica per questo articolo",
       "fullArticle": "Articolo completo",
+      "summarise": "Riassumi",
       "share": "Condividi",
       "emailLink": "Link via e-mail",
       "more": "Altro…",
@@ -717,6 +718,25 @@
     "ready": "Aggiornamento pronto",
     "nothingUnread": "Qui non resta più nulla da leggere.",
     "missingArticle": "Questo articolo non è più nella tua libreria"
+  },
+  "summary": {
+    "label": "Riassunto",
+    "fromFeed": "dal testo del feed",
+    "fromFull": "dall’articolo completo",
+    "trimmed": "solo la prima parte",
+    "fetching": "Recupero dell’articolo completo…",
+    "reading": "Lettura dell’articolo…",
+    "tooShort": "Questo articolo è troppo breve per essere riassunto.",
+    "stop": "Interrompi",
+    "stopped": "Interrotto",
+    "copy": "Copia",
+    "copied": "Riassunto copiato",
+    "again": "Riassumi di nuovo",
+    "truncated": "Questo riassunto si è interrotto perché il modello ha esaurito lo spazio.",
+    "ready": "Riassunto pronto",
+    "failed": "Impossibile riassumere questo articolo. {reason}",
+    "openSettings": "Apri le impostazioni IA",
+    "tryAgain": "Riprova"
   },
   "dialogs": {
     "cancel": "Annulla",

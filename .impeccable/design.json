@@ -947,6 +947,14 @@
       "css": ".ds-brief{max-width:68ch;font:400 18px/1.6 'Inter Variable',system-ui,sans-serif;color:var(--foreground,#1b1b1f)}.ds-brief-meta{margin:0;font:400 12px/1.6 'Inter Variable',system-ui,sans-serif;color:var(--muted-foreground,#63666d);font-variant-numeric:tabular-nums}.ds-brief-topic{margin:1.2em 0 .3em;font-weight:600}.ds-brief-points{margin:0;padding-inline-start:1.2em}.ds-brief-cited{padding-block-end:6px}.ds-chip-row{display:flex;flex-wrap:wrap;gap:4px;max-width:100%;margin-block-start:6px}.ds-chip{display:inline-flex;align-items:center;max-width:100%;height:22px;padding:0 8px;border:1px solid var(--border,#e6e6e9);border-radius:6px;background:var(--muted,#f1f1f3);font:500 12px/1 'Inter Variable',system-ui,sans-serif;color:var(--foreground,#1b1b1f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ds-chip-read{font-weight:400;color:var(--muted-foreground,#63666d)}"
     },
     {
+      "name": "Summary Block",
+      "kind": "custom",
+      "refersTo": "summary-block",
+      "description": "The summary that Summarise writes above the article: a hairline box in the article column that reads as Raven's, not the author's, with a label line, a lead and a few points.",
+      "html": "<section class=\"ds-sum\"><p class=\"ds-sum-label\"><span>Summary · Claude Sonnet · from full article</span><button type=\"button\">Copy</button></p><p class=\"ds-sum-lead\" dir=\"auto\">The update fixes a kernel flaw and changes nothing else.</p><ul class=\"ds-sum-points\" dir=\"auto\"><li>Two releases shipped the same fix.</li><li>Older devices get it next week.</li></ul></section>",
+      "css": ".ds-sum{max-width:68ch;padding:16px;border:1px solid var(--border,#e6e6e9);border-radius:8px;font:400 18px/1.6 'Inter Variable',system-ui,sans-serif;color:var(--foreground,#1b1b1f)}.ds-sum-label{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0;font:400 12px/1.6 'Inter Variable',system-ui,sans-serif;color:var(--muted-foreground,#63666d);font-variant-numeric:tabular-nums}.ds-sum-label button{height:24px;padding:0 8px;border:0;border-radius:6px;background:transparent;font:inherit;color:inherit}.ds-sum-lead{margin:12px 0 0;font-weight:500}.ds-sum-points{margin:12px 0 0;padding-inline-start:1.25em}"
+    },
+    {
       "name": "Update Line",
       "kind": "status",
       "refersTo": "text",

@@ -636,6 +636,7 @@
       "bionic": "{#b}Bio{/b}nique",
       "bionicTip": "Lecture bionique pour cet article",
       "fullArticle": "Article complet",
+      "summarise": "Résumer",
       "share": "Partager",
       "emailLink": "Lien par e-mail",
       "more": "Plus…",
@@ -717,6 +718,25 @@
     "ready": "Rattrapage prêt",
     "nothingUnread": "Il n’y a plus rien de non lu ici.",
     "missingArticle": "Cet article n’est plus dans votre bibliothèque"
+  },
+  "summary": {
+    "label": "Résumé",
+    "fromFeed": "d’après le texte du flux",
+    "fromFull": "d’après l’article complet",
+    "trimmed": "début seulement",
+    "fetching": "Récupération de l’article complet…",
+    "reading": "Lecture de l’article…",
+    "tooShort": "Cet article est trop court pour être résumé.",
+    "stop": "Arrêter",
+    "stopped": "Arrêté",
+    "copy": "Copier",
+    "copied": "Résumé copié",
+    "again": "Résumer à nouveau",
+    "truncated": "Ce résumé s’est arrêté en cours de route : le modèle n’avait plus de place.",
+    "ready": "Résumé prêt",
+    "failed": "Impossible de résumer cet article. {reason}",
+    "openSettings": "Ouvrir les réglages d’IA",
+    "tryAgain": "Réessayer"
   },
   "dialogs": {
     "cancel": "Annuler",

@@ -608,6 +608,7 @@
       "bionic": "{#b}Bio{/b}nisch",
       "bionicTip": "Bionisch lezen voor dit artikel",
       "fullArticle": "Volledig artikel",
+      "summarise": "Samenvatten",
       "share": "Delen",
       "emailLink": "Link mailen",
       "more": "Meer…",
@@ -683,6 +684,25 @@
     "ready": "Update klaar",
     "nothingUnread": "Hier is niets ongelezen meer.",
     "missingArticle": "Dit artikel staat niet meer in je bibliotheek"
+  },
+  "summary": {
+    "label": "Samenvatting",
+    "fromFeed": "uit de feedtekst",
+    "fromFull": "uit het volledige artikel",
+    "trimmed": "alleen het eerste deel",
+    "fetching": "Volledig artikel ophalen…",
+    "reading": "Artikel lezen…",
+    "tooShort": "Dit artikel is te kort om samen te vatten.",
+    "stop": "Stoppen",
+    "stopped": "Gestopt",
+    "copy": "Kopiëren",
+    "copied": "Samenvatting gekopieerd",
+    "again": "Opnieuw samenvatten",
+    "truncated": "Deze samenvatting stopte voortijdig omdat het model geen ruimte meer had.",
+    "ready": "Samenvatting klaar",
+    "failed": "Dit artikel kon niet worden samengevat. {reason}",
+    "openSettings": "AI-instellingen openen",
+    "tryAgain": "Opnieuw proberen"
   },
   "dialogs": {
     "cancel": "Annuleren",

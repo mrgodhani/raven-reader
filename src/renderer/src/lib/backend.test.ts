@@ -198,6 +198,7 @@ describe('aiBridge', () => {
     expect(await ai.test()).toEqual(needs)
     expect(await ai.start({ kind: 'x', args: null })).toEqual(needs)
     expect(await ai.digestLatest({ account: 'local', source: { kind: 'all' } })).toBeNull()
+    expect(await ai.summaryFor('f1:a')).toBeNull()
     expect(() => ai.onJob(() => undefined)()).not.toThrow()
   })
 
@@ -216,6 +217,10 @@ describe('aiBridge', () => {
         structuredClone(request)
         seen.push(request)
         return null
+      },
+      summaryFor: async (id: unknown) => {
+        seen.push(id)
+        return null
       }
     }
     ;(window as unknown as { api?: unknown }).api = { ai: real }
@@ -229,6 +234,8 @@ describe('aiBridge', () => {
     const request = reactive({ account: 'local', source: reactive({ kind: 'feed', id: 'f' }) })
     expect(await aiBridge().digestLatest(request as never)).toBeNull()
     expect(seen[1]).toEqual({ account: 'local', source: { kind: 'feed', id: 'f' } })
+    expect(await aiBridge().summaryFor('f1:a')).toBeNull()
+    expect(seen[2]).toBe('f1:a')
   })
 })
 

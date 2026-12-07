@@ -20,6 +20,11 @@
 // ignored), &catchuperror=<code> picks the error for catchup=error (any ai-* code, check-failed or
 // save-failed; default ai-overloaded), and &catchupback=1 then opens the first cited article as a
 // chip would, so it shows Back to catch-up. The table is the source's newest unread articles.
+// &summary=fetching|loading|streaming|done|stopped|short|error|truncated|trimmed|hidden (with
+// &select=<articleId>, which is required) opens that article with its AI summary in that state, on a
+// fake in-memory bridge (nothing is stored, sent or fetched), and makes AI ready so the toolbar's
+// Summarise button shows. &summaryerror=<code> picks the error for summary=error (any ai-* code,
+// check-failed, save-failed, timeout or network; default ai-overloaded). Unknown values are ignored.
 // &sync=syncing|synced|failed|signin|unsupported opens a demo Feedbin account as the open account
 // in that sync state, on a fake sync bridge (nothing is stored or sent; Sync now does nothing, and
 // any credentials are accepted without being kept): syncing now, synced five minutes ago, failed
@@ -47,12 +52,13 @@ import { useUiStore } from '@/stores/ui'
 import { useOpmlImportStore } from '@/stores/opmlImport'
 import { useFullArticleStore } from '@/stores/fullArticle'
 import { useRefreshStore } from '@/stores/refresh'
-import { isErrorCode, type CodedError } from '@shared/errors'
+import { isErrorCode, type CodedError, type ErrorCode } from '@shared/errors'
 import type { AiModel } from '@shared/ai/types'
 import type { RavenApi } from '@shared/types'
 import { SERVICES } from '@shared/sync/services'
 import type { AccountSyncStatus } from '@shared/sync/types'
 import { useAiStore } from '@/stores/ai'
+import { useAiSummaryStore } from '@/stores/aiSummary'
 import { applyCatchUpPreview } from './catchUpPreview'
 import { applyUpdatePreview } from './updatePreview'
 
@@ -183,6 +189,46 @@ export function parseAiParam(search: string): AiPreview | null {
     : null
 }
 
+export type SummaryPreview =
+  | 'fetching'
+  | 'loading'
+  | 'streaming'
+  | 'done'
+  | 'stopped'
+  | 'short'
+  | 'error'
+  | 'truncated'
+  | 'trimmed'
+  | 'hidden'
+
+const SUMMARY_STATES: readonly SummaryPreview[] = [
+  'fetching',
+  'loading',
+  'streaming',
+  'done',
+  'stopped',
+  'short',
+  'error',
+  'truncated',
+  'trimmed',
+  'hidden'
+]
+
+/** The summary state a `?summary=` value asks for, or null. */
+export function parseSummaryParam(search: string): SummaryPreview | null {
+  const value = new URLSearchParams(search).get('summary')
+  return SUMMARY_STATES.find((s) => s === value) ?? null
+}
+
+const SUMMARY_ERRORS = ['check-failed', 'save-failed', 'timeout', 'network']
+
+/** The error `?summaryerror=` names (an `ai-*` code or one of a few others); else `ai-overloaded`. */
+export function parseSummaryErrorParam(search: string): Exclude<ErrorCode, 'http'> {
+  const value = new URLSearchParams(search).get('summaryerror')
+  if (!isErrorCode(value) || value === 'http') return 'ai-overloaded'
+  return value.startsWith('ai-') || SUMMARY_ERRORS.includes(value) ? value : 'ai-overloaded'
+}
+
 const DEMO_MODELS: AiModel[] = [
   { id: 'claude-sonnet-demo', name: 'Claude Sonnet (demo)', contextTokens: 200000 },
   { id: 'claude-haiku-demo', name: 'Claude Haiku (demo)', contextTokens: 200000 },
@@ -214,6 +260,7 @@ export function previewAiBridge(state: AiPreview): RavenApi['ai'] {
     start: async () => ({ ok: true, jobId: 'preview' }),
     cancel: async () => undefined,
     digestLatest: async () => null,
+    summaryFor: async () => null,
     onJob: () => () => undefined
   }
   return bridge
@@ -436,6 +483,20 @@ export async function applyPreviewParams(pinia: Pinia, search: string): Promise<
     if (aiState === 'testerror') await ai.test()
   }
   await applyCatchUpPreview(pinia, search, DEMO_MODELS[0].id)
+  const summary = parseSummaryParam(search)
+  if (summary && select) {
+    settings.state.ai.enabled = true
+    settings.state.ai.provider = 'anthropic'
+    settings.state.ai.models.anthropic = DEMO_MODELS[0].id
+    const ai = useAiStore(pinia)
+    await ai.init({ bridge: previewAiBridge('saved'), desktop: true })
+    await ai.loadModels('anthropic')
+    useAiSummaryStore(pinia).seedPreview(
+      select,
+      summary === 'error' ? { error: parseSummaryErrorParam(search) } : summary,
+      { provider: 'anthropic', id: DEMO_MODELS[0].id }
+    )
+  }
   // Before main.ts starts the update store, which then talks to the fake bridge.
   applyUpdatePreview(search)
   if (params.get('filter') === 'failing') ui.feedsFilter = 'failing'

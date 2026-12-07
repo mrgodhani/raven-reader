@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { MockAgent } from 'undici'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DigestRecord, DigestRequest } from '../../shared/ai/digest'
+import { parseSummaryArgs, type SummaryRecord } from '../../shared/ai/summary'
 import { defaultAiPrefs, type AiJobEvent, type AiPrefs, type AiStatus } from '../../shared/ai/types'
 import type { SecretResult } from '../../shared/types'
 import { adapters } from './adapters'
@@ -304,7 +305,7 @@ describe('cancelling', () => {
 })
 
 describe('registerAiIpc', () => {
-  it('binds the nine ai:* channels and passes arguments through', async () => {
+  it('binds the ten ai:* channels and passes arguments through', async () => {
     const channels = new Map<string, (event: unknown, ...args: unknown[]) => unknown>()
     const ipc: IpcLike = { handle: (c, l) => void channels.set(c, l) }
     const calls: string[] = []
@@ -327,16 +328,19 @@ describe('registerAiIpc', () => {
         'ai:setPrefs',
         'ai:start',
         'ai:status',
+        'ai:summaryFor',
         'ai:test'
       ].sort()
     )
     await channels.get('ai:saveKey')?.({}, 'openai', 'k')
     await channels.get('ai:cancel')?.({}, 'job-1')
     await channels.get('ai:digestLatest')?.({}, { account: 'local' })
+    await channels.get('ai:summaryFor')?.({}, 'f1:a')
     expect(calls).toEqual([
       'saveKey:["openai","k"]',
       'cancel:["job-1"]',
-      'digestLatest:[{"account":"local"}]'
+      'digestLatest:[{"account":"local"}]',
+      'summaryFor:["f1:a"]'
     ])
   })
 })
@@ -507,5 +511,80 @@ describe('activeModel', () => {
         status({ hasKey: { anthropic: true, gemini: true, openai: false, openrouter: true } })
       )
     ).toBeNull()
+  })
+})
+
+describe('summaryFor', () => {
+  const record = (): SummaryRecord => ({
+    articleId: 'f1:a',
+    output: '- one\n- two',
+    text: 'feed',
+    trimmed: false,
+    truncated: false,
+    provider: 'openai',
+    model: 'gpt-5-mini',
+    language: 'article',
+    createdAt: '2026-12-01T10:00:00.000Z'
+  })
+  // summaryFor uses neither the service nor the jobs runner.
+  const handlersWith = (summaryFor?: (id: string) => SummaryRecord | null): AiHandlers =>
+    createAiHandlers({} as AiService, {} as AiJobs, defaultAiPrefs(), { summaryFor })
+
+  it('refuses a bad id with null and never asks the database', async () => {
+    const reader = vi.fn(() => record())
+    const handlers = handlersWith(reader)
+    for (const id of [undefined, null, 5, {}, [], '', 'x'.repeat(501)]) {
+      expect(await handlers.summaryFor(id)).toBeNull()
+    }
+    expect(reader).not.toHaveBeenCalled()
+  })
+
+  it('is null with no reader', async () => {
+    expect(await handlersWith().summaryFor('f1:a')).toBeNull()
+  })
+
+  it('returns the record rebuilt from known fields', async () => {
+    const dirty = { ...record(), secret: 'x', nested: { a: 1 } } as unknown as SummaryRecord
+    const reader = vi.fn(() => dirty)
+    const result = await handlersWith(reader).summaryFor('f1:a')
+    expect(reader).toHaveBeenCalledWith('f1:a')
+    expect(result).toEqual(record())
+    expect(result).not.toBe(dirty)
+  })
+
+  it('is null when the record is absent or the reader throws, logging no article data', async () => {
+    expect(await handlersWith(() => null).summaryFor('f1:a')).toBeNull()
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const throwing = handlersWith(() => {
+      throw new Error('database says f1:a-private')
+    })
+    expect(await throwing.summaryFor('f1:a')).toBeNull()
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('f1:a')
+  })
+
+  it('refuses a summary job with bad arguments as check-failed', async () => {
+    // Neither the provider nor the job's body is reached: the arguments are refused first.
+    const never = (): never => {
+      throw new Error('not reached')
+    }
+    const jobs = createAiJobs({ generate: never, emit: () => undefined })
+    jobs.register('summary', {
+      validate: parseSummaryArgs,
+      target: (a) => a.articleId,
+      run: never
+    })
+    const handlers = createAiHandlers({} as AiService, jobs, defaultAiPrefs())
+    const bad = [
+      null,
+      {},
+      { articleId: '', text: 'feed', language: 'article' },
+      { articleId: 'a', text: 'x', language: 'article' }
+    ]
+    for (const args of bad) {
+      expect(await handlers.start({ kind: 'summary', args })).toEqual({
+        ok: false,
+        error: { code: 'check-failed' }
+      })
+    }
   })
 })

@@ -608,6 +608,7 @@
       "bionic": "{#b}Biyo{/b}nik",
       "bionicTip": "Bu makale için biyonik okuma",
       "fullArticle": "Tam makale",
+      "summarise": "Özetle",
       "share": "Paylaş",
       "emailLink": "Bağlantıyı e-postayla gönder",
       "more": "Daha fazla…",
@@ -683,6 +684,25 @@
     "ready": "Toparlama hazır",
     "nothingUnread": "Burada artık okunmamış bir şey yok.",
     "missingArticle": "Bu makale artık kitaplığınızda değil"
+  },
+  "summary": {
+    "label": "Özet",
+    "fromFeed": "akış metninden",
+    "fromFull": "tam makaleden",
+    "trimmed": "yalnızca ilk bölüm",
+    "fetching": "Tam makale getiriliyor…",
+    "reading": "Makale okunuyor…",
+    "tooShort": "Bu makale özetlenemeyecek kadar kısa.",
+    "stop": "Durdur",
+    "stopped": "Durduruldu",
+    "copy": "Kopyala",
+    "copied": "Özet kopyalandı",
+    "again": "Yeniden özetle",
+    "truncated": "Model alanı bitirdiği için bu özet yarıda kaldı.",
+    "ready": "Özet hazır",
+    "failed": "Bu makale özetlenemedi. {reason}",
+    "openSettings": "Yapay zekâ ayarlarını aç",
+    "tryAgain": "Yeniden dene"
   },
   "dialogs": {
     "cancel": "İptal",

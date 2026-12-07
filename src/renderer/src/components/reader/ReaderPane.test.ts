@@ -94,6 +94,7 @@ async function withAi(opts: { ready?: boolean } = {}) {
     start: vi.fn<Bridge['start']>(async () => ({ ok: true, jobId: `j${++next}` })),
     cancel: vi.fn<Bridge['cancel']>(async () => undefined),
     digestLatest: vi.fn<Bridge['digestLatest']>(async () => null),
+    summaryFor: vi.fn<Bridge['summaryFor']>(async () => null),
     onJob: vi.fn(() => () => undefined)
   } satisfies Bridge
   await useAiStore().init({ bridge, desktop: true })

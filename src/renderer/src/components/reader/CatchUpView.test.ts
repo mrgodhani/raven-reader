@@ -73,6 +73,7 @@ async function setup(opts: { outputLanguage?: 'interface' | 'article' } = {}) {
     start: vi.fn<Bridge['start']>(async () => ({ ok: true, jobId: `j${++next}` })),
     cancel: vi.fn<Bridge['cancel']>(async () => undefined),
     digestLatest: vi.fn<Bridge['digestLatest']>(async () => null),
+    summaryFor: vi.fn<Bridge['summaryFor']>(async () => null),
     onJob: vi.fn((cb: (e: AiJobEvent) => void) => {
       listener = cb
       return () => undefined

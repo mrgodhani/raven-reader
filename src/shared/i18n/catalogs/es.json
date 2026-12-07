@@ -636,6 +636,7 @@
       "bionic": "{#b}Bi{/b}ónica",
       "bionicTip": "Lectura biónica para este artículo",
       "fullArticle": "Artículo completo",
+      "summarise": "Resumir",
       "share": "Compartir",
       "emailLink": "Enlace por correo",
       "more": "Más…",
@@ -717,6 +718,25 @@
     "ready": "Puesta al día lista",
     "nothingUnread": "Ya no queda nada sin leer aquí.",
     "missingArticle": "Este artículo ya no está en tu biblioteca"
+  },
+  "summary": {
+    "label": "Resumen",
+    "fromFeed": "del texto del feed",
+    "fromFull": "del artículo completo",
+    "trimmed": "solo la primera parte",
+    "fetching": "Obteniendo el artículo completo…",
+    "reading": "Leyendo el artículo…",
+    "tooShort": "Este artículo es demasiado corto para resumirlo.",
+    "stop": "Detener",
+    "stopped": "Detenido",
+    "copy": "Copiar",
+    "copied": "Resumen copiado",
+    "again": "Resumir otra vez",
+    "truncated": "Este resumen se cortó porque el modelo se quedó sin espacio.",
+    "ready": "Resumen listo",
+    "failed": "No se pudo resumir este artículo. {reason}",
+    "openSettings": "Abrir ajustes de IA",
+    "tryAgain": "Reintentar"
   },
   "dialogs": {
     "cancel": "Cancelar",

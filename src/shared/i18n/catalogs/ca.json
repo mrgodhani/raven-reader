@@ -636,6 +636,7 @@
       "bionic": "{#b}Bi{/b}ònic",
       "bionicTip": "Lectura biònica per a aquest article",
       "fullArticle": "Article complet",
+      "summarise": "Resumeix",
       "share": "Compartir",
       "emailLink": "Enllaç per correu",
       "more": "Més…",
@@ -717,6 +718,25 @@
     "ready": "Repàs a punt",
     "nothingUnread": "Ja no hi ha res sense llegir aquí.",
     "missingArticle": "Aquest article ja no és a la teva biblioteca"
+  },
+  "summary": {
+    "label": "Resum",
+    "fromFeed": "del text del feed",
+    "fromFull": "de l’article complet",
+    "trimmed": "només la primera part",
+    "fetching": "S’està baixant l’article complet…",
+    "reading": "S’està llegint l’article…",
+    "tooShort": "Aquest article és massa curt per resumir-lo.",
+    "stop": "Atura",
+    "stopped": "Aturat",
+    "copy": "Copiar",
+    "copied": "Resum copiat",
+    "again": "Resumeix de nou",
+    "truncated": "Aquest resum s’ha aturat abans d’hora perquè el model s’ha quedat sense espai.",
+    "ready": "Resum a punt",
+    "failed": "No s’ha pogut resumir aquest article. {reason}",
+    "openSettings": "Obrir la configuració d’IA",
+    "tryAgain": "Torna-ho a provar"
   },
   "dialogs": {
     "cancel": "Cancel·lar",

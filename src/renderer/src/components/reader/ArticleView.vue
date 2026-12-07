@@ -13,11 +13,14 @@ import { renderArticleBody } from '@/lib/articleBody'
 import { describeStoredError } from '@/lib/errorText'
 import { colourCodeBlocks } from '@/lib/highlight'
 import { formatDuration, formatLongDate, readingMinutes } from '@/lib/time'
+import { useAiStore } from '@/stores/ai'
+import { useAiSummaryStore } from '@/stores/aiSummary'
 import { useFullArticleStore } from '@/stores/fullArticle'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
 import AudioPlayer from './AudioPlayer.vue'
 import FileVideoPlayer from './FileVideoPlayer.vue'
+import SummaryBlock from './SummaryBlock.vue'
 import VideoEmbed from './VideoEmbed.vue'
 
 const props = defineProps<{ article: Article; feed: Feed }>()
@@ -41,6 +44,19 @@ const bodyHtml = computed(() =>
     bionic: ui.isBionic(props.article.id),
     labels: { copy: t('reader.article.copyCode') }
   })
+)
+
+// The summary, saved or being written, shows only while AI is ready. Opening an article reads its
+// saved summary from the database once per session: a local read, never a provider call.
+const ai = useAiStore()
+const summary = useAiSummaryStore()
+const showSummary = computed(() => ai.ready && summary.visible(props.article.id))
+watch(
+  [() => ai.ready, () => props.article.id],
+  ([ready, id]) => {
+    if (ready) void summary.load(id)
+  },
+  { immediate: true }
 )
 
 const body = ref<HTMLElement | null>(null)
@@ -276,6 +292,14 @@ function onBodyClick(event: MouseEvent): void {
         </button>
       </span>
     </p>
+
+    <SummaryBlock
+      v-if="showSummary"
+      :key="article.id"
+      class="mt-6"
+      :article="article"
+      :shown-html="sourceHtml"
+    />
 
     <div class="mt-7">
       <VideoEmbed

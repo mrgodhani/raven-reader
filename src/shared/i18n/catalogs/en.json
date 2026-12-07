@@ -608,6 +608,7 @@
       "bionic": "{#b}Bi{/b}onic",
       "bionicTip": "Bionic reading for this article",
       "fullArticle": "Full article",
+      "summarise": "Summarise",
       "share": "Share",
       "emailLink": "Email link",
       "more": "More…",
@@ -683,6 +684,25 @@
     "ready": "Catch-up ready",
     "nothingUnread": "Nothing unread here any more.",
     "missingArticle": "This article is no longer in your library"
+  },
+  "summary": {
+    "label": "Summary",
+    "fromFeed": "from feed text",
+    "fromFull": "from full article",
+    "trimmed": "first part only",
+    "fetching": "Fetching the full article…",
+    "reading": "Reading the article…",
+    "tooShort": "This article is too short to summarise.",
+    "stop": "Stop",
+    "stopped": "Stopped",
+    "copy": "Copy",
+    "copied": "Summary copied",
+    "again": "Summarise again",
+    "truncated": "This summary stopped short because the model ran out of room.",
+    "ready": "Summary ready",
+    "failed": "Couldn’t summarise this article. {reason}",
+    "openSettings": "Open AI settings",
+    "tryAgain": "Try again"
   },
   "dialogs": {
     "cancel": "Cancel",

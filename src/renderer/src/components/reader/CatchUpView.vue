@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { isMac, useSourceTitle } from '@/composables/useApp'
 import { useI18n } from '@/composables/useI18n'
+import { modelLabel } from '@/lib/modelLabel'
 import { formatAgo, formatDateTime } from '@/lib/time'
 import { useAiStore } from '@/stores/ai'
 import { useAiDigestStore, type DigestItems } from '@/stores/aiDigest'
@@ -57,13 +58,7 @@ const sourceTitle = useSourceTitle(() => props.source)
 
 // ---- The meta line ----
 
-const model = computed(() => {
-  const { provider, model: id } = state.value
-  if (!provider || !id) return null
-  const name = ai.lists[provider].models.find((m) => m.id === id)?.name
-  // A display name is the provider's words; an id is a code, always left to right.
-  return name && name !== id ? { text: name, dir: 'auto' } : { text: id, dir: 'ltr' }
-})
+const model = computed(() => modelLabel(ai.lists, state.value.provider, state.value.model))
 // Times say how long ago, so the clock they read moves once a minute, as the list's does.
 const now = useNow({ scheduler: (tick) => useIntervalFn(tick, 60_000) })
 const createdAt = computed(() => {

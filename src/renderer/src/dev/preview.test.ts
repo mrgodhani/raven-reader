@@ -3,6 +3,8 @@ import { createPinia, setActivePinia } from 'pinia'
 import { describe, expect, it } from 'vitest'
 import { createMemoryBackend } from '@/lib/persist'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
+import { useAiStore } from '@/stores/ai'
+import { useAiSummaryStore } from '@/stores/aiSummary'
 import { useAiDigestStore } from '@/stores/aiDigest'
 import { useLibraryStore } from '@/stores/library'
 import { useSettingsStore } from '@/stores/settings'
@@ -14,6 +16,8 @@ import {
   parseAiParam,
   parseFullParam,
   parseLangParam,
+  parseSummaryErrorParam,
+  parseSummaryParam,
   parseRefreshParam,
   parseSyncErrorParam,
   parseSyncParam,
@@ -129,6 +133,70 @@ describe('?catchup= in applyPreviewParams', () => {
     expect(useSettingsStore(pinia).state.theme).toBe('dark')
     expect(ui.catchUp).toEqual({ kind: 'all' })
     expect(useAiDigestStore(pinia).stateByKey(ui.catchUpKey!).phase).toBe('done')
+  })
+})
+
+describe('?summary= in applyPreviewParams', () => {
+  const ID = 'margins-quiet-return'
+  async function open(query: string) {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    await useSettingsStore(pinia).init(createMemoryBackend())
+    await useLibraryStore(pinia).init(await sampleLibraryBackend())
+    await applyPreviewParams(pinia, query)
+    await flushPromises()
+    return pinia
+  }
+
+  it('reads the ten states and nothing else', () => {
+    expect(parseSummaryParam('?summary=streaming')).toBe('streaming')
+    expect(parseSummaryParam('?summary=hidden')).toBe('hidden')
+    expect(parseSummaryParam('?summary=idle')).toBeNull()
+    expect(parseSummaryParam('?summary=bogus')).toBeNull()
+    expect(parseSummaryParam('?theme=dark')).toBeNull()
+  })
+
+  it('reads an error code, excluding http and non-AI codes it cannot show', () => {
+    expect(parseSummaryErrorParam('?summaryerror=ai-quota')).toBe('ai-quota')
+    expect(parseSummaryErrorParam('?summaryerror=timeout')).toBe('timeout')
+    expect(parseSummaryErrorParam('?summaryerror=http')).toBe('ai-overloaded')
+    expect(parseSummaryErrorParam('?summaryerror=nope')).toBe('ai-overloaded')
+    expect(parseSummaryErrorParam('?theme=dark')).toBe('ai-overloaded')
+  })
+
+  it.each(['fetching', 'loading', 'streaming', 'done', 'stopped', 'short', 'error'] as const)(
+    'seeds %s on the selected article and makes AI ready',
+    async (state) => {
+      const pinia = await open(`?select=${ID}&summary=${state}`)
+      expect(useAiSummaryStore(pinia).stateFor(ID).phase).toBe(state)
+      expect(useAiStore(pinia).ready).toBe(true)
+    }
+  )
+
+  it('seeds the named error and the model the label shows', async () => {
+    const pinia = await open(`?select=${ID}&summary=error&summaryerror=ai-quota`)
+    const state = useAiSummaryStore(pinia).stateFor(ID)
+    expect(state.error?.code).toBe('ai-quota')
+    expect(
+      useAiStore(pinia).lists.anthropic.models.some((m) => m.id === 'claude-sonnet-demo')
+    ).toBe(true)
+  })
+
+  it('seeds truncated, trimmed and hidden as done, and hides the block for hidden', async () => {
+    const t = await open(`?select=${ID}&summary=truncated`)
+    expect(useAiSummaryStore(t).stateFor(ID).truncated).toBe(true)
+    const m = await open(`?select=${ID}&summary=trimmed`)
+    expect(useAiSummaryStore(m).stateFor(ID).meta?.trimmed).toBe(true)
+    const h = await open(`?select=${ID}&summary=hidden`)
+    expect(useAiSummaryStore(h).visible(ID)).toBe(false)
+  })
+
+  it('does nothing without select or with an unknown value', async () => {
+    const a = await open('?summary=done')
+    expect(useAiStore(a).ready).toBe(false)
+    const b = await open(`?select=${ID}&summary=bogus`)
+    expect(useAiSummaryStore(b).stateFor(ID).phase).toBe('idle')
+    expect(useAiStore(b).ready).toBe(false)
   })
 })
 

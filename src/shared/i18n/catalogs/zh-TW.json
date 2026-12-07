@@ -580,6 +580,7 @@
       "bionic": "{#b}仿生閱讀{/b}",
       "bionicTip": "以仿生閱讀模式閱讀本文",
       "fullArticle": "全文",
+      "summarise": "摘要",
       "share": "分享",
       "emailLink": "以電子郵件傳送連結",
       "more": "更多…",
@@ -649,6 +650,25 @@
     "ready": "回顧已就緒",
     "nothingUnread": "這裡已沒有未讀內容。",
     "missingArticle": "這篇文章已不在資料庫中"
+  },
+  "summary": {
+    "label": "摘要",
+    "fromFeed": "來自訂閱源文字",
+    "fromFull": "來自全文",
+    "trimmed": "僅前半部分",
+    "fetching": "正在取得全文…",
+    "reading": "正在閱讀文章…",
+    "tooShort": "這篇文章太短，無法產生摘要。",
+    "stop": "停止",
+    "stopped": "已停止",
+    "copy": "拷貝",
+    "copied": "已拷貝摘要",
+    "again": "重新產生摘要",
+    "truncated": "模型空間不足，這份摘要提前結束。",
+    "ready": "摘要已就緒",
+    "failed": "無法為這篇文章產生摘要。{reason}",
+    "openSettings": "開啟 AI 設定",
+    "tryAgain": "重試"
   },
   "dialogs": {
     "cancel": "取消",

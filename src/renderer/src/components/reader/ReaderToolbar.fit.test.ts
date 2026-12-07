@@ -5,6 +5,8 @@ import type { Article } from '@shared/types'
 import { setSessionLanguage } from '@/composables/useI18n'
 import { createMemoryBackend } from '@/lib/persist'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
+import { useAiStore } from '@/stores/ai'
+import { useAiSummaryStore } from '@/stores/aiSummary'
 import { useLibraryStore } from '@/stores/library'
 import { useSettingsStore } from '@/stores/settings'
 import { useFullArticleStore } from '@/stores/fullArticle'
@@ -232,5 +234,74 @@ describe('ReaderToolbar fits its own width', () => {
     const w = await mountFitted({ value: 700 })
     expect(w.find('[role="toolbar"]').exists()).toBe(true)
     expect(labelled(w, 'full-article').attributes('aria-pressed')).toBe('false')
+  })
+
+  describe('Summarise', () => {
+    let long: Article
+    beforeEach(() => {
+      long = {
+        ...article,
+        fullContentHtml: undefined,
+        contentHtml: `<p>${'word '.repeat(400)}</p>`
+      }
+      const settings = useSettingsStore()
+      settings.state.ai.enabled = true
+      settings.state.ai.provider = 'anthropic'
+      settings.state.ai.models.anthropic = 'demo-model'
+      useAiStore().status = {
+        enabled: true,
+        provider: 'anthropic',
+        model: 'demo-model',
+        hasKey: { anthropic: true, gemini: false, openai: false, openrouter: false },
+        keychain: 'ok'
+      }
+    })
+
+    it('shows its word while the labels fit', async () => {
+      const w = await mountFitted({ value: 700 }, { article: long })
+      expect(labelled(w, 'summarise').text()).toBe('Summarise')
+    })
+
+    it('drops its word in icon-only mode, keeping its name and a tooltip', async () => {
+      const w = await mountFitted({ value: 550 }, { article: long })
+      const b = labelled(w, 'summarise')
+      expect(b.text()).toBe('')
+      expect(b.classes()).toContain('size-8')
+      expect(b.attributes('aria-label')).toBe('Summarise')
+      expect(b.attributes('data-state')).toBe('closed')
+    })
+
+    it('moves into More actions as a checkbox item when icons are not enough', async () => {
+      const w = await mountFitted({ value: 450 }, { article: long })
+      expect(labelled(w, 'summarise').exists()).toBe(false)
+      await openMenu(w)
+      const el = item('summarise')!
+      expect(el.getAttribute('role')).toBe('menuitemcheckbox')
+      expect(el.textContent).toContain('Summarise')
+      expect(el.getAttribute('aria-checked')).toBe('false')
+      expect(el.getAttribute('aria-busy')).toBe('false')
+      expect(el.previousElementSibling).toBe(item('full-article'))
+    })
+
+    it('presses from the menu and reads on once a summary is shown', async () => {
+      const w = await mountFitted({ value: 450 }, { article: long })
+      const press = vi.spyOn(useAiSummaryStore(), 'press').mockImplementation(() => {})
+      await openMenu(w)
+      item('summarise')!.click()
+      await flushPromises()
+      expect(press).toHaveBeenCalledWith(long, long.contentHtml, true)
+      useAiSummaryStore().seedPreview(long.id, 'streaming')
+      await flushPromises()
+      await openMenu(w)
+      expect(item('summarise')!.getAttribute('aria-busy')).toBe('true')
+      expect(item('summarise')!.getAttribute('aria-checked')).toBe('true')
+    })
+
+    it('has no menu item when AI is not ready', async () => {
+      useAiStore().status = null
+      const w = await mountFitted({ value: 450 }, { article: long })
+      await openMenu(w)
+      expect(item('summarise')).toBeNull()
+    })
   })
 })

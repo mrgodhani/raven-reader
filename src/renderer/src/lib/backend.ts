@@ -73,6 +73,7 @@ function aiStub(): RavenApi['ai'] {
     start: async () => NEEDS_DESKTOP,
     cancel: async () => undefined,
     digestLatest: async () => null,
+    summaryFor: async () => null,
     onJob: () => () => undefined
   }
 }
@@ -96,6 +97,7 @@ export function aiBridge(): RavenApi['ai'] {
     start: (job) => real.start(plain(job)),
     cancel: (jobId) => real.cancel(jobId),
     digestLatest: (request) => real.digestLatest(plain(request)),
+    summaryFor: (articleId) => real.summaryFor(articleId),
     onJob: (listener) => real.onJob(listener)
   }
 }

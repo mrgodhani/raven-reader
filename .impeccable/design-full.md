@@ -433,9 +433,11 @@ A 15px title with an "N unread" count, a segmented Unread/All switch (24px segme
 
 ### Reader Toolbar
 
-A 52px bar with a hairline beneath. Left: Aa (opens a text-size popover with a slider, step buttons and reset) and Bionic. Right: Favourite as an icon, a 16px hairline separator, then Full article, Share (menu: copy link, email link, and on macOS More…) and Open in browser, each an icon plus word in a 13px ghost button. Icon-only buttons carry tooltips.
+A 52px bar with a hairline beneath. Left: Aa (opens a text-size popover with a slider, step buttons and reset) and Bionic. Right: Favourite as an icon, a 16px hairline separator, then Full article, Summarise, Share (menu: copy link, email link, and on macOS More…) and Open in browser, each an icon plus word in a 13px ghost button. Icon-only buttons carry tooltips.
 
-The bar fits its own width by measuring, never by breakpoints, so any language's label length is handled. It tries three tiers in order and keeps the first whose content fits: (1) the layout above; (2) Full article, Share and Open in browser drop their words and become 32px icon-only ghost buttons like Favourite, each keeping its accessible name and gaining a bottom tooltip; (3) Full article and Open in browser move into a 32px ellipsis "More actions" button where Open in browser was (Full article keeps its loading and done icons, and is absent for podcasts and video), while Share stays as an icon. Aa, Bionic, Favourite and the separator never move. Buttons never truncate or wrap; the bar re-measures when its pane resizes, the language changes or the article changes.
+The bar fits its own width by measuring, never by breakpoints, so any language's label length is handled. It tries three tiers in order and keeps the first whose content fits: (1) the layout above; (2) Full article, Summarise, Share and Open in browser drop their words and become 32px icon-only ghost buttons like Favourite, each keeping its accessible name and gaining a bottom tooltip; (3) Full article, Summarise and Open in browser move into a 32px ellipsis "More actions" button where Open in browser was (Full article keeps its loading and done icons, and is absent for podcasts and video; Summarise becomes a checkbox item beside it), while Share stays as an icon. Aa, Bionic, Favourite and the separator never move. Buttons never truncate or wrap; the bar re-measures when its pane resizes, the language changes or the article changes.
+
+Summarise sits right after Full article, an icon plus a word in a 13px ghost button, because both change what the reading pane shows. It is a pressed toggle like Full article, pressed while the summary is on screen, and shows a spinning icon while it works. It is absent when AI isn't ready, for podcasts and video, and for short text with no page to fetch.
 
 ### Catch-up (reader)
 
@@ -448,6 +450,17 @@ The briefing that Catch up builds in the reading pane: a document set in the rea
 - **Mark covered as read:** an outline small button at the end, "Mark {n} covered as read", that marks only the covered articles still unread. The existing toast offers Undo, the page stays put and the chips dim. It is absent when nothing qualifies.
 - **Back to catch-up:** an article opened from a chip or a Not covered row shows a 13px link above its headline, with a 14px left arrow that mirrors in right-to-left text. It returns to the briefing at its previous scroll position.
 - **States:** loading is a muted 13px line, "Reading {n} articles…". Streaming adds a thin caret that reduced motion removes. Stopped keeps the partial text and labels it Stopped. An error sits in a hairline box with 8px corners in the full-article error voice, above which any partial text stays; it offers one recovery action, "Open AI settings" or "Try again". "No citations" and "nothing unread" each say so in one plain line. The stream itself is not announced; a single polite "Catch-up ready" status line is.
+
+### Summary (reader)
+
+The summary that Summarise writes above the article: a hairline box in the article column that reads as Raven's, not the author's, with a label line, a lead and a few points.
+
+- **Place and box:** at the head of the article column, after the byline and the failing-feed notice and before the lead image or media. A hairline box with 8px corners and 16px padding, no fill and no shadow.
+- **Label line:** 12px muted tabular text joined by middle dots: "Summary · {model} · from full article" (or "from feed text"), then "first part only" when the article was cut to fit, then "Stopped" when stopped. The model name is left to right. At the end edge of the same line sit 12px ghost text buttons: Stop while it works; Copy and Summarise again once it is done, stopped or failed. Copy is absent while there is no text.
+- **Text:** the lead (one or two sentences) at the reading size in 500 weight, then the points as a list at 400 with the article body's markers and spacing. The block takes the reader's text size and leaves Bionic off. The model’s text carries `dir="auto"` and the `lang` of its output language; the label line, actions and errors follow the interface.
+- **States:** fetching shows a muted 13px "Fetching the full article…" line; loading, "Reading the article…". Streaming adds a thin caret that reduced motion removes, and a half-written last line shows as plain text until it completes. Stopped keeps the partial text and labels it Stopped. Done is saved. Truncated adds a closing muted line. Too short says so in one plain line. An error shows any partial text, then the full-article error voice (amber alert icon, 13px muted) and one recovery action, "Open AI settings" or "Try again".
+- **Announcing:** the stream itself is not announced; a single polite "Summary ready" status line is. The block is a region named Summary, and every action is a button with a visible focus ring.
+- **No AI colour:** no sparkle, no fill and no blue. The model's name in the label is how the reader knows whose words these are (The One Blue Rule).
 
 ### Failing-Feed Notice
 

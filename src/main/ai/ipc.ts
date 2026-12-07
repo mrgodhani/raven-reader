@@ -2,6 +2,7 @@
 // and every reply is rebuilt too, so only the contract's shapes cross the bridge. No Electron
 // imports in the logic: `registerAiIpc` takes anything shaped like ipcMain.
 import { parseDigestRequest, type DigestRecord, type DigestRequest } from '../../shared/ai/digest'
+import { parseArticleId, type SummaryRecord } from '../../shared/ai/summary'
 import {
   isAiProvider,
   type AiModel,
@@ -75,6 +76,31 @@ export interface DigestLatestReader {
   digestLatest(request: DigestRequest): DigestRecord | null
 }
 
+/** Reads a saved summary for `ai:summaryFor`; main's database, injected like the digest reader. */
+export interface SummaryForReader {
+  (articleId: string): SummaryRecord | null
+}
+
+/** The database readers the handlers use; each is optional so a test wires only what it needs. */
+export interface AiReaders {
+  digestLatest?: DigestLatestReader['digestLatest']
+  summaryFor?: SummaryForReader
+}
+
+function plainSummaryRecord(r: SummaryRecord): SummaryRecord {
+  return {
+    articleId: r.articleId,
+    output: r.output,
+    text: r.text,
+    trimmed: r.trimmed,
+    truncated: r.truncated,
+    provider: r.provider,
+    model: r.model,
+    language: r.language,
+    createdAt: r.createdAt
+  }
+}
+
 export interface AiHandlers {
   status: AiService['status']
   setPrefs(prefs: unknown): Promise<void>
@@ -85,6 +111,7 @@ export interface AiHandlers {
   start(job: unknown): Promise<AiResult<{ jobId: string }>>
   cancel(jobId: unknown): Promise<void>
   digestLatest(request: unknown): Promise<DigestRecord | null>
+  summaryFor(articleId: unknown): Promise<SummaryRecord | null>
 }
 
 export function createAiHandlers(
@@ -92,7 +119,7 @@ export function createAiHandlers(
   jobs: AiJobs,
   /** The preferences read at startup, so a change to off or to another provider can be told. */
   initial: AiPrefs,
-  digest?: DigestLatestReader
+  readers: AiReaders = {}
 ): AiHandlers {
   let current = initial
 
@@ -162,13 +189,26 @@ export function createAiHandlers(
 
     async digestLatest(request) {
       const clean = parseDigestRequest(request)
-      if (clean === null || !digest) return null
+      if (clean === null || !readers.digestLatest) return null
       try {
-        const record = digest.digestLatest(clean)
+        const record = readers.digestLatest(clean)
         return record === null ? null : plainDigestRecord(record)
       } catch {
         // A briefing that can't be read is absent to the reader; the log names no data.
         console.warn('Couldn’t read a saved catch-up briefing')
+        return null
+      }
+    },
+
+    async summaryFor(articleId) {
+      const id = parseArticleId(articleId)
+      if (id === null || !readers.summaryFor) return null
+      try {
+        const record = readers.summaryFor(id)
+        return record === null ? null : plainSummaryRecord(record)
+      } catch {
+        // A summary that can't be read is absent to the reader; the log names no article.
+        console.warn('Couldn’t read a saved summary')
         return null
       }
     }
@@ -190,4 +230,5 @@ export function registerAiIpc(ipc: IpcLike, handlers: AiHandlers): void {
   ipc.handle('ai:start', (_e, job) => handlers.start(job))
   ipc.handle('ai:cancel', (_e, jobId) => handlers.cancel(jobId))
   ipc.handle('ai:digestLatest', (_e, request) => handlers.digestLatest(request))
+  ipc.handle('ai:summaryFor', (_e, id) => handlers.summaryFor(id))
 }

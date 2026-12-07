@@ -95,6 +95,7 @@ export function previewCatchUpBridge(options: {
     start: async () => ({ ok: true, jobId: JOB_ID }),
     cancel: async () => undefined,
     digestLatest: async () => options.record,
+    summaryFor: async () => null,
     onJob: (listener) => {
       listeners.add(listener)
       return () => listeners.delete(listener)

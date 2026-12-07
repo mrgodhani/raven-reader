@@ -580,6 +580,7 @@
       "bionic": "{#b}仿生阅读{/b}",
       "bionicTip": "以仿生阅读模式阅读本文",
       "fullArticle": "全文",
+      "summarise": "摘要",
       "share": "分享",
       "emailLink": "邮件发送链接",
       "more": "更多…",
@@ -649,6 +650,25 @@
     "ready": "回顾已就绪",
     "nothingUnread": "这里已没有未读内容。",
     "missingArticle": "此文章已不在资料库中"
+  },
+  "summary": {
+    "label": "摘要",
+    "fromFeed": "来自订阅源文本",
+    "fromFull": "来自全文",
+    "trimmed": "仅前半部分",
+    "fetching": "正在获取全文…",
+    "reading": "正在阅读文章…",
+    "tooShort": "这篇文章太短，无法生成摘要。",
+    "stop": "停止",
+    "stopped": "已停止",
+    "copy": "拷贝",
+    "copied": "已拷贝摘要",
+    "again": "重新生成摘要",
+    "truncated": "模型空间不足，此摘要提前结束。",
+    "ready": "摘要已就绪",
+    "failed": "无法为这篇文章生成摘要。{reason}",
+    "openSettings": "打开 AI 设置",
+    "tryAgain": "重试"
   },
   "dialogs": {
     "cancel": "取消",

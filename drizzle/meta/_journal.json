@@ -36,6 +36,13 @@
       "when": 1796483660573,
       "tag": "0004_far_power_man",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1796611804227,
+      "tag": "0005_cynical_dexter_bennett",
+      "breakpoints": true
     }
   ]
 }

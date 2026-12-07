@@ -19,6 +19,7 @@ import icon from '../../resources/icon.png?asset'
 import { isSafeExternalUrl } from '../shared/url'
 import { closeDb } from './db'
 import { latestDigest, saveDigest, unreadForDigest } from './db/digest'
+import { articleForSummary, saveSummary, summaryFor } from './db/summary'
 import { chooseProfile } from './db/profile'
 import { openProfileSafely } from './db/recovery'
 import { createLibraryRepository } from './db/repository'
@@ -33,6 +34,7 @@ import {
 } from './i18n'
 import { adapters } from './ai/adapters'
 import { createDigestKind } from './ai/digestKind'
+import { createSummaryKind } from './ai/summaryKind'
 import { activeModel, createAiHandlers, registerAiIpc } from './ai/ipc'
 import { createAiJobs } from './ai/jobs'
 import { keychainUsable } from './ai/keychain'
@@ -435,10 +437,20 @@ app.whenReady().then(async () => {
       active: async () => activeModel(await aiService.status())
     })
   )
+  // Summarise reads its article from the database here, so the renderer never sends article text.
+  aiJobs.register(
+    'summary',
+    createSummaryKind({
+      articles: { read: (id) => articleForSummary(db, id) },
+      store: { save: (record) => saveSummary(db, record) },
+      active: async () => activeModel(await aiService.status())
+    })
+  )
   registerAiIpc(
     ipcMain,
     createAiHandlers(aiService, aiJobs, aiPrefs, {
-      digestLatest: (request) => latestDigest(db, request)
+      digestLatest: (request) => latestDigest(db, request),
+      summaryFor: (id) => summaryFor(db, id)
     })
   )
   app.on('will-quit', () => aiJobs.cancelAll())
