@@ -26,6 +26,12 @@
 // with three changes waiting (&syncerror=<sync-* code or any other error code except http>; default
 // sync-server), needing sign-in, and, for unsupported, a demo Miniflux account as the open account,
 // with Miniflux treated as a service with no adapter for the session (every real service has one).
+// &update=uptodate|never|checking|downloading|ready|available|error|disabled opens Settings > About
+// and the sidebar's update line in that state, on a fake update bridge (nothing is checked,
+// downloaded, installed or opened; Check now walks through checking to up to date). The install
+// updates itself (a Mac) except for available, which is a .deb install; &updatekind=deb|snap picks
+// a .deb or snap install for any state, and &updateerror=<code> the error (any error code except
+// http; default network). Add &view=settings&section=about.
 // Loaded only when import.meta.env.DEV, so it never ships in a production build.
 import type { Pinia } from 'pinia'
 import type { RefreshStatus, SyncAccount } from '@shared/types'
@@ -48,6 +54,7 @@ import { SERVICES } from '@shared/sync/services'
 import type { AccountSyncStatus } from '@shared/sync/types'
 import { useAiStore } from '@/stores/ai'
 import { applyCatchUpPreview } from './catchUpPreview'
+import { applyUpdatePreview } from './updatePreview'
 
 const DEMO_ACCOUNTS: SyncAccount[] = [
   {
@@ -429,6 +436,8 @@ export async function applyPreviewParams(pinia: Pinia, search: string): Promise<
     if (aiState === 'testerror') await ai.test()
   }
   await applyCatchUpPreview(pinia, search, DEMO_MODELS[0].id)
+  // Before main.ts starts the update store, which then talks to the fake bridge.
+  applyUpdatePreview(search)
   if (params.get('filter') === 'failing') ui.feedsFilter = 'failing'
   if (params.get('view') === 'settings')
     ui.openSettings((params.get('section') as SettingsSection) ?? 'feeds')
