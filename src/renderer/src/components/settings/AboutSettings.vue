@@ -73,6 +73,9 @@ const detail = computed(() => {
 const percent = computed(() => (status.value.phase === 'downloading' ? status.value.percent : 0))
 const percentLabel = computed(() => format.value.number(percent.value / 100, { style: 'percent' }))
 const canCheck = computed(() => ['idle', 'checking', 'error'].includes(status.value.phase))
+const hasAction = computed(
+  () => canCheck.value || status.value.phase === 'ready' || status.value.phase === 'available'
+)
 const autoCheckHint = computed(() =>
   status.value.mode === 'notify'
     ? t('settings.about.autoCheckHintNotify')
@@ -144,7 +147,7 @@ const autoCheckHint = computed(() =>
           </button>
         </div>
 
-        <div class="flex shrink-0 items-center">
+        <div v-if="hasAction" class="flex shrink-0 items-center">
           <Button
             v-if="status.phase === 'ready'"
             size="sm"
@@ -183,7 +186,7 @@ const autoCheckHint = computed(() =>
         </div>
       </div>
 
-      <label class="mt-5 flex items-center justify-between gap-4 border-t border-border px-1 pt-4">
+      <label class="mt-5 flex items-center justify-between gap-4 border-t border-border pt-4">
         <span>
           <span class="block text-[14px] font-medium">{{ t('settings.about.autoCheck') }}</span>
           <span class="block text-[12px] leading-relaxed text-muted-foreground">{{
