@@ -113,7 +113,8 @@ jobs:
           key: electron-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
       - name: Install snapcraft
         if: matrix.platform == 'linux'
-        run: sudo snap install snapcraft --classic
+        # snapcraft 9 dropped core20, the base electron-builder's snap template uses.
+        run: sudo snap install snapcraft --classic --channel=8.x/stable
       - run: npm ci
       - run: npm run build
 

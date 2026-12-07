@@ -13,6 +13,8 @@ const archesOf = (targets: Target[], name: string): string[] => {
   const t = targets.find((x) => (typeof x === 'string' ? x : x.target) === name)
   return !t || typeof t === 'string' ? [] : (t.arch ?? [])
 }
+const targetNames = (targets: Target[]): string[] =>
+  targets.map((x) => (typeof x === 'string' ? x : x.target))
 
 describe('electron-builder.yml', () => {
   it('publishes to this repository on GitHub, not a placeholder host', () => {
@@ -24,15 +26,19 @@ describe('electron-builder.yml', () => {
     expect(read('electron-builder.yml')).not.toMatch(/example\.com|electronjs\.org/)
   })
 
-  it('builds dmg and zip for arm64 and x64 on macOS', () => {
-    for (const name of ['dmg', 'zip']) {
-      expect(archesOf(builder.mac.target, name).sort()).toEqual(['arm64', 'x64'])
-    }
+  it('builds dmg and zip on macOS, and AppImage, deb and snap on Linux', () => {
+    expect(targetNames(builder.mac.target).sort()).toEqual(['dmg', 'zip'])
+    expect(targetNames(builder.linux.target).sort()).toEqual(['AppImage', 'deb', 'snap'])
   })
 
-  it('builds AppImage, deb and snap for x64 and arm64 on Linux', () => {
-    for (const name of ['AppImage', 'deb', 'snap']) {
-      expect(archesOf(builder.linux.target, name).sort()).toEqual(['arm64', 'x64'])
+  // An arch list on a target overrides the release leg's --x64 / --arm64 flag, so every leg
+  // would build both architectures with its own better-sqlite3 binary (npmRebuild is off).
+  it('leaves the architecture to the build leg’s flag', () => {
+    for (const name of targetNames(builder.mac.target)) {
+      expect(archesOf(builder.mac.target, name)).toEqual([])
+    }
+    for (const name of targetNames(builder.linux.target)) {
+      expect(archesOf(builder.linux.target, name)).toEqual([])
     }
   })
 
@@ -130,6 +136,20 @@ describe('release.yml', () => {
       'ubuntu-24.04-arm --linux --arm64',
       'ubuntu-latest --linux --x64'
     ])
+  })
+
+  it('names exactly the leg’s own architecture in its builder flags', () => {
+    const legs = wf.jobs.build.strategy.matrix.include as Array<{ arch: string; args: string }>
+    for (const leg of legs) {
+      const archFlags = leg.args.split(/\s+/).filter((a) => /^--(x64|arm64|ia32|armv7l)$/.test(a))
+      expect(archFlags).toEqual([`--${leg.arch}`])
+    }
+  })
+
+  // snapcraft 9 dropped core20, the base electron-builder's snap template uses.
+  it('installs a snapcraft that still builds core20 snaps', () => {
+    const install = stepsOf('build').find((s) => s.run?.includes('snap install snapcraft'))
+    expect(install?.run).toContain('--channel=8.x/stable')
   })
 
   it('never publishes from a build leg and never gives it a GitHub token', () => {
