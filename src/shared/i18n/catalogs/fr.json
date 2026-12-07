@@ -214,7 +214,8 @@
       "refresh": "Calendrier d’actualisation",
       "appearance": "Apparence",
       "proxy": "Proxy",
-      "ai": "IA"
+      "ai": "IA",
+      "about": "À propos"
     },
     "feeds": {
       "description": "{feeds} dans {folders}. Sélectionnez-en plusieurs pour les déplacer ou les supprimer ensemble.",
@@ -567,6 +568,35 @@
         "article": "La langue de chaque article"
       },
       "desktopOnly": "L’IA nécessite l’application de bureau, car les clés sont conservées dans le trousseau du système."
+    },
+    "about": {
+      "description": "Votre version de Raven Reader, et comment elle reste à jour.",
+      "notice": "Pour vérifier, Raven demande à GitHub la dernière version. Rien sur vous ni sur votre bibliothèque n’est envoyé.",
+      "version": "Version {version}",
+      "updates": "Mises à jour",
+      "upToDate": "Raven Reader est à jour.",
+      "lastChecked": "Dernière vérification {ago}",
+      "neverChecked": "Raven Reader n’a pas encore recherché de mises à jour.",
+      "checking": "Recherche de mises à jour…",
+      "downloading": "Téléchargement de la version {version}…",
+      "downloadProgress": "Progression du téléchargement",
+      "ready": "La version {version} est prête.",
+      "readyHint": "Elle s’installe quand vous redémarrez Raven Reader, ou la prochaine fois que vous le quittez.",
+      "restart": "Redémarrer pour mettre à jour",
+      "importRunning": "Redémarrez une fois l’importation terminée.",
+      "available": "La version {version} est disponible.",
+      "availableDeb": "Cette copie a été installée depuis un paquet .deb, elle ne peut donc pas se mettre à jour seule.",
+      "availableSnap": "Cette copie a été installée comme paquet snap, elle ne peut donc pas se mettre à jour seule.",
+      "download": "Télécharger depuis GitHub",
+      "failed": "Impossible de rechercher des mises à jour.",
+      "tryAgain": "Réessayer",
+      "check": "Rechercher des mises à jour",
+      "disabledDev": "Les mises à jour ne sont recherchées que dans une copie installée de Raven Reader.",
+      "disabledWeb": "Les mises à jour nécessitent l’application de bureau.",
+      "releaseNotes": "Notes de version",
+      "autoCheck": "Rechercher automatiquement les mises à jour",
+      "autoCheckHint": "Raven Reader interroge GitHub au lancement et toutes les 6 heures, et télécharge les nouvelles versions en arrière-plan.",
+      "autoCheckHintNotify": "Raven Reader interroge GitHub au lancement et toutes les 6 heures."
     }
   },
   "reader": {

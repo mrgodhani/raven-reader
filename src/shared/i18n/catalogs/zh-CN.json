@@ -196,7 +196,8 @@
       "refresh": "刷新计划",
       "appearance": "外观",
       "proxy": "代理",
-      "ai": "AI"
+      "ai": "AI",
+      "about": "关于"
     },
     "feeds": {
       "description": "{feeds}，位于 {folders}中。选择多个即可一起移动或删除。",
@@ -517,6 +518,35 @@
         "article": "每篇文章自身的语言"
       },
       "desktopOnly": "AI 需要桌面应用，因为密钥保存在系统钥匙串中。"
+    },
+    "about": {
+      "description": "你的 Raven Reader 版本，以及它如何保持最新。",
+      "notice": "检查时会向 GitHub 询问最新版本。不会发送任何关于你或你的资料库的信息。",
+      "version": "版本 {version}",
+      "updates": "更新",
+      "upToDate": "Raven Reader 已是最新版本。",
+      "lastChecked": "上次检查：{ago}",
+      "neverChecked": "Raven Reader 尚未检查更新。",
+      "checking": "正在检查更新…",
+      "downloading": "正在下载版本 {version}…",
+      "downloadProgress": "下载进度",
+      "ready": "版本 {version} 已准备就绪。",
+      "readyHint": "重新启动 Raven Reader 或下次退出时将安装此更新。",
+      "restart": "重新启动以更新",
+      "importRunning": "请在导入完成后重新启动。",
+      "available": "有新版本 {version} 可用。",
+      "availableDeb": "此副本是通过 .deb 软件包安装的，因此无法自行更新。",
+      "availableSnap": "此副本是作为 snap 软件包安装的，因此无法自行更新。",
+      "download": "从 GitHub 下载",
+      "failed": "无法检查更新。",
+      "tryAgain": "重试",
+      "check": "检查更新",
+      "disabledDev": "只有已安装的 Raven Reader 才会检查更新。",
+      "disabledWeb": "更新需要桌面应用。",
+      "releaseNotes": "发行说明",
+      "autoCheck": "自动检查更新",
+      "autoCheckHint": "Raven Reader 会在启动时和每 6 小时向 GitHub 检查一次，并在后台下载新版本。",
+      "autoCheckHintNotify": "Raven Reader 会在启动时和每 6 小时向 GitHub 检查一次。"
     }
   },
   "reader": {

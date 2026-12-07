@@ -205,7 +205,8 @@
       "refresh": "Aktualisierungsplan",
       "appearance": "Darstellung",
       "proxy": "Proxy",
-      "ai": "KI"
+      "ai": "KI",
+      "about": "Über"
     },
     "feeds": {
       "description": "{feeds} in {folders}. Wählen Sie mehrere aus, um sie gemeinsam zu verschieben oder zu löschen.",
@@ -542,6 +543,35 @@
         "article": "Die Sprache des jeweiligen Artikels"
       },
       "desktopOnly": "KI braucht die Desktop-App, weil Schlüssel im System-Schlüsselbund aufbewahrt werden."
+    },
+    "about": {
+      "description": "Ihre Version von Raven Reader und wie sie aktuell bleibt.",
+      "notice": "Bei der Prüfung fragt Raven GitHub nach der neuesten Version. Über Sie oder Ihre Bibliothek wird nichts gesendet.",
+      "version": "Version {version}",
+      "updates": "Updates",
+      "upToDate": "Raven Reader ist auf dem neuesten Stand.",
+      "lastChecked": "Zuletzt geprüft {ago}",
+      "neverChecked": "Raven Reader hat noch nicht nach Updates gesucht.",
+      "checking": "Nach Updates wird gesucht…",
+      "downloading": "Version {version} wird geladen…",
+      "downloadProgress": "Download-Fortschritt",
+      "ready": "Version {version} ist bereit.",
+      "readyHint": "Sie wird installiert, wenn Sie Raven Reader neu starten oder das nächste Mal beenden.",
+      "restart": "Neu starten und aktualisieren",
+      "importRunning": "Starten Sie neu, wenn der Import abgeschlossen ist.",
+      "available": "Version {version} ist verfügbar.",
+      "availableDeb": "Diese Kopie wurde aus einem .deb-Paket installiert und kann sich daher nicht selbst aktualisieren.",
+      "availableSnap": "Diese Kopie wurde als Snap-Paket installiert und kann sich daher nicht selbst aktualisieren.",
+      "download": "Von GitHub laden",
+      "failed": "Updates konnten nicht geprüft werden.",
+      "tryAgain": "Erneut versuchen",
+      "check": "Nach Updates suchen",
+      "disabledDev": "Nach Updates wird nur in einer installierten Kopie von Raven Reader gesucht.",
+      "disabledWeb": "Updates brauchen die Desktop-App.",
+      "releaseNotes": "Versionshinweise",
+      "autoCheck": "Automatisch nach Updates suchen",
+      "autoCheckHint": "Raven Reader fragt beim Start und alle 6 Stunden bei GitHub nach und lädt neue Versionen im Hintergrund.",
+      "autoCheckHintNotify": "Raven Reader fragt beim Start und alle 6 Stunden bei GitHub nach."
     }
   },
   "reader": {

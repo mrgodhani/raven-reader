@@ -205,7 +205,8 @@
       "refresh": "Yenileme zamanlaması",
       "appearance": "Görünüm",
       "proxy": "Proxy",
-      "ai": "Yapay zekâ"
+      "ai": "Yapay zekâ",
+      "about": "Hakkında"
     },
     "feeds": {
       "description": "{feeds}, {folders} içinde. Birlikte taşımak veya silmek için birden fazlasını seçin.",
@@ -542,6 +543,35 @@
         "article": "Her makalenin kendi dili"
       },
       "desktopOnly": "Yapay zekâ için masaüstü uygulaması gerekir, çünkü anahtarlar sistem anahtarlığında tutulur."
+    },
+    "about": {
+      "description": "Raven Reader sürümünüz ve nasıl güncel kaldığı.",
+      "notice": "Denetim, GitHub’a en son sürümü sorar. Sizin veya kitaplığınız hakkında hiçbir şey gönderilmez.",
+      "version": "Sürüm {version}",
+      "updates": "Güncellemeler",
+      "upToDate": "Raven Reader güncel.",
+      "lastChecked": "Son denetim: {ago}",
+      "neverChecked": "Raven Reader henüz güncellemeleri denetlemedi.",
+      "checking": "Güncellemeler denetleniyor…",
+      "downloading": "{version} sürümü indiriliyor…",
+      "downloadProgress": "İndirme ilerlemesi",
+      "ready": "{version} sürümü hazır.",
+      "readyHint": "Raven Reader’ı yeniden başlattığınızda ya da bir sonraki çıkışta yüklenir.",
+      "restart": "Güncellemek için yeniden başlat",
+      "importRunning": "İçe aktarma bitince yeniden başlatın.",
+      "available": "{version} sürümü kullanılabilir.",
+      "availableDeb": "Bu kopya bir .deb paketinden yüklendiği için kendini güncelleyemez.",
+      "availableSnap": "Bu kopya bir snap paketi olarak yüklendiği için kendini güncelleyemez.",
+      "download": "GitHub’dan indir",
+      "failed": "Güncellemeler denetlenemedi.",
+      "tryAgain": "Yeniden dene",
+      "check": "Güncellemeleri denetle",
+      "disabledDev": "Güncellemeler yalnızca Raven Reader’ın yüklü bir kopyasında denetlenir.",
+      "disabledWeb": "Güncellemeler için masaüstü uygulaması gerekir.",
+      "releaseNotes": "Sürüm notları",
+      "autoCheck": "Güncellemeleri otomatik denetle",
+      "autoCheckHint": "Raven Reader açılışta ve her 6 saatte bir GitHub’a bakar, yeni sürümleri arka planda indirir.",
+      "autoCheckHintNotify": "Raven Reader açılışta ve her 6 saatte bir GitHub’a bakar."
     }
   },
   "reader": {

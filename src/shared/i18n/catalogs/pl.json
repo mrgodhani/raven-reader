@@ -223,7 +223,8 @@
       "refresh": "Harmonogram odświeżania",
       "appearance": "Wygląd",
       "proxy": "Proxy",
-      "ai": "SI"
+      "ai": "SI",
+      "about": "O programie"
     },
     "feeds": {
       "description": "{feeds} w {folders}. Zaznacz kilka, aby przenieść je lub usunąć razem.",
@@ -592,6 +593,35 @@
         "article": "Język każdego artykułu"
       },
       "desktopOnly": "SI wymaga aplikacji na komputer, bo klucze są przechowywane w systemowym pęku kluczy."
+    },
+    "about": {
+      "description": "Twoja wersja Raven Reader i sposób, w jaki pozostaje aktualna.",
+      "notice": "Sprawdzanie polega na zapytaniu GitHuba o najnowsze wydanie. Nic o Tobie ani Twojej bibliotece nie jest wysyłane.",
+      "version": "Wersja {version}",
+      "updates": "Aktualizacje",
+      "upToDate": "Raven Reader jest aktualny.",
+      "lastChecked": "Ostatnio sprawdzono {ago}",
+      "neverChecked": "Raven Reader nie sprawdzał jeszcze aktualizacji.",
+      "checking": "Sprawdzanie aktualizacji…",
+      "downloading": "Pobieranie wersji {version}…",
+      "downloadProgress": "Postęp pobierania",
+      "ready": "Wersja {version} jest gotowa.",
+      "readyHint": "Zainstaluje się po ponownym uruchomieniu Raven Reader albo przy następnym zamknięciu.",
+      "restart": "Uruchom ponownie, aby zaktualizować",
+      "importRunning": "Uruchom ponownie po zakończeniu importu.",
+      "available": "Dostępna jest wersja {version}.",
+      "availableDeb": "Ta kopia została zainstalowana z pakietu .deb, więc nie może aktualizować się sama.",
+      "availableSnap": "Ta kopia została zainstalowana jako pakiet snap, więc nie może aktualizować się sama.",
+      "download": "Pobierz z GitHuba",
+      "failed": "Nie udało się sprawdzić aktualizacji.",
+      "tryAgain": "Spróbuj ponownie",
+      "check": "Sprawdź aktualizacje",
+      "disabledDev": "Aktualizacje są sprawdzane tylko w zainstalowanej kopii Raven Reader.",
+      "disabledWeb": "Aktualizacje wymagają aplikacji na komputer.",
+      "releaseNotes": "Informacje o wydaniu",
+      "autoCheck": "Sprawdzaj aktualizacje automatycznie",
+      "autoCheckHint": "Raven Reader sprawdza GitHuba przy uruchomieniu i co 6 godzin oraz pobiera nowe wersje w tle.",
+      "autoCheckHintNotify": "Raven Reader sprawdza GitHuba przy uruchomieniu i co 6 godzin."
     }
   },
   "reader": {

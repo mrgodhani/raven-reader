@@ -214,7 +214,8 @@
       "refresh": "Agenda de atualização",
       "appearance": "Aparência",
       "proxy": "Proxy",
-      "ai": "IA"
+      "ai": "IA",
+      "about": "Sobre"
     },
     "feeds": {
       "description": "{feeds} em {folders}. Selecione vários para movê-los ou excluí-los juntos.",
@@ -567,6 +568,35 @@
         "article": "O idioma de cada artigo"
       },
       "desktopOnly": "A IA precisa do app para computador, porque as chaves ficam no chaveiro do sistema."
+    },
+    "about": {
+      "description": "Sua versão do Raven Reader e como ela se mantém atualizada.",
+      "notice": "Para verificar, o Raven pede ao GitHub a versão mais recente. Nada sobre você ou sua biblioteca é enviado.",
+      "version": "Versão {version}",
+      "updates": "Atualizações",
+      "upToDate": "O Raven Reader está atualizado.",
+      "lastChecked": "Última verificação {ago}",
+      "neverChecked": "O Raven Reader ainda não procurou atualizações.",
+      "checking": "Procurando atualizações…",
+      "downloading": "Baixando a versão {version}…",
+      "downloadProgress": "Progresso do download",
+      "ready": "A versão {version} está pronta.",
+      "readyHint": "Ela é instalada quando você reiniciar o Raven Reader ou na próxima vez que sair.",
+      "restart": "Reiniciar para atualizar",
+      "importRunning": "Reinicie quando a importação terminar.",
+      "available": "A versão {version} está disponível.",
+      "availableDeb": "Esta cópia foi instalada a partir de um pacote .deb, então não pode se atualizar sozinha.",
+      "availableSnap": "Esta cópia foi instalada como pacote snap, então não pode se atualizar sozinha.",
+      "download": "Baixar do GitHub",
+      "failed": "Não foi possível procurar atualizações.",
+      "tryAgain": "Tentar novamente",
+      "check": "Procurar atualizações",
+      "disabledDev": "As atualizações só são procuradas em uma cópia instalada do Raven Reader.",
+      "disabledWeb": "As atualizações precisam do aplicativo para desktop.",
+      "releaseNotes": "Notas da versão",
+      "autoCheck": "Procurar atualizações automaticamente",
+      "autoCheckHint": "O Raven Reader consulta o GitHub ao abrir e a cada 6 horas, e baixa as novas versões em segundo plano.",
+      "autoCheckHintNotify": "O Raven Reader consulta o GitHub ao abrir e a cada 6 horas."
     }
   },
   "reader": {

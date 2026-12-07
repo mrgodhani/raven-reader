@@ -205,7 +205,8 @@
       "refresh": "Vernieuwschema",
       "appearance": "Weergave",
       "proxy": "Proxy",
-      "ai": "AI"
+      "ai": "AI",
+      "about": "Over"
     },
     "feeds": {
       "description": "{feeds} in {folders}. Selecteer er meerdere om ze samen te verplaatsen of te verwijderen.",
@@ -542,6 +543,35 @@
         "article": "De eigen taal van elk artikel"
       },
       "desktopOnly": "AI heeft de desktop-app nodig, omdat sleutels in de sleutelhanger van je systeem worden bewaard."
+    },
+    "about": {
+      "description": "Je versie van Raven Reader, en hoe die up-to-date blijft.",
+      "notice": "Bij het controleren vraagt Raven GitHub om de nieuwste versie. Er wordt niets over jou of je bibliotheek verstuurd.",
+      "version": "Versie {version}",
+      "updates": "Updates",
+      "upToDate": "Raven Reader is up-to-date.",
+      "lastChecked": "Laatst gecontroleerd {ago}",
+      "neverChecked": "Raven Reader heeft nog niet op updates gecontroleerd.",
+      "checking": "Controleren op updates…",
+      "downloading": "Versie {version} downloaden…",
+      "downloadProgress": "Downloadvoortgang",
+      "ready": "Versie {version} is klaar.",
+      "readyHint": "Hij wordt geïnstalleerd als je Raven Reader herstart, of de volgende keer dat je stopt.",
+      "restart": "Herstarten om bij te werken",
+      "importRunning": "Herstart als de import klaar is.",
+      "available": "Versie {version} is beschikbaar.",
+      "availableDeb": "Deze kopie is geïnstalleerd vanuit een .deb-pakket en kan zichzelf dus niet bijwerken.",
+      "availableSnap": "Deze kopie is geïnstalleerd als snap-pakket en kan zichzelf dus niet bijwerken.",
+      "download": "Downloaden van GitHub",
+      "failed": "Kon niet op updates controleren.",
+      "tryAgain": "Opnieuw proberen",
+      "check": "Op updates controleren",
+      "disabledDev": "Er wordt alleen op updates gecontroleerd in een geïnstalleerde kopie van Raven Reader.",
+      "disabledWeb": "Updates hebben de desktop-app nodig.",
+      "releaseNotes": "Release-opmerkingen",
+      "autoCheck": "Automatisch op updates controleren",
+      "autoCheckHint": "Raven Reader kijkt bij het starten en elke 6 uur op GitHub, en downloadt nieuwe versies op de achtergrond.",
+      "autoCheckHintNotify": "Raven Reader kijkt bij het starten en elke 6 uur op GitHub."
     }
   },
   "reader": {

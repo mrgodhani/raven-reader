@@ -214,7 +214,8 @@
       "refresh": "Programació d’actualització",
       "appearance": "Aparença",
       "proxy": "Proxy",
-      "ai": "IA"
+      "ai": "IA",
+      "about": "Quant a"
     },
     "feeds": {
       "description": "{feeds} en {folders}. Seleccioneu-ne diversos per moure’ls o eliminar-los junts.",
@@ -567,6 +568,35 @@
         "article": "La llengua de cada article"
       },
       "desktopOnly": "La IA necessita l’aplicació d’escriptori, perquè les claus es guarden al clauer del sistema."
+    },
+    "about": {
+      "description": "La vostra versió de Raven Reader i com es manté al dia.",
+      "notice": "Per comprovar-ho, es demana a GitHub la darrera versió. No s’envia res sobre vós ni sobre la vostra biblioteca.",
+      "version": "Versió {version}",
+      "updates": "Actualitzacions",
+      "upToDate": "Raven Reader està al dia.",
+      "lastChecked": "Última comprovació: {ago}",
+      "neverChecked": "Raven Reader encara no ha comprovat si hi ha actualitzacions.",
+      "checking": "S’està comprovant si hi ha actualitzacions…",
+      "downloading": "S’està baixant la versió {version}…",
+      "downloadProgress": "Progrés de la baixada",
+      "ready": "La versió {version} està a punt.",
+      "readyHint": "S’instal·larà quan reinicieu Raven Reader, o la propera vegada que en sortiu.",
+      "restart": "Reiniciar per actualitzar",
+      "importRunning": "Reinicieu quan acabi la importació.",
+      "available": "La versió {version} està disponible.",
+      "availableDeb": "Aquesta còpia es va instal·lar des d’un paquet .deb, així que no es pot actualitzar sola.",
+      "availableSnap": "Aquesta còpia es va instal·lar com a paquet snap, així que no es pot actualitzar sola.",
+      "download": "Baixar de GitHub",
+      "failed": "No s’ha pogut comprovar si hi ha actualitzacions.",
+      "tryAgain": "Tornar-ho a provar",
+      "check": "Comprovar si hi ha actualitzacions",
+      "disabledDev": "Les actualitzacions només es comproven en una còpia instal·lada de Raven Reader.",
+      "disabledWeb": "Les actualitzacions necessiten l’aplicació d’escriptori.",
+      "releaseNotes": "Notes de la versió",
+      "autoCheck": "Comprovar automàticament si hi ha actualitzacions",
+      "autoCheckHint": "Raven Reader consulta GitHub en obrir-se i cada 6 hores, i baixa les versions noves en segon pla.",
+      "autoCheckHintNotify": "Raven Reader consulta GitHub en obrir-se i cada 6 hores."
     }
   },
   "reader": {

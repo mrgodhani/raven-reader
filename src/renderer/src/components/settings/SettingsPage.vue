@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   CircleUserRound,
   Clock,
+  Info,
   Network,
   Palette,
   Rss,
@@ -17,6 +18,7 @@ import { truncTitle as vTruncTitle } from '@/lib/truncTitle'
 import { useSettingsStore } from '@/stores/settings'
 import type { MessageKey } from '@shared/i18n/translate'
 import { useUiStore, type SettingsSection } from '@/stores/ui'
+import AboutSettings from './AboutSettings.vue'
 import AccountsSettings from './AccountsSettings.vue'
 import AiSettings from './AiSettings.vue'
 import AppearanceSettings from './AppearanceSettings.vue'
@@ -40,7 +42,8 @@ const sections: { id: SettingsSection; label: MessageKey; icon: typeof Rss }[] =
   { id: 'refresh', label: 'settings.nav.refresh', icon: Clock },
   { id: 'appearance', label: 'settings.nav.appearance', icon: Palette },
   { id: 'ai', label: 'settings.nav.ai', icon: Sparkles },
-  { id: 'proxy', label: 'settings.nav.proxy', icon: Network }
+  { id: 'proxy', label: 'settings.nav.proxy', icon: Network },
+  { id: 'about', label: 'settings.nav.about', icon: Info }
 ]
 
 const views = {
@@ -50,7 +53,8 @@ const views = {
   refresh: RefreshSettings,
   appearance: AppearanceSettings,
   ai: AiSettings,
-  proxy: ProxySettings
+  proxy: ProxySettings,
+  about: AboutSettings
 }
 const current = computed(() => views[ui.settingsSection])
 

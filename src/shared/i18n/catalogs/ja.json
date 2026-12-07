@@ -196,7 +196,8 @@
       "refresh": "更新スケジュール",
       "appearance": "外観",
       "proxy": "プロキシ",
-      "ai": "AI"
+      "ai": "AI",
+      "about": "このアプリについて"
     },
     "feeds": {
       "description": "{feeds}（{folders}）。複数を選択すると、まとめて移動または削除できます。",
@@ -517,6 +518,35 @@
         "article": "各記事の言語"
       },
       "desktopOnly": "キーはシステムのキーチェーンに保管されるため、AIにはデスクトップアプリが必要です。"
+    },
+    "about": {
+      "description": "お使いのRaven Readerのバージョンと、最新の状態に保つ仕組みです。",
+      "notice": "確認時はGitHubに最新リリースを問い合わせます。個人やライブラリに関する情報は送信されません。",
+      "version": "バージョン {version}",
+      "updates": "アップデート",
+      "upToDate": "Raven Readerは最新です。",
+      "lastChecked": "最終確認 {ago}",
+      "neverChecked": "Raven Readerはまだアップデートを確認していません。",
+      "checking": "アップデートを確認しています…",
+      "downloading": "バージョン {version} をダウンロードしています…",
+      "downloadProgress": "ダウンロードの進行状況",
+      "ready": "バージョン {version} の準備ができました。",
+      "readyHint": "Raven Readerを再起動するか、次に終了したときにインストールされます。",
+      "restart": "再起動してアップデート",
+      "importRunning": "インポートが終わってから再起動してください。",
+      "available": "バージョン {version} が利用できます。",
+      "availableDeb": "このコピーは.debパッケージからインストールされたため、自動でアップデートできません。",
+      "availableSnap": "このコピーはsnapパッケージとしてインストールされたため、自動でアップデートできません。",
+      "download": "GitHubからダウンロード",
+      "failed": "アップデートを確認できませんでした。",
+      "tryAgain": "再試行",
+      "check": "アップデートを確認",
+      "disabledDev": "アップデートの確認は、インストール済みのRaven Readerでのみ行われます。",
+      "disabledWeb": "アップデートにはデスクトップアプリが必要です。",
+      "releaseNotes": "リリースノート",
+      "autoCheck": "アップデートを自動で確認",
+      "autoCheckHint": "Raven Readerは起動時と6時間ごとにGitHubを確認し、新しいバージョンをバックグラウンドでダウンロードします。",
+      "autoCheckHintNotify": "Raven Readerは起動時と6時間ごとにGitHubを確認します。"
     }
   },
   "reader": {
