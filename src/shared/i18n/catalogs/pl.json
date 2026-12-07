@@ -194,7 +194,11 @@
       "syncUnsupported": "{account} · synchronizacja nie jest jeszcze dostępna dla usługi {service}",
       "syncAccount": "Synchronizuj {account}",
       "syncSettings": "Ustawienia konta",
-      "addFeedOnService": "Dodawaj kanały do konta {account} w usłudze {service}."
+      "addFeedOnService": "Dodawaj kanały do konta {account} w usłudze {service}.",
+      "updateReady": "Wersja {version} jest gotowa",
+      "updateAvailable": "Dostępna jest wersja {version}",
+      "updateRestart": "Uruchom ponownie, aby zaktualizować",
+      "updateDownload": "Pobierz"
     },
     "accounts": {
       "local": "Lokalne",

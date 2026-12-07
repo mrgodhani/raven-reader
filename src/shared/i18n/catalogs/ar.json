@@ -210,7 +210,11 @@
       "syncUnsupported": "{account} · المزامنة غير متاحة لـ{service} بعد",
       "syncAccount": "مزامنة {account}",
       "syncSettings": "إعدادات الحساب",
-      "addFeedOnService": "أضف الخلاصات إلى {account} على {service}."
+      "addFeedOnService": "أضف الخلاصات إلى {account} على {service}.",
+      "updateReady": "الإصدار {version} جاهز",
+      "updateAvailable": "الإصدار {version} متاح",
+      "updateRestart": "إعادة التشغيل للتحديث",
+      "updateDownload": "التنزيل"
     },
     "accounts": {
       "local": "محلي",

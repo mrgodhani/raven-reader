@@ -178,7 +178,11 @@
       "syncUnsupported": "{account} · eşzamanlama {service} için henüz kullanılamıyor",
       "syncAccount": "{account} hesabını eşzamanla",
       "syncSettings": "Hesap ayarları",
-      "addFeedOnService": "{account} hesabına beslemeleri {service} üzerinde ekleyin."
+      "addFeedOnService": "{account} hesabına beslemeleri {service} üzerinde ekleyin.",
+      "updateReady": "{version} sürümü hazır",
+      "updateAvailable": "{version} sürümü kullanılabilir",
+      "updateRestart": "Güncellemek için yeniden başlat",
+      "updateDownload": "İndir"
     },
     "accounts": {
       "local": "Yerel",

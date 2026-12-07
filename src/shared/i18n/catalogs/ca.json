@@ -186,7 +186,11 @@
       "syncUnsupported": "{account} · la sincronització encara no està disponible per a {service}",
       "syncAccount": "Sincronitza {account}",
       "syncSettings": "Configuració del compte",
-      "addFeedOnService": "Afegeix canals a {account} a {service}."
+      "addFeedOnService": "Afegeix canals a {account} a {service}.",
+      "updateReady": "La versió {version} està a punt",
+      "updateAvailable": "La versió {version} està disponible",
+      "updateRestart": "Reiniciar per actualitzar",
+      "updateDownload": "Baixar"
     },
     "accounts": {
       "local": "Local",

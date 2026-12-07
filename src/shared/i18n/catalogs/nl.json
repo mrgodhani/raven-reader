@@ -178,7 +178,11 @@
       "syncUnsupported": "{account} · synchronisatie is nog niet beschikbaar voor {service}",
       "syncAccount": "{account} synchroniseren",
       "syncSettings": "Accountinstellingen",
-      "addFeedOnService": "Voeg feeds voor {account} toe op {service}."
+      "addFeedOnService": "Voeg feeds voor {account} toe op {service}.",
+      "updateReady": "Versie {version} is klaar",
+      "updateAvailable": "Versie {version} is beschikbaar",
+      "updateRestart": "Herstarten om bij te werken",
+      "updateDownload": "Downloaden"
     },
     "accounts": {
       "local": "Lokaal",

@@ -170,7 +170,11 @@
       "syncUnsupported": "{account} · {service}の同期にはまだ対応していません",
       "syncAccount": "{account}を同期",
       "syncSettings": "アカウント設定",
-      "addFeedOnService": "{account}へのフィード追加は{service}で行ってください。"
+      "addFeedOnService": "{account}へのフィード追加は{service}で行ってください。",
+      "updateReady": "バージョン {version} の準備ができました",
+      "updateAvailable": "バージョン {version} が利用できます",
+      "updateRestart": "再起動してアップデート",
+      "updateDownload": "ダウンロード"
     },
     "accounts": {
       "local": "ローカル",

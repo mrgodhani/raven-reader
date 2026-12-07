@@ -194,7 +194,11 @@
       "syncUnsupported": "{account} · синхронизация для {service} пока недоступна",
       "syncAccount": "Синхронизировать «{account}»",
       "syncSettings": "Настройки учётной записи",
-      "addFeedOnService": "Добавляйте ленты в «{account}» на {service}."
+      "addFeedOnService": "Добавляйте ленты в «{account}» на {service}.",
+      "updateReady": "Версия {version} готова",
+      "updateAvailable": "Доступна версия {version}",
+      "updateRestart": "Перезапустить и обновить",
+      "updateDownload": "Скачать"
     },
     "accounts": {
       "local": "Локальная",

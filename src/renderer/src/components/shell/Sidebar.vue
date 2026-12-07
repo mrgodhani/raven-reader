@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import {
   AlertCircle,
   CalendarDays,
@@ -47,6 +47,7 @@ import { useSyncStore } from '@/stores/sync'
 import { useUiStore } from '@/stores/ui'
 import { useOpmlImportStore } from '@/stores/opmlImport'
 import { useRefreshStore } from '@/stores/refresh'
+import { useUpdateStore } from '@/stores/update'
 
 const ui = useUiStore()
 const library = useLibraryStore()
@@ -159,6 +160,23 @@ function deleteFolder(): void {
 }
 
 const importer = useOpmlImportStore()
+const update = useUpdateStore()
+
+/** The update line's live region: said once for each new version, not on every re-check. */
+const updateAnnouncement = ref('')
+watch(
+  () => update.offer?.version,
+  (version) => {
+    const offer = update.offer
+    if (!version || !offer) return
+    updateAnnouncement.value =
+      offer.kind === 'ready'
+        ? t('settings.about.ready', { version })
+        : t('settings.about.available', { version })
+  },
+  { immediate: true }
+)
+
 /** What a sync account is doing, from the status the main process last reported. */
 function syncLine(account: { id: string; service: string; syncable: boolean }): string {
   const name = currentName.value
@@ -503,6 +521,38 @@ const feedTip = (feed: Feed): string =>
     </nav>
 
     <footer class="shrink-0 border-t border-border px-2 pt-2 pb-2.5">
+      <p
+        v-if="update.offer"
+        data-update-line
+        class="flex items-start gap-2 px-2 pb-1.5 text-[12px] text-muted-foreground"
+      >
+        <span class="mt-[5px] size-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
+        <span class="leading-snug text-pretty"
+          >{{
+            update.offer.kind === 'ready'
+              ? t('shell.sidebar.updateReady', { version: update.offer.version })
+              : t('shell.sidebar.updateAvailable', { version: update.offer.version })
+          }}{{ ' · '
+          }}<button
+            v-if="update.offer.kind === 'ready'"
+            type="button"
+            data-action="sidebar-restart-to-update"
+            class="rounded-sm text-start font-medium text-foreground underline underline-offset-2 disabled:no-underline disabled:opacity-60"
+            :disabled="update.installBlocked"
+            @click="update.install()"
+          >
+            {{ t('shell.sidebar.updateRestart') }}</button
+          ><button
+            v-else
+            type="button"
+            data-action="sidebar-download-update"
+            class="rounded-sm text-start font-medium text-foreground underline underline-offset-2"
+            @click="update.openReleasePage()"
+          >
+            {{ t('shell.sidebar.updateDownload') }}
+          </button></span
+        >
+      </p>
       <button
         v-if="importer.phase === 'importing'"
         type="button"
@@ -554,6 +604,7 @@ const feedTip = (feed: Feed): string =>
         >
       </p>
       <p class="sr-only" aria-live="polite">{{ importer.announcement }}</p>
+      <p data-update-announcement class="sr-only" aria-live="polite">{{ updateAnnouncement }}</p>
       <div class="flex items-center">
         <button
           type="button"

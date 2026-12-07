@@ -178,7 +178,11 @@
       "syncUnsupported": "{account} · Synchronisierung ist für {service} noch nicht verfügbar",
       "syncAccount": "{account} synchronisieren",
       "syncSettings": "Kontoeinstellungen",
-      "addFeedOnService": "Feeds zu {account} fügen Sie auf {service} hinzu."
+      "addFeedOnService": "Feeds zu {account} fügen Sie auf {service} hinzu.",
+      "updateReady": "Version {version} ist bereit",
+      "updateAvailable": "Version {version} ist verfügbar",
+      "updateRestart": "Neu starten und aktualisieren",
+      "updateDownload": "Herunterladen"
     },
     "accounts": {
       "local": "Lokal",

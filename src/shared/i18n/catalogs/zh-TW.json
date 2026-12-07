@@ -170,7 +170,11 @@
       "syncUnsupported": "{account} · 暫不支援同步{service}",
       "syncAccount": "同步{account}",
       "syncSettings": "帳號設定",
-      "addFeedOnService": "請在{service}上向{account}新增訂閱源。"
+      "addFeedOnService": "請在{service}上向{account}新增訂閱源。",
+      "updateReady": "版本 {version} 已準備就緒",
+      "updateAvailable": "有新版本 {version} 可用",
+      "updateRestart": "重新啟動以更新",
+      "updateDownload": "下載"
     },
     "accounts": {
       "local": "本機",
