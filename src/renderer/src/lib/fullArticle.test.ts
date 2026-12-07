@@ -191,7 +191,9 @@ describe('fetchFullArticle: what counts as an article', () => {
     expect(words(html)).toContain('thinking slowly')
   })
 
-  it('returns too-large when the article is over 2 MB', async () => {
+  // Parses and runs Readability over 2.2 MB in jsdom: about a second alone, but well past the
+  // default 5 s on a CI runner busy with the rest of the suite.
+  it('returns too-large when the article is over 2 MB', { timeout: 30_000 }, async () => {
     const para = `<p>${'All work and no play makes for a very long article indeed. '.repeat(200)}</p>`
     const body = `<!doctype html><html><body><article>${para.repeat(
       Math.ceil((MAX_FULL_ARTICLE * 1.1) / para.length)
