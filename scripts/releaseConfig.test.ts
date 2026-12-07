@@ -133,9 +133,20 @@ describe('release.yml', () => {
     expect(legs.map((l) => `${l.runner} ${l.args}`).sort()).toEqual([
       'macos-15-intel --mac --x64',
       'macos-latest --mac --arm64',
-      'ubuntu-24.04-arm --linux --arm64',
+      'ubuntu-24.04-arm --linux AppImage deb --arm64',
       'ubuntu-latest --linux --x64'
     ])
+  })
+
+  // electron-builder's prebuilt snap template is x64 only; an arm64 snap needs a build VM the
+  // runner lacks. Until that is solved, the arm64 leg leaves snap out and the check expects it.
+  it('leaves the arm64 snap out of both the build and the installer check', () => {
+    const legs = wf.jobs.build.strategy.matrix.include as Array<{ name: string; args: string }>
+    expect(legs.find((l) => l.name === 'linux-arm64')?.args).not.toContain('snap')
+    const check = stepsOf('release').find((s) => s.run?.includes('release-files.mjs'))
+    expect(check?.run).toContain(
+      'node scripts/release-files.mjs "$VERSION" release-files "linux arm64 snap"'
+    )
   })
 
   it('names exactly the leg’s own architecture in its builder flags', () => {

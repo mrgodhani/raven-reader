@@ -56,7 +56,7 @@ What a release run does:
 
 1. `version` reads `package.json` and the existing tags (`scripts/release-version.mjs`).
 2. `verify` runs lint, typecheck, `npm test` and `npm run test:db` on the commit being released.
-3. `build` runs four legs, each on a native runner so `better-sqlite3` matches its architecture: macOS arm64 and x64 (`.dmg`, `.zip`, signed and notarized) and Linux x64 and arm64 (`.AppImage`, `.deb`, `.snap`). A failed leg stops the release.
+3. `build` runs four legs, each on a native runner so `better-sqlite3` matches its architecture: macOS arm64 and x64 (`.dmg`, `.zip`, signed and notarized) and Linux x64 and arm64 (`.AppImage`, `.deb`, and `.snap` on x64 only). Each leg builds only its own architecture. snapcraft is pinned to 8.x, because electron-builder's snap template uses `core20`, and the template exists only for x64, so an arm64 snap would need a build VM the runner lacks. A failed leg stops the release.
 4. `release` merges the two macOS update files into one `latest-mac.yml` (`scripts/merge-mac-update-info.mjs`), checks that every installer and every update file is present and matches (version, file names and SHA-512, in `scripts/release-files.mjs`), then creates the tag on the commit that was built and publishes the Release with the files attached. This is the only job with write access.
 
 **Update metadata.** The app updates itself from these files (`spec/SPEC-auto-update.md`): `latest-mac.yml` lists both macOS zips (each mac leg names its own `latest-mac-<arch>.yml` and the release job merges them), and `latest-linux.yml` and `latest-linux-arm64.yml` cover the AppImages. A .deb or snap install only reads the version from `latest-linux.yml` and points the reader to the release page. Never delete or rename these files on a published release: installed copies read them to find the next version.
@@ -75,7 +75,7 @@ Release notes are generated from the pull requests merged since the previous `v2
 
 **Dry run.** Actions → Release → Run workflow with `dry_run` ticked builds, signs and notarizes every target and checks the installers, but publishes nothing. Use it after changing the build or the secrets.
 
-Not yet in place: Windows builds, and the Snap Store.
+Not yet in place: Windows builds, an arm64 snap, and the Snap Store.
 
 ## Where things live
 
