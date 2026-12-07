@@ -29,11 +29,11 @@ nsis:
 mac:
   # One file per architecture, so the arm64 and x64 builds never share a name.
   artifactName: ${name}-${version}-${arch}.${ext}
+  # No arch lists here: each release leg passes its own --x64 or --arm64 and builds on a native
+  # runner, so better-sqlite3 matches. An arch list would override that flag and cross-build.
   target:
-    - target: dmg
-      arch: [arm64, x64]
-    - target: zip
-      arch: [arm64, x64]
+    - dmg
+    - zip
   entitlementsInherit: build/entitlements.mac.plist
   extendInfo:
     - NSCameraUsageDescription: Application requests access to the device's camera.
@@ -43,13 +43,11 @@ mac:
   # Needs APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD and APPLE_TEAM_ID. Local builds pass -c.mac.notarize=false.
   notarize: true
 linux:
+  # The architecture comes from the release leg's flag, as on macOS.
   target:
-    - target: AppImage
-      arch: [x64, arm64]
-    - target: deb
-      arch: [x64, arm64]
-    - target: snap
-      arch: [x64, arm64]
+    - AppImage
+    - deb
+    - snap
   maintainer: Meet Godhani
   category: Utility
 appImage:
