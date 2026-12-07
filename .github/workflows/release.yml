@@ -90,12 +90,15 @@ jobs:
               arch: x64,
               args: '--linux --x64'
             }
+          # No snap on arm64: electron-builder's prebuilt snap template is x64 only, and building
+          # one from scratch needs a VM (multipass or LXD) the runner lacks. The release check
+          # below skips "linux arm64 snap" to match.
           - {
               name: linux-arm64,
               runner: ubuntu-24.04-arm,
               platform: linux,
               arch: arm64,
-              args: '--linux --arm64'
+              args: '--linux AppImage deb --arm64'
             }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -153,7 +156,8 @@ jobs:
         env:
           BUILDER_ARGS: ${{ matrix.args }}
         run: |
-          # BUILDER_ARGS is two flags (for example --mac --arm64), so it is deliberately unquoted.
+          # BUILDER_ARGS is several words (for example --linux AppImage deb --arm64), so it is
+          # deliberately unquoted.
           # shellcheck disable=SC2086
           npx electron-builder $BUILDER_ARGS --publish never
 
@@ -207,7 +211,7 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           ls -l release-files
-          node scripts/release-files.mjs "$VERSION" release-files
+          node scripts/release-files.mjs "$VERSION" release-files "linux arm64 snap"
 
       - name: Publish GitHub Release
         if: ${{ !inputs.dry_run }}
