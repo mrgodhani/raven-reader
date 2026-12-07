@@ -13,10 +13,12 @@ import {
   Plus,
   Share,
   Star,
+  TextQuote,
   Type
 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import type { Article } from '@shared/types'
+import { summaryOffer } from '@shared/ai/articleText'
 import { isSafeExternalUrl } from '@shared/url'
 import { Button } from '@/components/ui/button'
 import {
@@ -34,6 +36,8 @@ import { isMac } from '@/composables/useApp'
 import Trans from '@/components/i18n/Trans.vue'
 import { useI18n } from '@/composables/useI18n'
 import { openExternal, ravenApi } from '@/lib/backend'
+import { useAiStore } from '@/stores/ai'
+import { useAiSummaryStore } from '@/stores/aiSummary'
 import { useFullArticleStore } from '@/stores/fullArticle'
 import { useLibraryStore } from '@/stores/library'
 import { FONT_SIZE } from '@/stores/defaults'
@@ -44,6 +48,8 @@ const props = defineProps<{ article: Article }>()
 
 const ui = useUiStore()
 const fullArticle = useFullArticleStore()
+const ai = useAiStore()
+const summary = useAiSummaryStore()
 const library = useLibraryStore()
 const settings = useSettingsStore()
 const { t, uiLocale } = useI18n()
@@ -55,6 +61,23 @@ const loading = computed(() => fullArticle.stateFor(props.article.id) === 'loadi
 const showingFull = computed(() => fullArticle.showingFull(props.article))
 // Podcasts and videos have no article page to fetch; anything else needs a web address.
 const canFetchFull = computed(() => !props.article.media && isSafeExternalUrl(props.article.url))
+// The text on screen, the same rule the article body uses.
+const shownHtml = computed(() =>
+  showingFull.value
+    ? (fullArticle.fullHtmlFor(props.article) ?? props.article.contentHtml)
+    : props.article.contentHtml
+)
+const summaryAvailable = computed(
+  () => ai.ready && summaryOffer(props.article, shownHtml.value, canFetchFull.value) !== null
+)
+const summaryPhase = computed(() => summary.stateFor(props.article.id).phase)
+const summaryPressed = computed(() => summary.visible(props.article.id))
+const summaryBusy = computed(
+  () =>
+    summaryPhase.value === 'fetching' ||
+    summaryPhase.value === 'loading' ||
+    summaryPhase.value === 'streaming'
+)
 const fontSize = computed({
   get: () => [settings.state.reader.fontSize],
   set: ([v]) => (settings.state.reader.fontSize = v)
@@ -102,7 +125,10 @@ watch(
     () => props.article.id,
     () => canFetchFull.value,
     () => loading.value,
-    () => showingFull.value
+    () => showingFull.value,
+    () => summaryAvailable.value,
+    () => summaryPhase.value,
+    () => summaryPressed.value
   ],
   () => void fit(),
   { flush: 'post' }
@@ -119,6 +145,10 @@ function toggleFavourite(): void {
 
 function toggleFullArticle(): void {
   fullArticle.toggle(props.article)
+}
+
+function pressSummarise(): void {
+  summary.press(props.article, shownHtml.value, canFetchFull.value)
 }
 
 async function openOriginal(): Promise<void> {
@@ -292,6 +322,30 @@ async function nativeShare(): Promise<void> {
         </Tooltip>
       </template>
 
+      <Tooltip v-if="summaryAvailable && !overflowing" :disabled="labels">
+        <TooltipTrigger as-child>
+          <Button
+            variant="ghost"
+            size="sm"
+            data-action="summarise"
+            :class="[
+              actionClass,
+              labels ? 'gap-1.5 px-2.5' : 'size-8 px-0',
+              'aria-pressed:bg-selected aria-pressed:text-foreground'
+            ]"
+            :aria-label="t('reader.toolbar.summarise')"
+            :aria-pressed="summaryPressed"
+            :aria-busy="summaryBusy"
+            @click="pressSummarise"
+          >
+            <Loader2 v-if="summaryBusy" class="size-4 animate-spin" />
+            <TextQuote v-else class="size-4" />
+            <template v-if="labels">{{ t('reader.toolbar.summarise') }}</template>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom">{{ t('reader.toolbar.summarise') }}</TooltipContent>
+      </Tooltip>
+
       <DropdownMenu>
         <Tooltip :disabled="labels">
           <TooltipTrigger as-child>
@@ -374,6 +428,17 @@ async function nativeShare(): Promise<void> {
             <Loader2 v-if="loading" class="animate-spin" />
             <FileText v-else />
             {{ t('reader.toolbar.fullArticle') }}
+          </DropdownMenuCheckboxItem>
+          <DropdownMenuCheckboxItem
+            v-if="summaryAvailable"
+            data-action="summarise"
+            :model-value="summaryPressed"
+            :aria-busy="summaryBusy"
+            @select="pressSummarise"
+          >
+            <Loader2 v-if="summaryBusy" class="animate-spin" />
+            <TextQuote v-else />
+            {{ t('reader.toolbar.summarise') }}
           </DropdownMenuCheckboxItem>
           <DropdownMenuItem data-action="open-original" @select="openOriginal"
             ><ExternalLink class="rtl:-scale-x-100" />

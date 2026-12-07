@@ -5,6 +5,8 @@ import type { Article, Feed } from '@shared/types'
 import { initI18n, resetI18nForTests } from '@/composables/useI18n'
 import type { FullArticleResult } from '@/lib/fullArticle'
 import { createMemoryBackend } from '@/lib/persist'
+import { useAiStore } from '@/stores/ai'
+import { useAiSummaryStore } from '@/stores/aiSummary'
 import { useFullArticleStore } from '@/stores/fullArticle'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
@@ -499,5 +501,80 @@ describe('ArticleView back to catch-up', () => {
     await back.trigger('click')
     expect(ui.selectedId).toBeNull()
     expect(ui.returnToCatchUp).toBe(false)
+  })
+})
+
+describe('ArticleView summary', () => {
+  const longArticle: Article = {
+    ...base,
+    thumbnail: 'https://img.example/lead.jpg',
+    contentHtml: `<p>${'A sentence about cycling in the city. '.repeat(40)}</p>`
+  }
+
+  function aiReady(): void {
+    const settings = useSettingsStore()
+    settings.state.ai.enabled = true
+    settings.state.ai.provider = 'anthropic'
+    settings.state.ai.models.anthropic = 'demo-model'
+    useAiStore().status = {
+      enabled: true,
+      provider: 'anthropic',
+      model: 'demo-model',
+      hasKey: { anthropic: true, gemini: false, openai: false, openrouter: false },
+      keychain: 'ok'
+    }
+  }
+
+  const region = (w: ReturnType<typeof mount>) => w.find('section[aria-label="Summary"]')
+
+  beforeEach(async () => {
+    await initI18n(['en'])
+  })
+  afterEach(() => resetI18nForTests())
+
+  it('shows nothing and loads nothing while AI is off, even with a summary in the store', async () => {
+    const summary = useAiSummaryStore()
+    const load = vi.spyOn(summary, 'load')
+    summary.seedPreview(longArticle.id, 'done')
+    const w = mount(ArticleView, { props: { article: longArticle, feed } })
+    await flushPromises()
+    expect(region(w).exists()).toBe(false)
+    expect(load).not.toHaveBeenCalled()
+  })
+
+  it('places the summary after the byline and before the lead image while AI is ready', async () => {
+    aiReady()
+    useAiSummaryStore().seedPreview(longArticle.id, 'done')
+    const w = mount(ArticleView, { props: { article: longArticle, feed } })
+    await flushPromises()
+    const section = region(w).element
+    const byline = w.find('time').element
+    const lead = w.find('figure').element
+    expect(byline.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(section.compareDocumentPosition(lead) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('hides the summary the reader hid this session', async () => {
+    aiReady()
+    useAiSummaryStore().seedPreview(longArticle.id, 'hidden')
+    const w = mount(ArticleView, { props: { article: longArticle, feed } })
+    await flushPromises()
+    expect(region(w).exists()).toBe(false)
+  })
+
+  it('loads the saved summary when an article opens, when it changes and when AI becomes ready', async () => {
+    const summary = useAiSummaryStore()
+    const load = vi.spyOn(summary, 'load').mockResolvedValue()
+    const w = mount(ArticleView, { props: { article: longArticle, feed } })
+    await flushPromises()
+    expect(load).not.toHaveBeenCalled()
+
+    aiReady()
+    await flushPromises()
+    expect(load).toHaveBeenLastCalledWith(longArticle.id)
+
+    await w.setProps({ article: { ...longArticle, id: 'vox:2' } })
+    await flushPromises()
+    expect(load).toHaveBeenLastCalledWith('vox:2')
   })
 })

@@ -5,6 +5,8 @@ import type { Article } from '@shared/types'
 import type { FullArticleResult } from '@/lib/fullArticle'
 import { createMemoryBackend } from '@/lib/persist'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
+import { useAiStore } from '@/stores/ai'
+import { useAiSummaryStore } from '@/stores/aiSummary'
 import { useLibraryStore } from '@/stores/library'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
@@ -156,5 +158,116 @@ describe('ReaderToolbar full article button', () => {
     expect(button(w).attributes('aria-pressed')).toBe('false')
     expect(button(w).attributes('aria-busy')).toBe('false')
     expect(toast.error).not.toHaveBeenCalled()
+  })
+})
+
+describe('ReaderToolbar Summarise button', () => {
+  const longText = (): Article => ({
+    ...article,
+    fullContentHtml: undefined,
+    contentHtml: `<p>${'word '.repeat(400)}</p>`
+  })
+  const shortText = (url: string): Article => ({
+    ...article,
+    fullContentHtml: undefined,
+    contentHtml: '<p>Short.</p>',
+    url
+  })
+  const mountWith = (a: Article) =>
+    mount(ReaderToolbar, { props: { article: a }, global: { stubs: { teleport: true } } })
+  const button = (w: ReturnType<typeof mountWith>) => w.find('[data-action="summarise"]')
+
+  function aiReady(): void {
+    const settings = useSettingsStore()
+    settings.state.ai.enabled = true
+    settings.state.ai.provider = 'anthropic'
+    settings.state.ai.models.anthropic = 'demo-model'
+    useAiStore().status = {
+      enabled: true,
+      provider: 'anthropic',
+      model: 'demo-model',
+      hasKey: { anthropic: true, gemini: false, openai: false, openrouter: false },
+      keychain: 'ok'
+    }
+  }
+
+  it('is absent with AI off', () => {
+    expect(button(mountWith(longText())).exists()).toBe(false)
+  })
+
+  it('is absent with AI on but no key', () => {
+    aiReady()
+    useAiStore().status = {
+      ...useAiStore().status!,
+      hasKey: { anthropic: false, gemini: false, openai: false, openrouter: false }
+    }
+    expect(button(mountWith(longText())).exists()).toBe(false)
+  })
+
+  it('is absent for a podcast or video', () => {
+    aiReady()
+    const media = { ...mediaArticle, contentHtml: `<p>${'word '.repeat(400)}</p>` }
+    expect(button(mountWith(media)).exists()).toBe(false)
+  })
+
+  it('is absent for short text with no page to fetch', () => {
+    aiReady()
+    expect(button(mountWith(shortText('feed:local'))).exists()).toBe(false)
+  })
+
+  it('is present for long text and for short text with a web address', () => {
+    aiReady()
+    expect(button(mountWith(longText())).exists()).toBe(true)
+    expect(button(mountWith(shortText('https://example.com/a'))).exists()).toBe(true)
+  })
+
+  it('sits right after Full article, labelled, idle', () => {
+    aiReady()
+    const w = mountWith(longText())
+    const order = w
+      .findAll('[data-action]')
+      .map((b) => b.attributes('data-action'))
+      .filter((a) => a === 'full-article' || a === 'summarise')
+    expect(order).toEqual(['full-article', 'summarise'])
+    const share = w.get('button[aria-label="Share"]').element
+    expect(
+      button(w).element.compareDocumentPosition(share) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+    expect(button(w).text()).toBe('Summarise')
+    expect(button(w).attributes('aria-label')).toBe('Summarise')
+    expect(button(w).attributes('aria-pressed')).toBe('false')
+    expect(button(w).attributes('aria-busy')).toBe('false')
+  })
+
+  it('follows the summary being on screen', async () => {
+    aiReady()
+    const a = longText()
+    const w = mountWith(a)
+    const summary = useAiSummaryStore()
+    summary.seedPreview(a.id, 'done')
+    await flushPromises()
+    expect(button(w).attributes('aria-pressed')).toBe('true')
+    summary.seedPreview(a.id, 'hidden')
+    await flushPromises()
+    expect(button(w).attributes('aria-pressed')).toBe('false')
+  })
+
+  it.each(['fetching', 'loading', 'streaming'] as const)('reads busy while %s', async (phase) => {
+    aiReady()
+    const a = longText()
+    const w = mountWith(a)
+    useAiSummaryStore().seedPreview(a.id, phase)
+    await flushPromises()
+    expect(button(w).attributes('aria-busy')).toBe('true')
+    expect(button(w).find('svg').classes()).toContain('animate-spin')
+  })
+
+  it('presses with the article, the shown text and whether a page can be fetched', async () => {
+    aiReady()
+    const a = longText()
+    const w = mountWith(a)
+    const press = vi.spyOn(useAiSummaryStore(), 'press').mockImplementation(() => {})
+    await button(w).trigger('click')
+    expect(press).toHaveBeenCalledWith(a, a.contentHtml, true)
   })
 })

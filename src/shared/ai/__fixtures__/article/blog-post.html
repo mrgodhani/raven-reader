@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Understanding the event loop</title>
+    <style>
+      body > header nav a[href$='.pdf']::after {
+        content: 'secret-style';
+      }
+      .post p:first-child::first-letter {
+        font-size: 2em;
+      }
+    </style>
+    <script type="application/ld+json">
+      { "@type": "BlogPosting", "headline": "secret-jsonld <b>bold</b>" }
+    </script>
+    <script>
+      var banner = '<div class="promo"><p>secret-script</p></div>'
+      if (window.innerWidth < 600 && document.body) {
+        document.write('<p>secret-script-2</p>')
+      }
+    </script>
+  </head>
+  <body class="post-template">
+    <!-- secret-comment <p>a hidden paragraph</p> -->
+    <header class="site-header">
+      <a class="logo" href="/" title="Home > Notes">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <title>secret-svg</title>
+          <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+          <text x="0" y="20">secret-svg-text</text>
+        </svg>
+        Notes from the Terminal
+      </a>
+      <nav aria-label="Main">
+        <ul>
+          <li><a href="/">Home</a></li>
+          <li><a href="/archive/">Archive</a></li>
+          <li><a href="/about/">About</a></li>
+        </ul>
+      </nav>
+    </header>
+    <noscript><img src="/pixel.gif?secret-noscript" alt="secret-noscript" /></noscript>
+    <main id="content">
+      <article class="post">
+        <header>
+          <h1>Understanding the event loop</h1>
+          <p class="meta">
+            Posted on <time datetime="2026-11-30">30&nbsp;November 2026</time> by
+            <a href="/about/" rel="author">Sam O&#39;Neil</a>
+          </p>
+        </header>
+        <section class="post-body">
+          <p>
+            The event loop is the part of a JavaScript runtime that decides what runs next. It
+            isn&rsquo;t magic: it&rsquo;s a queue, a stack and a rule about when one may touch the
+            other.
+          </p>
+          <p>
+            Every <code>setTimeout</code> callback, every resolved <code>Promise</code> and every
+            click handler waits its turn. The rule is simple &mdash; the stack must be empty before
+            the loop takes the next task &mdash; but its consequences are not.
+          </p>
+          <h2 id="tasks">Tasks &amp; microtasks</h2>
+          <p>
+            A <a href="https://example.com/spec" title="spec &gt; html">task</a> is a unit of work
+            the loop picks from a queue. A <em>micro</em>task runs as soon as the current task ends,
+            before the browser paints.
+          </p>
+          <pre><code class="language-js"><span class="hljs-keyword">function</span> <span class="hljs-title">drain</span>(queue, limit) {
+  <span class="hljs-keyword">let</span> done = <span class="hljs-number">0</span>
+  <span class="hljs-keyword">while</span> (queue.length &gt; <span class="hljs-number">0</span> &amp;&amp; done &lt; limit) {
+    queue.shift()()
+    done++
+  }
+  <span class="hljs-keyword">return</span> done
+}</code></pre>
+          <p>The loop above is a toy, but it has the same shape as the real one.</p>
+          <blockquote>
+            <p>&ldquo;Never block the event loop.&rdquo; &mdash; every Node.js guide, ever</p>
+          </blockquote>
+          <h2 id="order">The order things run in</h2>
+          <ol>
+            <li>Run the oldest task to completion.</li>
+            <li>Run <strong>every</strong> microtask, including ones queued along the way.</li>
+            <li>Render, if the browser decides it&rsquo;s time.</li>
+          </ol>
+          <figure>
+            <img src="/images/loop.png" alt="A diagram of the loop" />
+            <figcaption>Fig. 1 &ndash; one turn of the loop.</figcaption>
+          </figure>
+          <template id="share-button"><button>secret-template</button></template>
+          <p>
+            That&rsquo;s all there is to it. Next time, we&rsquo;ll look at what happens when a
+            microtask queues another microtask&hellip; forever.
+          </p>
+        </section>
+      </article>
+      <aside class="newsletter">
+        <h3>Get new posts by email</h3>
+        <form action="/subscribe" method="post">
+          <input type="email" name="email" placeholder="you@example.com" />
+          <button type="submit">Subscribe</button>
+        </form>
+      </aside>
+    </main>
+    <footer class="site-footer">
+      <p>&copy; 2026 Sam O&#x27;Neil. Built with care.</p>
+    </footer>
+    <iframe src="https://comments.example.com/embed" title="secret-iframe">secret-iframe</iframe>
+    <script src="/assets/app.js"></script>
+    <script>
+      window.dataLayer = window.dataLayer || []
+      dataLayer.push({ event: 'secret-analytics', html: '</p><p>' })
+    </script>
+  </body>
+</html>

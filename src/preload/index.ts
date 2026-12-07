@@ -71,6 +71,7 @@ const api: RavenApi = {
     start: (job) => ipcRenderer.invoke('ai:start', job),
     cancel: (jobId) => ipcRenderer.invoke('ai:cancel', jobId),
     digestLatest: (request) => ipcRenderer.invoke('ai:digestLatest', request),
+    summaryFor: (articleId) => ipcRenderer.invoke('ai:summaryFor', articleId),
     onJob: (listener) => {
       const handler = (_event: unknown, job: Parameters<typeof listener>[0]): void => listener(job)
       ipcRenderer.on('ai:job', handler)

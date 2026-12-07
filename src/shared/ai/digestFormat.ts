@@ -4,11 +4,9 @@
 // It never produces markup, never interprets a link, tag or entity, and no input makes it throw.
 // Every scan is a single forward pass (no backtracking regex), so a huge line stays fast.
 import type { DigestItem } from './digest'
+import { inlineParts, inlinePlainText, type InlinePart } from './inline'
 
-export interface DigestPart {
-  text: string
-  bold?: true
-}
+export type DigestPart = InlinePart
 
 export interface DigestPoint {
   parts: DigestPart[]
@@ -131,40 +129,6 @@ function tidy(s: string): string {
   return s.replace(/\s{2,}/g, ' ').trim()
 }
 
-/** Splits `s` into plain and bold parts. A `**` with no partner, or around blank text, stays. */
-function toParts(s: string): DigestPart[] {
-  const parts: DigestPart[] = []
-  const add = (text: string, bold: boolean): void => {
-    if (text === '') return
-    const last = parts[parts.length - 1]
-    if (last !== undefined && (last.bold === true) === bold) last.text += text
-    else parts.push(bold ? { text, bold: true } : { text })
-  }
-  let start = 0
-  let from = 0
-  for (;;) {
-    const open = s.indexOf('**', from)
-    if (open < 0) break
-    const close = s.indexOf('**', open + 2)
-    if (close < 0) break
-    const inner = s.slice(open + 2, close)
-    if (inner.trim() === '') {
-      // Not a pair: this `**` is literal, and the next one may still open a pair.
-      from = open + 2
-      continue
-    }
-    add(s.slice(start, open), false)
-    add(inner, true)
-    start = from = close + 2
-  }
-  add(s.slice(start), false)
-  return parts
-}
-
-function plainText(parts: DigestPart[]): string {
-  return parts.map((part) => part.text).join('')
-}
-
 /** The title of a `## ` topic line (up to three leading spaces), or null for any other line. */
 function topicTitle(line: string): string | null {
   let k = 0
@@ -172,7 +136,7 @@ function topicTitle(line: string): string | null {
   if (!line.startsWith('## ', k)) return null
   const rest = line.slice(k + 3)
   if (rest.trim() === '') return null
-  return tidy(plainText(toParts(tidy(removeCitations(rest, 0, null)))))
+  return tidy(inlinePlainText(inlineParts(tidy(removeCitations(rest, 0, null)))))
 }
 
 /** The text after a `- `, `* ` or `• ` bullet (after any leading spaces), or null. */
@@ -220,7 +184,7 @@ export function parseDigest(
     const bullet = bulletText(line)
     if (bullet !== null) {
       const cites: number[] = []
-      const parts = toParts(tidy(removeCitations(bullet, limit, cites)))
+      const parts = inlineParts(tidy(removeCitations(bullet, limit, cites)))
       // Nothing left to show or link (say "- [99]"): treated like a blank line.
       if (parts.length === 0 && cites.length === 0) continue
       if (topic === null) {
@@ -231,7 +195,7 @@ export function parseDigest(
       continue
     }
 
-    blocks.push({ type: 'text', parts: toParts(line.trim()) })
+    blocks.push({ type: 'text', parts: inlineParts(line.trim()) })
     topic = null
   }
   return { blocks, tail }
@@ -274,13 +238,13 @@ export function digestPlainText(
   const paragraphs: string[] = []
   for (const block of tree.blocks) {
     if (block.type === 'text') {
-      paragraphs.push(plainText(block.parts))
+      paragraphs.push(inlinePlainText(block.parts))
       continue
     }
     const lines = block.title === '' ? [] : [block.title]
     for (const point of block.points) {
       const sources = point.cites.flatMap((n) => titles.get(n) ?? [])
-      const line = ['-', tidy(plainText(point.parts))]
+      const line = ['-', tidy(inlinePlainText(point.parts))]
       if (sources.length > 0) line.push(`(${sources.join('; ')})`)
       lines.push(line.filter((piece) => piece !== '').join(' '))
     }

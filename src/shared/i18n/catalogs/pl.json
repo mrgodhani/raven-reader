@@ -664,6 +664,7 @@
       "bionic": "{#b}Bio{/b}niczne",
       "bionicTip": "Czytanie bioniczne dla tego artykułu",
       "fullArticle": "Pełny artykuł",
+      "summarise": "Streść",
       "share": "Udostępnij",
       "emailLink": "Wyślij link e-mailem",
       "more": "Więcej…",
@@ -751,6 +752,25 @@
     "ready": "Podsumowanie gotowe",
     "nothingUnread": "Nie ma tu już nic nieprzeczytanego.",
     "missingArticle": "Tego artykułu nie ma już w Twojej bibliotece"
+  },
+  "summary": {
+    "label": "Streszczenie",
+    "fromFeed": "z tekstu kanału",
+    "fromFull": "z pełnego artykułu",
+    "trimmed": "tylko początek",
+    "fetching": "Pobieranie pełnego artykułu…",
+    "reading": "Czytanie artykułu…",
+    "tooShort": "Ten artykuł jest zbyt krótki, by go streścić.",
+    "stop": "Zatrzymaj",
+    "stopped": "Zatrzymano",
+    "copy": "Kopiuj",
+    "copied": "Skopiowano streszczenie",
+    "again": "Streść ponownie",
+    "truncated": "To streszczenie urwało się, bo modelowi zabrakło miejsca.",
+    "ready": "Streszczenie gotowe",
+    "failed": "Nie udało się streścić tego artykułu. {reason}",
+    "openSettings": "Otwórz ustawienia SI",
+    "tryAgain": "Spróbuj ponownie"
   },
   "dialogs": {
     "cancel": "Anuluj",

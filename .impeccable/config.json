@@ -44,6 +44,15 @@
         "value": "inter",
         "createdAt": "2026-12-03T03:11:25.422Z",
         "reason": "Pinned brand choice: PRODUCT.md Brand Commitments record the user choosing Inter (Notion/Linear-like) on 2026-11-28 after three rounds of alternatives; DESIGN.md typography is built on it"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "src/shared/ai/__fixtures__/article/blog-post.html"
+        ],
+        "createdAt": "2026-12-07T03:00:16.509Z",
+        "reason": "Claude triage: test fixture for articleText (HTML-to-text input), never rendered as UI"
       }
     ]
   }

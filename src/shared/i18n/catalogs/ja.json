@@ -580,6 +580,7 @@
       "bionic": "{#b}バイオニック{/b}",
       "bionicTip": "この記事をバイオニックリーディングで読む",
       "fullArticle": "全文",
+      "summarise": "要約",
       "share": "共有",
       "emailLink": "リンクをメールで送信",
       "more": "その他…",
@@ -649,6 +650,25 @@
     "ready": "まとめ読みの準備ができました",
     "nothingUnread": "ここに未読はもうありません。",
     "missingArticle": "この記事はライブラリにありません"
+  },
+  "summary": {
+    "label": "要約",
+    "fromFeed": "フィードの本文から",
+    "fromFull": "全文から",
+    "trimmed": "最初の部分のみ",
+    "fetching": "全文を取得しています…",
+    "reading": "記事を読んでいます…",
+    "tooShort": "この記事は短すぎて要約できません。",
+    "stop": "停止",
+    "stopped": "停止しました",
+    "copy": "コピー",
+    "copied": "要約をコピーしました",
+    "again": "もう一度要約",
+    "truncated": "モデルの容量が足りなくなったため、この要約は途中で止まりました。",
+    "ready": "要約の準備ができました",
+    "failed": "この記事を要約できませんでした。{reason}",
+    "openSettings": "AI設定を開く",
+    "tryAgain": "もう一度試す"
   },
   "dialogs": {
     "cancel": "キャンセル",

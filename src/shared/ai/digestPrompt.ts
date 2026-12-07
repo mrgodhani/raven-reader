@@ -2,7 +2,7 @@
 // Article text is data; it is escaped so it can never close or open an <item>.
 import { DIGEST_BUDGET, MAX_DIGEST_ITEMS, MAX_DIGEST_TITLE } from './digest'
 import type { DigestItem, DigestLanguage, DigestSource } from './digest'
-import { LOCALES } from '../i18n/locales'
+import { languageLine } from './language'
 
 const MAX_FEED_TITLE = 200
 
@@ -26,11 +26,7 @@ Rules:
 const ARTICLE_LINE = 'Write each topic in the language most of its items are written in.'
 
 export function digestSystemPrompt(language: DigestLanguage): string {
-  let line = ARTICLE_LINE
-  if (language !== 'article') {
-    const locale = LOCALES.find((l) => l.code === language)
-    if (locale) line = `Write in ${locale.endonym} (language tag ${locale.nameTag}).`
-  }
+  const line = languageLine(language, ARTICLE_LINE)
   return TEMPLATE.replace('{language line}', () => line)
 }
 

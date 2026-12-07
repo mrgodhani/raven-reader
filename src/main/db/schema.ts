@@ -100,6 +100,22 @@ export const aiDigests = sqliteTable(
   (t) => [index('ai_digests_created').on(t.createdAt)]
 )
 
+// The latest article summary for each article: the model's raw output plus which text it was
+// built from. Never a key or a prompt. Removed with its article.
+export const aiSummaries = sqliteTable('ai_summaries', {
+  articleId: text('article_id')
+    .primaryKey()
+    .references(() => articles.id, { onDelete: 'cascade' }),
+  text: text('text').notNull(),
+  source: text('source').notNull(),
+  trimmed: integer('trimmed', { mode: 'boolean' }).notNull().default(false),
+  truncated: integer('truncated', { mode: 'boolean' }).notNull().default(false),
+  model: text('model').notNull(),
+  provider: text('provider').notNull(),
+  language: text('language').notNull(),
+  createdAt: text('created_at').notNull()
+})
+
 // Per-account sync progress: opaque strings, nothing provider-specific. `last_error` is a JSON CodedError.
 export const syncState = sqliteTable('sync_state', {
   accountId: text('account_id').primaryKey(),

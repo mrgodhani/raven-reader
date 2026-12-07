@@ -1,0 +1,22 @@
+When we launched the new trail map last spring, we didn’t expect it to become the most visited page on the site. Here’s what we learned.
+
+The new map, with 42 marked trails & 7 huts.
+
+Why people actually use it
+
+Most visitors arrive from a search for a specific hut. They want three things:
+the distance,
+the climb,
+and whether it's open.
+
+Distance in km – always to one decimal
+Climb in metres…
+Opening status — updated daily
+
+“I planned the whole week from my phone,” one hiker wrote.
+
+Hut Altitude
+Lakeside 1,204 m
+Ridge 2,310 m
+
+Questions? Write to us. © 2026 Trail Club™.

@@ -608,6 +608,7 @@
       "bionic": "{#b}Bio{/b}nisch",
       "bionicTip": "Bionisches Lesen für diesen Artikel",
       "fullArticle": "Vollständiger Artikel",
+      "summarise": "Zusammenfassen",
       "share": "Teilen",
       "emailLink": "Link per E-Mail",
       "more": "Mehr…",
@@ -683,6 +684,25 @@
     "ready": "Überblick fertig",
     "nothingUnread": "Hier ist nichts mehr ungelesen.",
     "missingArticle": "Dieser Artikel ist nicht mehr in Ihrer Bibliothek"
+  },
+  "summary": {
+    "label": "Zusammenfassung",
+    "fromFeed": "aus dem Feed-Text",
+    "fromFull": "aus dem vollständigen Artikel",
+    "trimmed": "nur der erste Teil",
+    "fetching": "Vollständiger Artikel wird abgerufen…",
+    "reading": "Artikel wird gelesen…",
+    "tooShort": "Dieser Artikel ist zu kurz für eine Zusammenfassung.",
+    "stop": "Stopp",
+    "stopped": "Gestoppt",
+    "copy": "Kopieren",
+    "copied": "Zusammenfassung kopiert",
+    "again": "Erneut zusammenfassen",
+    "truncated": "Diese Zusammenfassung wurde vorzeitig beendet, weil dem Modell der Platz ausging.",
+    "ready": "Zusammenfassung fertig",
+    "failed": "Dieser Artikel konnte nicht zusammengefasst werden. {reason}",
+    "openSettings": "KI-Einstellungen öffnen",
+    "tryAgain": "Erneut versuchen"
   },
   "dialogs": {
     "cancel": "Abbrechen",
