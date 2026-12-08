@@ -76,6 +76,8 @@ export function createUpdateService(deps: UpdateServiceDeps): UpdateService {
   let timer: unknown = null
   let stopped = false
   let lastProgressAt = -Infinity
+  // Set once Restart has been pressed, so a second press can't re-enter electron-updater.
+  let installing = false
 
   const status = (): UpdateStatus => ({ ...phase, current: deps.current, mode, kind: deps.kind })
   const set = (next: UpdatePhase): void => {
@@ -172,6 +174,20 @@ export function createUpdateService(deps: UpdateServiceDeps): UpdateService {
     return running
   }
 
+  // A failed download, or a restart that can't install what was downloaded. A failed check also
+  // rejects check(), so it never arrives here.
+  function updateFailed(error: unknown): void {
+    if (phase.phase !== 'downloading' && phase.phase !== 'ready') return
+    installing = false
+    const result = failed(error)
+    set({
+      phase: 'error',
+      error: result === NO_UPDATE ? { code: 'update-failed' } : result,
+      lastCheckedAt
+    })
+    schedule(CHECK_INTERVAL_MS)
+  }
+
   deps.port?.on({
     onProgress(percent) {
       if (phase.phase !== 'downloading') return
@@ -186,17 +202,7 @@ export function createUpdateService(deps: UpdateServiceDeps): UpdateService {
       clear()
       set({ phase: 'ready', version })
     },
-    onError(error) {
-      // A failed check also rejects check(); only a failed download arrives here alone.
-      if (phase.phase !== 'downloading') return
-      const result = failed(error)
-      set({
-        phase: 'error',
-        error: result === NO_UPDATE ? { code: 'update-failed' } : result,
-        lastCheckedAt
-      })
-      schedule(CHECK_INTERVAL_MS)
-    }
+    onError: updateFailed
   })
 
   return {
@@ -205,7 +211,14 @@ export function createUpdateService(deps: UpdateServiceDeps): UpdateService {
     },
     check,
     install() {
-      if (phase.phase === 'ready') deps.port?.quitAndInstall()
+      if (phase.phase !== 'ready' || installing) return
+      installing = true
+      try {
+        deps.port?.quitAndInstall()
+      } catch (error) {
+        // The installer can fail before the app quits; say so instead of leaving a dead button.
+        updateFailed(error)
+      }
     },
     setPrefs(next) {
       prefs = next
