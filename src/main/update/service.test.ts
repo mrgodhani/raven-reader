@@ -265,6 +265,51 @@ describe('createUpdateService', () => {
       expect(port.installs).toBe(1)
     })
 
+    describe('restarting into a ready update', () => {
+      async function ready() {
+        const parts = setup()
+        void parts.service.check()
+        await parts.port.answer({ version: '2.1.0' })
+        parts.port.events.onDownloaded('2.1.0')
+        return parts
+      }
+
+      it('shows an error the installer reports after the update is ready', async () => {
+        const { port, service } = await ready()
+        service.install()
+        port.events.onError(Object.assign(new Error('unlink failed'), { code: 'EACCES' }))
+        expect(service.status()).toMatchObject({ phase: 'error', error: { code: 'update-disk' } })
+      })
+
+      it('shows an error when the installer fails on the spot', async () => {
+        const { port, service } = await ready()
+        port.quitAndInstall = () => {
+          throw new Error('APPIMAGE env is not defined')
+        }
+        expect(() => service.install()).not.toThrow()
+        expect(service.status()).toMatchObject({ phase: 'error', error: { code: 'update-failed' } })
+      })
+
+      it('starts the restart once, however often the button is pressed', async () => {
+        const { port, service } = await ready()
+        service.install()
+        service.install()
+        expect(port.installs).toBe(1)
+      })
+
+      it('lets the reader check again after a failed restart', async () => {
+        const { port, service } = await ready()
+        service.install()
+        port.events.onError(new Error('boom'))
+        void service.check()
+        expect(port.checks).toBe(2)
+        await port.answer({ version: '2.1.0' })
+        port.events.onDownloaded('2.1.0')
+        service.install()
+        expect(port.installs).toBe(2)
+      })
+    })
+
     it('reports a failed check as a code and tries again on schedule', async () => {
       const { port, service } = setup()
       service.start()
