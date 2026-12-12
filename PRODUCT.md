@@ -67,7 +67,7 @@ Constraints:
 Decided against or undecided:
 
 - A dedicated keyboard-shortcut system is not a product requirement (deselected 2026-11-28). Standard keyboard access and focus order still apply.
-- Window size (decided 2026-11-29): the window can't be made narrower than 1024 px, a landscape tablet. The sidebar and article list keep minimum widths (17% and 28%) that hold at that size, so neither overflows.
+- Window size (decided 2026-11-29, revised 2026-12-12): the window can't be made narrower than 1240 px (it was 1024). The sidebar and article list keep minimum widths (17% and 28%) that hold at that size, so neither overflows; the wider floor leaves room for long translations such as German.
 - A per-feed "always open the full article" option is decided against for V1 (2026-11-29).
 - Full text in search is not in V1 (2026-11-29). Changing that needs asking first.
 - Notifications and multi-window are not specified yet. Ask before adding them.
