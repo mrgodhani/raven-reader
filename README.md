@@ -186,3 +186,7 @@ Settings are written to `<userData>/raven/settings.json` as they change, and the
 ## Sample content credits
 
 Sample publications are fictional and use reserved `.example` domains. Thumbnails are Unsplash photos used under the Unsplash License, with each photographer credited in the app and listed in `src/renderer/src/assets/sample/photos/credits.json`. The two videos are Blender Foundation open movies (CC BY) from Blender's official YouTube channel. The podcast audio is a generated 30-second tone.
+
+## License
+
+Raven Reader is released under the [MIT License](LICENSE).
