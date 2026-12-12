@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -16,6 +15,11 @@ const open = defineModel<boolean>('open', { default: false })
 defineProps<{ title: string; description: string; confirmLabel: string; destructive?: boolean }>()
 const emit = defineEmits<{ confirm: [] }>()
 const { t } = useI18n()
+
+function confirm(): void {
+  emit('confirm')
+  open.value = false
+}
 </script>
 
 <template>
@@ -31,13 +35,16 @@ const { t } = useI18n()
         <AlertDialogCancel :class="buttonVariants({ variant: 'outline', size: 'sm' })">{{
           t('dialogs.cancel')
         }}</AlertDialogCancel>
-        <AlertDialogAction
+        <!-- Not AlertDialogAction: it closes the dialog first, and callers clear their pending
+             target on close, so their confirm handler would find nothing to act on. -->
+        <button
+          type="button"
           data-action="confirm"
           :class="buttonVariants({ variant: destructive ? 'destructive' : 'default', size: 'sm' })"
-          @click="emit('confirm')"
+          @click="confirm"
         >
           {{ confirmLabel }}
-        </AlertDialogAction>
+        </button>
       </AlertDialogFooter>
     </AlertDialogContent>
   </AlertDialog>
