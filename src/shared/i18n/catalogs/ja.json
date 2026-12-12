@@ -841,6 +841,15 @@
     "errorTitle": "Raven Readerを起動できません",
     "errorBody": "ライブラリを設定できませんでした。アプリを再インストールすると解決する場合があります。"
   },
+  "moveToApplications": {
+    "title": "Raven Reader を「アプリケーション」フォルダへ移動しますか？",
+    "message": "Raven Reader は「アプリケーション」フォルダからでないと自身を更新できません。今すぐ移動しますか？移動後に再起動します。",
+    "move": "「アプリケーション」へ移動",
+    "keep": "移動しない",
+    "conflictTitle": "「アプリケーション」内のコピーを置き換えますか？",
+    "conflictMessage": "「アプリケーション」にはすでに Raven Reader のコピーがあります。このコピーで置き換えますか？",
+    "replace": "置き換える"
+  },
   "tray": {
     "open": "Ravenを開く",
     "refreshNow": "今すぐ更新",

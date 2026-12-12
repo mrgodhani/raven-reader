@@ -841,6 +841,15 @@
     "errorTitle": "Raven Reader 无法启动",
     "errorBody": "无法设置它的资料库。重新安装应用可能会解决此问题。"
   },
+  "moveToApplications": {
+    "title": "要将 Raven Reader 移到“应用程序”文件夹吗？",
+    "message": "Raven Reader 只能从“应用程序”文件夹中更新自己。现在移过去吗？之后会自动重启。",
+    "move": "移到“应用程序”",
+    "keep": "不移动",
+    "conflictTitle": "要替换“应用程序”中的副本吗？",
+    "conflictMessage": "“应用程序”中已有一个 Raven Reader。要用当前这个替换它吗？",
+    "replace": "替换"
+  },
   "tray": {
     "open": "打开 Raven",
     "refreshNow": "立即刷新",

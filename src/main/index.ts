@@ -23,7 +23,8 @@ import { articleForSummary, saveSummary, summaryFor } from './db/summary'
 import { chooseProfile } from './db/profile'
 import { openProfileSafely } from './db/recovery'
 import { createLibraryRepository } from './db/repository'
-import { startupErrorMessage } from './dialogOptions'
+import { moveToApplicationsOptions, replaceCopyOptions, startupErrorMessage } from './dialogOptions'
+import { offerMoveToApplications } from './moveToApplications'
 import {
   applyChromiumLanguage,
   createMainLanguage,
@@ -152,6 +153,26 @@ if (process.platform === 'linux') applyChromiumLanguage(startLocale, app.command
 
 app.whenReady().then(async () => {
   electronApp.setAppUserModelId('app.ravenreader')
+
+  // First, before the library, the timers or a window exist, so a relaunch from Applications cuts
+  // nothing short. macOS only; the dialogs follow the startup language.
+  const moveStore = createJsonStore(join(userData, 'raven'))
+  const startT = translatorFor(startLocale)
+  const moved = await offerMoveToApplications({
+    platform: process.platform,
+    packaged: app.isPackaged,
+    inApplications: () => app.isInApplicationsFolder(),
+    declined: async () => moveStore.read('move-to-applications').then((v) => v !== undefined),
+    remember: () => moveStore.write('move-to-applications', { declined: true }),
+    ask: async () => {
+      const { response } = await dialog.showMessageBox(moveToApplicationsOptions(startT))
+      return response === 0 ? 'move' : 'keep'
+    },
+    confirmReplace: () => dialog.showMessageBoxSync(replaceCopyOptions(startT)) === 0,
+    move: (conflictHandler) => app.moveToApplicationsFolder({ conflictHandler }),
+    log: (error) => console.warn('Move to Applications', error)
+  })
+  if (moved === 'relaunching') return
 
   // YouTube's privacy-enhanced player refuses embeds without a referrer; file:// pages send none.
   session.defaultSession.webRequest.onBeforeSendHeaders(

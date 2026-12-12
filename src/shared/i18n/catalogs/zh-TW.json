@@ -841,6 +841,15 @@
     "errorTitle": "Raven Reader 無法啟動",
     "errorBody": "無法設定它的資料庫。重新安裝 App 可能會解決此問題。"
   },
+  "moveToApplications": {
+    "title": "要將 Raven Reader 移到「應用程式」資料夾嗎？",
+    "message": "Raven Reader 只能從「應用程式」資料夾更新自己。現在移過去嗎？之後會自動重新啟動。",
+    "move": "移到「應用程式」",
+    "keep": "不移動",
+    "conflictTitle": "要取代「應用程式」中的副本嗎？",
+    "conflictMessage": "「應用程式」中已有一份 Raven Reader。要用目前這份取代嗎？",
+    "replace": "取代"
+  },
   "tray": {
     "open": "開啟 Raven",
     "refreshNow": "立即重新整理",

@@ -882,6 +882,15 @@
     "errorTitle": "Raven Reader başlatılamıyor",
     "errorBody": "Kitaplığı kurulamadı. Uygulamayı yeniden yüklemek sorunu çözebilir."
   },
+  "moveToApplications": {
+    "title": "Raven Reader Uygulamalar klasörüne taşınsın mı?",
+    "message": "Raven Reader kendini yalnızca Uygulamalar klasöründen güncelleyebilir. Şimdi oraya taşınsın mı? Ardından yeniden başlatılır.",
+    "move": "Uygulamalar’a Taşı",
+    "keep": "Taşıma",
+    "conflictTitle": "Uygulamalar’daki kopya değiştirilsin mi?",
+    "conflictMessage": "Uygulamalar’da zaten bir Raven Reader kopyası var. Bununla değiştirilsin mi?",
+    "replace": "Değiştir"
+  },
   "tray": {
     "open": "Raven’ı aç",
     "refreshNow": "Şimdi yenile",
