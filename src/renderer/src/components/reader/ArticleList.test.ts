@@ -286,3 +286,58 @@ describe('ArticleList Catch up button', () => {
     expect(ui.returnToCatchUp).toBe(false)
   })
 })
+
+describe('ArticleList row menu', () => {
+  const menuItem = (text: string): HTMLElement | undefined =>
+    [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((el) =>
+      el.textContent?.includes(text)
+    )
+
+  it('acts on the row that was right-clicked, then on the next one', async () => {
+    useSettingsStore().state.unreadOnly = false
+    const w = mount(ArticleList, { attachTo: document.body })
+    await flushPromises()
+    const library = useLibraryStore()
+    const rows = w.findAll('[data-article-id]')
+    const [first, second] = rows.map((r) => r.attributes('data-article-id')!)
+    library.setRead(first, false)
+    library.setRead(second, false)
+
+    await rows[0].trigger('contextmenu', { clientX: 10, clientY: 10 })
+    await vi.waitFor(() => expect(menuItem('Mark as read')).toBeDefined())
+    menuItem('Mark as read')!.click()
+    await flushPromises()
+    expect(library.stateFor(first).read).toBe(true)
+    expect(library.stateFor(second).read).toBe(false)
+
+    await rows[1].trigger('contextmenu', { clientX: 10, clientY: 40 })
+    await vi.waitFor(() => expect(menuItem('Mark as read')).toBeDefined())
+    menuItem('Mark as read')!.click()
+    await flushPromises()
+    expect(library.stateFor(second).read).toBe(true)
+    w.unmount()
+  })
+
+  it('offers “Mark as unread” and the favourite toggle for the row’s own state', async () => {
+    useSettingsStore().state.unreadOnly = false
+    const w = mount(ArticleList, { attachTo: document.body })
+    await flushPromises()
+    const library = useLibraryStore()
+    const rows = w.findAll('[data-article-id]')
+    const id = rows[0].attributes('data-article-id')!
+    library.setRead(id, true)
+    await flushPromises()
+
+    await rows[0].trigger('contextmenu', { clientX: 10, clientY: 10 })
+    await vi.waitFor(() => expect(menuItem('Mark as unread')).toBeDefined())
+    expect(menuItem('Add to favourites')).toBeDefined()
+    w.unmount()
+  })
+
+  it('uses one menu for the whole list, not one per row', async () => {
+    const w = mount(ArticleList, { global: { stubs: { teleport: true } } })
+    await flushPromises()
+    expect(w.findAll('[data-article-id]').length).toBeGreaterThan(5)
+    expect(w.findAll('[data-slot="context-menu-trigger"]')).toHaveLength(1)
+  })
+})

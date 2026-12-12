@@ -194,6 +194,30 @@ describe('when articles arrive or go', () => {
     expect(list.items.length).toBeGreaterThanOrEqual(had)
   })
 
+  it('keeps the row objects of unchanged articles, so only changed rows render again', async () => {
+    const list = useArticleListStore()
+    list.pageSize = 5
+    await list.reload()
+    await list.loadMore()
+    const before = [...list.items]
+    expect(before.length).toBeGreaterThan(5)
+
+    await list.refresh()
+    expect(list.items.every((a, i) => a === before[i])).toBe(true)
+
+    // One article changes under the list: only its row gets a new object.
+    const target = before[2]
+    await backend.setRead([target.id], !target.read)
+    await list.refresh()
+    expect(ids(list)).toEqual(before.map((a) => a.id))
+    list.items.forEach((a, i) => {
+      if (i === 2) {
+        expect(a).not.toBe(before[i])
+        expect(a.read).toBe(!target.read)
+      } else expect(a).toBe(before[i])
+    })
+  })
+
   it('forgets the articles of a feed that is deleted', async () => {
     const list = useArticleListStore()
     const library = useLibraryStore()

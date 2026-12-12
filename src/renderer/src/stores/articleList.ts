@@ -11,6 +11,37 @@ export const PAGE_SIZE = 100
 /** How long typing pauses before a search runs. */
 const SEARCH_DELAY_MS = 120
 
+/** Whether two summaries of one article say the same thing. */
+function sameSummary(a: ArticleSummary, b: ArticleSummary): boolean {
+  const x = a as unknown as Record<string, unknown>
+  const y = b as unknown as Record<string, unknown>
+  const keys = new Set([...Object.keys(x), ...Object.keys(y)])
+  for (const key of keys) {
+    if (x[key] === y[key]) continue
+    const left = x[key]
+    const right = y[key]
+    // The only nested value is `media`, a small plain object.
+    if (typeof left === 'object' && typeof right === 'object' && left && right) {
+      if (JSON.stringify(left) === JSON.stringify(right)) continue
+    }
+    return false
+  }
+  return true
+}
+
+/**
+ * `fresh` with each row swapped for the one already showing when nothing about it changed, so
+ * a re-read after a refresh run gives Vue the same objects and only the rows that moved or
+ * changed render again.
+ */
+function reuseUnchanged(showing: ArticleSummary[], fresh: ArticleSummary[]): ArticleSummary[] {
+  const byId = new Map(showing.map((a) => [a.id, a]))
+  return fresh.map((row) => {
+    const old = byId.get(row.id)
+    return old && sameSummary(old, row) ? old : row
+  })
+}
+
 /**
  * The articles of the open source, loaded a page at a time. The list starts over whenever the
  * source, account, unread-only setting or search changes, and picks up new or removed articles
@@ -122,7 +153,11 @@ export const useArticleListStore = defineStore('articleList', () => {
         cursor = page.next
       } while (cursor && rows.length < target)
       library.noteFlags(rows)
-      items.value = rows
+      const merged = reuseUnchanged(items.value, rows)
+      // The same rows in the same order: leave the list alone, so nothing re-renders.
+      if (merged.length !== items.value.length || merged.some((a, i) => a !== items.value[i])) {
+        items.value = merged
+      }
       next.value = cursor
     })
   }
