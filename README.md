@@ -98,7 +98,7 @@ Electron (electron-vite), Vue 3, TypeScript, Pinia, Tailwind CSS v4, shadcn-vue 
 
 ## Development
 
-Product truth lives in [PRODUCT.md](PRODUCT.md), the design system in [DESIGN.md](DESIGN.md), and architecture notes for contributors in [CLAUDE.md](CLAUDE.md).
+Want to contribute? Start with [CONTRIBUTING.md](CONTRIBUTING.md). Product truth lives in [PRODUCT.md](PRODUCT.md), the design system in [DESIGN.md](DESIGN.md), and architecture notes for contributors in [CLAUDE.md](CLAUDE.md).
 
 ## Run it from source
 
