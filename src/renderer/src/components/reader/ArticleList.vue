@@ -59,6 +59,14 @@ const scroller = ref<HTMLElement | null>(null)
 
 const articles = computed(() => list.visible)
 
+// The row the shared menu is open for, set as the right-click arrives.
+const menuId = ref<string | null>(null)
+const menuArticle = computed(() => articles.value.find((a) => a.id === menuId.value) ?? null)
+function aimMenu(event: MouseEvent): void {
+  const row = (event.target as Element | null)?.closest<HTMLElement>('[data-article-id]')
+  menuId.value = row?.dataset.articleId ?? null
+}
+
 const unread = computed(() => library.unreadCount(ui.source))
 
 watch(
@@ -234,10 +242,18 @@ const empty = computed(() => {
       class="min-h-0 flex-1 overflow-y-auto border-t border-border"
       @scroll.passive="loadMoreIfNear"
     >
-      <div v-if="articles.length" role="list">
-        <ContextMenu v-for="a in articles" :key="a.id">
-          <ContextMenuTrigger as-child>
-            <div role="listitem">
+      <ContextMenu v-if="articles.length">
+        <!-- One menu for the whole list, aimed at the row that was right-clicked: a menu per
+             row cost a few components each for every article scrolled through. -->
+        <ContextMenuTrigger as-child>
+          <div role="list" @contextmenu.capture="aimMenu">
+            <!-- Rows off screen skip layout and paint until they are scrolled near. -->
+            <div
+              v-for="a in articles"
+              :key="a.id"
+              role="listitem"
+              class="[contain-intrinsic-size:auto_76px] [content-visibility:auto]"
+            >
               <ArticleRow
                 :article="a"
                 :feed="library.feedsById.get(a.feedId)!"
@@ -249,33 +265,39 @@ const empty = computed(() => {
                 @select="open(a.id)"
               />
             </div>
-          </ContextMenuTrigger>
-          <ContextMenuContent class="w-56">
-            <ContextMenuItem @select="library.setRead(a.id, !library.stateFor(a.id).read)">
-              <component :is="library.stateFor(a.id).read ? CircleDot : Circle" />
+          </div>
+        </ContextMenuTrigger>
+        <ContextMenuContent class="w-56">
+          <template v-if="menuArticle">
+            <ContextMenuItem
+              @select="library.setRead(menuArticle.id, !library.stateFor(menuArticle.id).read)"
+            >
+              <component :is="library.stateFor(menuArticle.id).read ? CircleDot : Circle" />
               {{
-                library.stateFor(a.id).read ? t('list.menu.markUnread') : t('list.menu.markRead')
+                library.stateFor(menuArticle.id).read
+                  ? t('list.menu.markUnread')
+                  : t('list.menu.markRead')
               }}
             </ContextMenuItem>
-            <ContextMenuItem @select="library.toggleFavourite(a.id)">
+            <ContextMenuItem @select="library.toggleFavourite(menuArticle.id)">
               <Star />
               {{
-                library.stateFor(a.id).favourite
+                library.stateFor(menuArticle.id).favourite
                   ? t('list.menu.removeFavourite')
                   : t('list.menu.addFavourite')
               }}
             </ContextMenuItem>
             <ContextMenuSeparator />
-            <ContextMenuItem @select="openExternal(a.url)"
+            <ContextMenuItem @select="openExternal(menuArticle.url)"
               ><ExternalLink class="rtl:-scale-x-100" />
               {{ t('list.menu.openInBrowser') }}</ContextMenuItem
             >
-            <ContextMenuItem @select="copyLink(a.url)"
+            <ContextMenuItem @select="copyLink(menuArticle.url)"
               ><Link2 /> {{ t('list.menu.copyLink') }}</ContextMenuItem
             >
-          </ContextMenuContent>
-        </ContextMenu>
-      </div>
+          </template>
+        </ContextMenuContent>
+      </ContextMenu>
 
       <p
         v-if="articles.length && list.loading"
