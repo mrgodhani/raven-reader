@@ -72,6 +72,10 @@ Pull requests are **squash-merged**, so the PR title becomes the commit on `mast
 
 Don't bump the version or create tags. Releases are cut by maintainers; see [Releasing](README.md#releasing).
 
+## Security
+
+Report vulnerabilities privately, following [SECURITY.md](SECURITY.md), not in a public issue or pull request.
+
 ## Conduct
 
 Be kind and assume good faith. Critique the code, not the person.
