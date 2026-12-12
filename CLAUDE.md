@@ -27,11 +27,14 @@ npx vitest run src/renderer/src/lib/opml.test.ts -t "round-trips"   # one test b
 npm run typecheck    # tsc (main/preload/shared) + vue-tsc (renderer)
 npm run lint         # eslint (includes prettier); `npm run format` rewrites files
 npx electron-vite build   # production bundle without packaging
+RAVEN_STARTUP_TRACE=1 <app>   # prints the time of each startup stage (main process, then first render)
 ```
 
 Work is test-first: write the failing Vitest / Vue Test Utils test, then the code. Tests (`npm test` and `npm run test:db`), typecheck and lint must all pass before a change is done. CI (`.github/workflows/ci.yml`) runs the same checks on every PR into `main` and every push to `main`; `db-perf` (the 50,000-article timing gates) is a separate, non-required job.
 
 ## Architecture
+
+**Startup.** `src/renderer/src/lib/startup.ts` (`runStartup`) orders the renderer's start: settings, then the language and the library together, then mount; the refresh, proxy, AI, sync and update stores start after the mount (before it in a dev preview). Settings and the Add feed dialog are async components in `App.vue` (`bundle.arch.test.ts` keeps them out of the launch bundle). Keep first-paint work to what the reader needs to draw.
 
 **Process split.** All network, file and keychain access happens in the main process. The renderer is sandboxed (CSP, `sandbox: true`) and reaches the main process only through the typed `RavenApi` bridge:
 
