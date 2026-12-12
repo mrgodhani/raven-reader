@@ -239,3 +239,43 @@ jobs:
             args+=(--prerelease)
           fi
           gh release create "$TAG" "${args[@]}" release-files/*
+
+  # Pushes the x64 snap that the release job just attached to the GitHub Release to the Snap
+  # Store, so snap installs get store-managed updates. Runs only after the Release exists, and
+  # never on a dry run. A failure here leaves the GitHub Release intact; re-run this job.
+  # The only secret is SNAPCRAFT_STORE_CREDENTIALS, limited to this one snap (see README).
+  snap-store:
+    needs: [version, release]
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-linux-x64
+          path: snap-files
+      - name: Install snapcraft
+        # Same channel as the build legs: snapcraft 9 dropped core20.
+        run: sudo snap install snapcraft --classic --channel=8.x/stable
+      - name: Upload to the Snap Store
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+          PRERELEASE: ${{ needs.version.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SNAPCRAFT_STORE_CREDENTIALS" ]; then
+            echo "::error::Repository secret SNAPCRAFT_STORE_CREDENTIALS is not set; the snap was not published."
+            exit 1
+          fi
+          shopt -s nullglob
+          files=(snap-files/*.snap)
+          if [ "${#files[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one .snap file, found ${#files[@]}."
+            exit 1
+          fi
+          # A pre-release goes to beta, so stable installs never get it.
+          if [ "$PRERELEASE" = "true" ]; then
+            snapcraft upload --release=beta "${files[0]}"
+          else
+            snapcraft upload --release=stable "${files[0]}"
+          fi
