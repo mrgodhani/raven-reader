@@ -4,6 +4,7 @@
   "description": "A calm, local-first desktop reader for RSS, podcasts and YouTube.",
   "main": "./out/main/index.js",
   "author": "Meet Godhani",
+  "license": "MIT",
   "homepage": "https://github.com/mrgodhani/raven-reader",
   "repository": {
     "type": "git",
