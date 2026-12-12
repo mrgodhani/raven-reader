@@ -11,7 +11,27 @@ const USER_AGENT = 'RavenReader/1.0 (+https://ravenreader.app)'
 const ACCEPT =
   'application/rss+xml, application/atom+xml, application/feed+json, application/xml;q=0.9, text/xml;q=0.9, text/html;q=0.8, */*;q=0.5'
 
-const PAGE_ACCEPT = 'text/html, application/xhtml+xml;q=0.9, */*;q=0.5'
+const PAGE_ACCEPT = 'text/html, application/xhtml+xml;q=0.9, application/xml;q=0.8, */*;q=0.5'
+
+// An article's own web page is read the way a browser reads it. Many sites (CDNs and bot filters
+// especially) answer 403 to a named feed reader or to a request with no browser headers, though
+// the same page opens fine for the reader. Feeds keep the honest Raven user agent. No cookies and
+// no referrer are ever sent, so nothing about the reader goes with it.
+const PAGE_USER_AGENT =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+
+const PAGE_HEADERS: Record<string, string> = {
+  'User-Agent': PAGE_USER_AGENT,
+  Accept: PAGE_ACCEPT,
+  'Accept-Language': 'en-US,en;q=0.9',
+  'Upgrade-Insecure-Requests': '1',
+  'Sec-Fetch-Dest': 'document',
+  'Sec-Fetch-Mode': 'navigate',
+  'Sec-Fetch-Site': 'none',
+  'Sec-Fetch-User': '?1'
+}
+
+const FEED_HEADERS: Record<string, string> = { 'User-Agent': USER_AGENT, Accept: ACCEPT }
 
 export interface FetchOptions {
   fetchImpl?: typeof fetch
@@ -208,8 +228,7 @@ export async function fetchText(url: string, options: FetchOptions = {}): Promis
         redirect: 'manual' as const,
         signal,
         headers: {
-          'User-Agent': USER_AGENT,
-          Accept: expect === 'page' ? PAGE_ACCEPT : ACCEPT,
+          ...(expect === 'page' ? PAGE_HEADERS : FEED_HEADERS),
           ...(originOf(current) === firstOrigin ? validators : {})
         }
       }
