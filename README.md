@@ -81,10 +81,10 @@ Off until you switch it on in Settings › AI, then on your own key for **Claude
 
 Download the latest build from [**Releases**](https://github.com/mrgodhani/raven-reader/releases/latest):
 
-| Platform | Files                                           |
-| -------- | ----------------------------------------------- |
-| macOS    | `.dmg` and `.zip`, Apple silicon and Intel      |
-| Linux    | `.AppImage`, `.deb` (x64 and arm64), snap (x64) |
+| Platform | Files                                                                   |
+| -------- | ----------------------------------------------------------------------- |
+| macOS    | `.dmg` and `.zip`, Apple silicon and Intel                              |
+| Linux    | `.AppImage`, `.deb` (x64 and arm64), snap (x64, also on the Snap Store) |
 
 There is no Windows build.
 
@@ -150,6 +150,7 @@ What a release run does:
 2. `verify` runs lint, typecheck, `npm test` and `npm run test:db` on the commit being released.
 3. `build` runs four legs, each on a native runner so `better-sqlite3` matches its architecture: macOS arm64 and x64 (`.dmg`, `.zip`, signed and notarized) and Linux x64 and arm64 (`.AppImage`, `.deb`, and `.snap` on x64 only). Each leg builds only its own architecture. snapcraft is pinned to 8.x, because electron-builder's snap template uses `core20`, and the template exists only for x64, so an arm64 snap would need a build VM the runner lacks. A failed leg stops the release.
 4. `release` merges the two macOS update files into one `latest-mac.yml` (`scripts/merge-mac-update-info.mjs`), checks that every installer and every update file is present and matches (version, file names and SHA-512, in `scripts/release-files.mjs`), then creates the tag on the commit that was built and publishes the Release with the files attached. This is the only job with write access.
+5. `snap-store` uploads the x64 snap to the Snap Store once the Release exists: to `stable`, or to `beta` for a pre-release. It never runs on a dry run. If it fails, the GitHub Release stays as it is; re-run the failed job from the Actions page.
 
 **Update metadata.** The app updates itself from these files (`spec/SPEC-auto-update.md`): `latest-mac.yml` lists both macOS zips (each mac leg names its own `latest-mac-<arch>.yml` and the release job merges them), and `latest-linux.yml` and `latest-linux-arm64.yml` cover the AppImages. A .deb or snap install only reads the version from `latest-linux.yml` and points the reader to the release page. Never delete or rename these files on a published release: installed copies read them to find the next version.
 
@@ -165,9 +166,24 @@ Release notes are generated from the pull requests merged since the previous `v2
 | `APPLE_APP_SPECIFIC_PASSWORD` | app-specific password for that Apple ID                       |
 | `APPLE_TEAM_ID`               | the developer team ID                                         |
 
+**Snap Store.** The snap is published as `raven-reader` ([snapcraft.io/raven-reader](https://snapcraft.io/raven-reader)). One more repository secret, used only by the `snap-store` job:
+
+| Secret                        | What                                                                         |
+| ----------------------------- | ---------------------------------------------------------------------------- |
+| `SNAPCRAFT_STORE_CREDENTIALS` | the contents of the file written by `snapcraft export-login` (command below) |
+
+Run this once as the snap's owner, paste the file's contents into the secret, then delete the file:
+
+```bash
+snapcraft export-login --snaps raven-reader \
+  --acls package_access,package_push,package_release credentials.txt
+```
+
+Credentials expire (the command's `--expires` option sets how long), so renew the secret when an upload fails with an authorization error.
+
 **Dry run.** Actions → Release → Run workflow with `dry_run` ticked builds, signs and notarizes every target and checks the installers, but publishes nothing. Use it after changing the build or the secrets.
 
-Not yet in place: Windows builds, an arm64 snap, and the Snap Store.
+Not yet in place: Windows builds and an arm64 snap.
 
 ## Where things live
 

@@ -247,6 +247,46 @@ describe('release.yml', () => {
     })
   })
 
+  describe('Snap Store', () => {
+    const job = wf.jobs['snap-store']
+    const steps = (): Array<Record<string, string>> => job.steps
+
+    it('runs only after the GitHub Release exists, and never on a dry run', () => {
+      expect(job.needs).toEqual(expect.arrayContaining(['version', 'release']))
+      expect(job.if).toContain('dry_run')
+    })
+
+    it('has read-only repository access and takes no GitHub token', () => {
+      expect(job.permissions ?? wf.permissions).toEqual({ contents: 'read' })
+      expect(JSON.stringify(job)).not.toMatch(/GH_TOKEN|GITHUB_TOKEN/)
+    })
+
+    it('hands the store credentials to the upload step alone', () => {
+      const withSecrets = steps().filter((s) => JSON.stringify(s).includes('secrets.'))
+      expect(withSecrets).toHaveLength(1)
+      expect(withSecrets[0].run).toContain('snapcraft upload')
+      expect(JSON.stringify(withSecrets[0].env)).toContain('secrets.SNAPCRAFT_STORE_CREDENTIALS')
+      // Only the Snap Store job may see them: the build and release jobs build and publish files.
+      for (const other of ['verify', 'build', 'release']) {
+        expect(JSON.stringify(wf.jobs[other])).not.toContain('SNAPCRAFT')
+      }
+    })
+
+    it('uploads the x64 snap, to stable for a release and to beta for a pre-release', () => {
+      const upload = steps().find((s) => s.run?.includes('snapcraft upload'))
+      expect(upload?.run).toContain('--release=stable')
+      expect(upload?.run).toContain('--release=beta')
+      expect(upload?.run).toMatch(/\.snap/)
+      const download = steps().find((s) => s.uses?.startsWith('actions/download-artifact'))
+      expect(JSON.stringify(download)).toContain('dist-linux-x64')
+    })
+
+    it('uses the same pinned snapcraft the build does', () => {
+      const install = steps().find((s) => s.run?.includes('snap install snapcraft'))
+      expect(install?.run).toContain('--channel=8.x/stable')
+    })
+  })
+
   it('writes release notes from merged PRs, from the previous v2 tag', () => {
     expect(text).toContain('--generate-notes')
     expect(text).toContain('--notes-start-tag')
