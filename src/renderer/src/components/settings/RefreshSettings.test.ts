@@ -44,4 +44,15 @@ describe('RefreshSettings', () => {
     expect(w.get('[data-action="keep-running"]').attributes('disabled')).toBeDefined()
     w.unmount()
   })
+
+  it('does not commit a schedule longer than main accepts, and says it is invalid', async () => {
+    const settings = useSettingsStore()
+    settings.state.refresh.mode = 'cron'
+    const before = settings.state.refresh.cron
+    const w = mount(RefreshSettings, { attachTo: document.body })
+    await w.get('input[aria-invalid]').setValue(`${'0,'.repeat(55)}000 * * * *`)
+    expect(settings.state.refresh.cron).toBe(before)
+    expect(w.get('#cron-help').text()).toContain('isn’t valid cron syntax')
+    w.unmount()
+  })
 })

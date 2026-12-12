@@ -6,6 +6,7 @@ import { initI18n } from '@/composables/useI18n'
 import { createMemoryBackend } from '@/lib/persist'
 import { useSettingsStore } from '@/stores/settings'
 import { useI18nTestReset } from '@/test/i18nSetup'
+import { PROXY_MAX_BYPASS, PROXY_MAX_FIELD } from '@shared/proxy'
 import ProxySettings from './ProxySettings.vue'
 
 useI18nTestReset()
@@ -97,5 +98,13 @@ describe('ProxySettings', () => {
       proxy: { ...MANUAL, username: 'me', hasPassword: true }
     })
     expect(w.text()).not.toContain(SOCKS_LINE)
+  })
+
+  it('stops the host, username and bypass fields at the lengths main accepts', async () => {
+    const w = await setup({ desktop: true, proxy: MANUAL })
+    const limit = (id: string) => w.get(`#${id}`).attributes('maxlength')
+    expect(limit('proxy-host')).toBe(String(PROXY_MAX_FIELD))
+    expect(limit('proxy-user')).toBe(String(PROXY_MAX_FIELD))
+    expect(limit('proxy-bypass')).toBe(String(PROXY_MAX_BYPASS))
   })
 })

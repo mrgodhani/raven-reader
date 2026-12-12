@@ -99,6 +99,18 @@ describe('refresh store', () => {
     expect(driver.now).toHaveBeenCalledTimes(1)
   })
 
+  it('under dev:web (no bridge) uses the web driver: init works and Refresh now runs', async () => {
+    expect((window as unknown as { api?: unknown }).api).toBeUndefined()
+    const store = useRefreshStore()
+    await store.init()
+    expect(store.status.phase).toBe('idle')
+    await store.refreshNow()
+    await nextTick()
+    expect(store.canRefresh).toBe(true)
+    expect(store.status.phase).toBe('idle')
+    expect(store.status.lastRunAt).not.toBeNull()
+  })
+
   const account = (service: 'miniflux' | 'feedbin') => ({
     id: `${service}-1`,
     service,

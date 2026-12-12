@@ -168,6 +168,86 @@ describe('the source tree', () => {
   })
 })
 
+// ---- Rule 4: the accounts cleaning rules are main-process only (the renderer never rewrites an account) ----
+// `src/shared/settingsMirror.ts` is imported by the renderer, so a file under `src/shared/` that
+// imported `accountRefs` would pull it into the renderer transitively. Only `src/main/` may.
+
+const ACCOUNT_REFS_IMPORT = /(?:from|import)\s*\(?\s*['"][^'"]*\/accountRefs(?:\.(?:ts|js))?['"]/
+const ACCOUNT_REFS_TEST = 'src/shared/sync/accountRefs.test.ts'
+
+export function accountRefsImporters(sources: Readonly<Record<string, string>>): string[] {
+  return Object.entries(sources)
+    .filter(([, source]) => ACCOUNT_REFS_IMPORT.test(source))
+    .map(([path]) => path)
+}
+
+export function accountRefsViolations(sources: Readonly<Record<string, string>>): {
+  outsideMain: string[]
+  inShared: string[]
+  inRenderer: string[]
+} {
+  const importers = accountRefsImporters(sources)
+  return {
+    outsideMain: importers.filter((p) => !p.startsWith('src/main/') && p !== ACCOUNT_REFS_TEST),
+    inShared: importers.filter((p) => p.startsWith('src/shared/') && p !== ACCOUNT_REFS_TEST),
+    inRenderer: importers.filter((p) => p.startsWith('src/renderer/'))
+  }
+}
+
+describe('the accounts cleaning rules', () => {
+  it('are imported only by src/main/ and their own test', () => {
+    expect(accountRefsViolations(SOURCES).outsideMain).toEqual([])
+  })
+
+  it('are imported by nothing else under src/shared/, by value or by type', () => {
+    expect(accountRefsViolations(SOURCES).inShared).toEqual([])
+  })
+
+  it('are imported by nothing under src/renderer/', () => {
+    expect(accountRefsViolations(SOURCES).inRenderer).toEqual([])
+  })
+
+  it('are in fact imported from src/main/ (the scan finds something)', () => {
+    expect(accountRefsImporters(SOURCES).some((p) => p.startsWith('src/main/'))).toBe(true)
+  })
+
+  it('matches the import in every form', () => {
+    for (const s of [
+      "import { x } from '@shared/sync/accountRefs'",
+      "import { x } from '../../../shared/sync/accountRefs'",
+      "import { x } from './accountRefs'",
+      "import type { X } from './accountRefs'",
+      "const m = await import('@shared/sync/accountRefs')",
+      "export { x } from '@shared/sync/accountRefs'",
+      "import { x } from '@shared/sync/accountRefs.ts'",
+      "import { x } from './accountRefs.js'",
+      "import('./accountRefs.ts')"
+    ]) {
+      expect(ACCOUNT_REFS_IMPORT.test(s), s).toBe(true)
+    }
+    for (const s of [
+      "import { x } from '@shared/sync/types'",
+      "import { x } from './accountRefsExtra'",
+      "import { x } from './myaccountRefs'"
+    ]) {
+      expect(ACCOUNT_REFS_IMPORT.test(s), s).toBe(false)
+    }
+  })
+
+  it('flags a violation in main-only, shared and renderer files', () => {
+    const imp = "import { x } from '@shared/sync/accountRefs'"
+    const v = accountRefsViolations({
+      'src/main/sync/ipc.ts': imp,
+      [ACCOUNT_REFS_TEST]: "import { x } from './accountRefs'",
+      'src/shared/settingsMirror.ts': imp,
+      'src/renderer/src/stores/x.ts': imp
+    })
+    expect(v.outsideMain).toEqual(['src/shared/settingsMirror.ts', 'src/renderer/src/stores/x.ts'])
+    expect(v.inShared).toEqual(['src/shared/settingsMirror.ts'])
+    expect(v.inRenderer).toEqual(['src/renderer/src/stores/x.ts'])
+  })
+})
+
 describe('the rules themselves', () => {
   it('flags wire details outside the adapter and ignores the adapter and exempt folders', () => {
     expect(wireLeaks('src/main/sync/engine.ts', "get('/v2/entries.json')")).toHaveLength(1)

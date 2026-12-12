@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { KeyRound } from '@lucide/vue'
 import { toast } from 'vue-sonner'
+import { PROXY_MAX_BYPASS, PROXY_MAX_FIELD } from '@shared/proxy'
 import Trans from '@/components/i18n/Trans.vue'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -126,6 +127,7 @@ async function removePassword(): Promise<void> {
           <Input
             id="proxy-host"
             v-model="proxy.host"
+            :maxlength="PROXY_MAX_FIELD"
             spellcheck="false"
             dir="ltr"
             :placeholder="EXAMPLE_HOST"
@@ -159,7 +161,13 @@ async function removePassword(): Promise<void> {
               >
             </Trans>
           </Label>
-          <Input id="proxy-user" v-model="proxy.username" spellcheck="false" autocomplete="off" />
+          <Input
+            id="proxy-user"
+            v-model="proxy.username"
+            :maxlength="PROXY_MAX_FIELD"
+            spellcheck="false"
+            autocomplete="off"
+          />
         </div>
         <div class="grid gap-2">
           <Label for="proxy-pass" class="text-[13px]">{{ t('settings.proxy.password') }}</Label>
@@ -192,6 +200,7 @@ async function removePassword(): Promise<void> {
         <Textarea
           id="proxy-bypass"
           v-model="proxy.bypass"
+          :maxlength="PROXY_MAX_BYPASS"
           rows="2"
           spellcheck="false"
           dir="ltr"

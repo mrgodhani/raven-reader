@@ -5,6 +5,7 @@
 // shaped like ipcMain.
 import type { CodedError } from '../../shared/errors'
 import type { SecretResult } from '../../shared/types'
+import { MAX_ACCOUNTS } from '../../shared/sync/accountRefs'
 import { serviceOf } from '../../shared/sync/services'
 import {
   parseVerifyInput,
@@ -15,7 +16,6 @@ import { cleanAccountRefs, isAccountId, userServerUrlFor } from './accounts'
 import type { SyncService as SyncEngineService } from './service'
 
 const MAX_USERNAME = 500
-const MAX_ACCOUNTS = 1000
 
 type VerifyReply = { ok: true } | { ok: false; error: CodedError }
 

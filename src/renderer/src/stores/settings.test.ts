@@ -3,6 +3,8 @@ import { nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryBackend } from '@/lib/persist'
 import { useSettingsStore } from './settings'
+import { defaultSettings } from './defaults'
+import { aiSlice, proxySlice, refreshSlice, updatesSlice } from '@shared/settingsMirror'
 
 beforeEach(() => setActivePinia(createPinia()))
 afterEach(() => vi.unstubAllEnvs())
@@ -80,6 +82,111 @@ describe('settings store', () => {
     const gone = useSettingsStore()
     await gone.init(createMemoryBackend({ settings: { accounts: [], account: 'miniflux-1' } }))
     expect(gone.state.account).toBe('local')
+  })
+
+  describe('mirrored slices', () => {
+    it('repairs a saved refresh the way main does', async () => {
+      const store = useSettingsStore()
+      await store.init(
+        createMemoryBackend({
+          settings: {
+            refresh: {
+              mode: 'interval',
+              intervalMinutes: 0,
+              cron: '  0 8 * * *  ',
+              keepRunning: true
+            }
+          }
+        })
+      )
+      expect(store.state.refresh.intervalMinutes).toBe(30)
+      expect(store.state.refresh.cron).toBe('0 8 * * *')
+    })
+
+    it('repairs a saved proxy the way main does', async () => {
+      const store = useSettingsStore()
+      await store.init(
+        createMemoryBackend({
+          settings: {
+            proxy: {
+              mode: 'manual',
+              protocol: 'socks5',
+              host: '  proxy.example  ',
+              port: 70000,
+              username: ' me ',
+              hasPassword: true,
+              bypass: 'example.com'
+            }
+          }
+        })
+      )
+      expect(store.state.proxy).toEqual({
+        mode: 'manual',
+        protocol: 'socks5',
+        host: 'proxy.example',
+        port: null,
+        username: 'me',
+        hasPassword: true,
+        bypass: 'example.com'
+      })
+    })
+
+    it('leaves valid values unchanged', async () => {
+      const saved = {
+        refresh: { mode: 'cron', intervalMinutes: 60, cron: '0 8 * * *', keepRunning: false },
+        proxy: {
+          mode: 'manual',
+          protocol: 'http',
+          host: 'proxy.example',
+          port: 8080,
+          username: 'me',
+          hasPassword: true,
+          bypass: 'localhost'
+        },
+        updates: { autoCheck: false },
+        ai: { ...aiSlice.defaults(), enabled: true, provider: 'openai' }
+      }
+      const store = useSettingsStore()
+      await store.init(createMemoryBackend({ settings: structuredClone(saved) }))
+      expect(store.state.refresh).toEqual(saved.refresh)
+      expect(store.state.proxy).toEqual(saved.proxy)
+      expect(store.state.updates).toEqual(saved.updates)
+      expect(store.state.ai).toEqual(saved.ai)
+    })
+
+    it('never repairs accounts: main owns that list', async () => {
+      const accounts = [
+        {
+          id: 'Not An Id',
+          service: 'miniflux',
+          serverUrl: 'not a url',
+          username: '',
+          hasSecret: false,
+          addedAt: 'yesterday'
+        }
+      ]
+      const store = useSettingsStore()
+      await store.init(createMemoryBackend({ settings: { accounts: structuredClone(accounts) } }))
+      expect(JSON.stringify(store.state.accounts)).toBe(JSON.stringify(accounts))
+    })
+
+    it('repairs on load only, never while the reader types', async () => {
+      const store = useSettingsStore()
+      await store.init(createMemoryBackend())
+      store.state.refresh.intervalMinutes = 0
+      store.state.proxy.port = 70000
+      await nextTick()
+      expect(store.state.refresh.intervalMinutes).toBe(0)
+      expect(store.state.proxy.port).toBe(70000)
+    })
+
+    it('takes its defaults from the shared slices', () => {
+      const d = defaultSettings()
+      expect(d.refresh).toEqual(refreshSlice.defaults())
+      expect(d.proxy).toEqual(proxySlice.defaults())
+      expect(d.updates).toEqual(updatesSlice.defaults())
+      expect(d.ai).toEqual(aiSlice.defaults())
+    })
   })
 
   describe('language', () => {

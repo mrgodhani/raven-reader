@@ -3,6 +3,42 @@ import type { RefreshPrefs } from './types'
 
 export const DEFAULT_INTERVAL_MINUTES = 30
 
+export const DEFAULT_REFRESH_PREFS: RefreshPrefs = {
+  mode: 'interval',
+  intervalMinutes: 30,
+  cron: '0 7 * * *',
+  keepRunning: true
+}
+
+const MODES: readonly RefreshPrefs['mode'][] = ['interval', 'cron', 'manual']
+const MAX_INTERVAL_MINUTES = 31 * 24 * 60
+/** Longest cron expression kept; Settings stops a longer one too. */
+export const MAX_CRON_LENGTH = 120
+
+/** Repairs one field at a time: whatever isn't usable falls back to the default. */
+export function repairRefreshPrefs(value: unknown): RefreshPrefs {
+  const o = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>
+  const interval =
+    typeof o.intervalMinutes === 'number' && Number.isFinite(o.intervalMinutes)
+      ? Math.round(o.intervalMinutes)
+      : NaN
+  return {
+    mode: MODES.includes(o.mode as RefreshPrefs['mode'])
+      ? (o.mode as RefreshPrefs['mode'])
+      : DEFAULT_REFRESH_PREFS.mode,
+    intervalMinutes:
+      interval >= 1 && interval <= MAX_INTERVAL_MINUTES
+        ? interval
+        : DEFAULT_REFRESH_PREFS.intervalMinutes,
+    cron:
+      typeof o.cron === 'string' && o.cron.trim().length > 0 && o.cron.length <= MAX_CRON_LENGTH
+        ? o.cron.trim()
+        : DEFAULT_REFRESH_PREFS.cron,
+    keepRunning:
+      typeof o.keepRunning === 'boolean' ? o.keepRunning : DEFAULT_REFRESH_PREFS.keepRunning
+  }
+}
+
 interface CronSchedule {
   minutes: number[]
   hours: number[]

@@ -1,5 +1,6 @@
 import type { RefreshPrefs } from '@shared/types'
 import type { MessageKey, Translate } from '@shared/i18n/translate'
+import { MAX_CRON_LENGTH } from '@shared/refresh'
 import { englishT } from './englishT'
 
 const FIELDS: readonly { key: MessageKey; min: number; max: number }[] = [
@@ -26,8 +27,15 @@ function checkPart(part: string, min: number, max: number): 'range' | 'shape' | 
 
 /** Validates a standard five-field cron expression and explains the first problem found. */
 export function validateCron(expr: string, t: Translate = englishT): CronCheck {
-  const parts = expr.trim().split(/\s+/).filter(Boolean)
+  const trimmed = expr.trim()
+  const parts = trimmed.split(/\s+/).filter(Boolean)
   if (parts.length !== 5) return { ok: false, error: t('cron.shape') }
+  if (trimmed.length > MAX_CRON_LENGTH) {
+    // Main keeps no schedule this long, so say it is not valid cron, naming the longest field.
+    const i = parts.reduce((best, p, n) => (p.length > parts[best].length ? n : best), 0)
+    const value = parts[i].length > 24 ? `${parts[i].slice(0, 24)}…` : parts[i]
+    return { ok: false, error: t('cron.syntax', { field: t(FIELDS[i].key), value }) }
+  }
   for (let i = 0; i < 5; i++) {
     const { key, min, max } = FIELDS[i]
     for (const piece of parts[i].split(',')) {
