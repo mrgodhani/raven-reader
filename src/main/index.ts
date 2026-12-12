@@ -70,6 +70,7 @@ import { UPDATER_SESSION, createElectronUpdater, electronAutoUpdater } from './u
 import { createMenuController } from './menu'
 import { isSyncable } from '../shared/sync/services'
 import type { SyncAccountRef } from '../shared/sync/types'
+import { createStartupTrace } from './startupTrace'
 import { readSavedAccounts } from './sync/accounts'
 import { createSyncHandlers, registerSyncIpc } from './sync/ipc'
 import { PROTOCOLS } from './sync/protocols'
@@ -120,7 +121,14 @@ function createWindow(onClosed: () => void = () => {}): BrowserWindow {
     }
   })
 
-  window.on('ready-to-show', () => window.show())
+  window.on('ready-to-show', () => {
+    trace.mark('window ready-to-show')
+    window.show()
+  })
+  window.webContents.on('did-finish-load', () => trace.mark('renderer did-finish-load'))
+  window.webContents.on('console-message', (event) => {
+    if (event.message === '[raven] mounted') trace.mark('renderer mounted')
+  })
   window.on('closed', onClosed)
 
   // Links never open inside the app: web links go to the system browser, everything else is refused.
@@ -147,11 +155,18 @@ function createWindow(onClosed: () => void = () => {}): BrowserWindow {
 // menu and first window never flash English. The OS languages are read once, here, because on
 // Linux applying the language below changes what the OS call reports afterwards.
 const userData = app.getPath('userData')
+// `RAVEN_STARTUP_TRACE=1` prints how long each stage before the first window takes.
+const trace = createStartupTrace({
+  enabled: process.env['RAVEN_STARTUP_TRACE'] === '1',
+  now: () => performance.now(),
+  log: (line) => console.log(line)
+})
 const preferredLanguages = readPreferredLanguages(() => app.getPreferredSystemLanguages())
 const startLocale = resolveStartupLocale(readSavedLanguage(userData), preferredLanguages)
 if (process.platform === 'linux') applyChromiumLanguage(startLocale, app.commandLine, process.env)
 
 app.whenReady().then(async () => {
+  trace.mark('app ready')
   electronApp.setAppUserModelId('app.ravenreader')
 
   // First, before the library, the timers or a window exist, so a relaunch from Applications cuts
@@ -173,6 +188,7 @@ app.whenReady().then(async () => {
     log: (error) => console.warn('Move to Applications', error)
   })
   if (moved === 'relaunching') return
+  trace.mark('move-to-applications check')
 
   // YouTube's privacy-enhanced player refuses embeds without a referrer; file:// pages send none.
   session.defaultSession.webRequest.onBeforeSendHeaders(
@@ -195,6 +211,7 @@ app.whenReady().then(async () => {
     initial: startLocale
   })
   menu.install()
+  trace.mark('menu')
   const profile = chooseProfile({ dev: is.dev, env: process.env })
   let opened: ReturnType<typeof openProfileSafely>
   try {
@@ -211,6 +228,7 @@ app.whenReady().then(async () => {
     return
   }
   const { db, problem } = opened
+  trace.mark('database open + migrations')
   // Account sync. The service is created once the secret store exists (below); the repository
   // reports queued read and favourite changes to it through this late-bound reference.
   const sync: { service?: SyncEngineService } = {}
@@ -534,8 +552,11 @@ app.whenReady().then(async () => {
       syncTray()
     }
   })
+  trace.mark('services + IPC registered')
   await proxyApplied
+  trace.mark('proxy applied')
   openMainWindow()
+  trace.mark('window created')
   if (refreshEnabled) {
     void refresh.start()
     powerMonitor.on('resume', () => refresh.resume())
