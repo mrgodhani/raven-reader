@@ -882,6 +882,15 @@
     "errorTitle": "Raven Reader can’t start",
     "errorBody": "Its library couldn’t be set up. Reinstalling the app may fix this."
   },
+  "moveToApplications": {
+    "title": "Move Raven Reader to Applications?",
+    "message": "Raven Reader can only update itself from your Applications folder. Move it there now? It will restart afterwards.",
+    "move": "Move to Applications",
+    "keep": "Don’t Move",
+    "conflictTitle": "Replace the copy in Applications?",
+    "conflictMessage": "Applications already has a copy of Raven Reader. Replace it with this one?",
+    "replace": "Replace"
+  },
   "tray": {
     "open": "Open Raven",
     "refreshNow": "Refresh now",

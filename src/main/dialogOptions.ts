@@ -1,7 +1,7 @@
 // What the OPML file dialogs and the startup error box say, built from a translator. Pure, so it is
 // tested in plain Node; ipc.ts and index.ts hand the result to Electron's `dialog`.
 import { join } from 'node:path'
-import type { OpenDialogOptions, SaveDialogOptions } from 'electron'
+import type { MessageBoxOptions, OpenDialogOptions, SaveDialogOptions } from 'electron'
 import type { Translate } from '../shared/i18n/translate'
 
 // OPML is the format's name, the same in every language.
@@ -49,4 +49,28 @@ export function saveOpmlOptions(
 /** The error box shown when not even an empty library can start, in the startup language. */
 export function startupErrorMessage(t: Translate): { title: string; content: string } {
   return { title: t('startup.errorTitle'), content: t('startup.errorBody') }
+}
+
+/** The one-time offer to move the app into Applications (macOS). Move is the default button. */
+export function moveToApplicationsOptions(t: Translate): MessageBoxOptions {
+  return {
+    type: 'question',
+    message: t('moveToApplications.title'),
+    detail: t('moveToApplications.message'),
+    buttons: [t('moveToApplications.move'), t('moveToApplications.keep')],
+    defaultId: 0,
+    cancelId: 1
+  }
+}
+
+/** Asked when Applications already holds a copy; replacing a reader's app is never the default. */
+export function replaceCopyOptions(t: Translate): MessageBoxOptions {
+  return {
+    type: 'warning',
+    message: t('moveToApplications.conflictTitle'),
+    detail: t('moveToApplications.conflictMessage'),
+    buttons: [t('moveToApplications.replace'), t('moveToApplications.keep')],
+    defaultId: 1,
+    cancelId: 1
+  }
 }

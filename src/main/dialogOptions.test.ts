@@ -4,7 +4,13 @@ import { join } from 'node:path'
 import en from '../shared/i18n/catalogs/en.json'
 import { pseudoCatalog } from '../shared/i18n/pseudo'
 import { createTranslator } from '../shared/i18n/translate'
-import { openOpmlOptions, saveOpmlOptions, startupErrorMessage } from './dialogOptions'
+import {
+  moveToApplicationsOptions,
+  openOpmlOptions,
+  replaceCopyOptions,
+  saveOpmlOptions,
+  startupErrorMessage
+} from './dialogOptions'
 import { translatorFor } from './i18n'
 
 const english = createTranslator({ locale: 'en', catalog: en, fallback: en })
@@ -90,5 +96,39 @@ describe('startupErrorMessage', () => {
     const message = startupErrorMessage(translatorFor('fr'))
     expect(message.title).toBe('Raven Reader ne peut pas démarrer')
     expect(message.content).not.toContain('Reinstalling')
+  })
+})
+
+describe('moveToApplicationsOptions', () => {
+  it('asks in plain English with Move as the default and Don’t Move as the way out', () => {
+    expect(moveToApplicationsOptions(english)).toEqual({
+      type: 'question',
+      message: 'Move Raven Reader to Applications?',
+      detail:
+        'Raven Reader can only update itself from your Applications folder. Move it there now? It will restart afterwards.',
+      buttons: ['Move to Applications', 'Don’t Move'],
+      defaultId: 0,
+      cancelId: 1
+    })
+  })
+
+  it('follows the language it is given', () => {
+    expect(moveToApplicationsOptions(translatorFor('de')).buttons).toEqual([
+      'In „Programme“ verschieben',
+      'Nicht verschieben'
+    ])
+  })
+})
+
+describe('replaceCopyOptions', () => {
+  it('asks before replacing, with Don’t Move as the default and the way out', () => {
+    expect(replaceCopyOptions(english)).toEqual({
+      type: 'warning',
+      message: 'Replace the copy in Applications?',
+      detail: 'Applications already has a copy of Raven Reader. Replace it with this one?',
+      buttons: ['Replace', 'Don’t Move'],
+      defaultId: 1,
+      cancelId: 1
+    })
   })
 })

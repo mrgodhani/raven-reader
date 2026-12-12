@@ -882,6 +882,15 @@
     "errorTitle": "Raven Reader kan niet starten",
     "errorBody": "De bibliotheek kon niet worden ingesteld. Het opnieuw installeren van de app kan dit verhelpen."
   },
+  "moveToApplications": {
+    "title": "Raven Reader naar Programma’s verplaatsen?",
+    "message": "Raven Reader kan zichzelf alleen bijwerken vanuit de map Programma’s. Nu daarheen verplaatsen? Daarna wordt de app opnieuw gestart.",
+    "move": "Verplaats naar Programma’s",
+    "keep": "Niet verplaatsen",
+    "conflictTitle": "De kopie in Programma’s vervangen?",
+    "conflictMessage": "In Programma’s staat al een kopie van Raven Reader. Vervangen door deze?",
+    "replace": "Vervang"
+  },
   "tray": {
     "open": "Raven openen",
     "refreshNow": "Nu vernieuwen",

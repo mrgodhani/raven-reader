@@ -923,6 +923,15 @@
     "errorTitle": "Raven Reader non può avviarsi",
     "errorBody": "Non è stato possibile configurare la sua libreria. Reinstallare l’app può risolvere il problema."
   },
+  "moveToApplications": {
+    "title": "Spostare Raven Reader in Applicazioni?",
+    "message": "Raven Reader può aggiornarsi solo dalla cartella Applicazioni. Spostarlo ora? Poi verrà riavviato.",
+    "move": "Sposta in Applicazioni",
+    "keep": "Non spostare",
+    "conflictTitle": "Sostituire la copia in Applicazioni?",
+    "conflictMessage": "In Applicazioni c’è già una copia di Raven Reader. Sostituirla con questa?",
+    "replace": "Sostituisci"
+  },
   "tray": {
     "open": "Apri Raven",
     "refreshNow": "Aggiorna ora",

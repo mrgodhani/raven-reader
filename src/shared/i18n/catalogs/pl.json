@@ -964,6 +964,15 @@
     "errorTitle": "Raven Reader nie może się uruchomić",
     "errorBody": "Nie udało się skonfigurować jego biblioteki. Ponowna instalacja aplikacji może to naprawić."
   },
+  "moveToApplications": {
+    "title": "Przenieść Raven Reader do Programów?",
+    "message": "Raven Reader może aktualizować się tylko z folderu Programy. Przenieść go tam teraz? Potem zostanie uruchomiony ponownie.",
+    "move": "Przenieś do Programów",
+    "keep": "Nie przenoś",
+    "conflictTitle": "Zastąpić kopię w Programach?",
+    "conflictMessage": "W folderze Programy jest już kopia Raven Reader. Zastąpić ją tą?",
+    "replace": "Zastąp"
+  },
   "tray": {
     "open": "Otwórz Raven",
     "refreshNow": "Odśwież teraz",
