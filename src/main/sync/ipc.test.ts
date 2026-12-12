@@ -382,6 +382,18 @@ describe('sync:setAccounts', () => {
     expect(calls.setAccounts).toBeUndefined()
   })
 
+  it('refuses a list longer than 1000 and never reaches the service', async () => {
+    const { h, calls } = setup()
+    const ref = {
+      id: 'feedbin-1',
+      service: 'feedbin',
+      serverUrl: 'https://api.feedbin.com',
+      username: 'me@example.com'
+    }
+    await expect(h.setAccounts(new Array(1001).fill(ref))).rejects.toThrow('Invalid accounts')
+    expect(calls.setAccounts).toBeUndefined()
+  })
+
   it('accepts an empty list (every account removed)', async () => {
     const { h, calls } = setup()
     await h.setAccounts([])

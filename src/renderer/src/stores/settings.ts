@@ -6,7 +6,7 @@ import { createPersistence, type Persistence, type StorageBackend } from '@/lib/
 import { reportSaveError } from './saveNotice'
 import { isPseudoCode } from '@shared/i18n/pseudo'
 import { isLocaleCode } from '@shared/i18n/locales'
-import { repairAiPrefs } from '@shared/ai/prefs'
+import { aiSlice, proxySlice, refreshSlice, updatesSlice } from '@shared/settingsMirror'
 import { FONT_SIZE, defaultSettings } from './defaults'
 
 const clamp = (n: number, min: number, max: number): number => Math.min(max, Math.max(min, n))
@@ -26,8 +26,11 @@ function sanitize(s: Settings): Settings {
     isLocaleCode(s.language) ||
     (import.meta.env.DEV && isPseudoCode(s.language))
   if (!known) s.language = 'system'
-  if (typeof s.refresh.keepRunning !== 'boolean') s.refresh.keepRunning = true
-  s.ai = repairAiPrefs(s.ai)
+  // Settings shows the value main actually uses; accounts are main's to repair, not ours.
+  s.refresh = refreshSlice.repair(s.refresh)
+  s.proxy = proxySlice.repair(s.proxy)
+  s.updates = updatesSlice.repair(s.updates)
+  s.ai = aiSlice.repair(s.ai)
   // The account last open, unless it has since been removed.
   if (s.account !== 'local' && !s.accounts.some((a) => a.id === s.account)) s.account = 'local'
   return s

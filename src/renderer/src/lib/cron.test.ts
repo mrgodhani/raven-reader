@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { MAX_CRON_LENGTH } from '@shared/refresh'
 import { describeSchedule, validateCron } from './cron'
 
 describe('validateCron', () => {
@@ -12,6 +13,16 @@ describe('validateCron', () => {
     ]) {
       expect(validateCron(expr), expr).toEqual({ ok: true })
     }
+  })
+
+  it('accepts a valid schedule of the longest length and refuses one character more', () => {
+    // 55 "0," pairs, then a zero-padded minute, then four stars: 110 + 2 + 8 characters
+    const longest = `${'0,'.repeat(55)}00 * * * *`
+    expect(longest).toHaveLength(MAX_CRON_LENGTH)
+    expect(validateCron(longest)).toEqual({ ok: true })
+    const tooLong = `${'0,'.repeat(55)}000 * * * *`
+    expect(tooLong).toHaveLength(MAX_CRON_LENGTH + 1)
+    expect(validateCron(tooLong).ok).toBe(false)
   })
 
   it('rejects the wrong number of fields', () => {

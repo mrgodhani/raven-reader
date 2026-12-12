@@ -6,8 +6,10 @@ import type { ProxyMode, ProxyPrefs, ProxyProtocol } from './types'
 export const DEFAULT_BYPASS = 'localhost, 127.0.0.1'
 const MODES: readonly ProxyMode[] = ['none', 'system', 'manual']
 const PROTOCOLS: readonly ProxyProtocol[] = ['http', 'https', 'socks5']
-const MAX_FIELD = 256
-const MAX_BYPASS = 2000
+/** Longest host or username kept; Settings stops longer ones too. */
+export const PROXY_MAX_FIELD = 256
+/** Longest bypass list kept. */
+export const PROXY_MAX_BYPASS = 2000
 const HOST_SHAPE = /^[a-z0-9.-]+$|^\[[0-9a-f:]+\]$/i
 
 export type Route =
@@ -28,12 +30,14 @@ export function repairProxyPrefs(value: unknown): ProxyPrefs {
     protocol: PROTOCOLS.includes(o.protocol as ProxyProtocol)
       ? (o.protocol as ProxyProtocol)
       : 'http',
-    host: text(o.host, MAX_FIELD, ''),
+    host: text(o.host, PROXY_MAX_FIELD, ''),
     port: validPort(o.port) ? o.port : null,
-    username: text(o.username, MAX_FIELD, ''),
+    username: text(o.username, PROXY_MAX_FIELD, ''),
     hasPassword: typeof o.hasPassword === 'boolean' ? o.hasPassword : false,
     bypass:
-      typeof o.bypass === 'string' && o.bypass.length <= MAX_BYPASS ? o.bypass : DEFAULT_BYPASS
+      typeof o.bypass === 'string' && o.bypass.length <= PROXY_MAX_BYPASS
+        ? o.bypass
+        : DEFAULT_BYPASS
   }
 }
 

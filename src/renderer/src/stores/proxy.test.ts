@@ -69,6 +69,39 @@ describe('proxy store', () => {
     expect(store.isDesktop()).toBe(false)
   })
 
+  it('sends two pushes when a password is removed and then saved, the second with hasPassword', async () => {
+    const setPrefs = vi.fn<(prefs: ProxyPrefs) => Promise<void>>(async () => {})
+    install(setPrefs)
+    const settings = useSettingsStore()
+    settings.state.proxy.hasPassword = true
+    useProxyStore().init()
+    setPrefs.mockClear()
+    settings.state.proxy.hasPassword = false
+    await nextTick()
+    settings.state.proxy.hasPassword = true
+    await nextTick()
+    expect(setPrefs).toHaveBeenCalledTimes(2)
+    expect(setPrefs.mock.calls[0][0].hasPassword).toBe(false)
+    expect(setPrefs.mock.calls[1][0].hasPassword).toBe(true)
+  })
+
+  it('sends nothing on init, change or push without a bridge (dev:web)', async () => {
+    // A bridge exists but has no `proxy` member: the store must treat it as no desktop.
+    ;(window as unknown as { api?: unknown }).api = { settings: {}, sync: {} }
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      const store = useProxyStore()
+      expect(() => store.init()).not.toThrow()
+      useSettingsStore().state.proxy.host = 'x.example'
+      await nextTick()
+      expect(() => store.push()).not.toThrow()
+      expect(store.isDesktop()).toBe(false)
+      expect(errors).not.toHaveBeenCalled()
+    } finally {
+      errors.mockRestore()
+    }
+  })
+
   it('reports a bridge when there is one', () => {
     install(async () => {})
     expect(useProxyStore().isDesktop()).toBe(true)

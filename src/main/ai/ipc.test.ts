@@ -285,6 +285,21 @@ describe('cancelling', () => {
     expect(r.secrets.map.has('ai.openai')).toBe(true)
   })
 
+  it('a preference change that keeps AI on does not cancel running jobs', async () => {
+    stall()
+    await enable()
+    r.secrets.map.set('ai.openai', KEY)
+    await r.handlers.start({ kind: 'fake', args: { id: 'a' } })
+    await r.handlers.setPrefs({
+      enabled: true,
+      provider: 'openai',
+      models: { openai: 'gpt-5-mini' },
+      outputLanguage: 'article'
+    })
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    expect(r.events.some((e) => e.type === 'done')).toBe(true)
+  })
+
   it('removing the active key cancels running jobs, and removing another key does not', async () => {
     stall()
     await enable()
