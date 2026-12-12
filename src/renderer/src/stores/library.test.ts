@@ -129,6 +129,27 @@ describe('sorting names by the interface language', () => {
   })
 })
 
+describe('feedsIn', () => {
+  it('hands back the same list until the feeds change, so a render does not sort again', async () => {
+    const library = useLibraryStore()
+    const folderId = library.folders[0].id
+    const first = library.feedsIn(folderId)
+    expect(library.feedsIn(folderId)).toBe(first)
+    expect(library.feedsIn(null)).toBe(library.feedsIn(null))
+
+    const added = library.addFeed({ url: 'https://new.example/rss', folderId, title: 'Zzz new' })
+    if (!added.ok) throw new Error('could not add the feed')
+    await library.settled()
+    const after = library.feedsIn(folderId)
+    expect(after).not.toBe(first)
+    expect(after.map((f) => f.id)).toContain(added.id)
+  })
+
+  it('is empty for a folder with no feeds', () => {
+    expect(useLibraryStore().feedsIn('no-such-folder')).toEqual([])
+  })
+})
+
 describe('counts', () => {
   it('count per source, from the backend', () => {
     const library = useLibraryStore()

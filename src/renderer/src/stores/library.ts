@@ -126,10 +126,21 @@ export const useLibraryStore = defineStore('library', () => {
     [...view.value.folders].sort((a, b) => format.value.collator.compare(a.name, b.name))
   )
   const unfiledFeeds = computed(() => view.value.feeds.filter((f) => f.folderId === null))
-  const feedsIn = (folderId: string | null): Feed[] =>
-    view.value.feeds
-      .filter((f) => f.folderId === folderId)
-      .sort((a, b) => format.value.collator.compare(a.title, b.title))
+  // Grouped and sorted once per change to the feeds or the language, not once per call: the
+  // sidebar asks for each folder's feeds on every render.
+  const feedsByFolder = computed(() => {
+    const groups = new Map<string | null, Feed[]>()
+    for (const feed of view.value.feeds) {
+      const group = groups.get(feed.folderId)
+      if (group) group.push(feed)
+      else groups.set(feed.folderId, [feed])
+    }
+    const { collator } = format.value
+    for (const group of groups.values()) group.sort((a, b) => collator.compare(a.title, b.title))
+    return groups
+  })
+  const noFeeds: Feed[] = []
+  const feedsIn = (folderId: string | null): Feed[] => feedsByFolder.value.get(folderId) ?? noFeeds
 
   const stateFor = (id: string): ArticleState => flags.get(id) ?? { read: false, favourite: false }
 
