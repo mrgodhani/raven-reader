@@ -101,7 +101,7 @@ function createWindow(onClosed: () => void = () => {}): BrowserWindow {
   const window = new BrowserWindow({
     width: 1360,
     height: 860,
-    minWidth: 1024,
+    minWidth: 1240,
     minHeight: 580,
     show: false,
     title: 'Raven Reader',
