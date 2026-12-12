@@ -69,6 +69,7 @@ Decided against or undecided:
 - A dedicated keyboard-shortcut system is not a product requirement (deselected 2026-11-28). Standard keyboard access and focus order still apply.
 - Window size (decided 2026-11-29, revised 2026-12-12): the window can't be made narrower than 1240 px (it was 1024). The sidebar and article list keep minimum widths (17% and 28%) that hold at that size, so neither overflows; the wider floor leaves room for long translations such as German.
 - A per-feed "always open the full article" option is decided against for V1 (2026-11-29).
+- Full article requests are sent with a desktop browser's user agent and navigation headers (decided 2026-12-12), because many sites refuse a named feed reader's page requests with 403. Feed checks keep the Raven user agent. No cookies or referrer are sent. Sites that need JavaScript or a human check still fail with the HTTP error.
 - Full text in search is not in V1 (2026-11-29). Changing that needs asking first.
 - Notifications and multi-window are not specified yet. Ask before adding them.
 - Deferred from AI V1 (2026-12-02): translating articles, a scheduled daily digest, local models (Ollama, LM Studio), podcast and YouTube summaries, asking questions about an article, and summarising automatically on open. Not proposed: AI ranking or filtering of the list, and semantic search.

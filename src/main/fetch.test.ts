@@ -66,6 +66,43 @@ describe('fetchText', () => {
     expect(accept[2]).toBe(accept[1])
   })
 
+  describe('request headers for a page', () => {
+    const headersFor = async (expectKind?: 'page' | 'feed'): Promise<Record<string, string>> => {
+      const fetchImpl = vi.fn().mockImplementation(async () => stubResponse('<p>x</p>'))
+      await fetchText('https://site.example/post', { fetchImpl, expect: expectKind })
+      return fetchImpl.mock.calls[0][1].headers
+    }
+
+    it('identifies as a desktop browser, since many sites refuse a feed reader’s page requests', async () => {
+      const headers = await headersFor('page')
+      expect(headers['User-Agent']).toMatch(/^Mozilla\/5\.0 .*Chrome\/\d+/)
+      expect(headers['User-Agent']).not.toMatch(/Electron|RavenReader/)
+    })
+
+    it('sends the headers a browser sends with a top-level navigation', async () => {
+      const headers = await headersFor('page')
+      expect(headers['Accept-Language']).toMatch(/^en/)
+      expect(headers['Upgrade-Insecure-Requests']).toBe('1')
+      expect(headers['Sec-Fetch-Dest']).toBe('document')
+      expect(headers['Sec-Fetch-Mode']).toBe('navigate')
+      expect(headers['Sec-Fetch-Site']).toBe('none')
+    })
+
+    it('never sends cookies or a referrer for a page', async () => {
+      const headers = await headersFor('page')
+      expect(headers).not.toHaveProperty('Cookie')
+      expect(headers).not.toHaveProperty('Referer')
+    })
+
+    it('keeps the honest Raven user agent for feeds', async () => {
+      for (const kind of [undefined, 'feed' as const]) {
+        const headers = await headersFor(kind)
+        expect(headers['User-Agent']).toMatch(/RavenReader/)
+        expect(headers).not.toHaveProperty('Sec-Fetch-Dest')
+      }
+    })
+  })
+
   describe('decoding a page', () => {
     const bytes = (...values: number[]): Uint8Array => Uint8Array.from(values)
     const page = (head: string, tail: Uint8Array, contentType: string): Response => {
