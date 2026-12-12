@@ -281,7 +281,10 @@ async function subscribe(): Promise<void> {
 
 <template>
   <Dialog v-model:open="ui.addFeedOpen">
-    <DialogContent class="gap-5 sm:max-w-[440px]" @open-auto-focus.prevent="focusAddress">
+    <DialogContent
+      class="grid-cols-1 gap-5 sm:max-w-[520px]"
+      @open-auto-focus.prevent="focusAddress"
+    >
       <DialogHeader>
         <DialogTitle class="text-[15px]">
           {{
@@ -402,7 +405,13 @@ async function subscribe(): Promise<void> {
           </div>
         </form>
 
-        <form v-else key="choose" data-step="choose" class="grid gap-4" @submit.prevent="subscribe">
+        <form
+          v-else
+          key="choose"
+          data-step="choose"
+          class="grid min-w-0 grid-cols-1 gap-4"
+          @submit.prevent="subscribe"
+        >
           <ul
             class="max-h-[320px] overflow-y-auto rounded-lg border border-border"
             :aria-label="single ? t('dialogs.addFeed.feedFound') : t('dialogs.addFeed.feedsFound')"
@@ -461,7 +470,7 @@ async function subscribe(): Promise<void> {
           </ul>
 
           <div class="grid gap-2">
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap items-center gap-3">
               <Label class="shrink-0 text-[13px]">{{ t('dialogs.addFeed.addTo') }}</Label>
               <Select v-model="folder">
                 <SelectTrigger size="sm" class="w-52" :aria-label="t('dialogs.folder.label')"

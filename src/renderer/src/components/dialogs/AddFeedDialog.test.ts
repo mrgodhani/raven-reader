@@ -116,6 +116,19 @@ describe('AddFeedDialog discovery', () => {
   })
 })
 
+describe('AddFeedDialog layout', () => {
+  it('lets long translations wrap instead of overflowing the dialog', async () => {
+    await search('https://vox.example/')
+    const content = document.querySelector('[data-slot="dialog-content"]')!
+    expect(content.className).toContain('grid-cols-1')
+    const form = document.querySelector('[data-step="choose"]')!
+    expect(form.className).toContain('min-w-0')
+    expect(form.className).toContain('grid-cols-1')
+    const row = document.querySelector('[data-step="choose"] label, [data-step="choose"] [for]')
+    expect(row?.parentElement?.className).toContain('flex-wrap')
+  })
+})
+
 describe('AddFeedDialog unreachable', () => {
   const unreachable = (error: FetchResult['error']) =>
     fetchText.mockImplementation(async (url: string) => ({
