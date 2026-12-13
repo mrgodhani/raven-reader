@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Article } from '@shared/types'
+import { setBridge } from '@/lib/bridge/port'
 import type { FullArticleResult } from '@/lib/fullArticle'
 import { createMemoryBackend } from '@/lib/persist'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
@@ -25,13 +26,12 @@ const openExternal = vi.fn().mockResolvedValue(true)
 
 beforeEach(async () => {
   setActivePinia(createPinia())
-  ;(window as unknown as { api: unknown }).api = {
-    platform: 'linux',
-    openExternal,
-    share: vi.fn().mockResolvedValue('unsupported'),
+  ;(window as unknown as { api: unknown }).api = { platform: 'linux' }
+  setBridge({
+    shell: { openExternal, share: vi.fn().mockResolvedValue('unsupported') },
     store: createMemoryBackend(),
     secrets: { set: vi.fn(), has: vi.fn(), delete: vi.fn() }
-  }
+  })
   await useSettingsStore().init(createMemoryBackend())
   const library = useLibraryStore()
   const backend = await sampleLibraryBackend()

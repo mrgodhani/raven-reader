@@ -2,7 +2,10 @@
 // renderer, not src/shared, because a fallback may need the DOM or import.meta.env.
 import type { BRIDGE } from '@shared/bridge/capabilities'
 import type { FallbackOf } from '@shared/bridge/declare'
+import type { FetchOptions, FetchResult, OpenFileResult, SaveFileResult } from '@shared/types'
 import type { UpdateStatus } from '@shared/update'
+import { readPickedFile } from '../pickedFile'
+import { createLocalStorageBackend } from '../persist'
 
 type Capabilities = typeof BRIDGE
 
@@ -23,6 +26,60 @@ export const WEB_UPDATE_STATUS: UpdateStatus = {
   current: '',
   mode: 'none',
   kind: 'unpackaged'
+}
+
+/** GET through the dev server's route, which has no CORS or cookies; only in a development build. */
+async function devFetch(url: string, options: FetchOptions = {}): Promise<FetchResult> {
+  if (import.meta.env.DEV) {
+    // ?fetchdelay=<ms> slows dev:web fetches, so screenshots can catch an import mid-run.
+    const delay = Number(new URLSearchParams(location.search).get('fetchdelay')) || 0
+    if (delay) await new Promise((resolve) => setTimeout(resolve, Math.min(delay, 60_000)))
+    const query = new URLSearchParams({
+      url,
+      timeoutMs: String(options.timeoutMs ?? 15_000),
+      allowPrivate: options.allowPrivate ? '1' : '0'
+    })
+    if (options.expect === 'page') query.set('expect', 'page')
+    const res = await fetch(`/__raven/fetch?${query}`)
+    return (await res.json()) as FetchResult
+  }
+  return {
+    ok: false,
+    status: 0,
+    url,
+    contentType: '',
+    body: '',
+    error: { code: 'needs-desktop' }
+  }
+}
+
+/** The file input a browser offers in place of the system open dialog. */
+function pickOpmlFile(): Promise<OpenFileResult> {
+  return new Promise((resolve) => {
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.accept = '.opml,.xml,text/xml,application/xml'
+    input.addEventListener('change', () => {
+      const file = input.files?.[0]
+      resolve(file ? readPickedFile(file) : { ok: false, error: 'canceled' })
+    })
+    input.addEventListener('cancel', () => resolve({ ok: false, error: 'canceled' }))
+    input.click()
+  })
+}
+
+/** A download in place of the system save dialog. */
+async function downloadOpml(text: string, suggestedName: string): Promise<SaveFileResult> {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/x-opml' }))
+  const link = document.createElement('a')
+  link.href = url
+  // A translated name can carry bidi isolation characters around its date; the desktop app strips
+  // them from the name it saves, and so does this.
+  const name = suggestedName.replace(/\p{Bidi_Control}/gu, '')
+  link.download = name
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  return { ok: true, path: name }
 }
 
 // `satisfies` keeps each entry's own type, so the port can tell a `null` entry from a fallback.
@@ -67,5 +124,27 @@ export const WEB = {
     status: async () => [],
     setAccounts: async () => undefined,
     onStatus: () => () => undefined
+  },
+  // localStorage under the `raven:` prefix instead of main's JSON files.
+  store: createLocalStorageBackend(),
+  // Secrets can't be saved outside the desktop app; a caller checks for null and says so.
+  secrets: null,
+  shell: {
+    openExternal: async (url) => {
+      window.open(url, '_blank', 'noopener,noreferrer')
+      return true
+    },
+    share: async () => 'unsupported'
+  },
+  net: { fetchText: devFetch },
+  opml: {
+    open: pickOpmlFile,
+    save: downloadOpml,
+    showSaved: async () => undefined
+  },
+  language: {
+    // The browser's languages stand in for the OS's; main has no interface language to learn.
+    preferred: async () => [...(navigator.languages ?? [])],
+    set: async () => undefined
   }
 } satisfies WebFallbacks

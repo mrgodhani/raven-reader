@@ -51,6 +51,15 @@ const DESKTOP_LINE = 'need the desktop app'
 const MANUAL = { mode: 'manual' as const, host: 'p.example', port: 1080 }
 
 describe('ProxySettings', () => {
+  it('says secure storage is missing, and saves nothing, when there is no secret store', async () => {
+    const w = await setup({ proxy: { ...MANUAL, username: 'me' } })
+    await w.get('#proxy-pass').setValue('hunter2')
+    await w.get('form').trigger('submit')
+    await flushPromises()
+    expect(w.text()).toContain('Secure storage isn’t available here')
+    expect(w.text()).not.toContain('Password saved')
+  })
+
   it('says what it covers: feeds, sync, AI, refresh and article media', async () => {
     const w = await setup({ desktop: true })
     const text = w.text()

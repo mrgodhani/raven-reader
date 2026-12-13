@@ -12,8 +12,18 @@ import type {
   AiStatus
 } from '../ai/types'
 import type { CodedError } from '../errors'
+import type { LocaleCode } from '../i18n/locales'
 import type { AccountSyncStatus, SyncAccountRef, VerifyInput } from '../sync/types'
-import type { ProxyPrefs, RefreshPrefs, RefreshStatus } from '../types'
+import type {
+  FetchOptions,
+  FetchResult,
+  OpenFileResult,
+  ProxyPrefs,
+  RefreshPrefs,
+  RefreshStatus,
+  SaveFileResult,
+  SecretResult
+} from '../types'
 import type { UpdatePrefs, UpdateStatus } from '../update'
 import { call, capability, event } from './declare'
 
@@ -95,5 +105,62 @@ export const sync = capability('sync', {
   onStatus: event<AccountSyncStatus>()
 })
 
+/** The JSON documents main keeps (settings, notices); not the library, which has its own file. */
+export const store = capability('store', {
+  read: call<(key: string) => Promise<unknown>>(),
+  write: call<(key: string, value: unknown) => Promise<void>>()
+})
+
+/**
+ * The encrypted secret store. The `ai.` and `account.` names are refused here: they have their own
+ * ways in (`ai.saveKey`, `sync.verifyAndSave`).
+ */
+export const secrets = capability('secrets', {
+  set: call<(name: string, value: string) => Promise<SecretResult>>(),
+  has: call<(name: string) => Promise<boolean>>(),
+  delete: call<(name: string) => Promise<void>>()
+})
+
+/** Calls that leave the app for the operating system. */
+export const shell = capability('shell', {
+  /** Opens a link in the system browser; main refuses anything but a safe web address. */
+  openExternal: call<(url: string) => Promise<boolean>>(),
+  /** The macOS share menu; `unsupported` elsewhere, and the caller copies the link instead. */
+  share: call<(payload: { title: string; url: string }) => Promise<'shared' | 'unsupported'>>()
+})
+
+/** GET a page or feed, in the main process (no CORS, no cookies). */
+export const net = capability('net', {
+  fetchText: call<(url: string, options?: FetchOptions) => Promise<FetchResult>>()
+})
+
+/** The OPML file dialogs. */
+export const opml = capability('opml', {
+  open: call<() => Promise<OpenFileResult>>(),
+  save: call<(text: string, suggestedName: string) => Promise<SaveFileResult>>(),
+  /** Reveals the file most recently saved by `save` in Finder or the file manager. */
+  showSaved: call<() => Promise<void>>()
+})
+
+/** The interface language, which main needs for its own dialogs and menus. */
+export const language = capability('language', {
+  /** The OS's preferred languages as BCP 47 tags, most preferred first. */
+  preferred: call<() => Promise<readonly string[]>>(),
+  /** Tells the main process which interface language the reader resolved to. */
+  set: call<(code: LocaleCode) => Promise<void>>()
+})
+
 /** Every declared capability; the rest join as they move onto the form. */
-export const BRIDGE = { update, refresh, proxy, ai, sync } as const
+export const BRIDGE = {
+  update,
+  refresh,
+  proxy,
+  ai,
+  sync,
+  store,
+  secrets,
+  shell,
+  net,
+  opml,
+  language
+} as const

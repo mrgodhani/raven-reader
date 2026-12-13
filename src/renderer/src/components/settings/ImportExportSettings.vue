@@ -10,7 +10,8 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { isMac } from '@/composables/useApp'
 import { useI18n } from '@/composables/useI18n'
-import { openOpmlFile, readPickedFile, saveOpmlFile, showSavedFile } from '@/lib/backend'
+import { bridge } from '@/lib/bridge/port'
+import { readPickedFile } from '@/lib/pickedFile'
 import { LOCAL_ACCOUNT, scopeLibrary } from '@/lib/accounts'
 import { colorFor } from '@/lib/library'
 import { serializeOpml, type PlanEntry, type PlanGroup } from '@/lib/opml'
@@ -41,7 +42,7 @@ function receive(result: OpenFileResult): void {
 }
 
 async function choose(): Promise<void> {
-  receive(await openOpmlFile())
+  receive(await bridge().opml.open())
 }
 
 async function onDrop(event: DragEvent): Promise<void> {
@@ -134,13 +135,13 @@ async function exportOpml(): Promise<void> {
       : undefined
   const xml = serializeOpml(local.value, { folderIds })
   const today = new Date().toISOString().slice(0, 10)
-  const result = await saveOpmlFile(xml, t('files.exportName', { date: today }))
+  const result = await bridge().opml.save(xml, t('files.exportName', { date: today }))
   if (result.ok) {
     toast.success(t('settings.export.exported', { count: exportCount.value }), {
       description: result.path,
       action: {
         label: t(isMac() ? 'settings.export.showInFinder' : 'settings.export.showInFolder'),
-        onClick: () => void showSavedFile()
+        onClick: () => void bridge().opml.showSaved()
       }
     })
   } else if (result.error === 'unwritable') {

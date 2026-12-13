@@ -5,8 +5,8 @@ import { isLocaleCode, type LocaleCode } from '../shared/i18n/locales'
 const MAX_LANGUAGES = 20
 
 export interface LanguageHandlers {
-  preferredLanguages(): string[]
-  setLanguage(code: unknown): void
+  preferred(): string[]
+  set(code: unknown): void
 }
 
 export function createLanguageHandlers(options: {
@@ -14,7 +14,7 @@ export function createLanguageHandlers(options: {
   onLanguage?: (code: LocaleCode) => void
 }): LanguageHandlers {
   return {
-    preferredLanguages() {
+    preferred() {
       try {
         return (options.preferred() as readonly unknown[])
           .filter((l): l is string => typeof l === 'string' && l !== '')
@@ -24,7 +24,7 @@ export function createLanguageHandlers(options: {
         return []
       }
     },
-    setLanguage(code) {
+    set(code) {
       if (!isLocaleCode(code)) throw new Error('Invalid language')
       options.onLanguage?.(code)
     }

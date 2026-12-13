@@ -25,8 +25,7 @@ import {
   defaultAccountName,
   type AccountEntry
 } from '@/lib/accounts'
-import { openExternal, ravenApi } from '@/lib/backend'
-import { isDesktop } from '@/lib/bridge/port'
+import { bridge, isDesktop } from '@/lib/bridge/port'
 import { formatAgo } from '@/lib/time'
 import { useLibraryStore } from '@/stores/library'
 import { useSyncStore } from '@/stores/sync'
@@ -316,7 +315,7 @@ async function remove(): Promise<void> {
   const entry = removing.value
   if (!entry) return
   try {
-    await ravenApi()?.secrets.delete(`account.${entry.id}`)
+    await bridge().secrets?.delete(`account.${entry.id}`)
   } catch (error) {
     console.error(error)
     toast.error(t('settings.accounts.keyDeleteFailed'), {
@@ -474,7 +473,7 @@ async function remove(): Promise<void> {
             class="h-auto p-0 text-[13px]"
             data-action="service-help"
             dir="auto"
-            @click="openExternal(spec.helpUrl ?? '')"
+            @click="bridge().shell.openExternal(spec.helpUrl ?? '')"
             >{{ t('settings.feeds.openService', { service: spec.name }) }}</Button
           >
         </div>

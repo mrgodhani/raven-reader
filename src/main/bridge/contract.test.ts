@@ -9,7 +9,20 @@ import type { AiJobEvent, AiStatus } from '../../shared/ai/types'
 import type { AccountSyncStatus } from '../../shared/sync/types'
 import type { RavenApi } from '../../shared/types'
 import type { UpdateStatus } from '../../shared/update'
-import { ai, BRIDGE, proxy, refresh, sync, update } from '../../shared/bridge/capabilities'
+import {
+  ai,
+  BRIDGE,
+  language,
+  net,
+  opml,
+  proxy,
+  refresh,
+  secrets,
+  shell,
+  store,
+  sync,
+  update
+} from '../../shared/bridge/capabilities'
 import {
   call,
   capability,
@@ -22,6 +35,12 @@ import { exposeBridge, type RendererIpcLike } from '../../shared/bridge/expose'
 import { createAiHandlers } from '../ai/ipc'
 import type { AiJobs } from '../ai/jobs'
 import type { AiService } from '../ai/service'
+import { createLanguageHandlers } from '../languageIpc'
+import { createNetHandlers } from '../netIpc'
+import { createOpmlHandlers } from '../opmlIpc'
+import { createSecretsHandlers } from '../secretsIpc'
+import { createShellHandlers } from '../shellIpc'
+import { createStoreHandlers } from '../storeIpc'
 import { createSyncHandlers } from '../sync/ipc'
 import type { SyncService } from '../sync/service'
 import { broadcaster } from './broadcast'
@@ -632,9 +651,285 @@ describe('sync, with its real handlers', () => {
   })
 })
 
+describe('store, secrets, shell, net, opml and language, with their real handlers', () => {
+  const VALUE = 'hunter2-very-secret'
+
+  function onePair<C extends Capability>(
+    cap: C,
+    handlers: object
+  ): { api: ApiOf<C>; win: FakeWindow; second(): ApiOf<C> } {
+    const electron = fakeElectron()
+    registerAny(electron.ipcMain, cap, handlers)
+    const win = electron.window()
+    const make = (w: FakeWindow): ApiOf<C> =>
+      (exposeBridge(w.ipc, { [cap.name]: cap }) as unknown as Record<string, ApiOf<C>>)[cap.name]
+    return { api: make(win), win, second: () => make(electron.window()) }
+  }
+
+  describe('store', () => {
+    function wiredStore(): { api: ApiOf<typeof store>; documents: Map<string, unknown> } {
+      const documents = new Map<string, unknown>()
+      const { api } = onePair(
+        store,
+        createStoreHandlers({
+          read: async (key) => documents.get(key),
+          write: async (key, value) => void documents.set(key, value)
+        })
+      )
+      return { api, documents }
+    }
+
+    it('writes a document and reads it back', async () => {
+      const { api, documents } = wiredStore()
+      await api.write('settings', { theme: 'dark' })
+      expect(documents.get('settings')).toEqual({ theme: 'dark' })
+      expect(await api.read('settings')).toEqual({ theme: 'dark' })
+    })
+
+    it('refuses the secret store’s own file, in both directions', async () => {
+      const { api, documents } = wiredStore()
+      await expect(api.read('secrets')).rejects.toThrow('Invalid key')
+      await expect(api.write('secrets', { x: 1 })).rejects.toThrow('Invalid key')
+      expect(documents.size).toBe(0)
+    })
+
+    it('keeps the exact “Document too large” message the renderer matches', async () => {
+      const { api, documents } = wiredStore()
+      const huge = 'x'.repeat(50 * 1024 * 1024 + 1)
+      await expect(api.write('library', huge)).rejects.toThrow('Document too large')
+      expect(documents.size).toBe(0)
+    })
+  })
+
+  describe('secrets', () => {
+    function wiredSecrets(): {
+      api: ApiOf<typeof secrets>
+      store: Record<string, ReturnType<typeof vi.fn>>
+    } {
+      const fake = {
+        set: vi.fn(async () => ({ ok: true })),
+        has: vi.fn(async () => true),
+        delete: vi.fn(async () => undefined)
+      }
+      const { api } = onePair(secrets, createSecretsHandlers(fake as never))
+      return { api, store: fake }
+    }
+
+    it('sets, asks and deletes an ordinary name', async () => {
+      const { api, store: fake } = wiredSecrets()
+      expect(await api.set('proxy.password', VALUE)).toEqual({ ok: true })
+      expect(fake.set).toHaveBeenCalledExactlyOnceWith('proxy.password', VALUE)
+      expect(await api.has('proxy.password')).toBe(true)
+      await api.delete('proxy.password')
+      expect(fake.delete).toHaveBeenCalledExactlyOnceWith('proxy.password')
+    })
+
+    it('refuses to set an ai. or account. name, and says nothing of the value', async () => {
+      const { api, store: fake } = wiredSecrets()
+      for (const name of ['ai.openai', 'ai', 'account.feedbin-x', 'account']) {
+        const reply = await api.set(name, VALUE)
+        expect(reply).toEqual({ ok: false, error: 'invalid-name' })
+        expect(JSON.stringify(reply)).not.toContain(VALUE)
+      }
+      expect(fake.set).not.toHaveBeenCalled()
+    })
+
+    it('refuses to delete an ai. name but still deletes an account. one', async () => {
+      const { api, store: fake } = wiredSecrets()
+      await api.delete('ai.openai')
+      expect(fake.delete).not.toHaveBeenCalled()
+      await api.delete('account.feedbin-x')
+      expect(fake.delete).toHaveBeenCalledExactlyOnceWith('account.feedbin-x')
+    })
+  })
+
+  describe('shell', () => {
+    function wiredShell(platform = 'darwin'): {
+      api: ApiOf<typeof shell>
+      deps: { openExternal: ReturnType<typeof vi.fn>; popupShare: ReturnType<typeof vi.fn> }
+      win: FakeWindow
+    } {
+      const deps = {
+        openExternal: vi.fn(async () => undefined),
+        popupShare: vi.fn()
+      }
+      const { api, win } = onePair(
+        shell,
+        createShellHandlers({ ...deps, platform: () => platform })
+      )
+      return { api, deps, win }
+    }
+
+    it('opens a safe address and says so', async () => {
+      const { api, deps } = wiredShell()
+      expect(await api.openExternal('https://site.example/a')).toBe(true)
+      expect(deps.openExternal).toHaveBeenCalledExactlyOnceWith('https://site.example/a')
+    })
+
+    it('answers false, and opens nothing, for an unsafe or non-string address', async () => {
+      const { api, deps } = wiredShell()
+      expect(await api.openExternal('file:///etc/passwd')).toBe(false)
+      expect(await (api.openExternal as (url: unknown) => Promise<boolean>)(5)).toBe(false)
+      expect(deps.openExternal).not.toHaveBeenCalled()
+    })
+
+    it('shares over the window that asked, on macOS', async () => {
+      const { api, deps, win } = wiredShell()
+      expect(await api.share({ title: 'Hello', url: 'https://site.example/a' })).toBe('shared')
+      expect(deps.popupShare).toHaveBeenCalledExactlyOnceWith(
+        ['Hello'],
+        ['https://site.example/a'],
+        // The sender is rebuilt on the other side of the structured clone, so compare its id.
+        expect.objectContaining({ id: win.webContents.id })
+      )
+    })
+
+    it('answers unsupported off macOS and for an unsafe address', async () => {
+      const linux = wiredShell('linux')
+      expect(await linux.api.share({ title: 't', url: 'https://site.example' })).toBe('unsupported')
+      const mac = wiredShell()
+      expect(await mac.api.share({ title: 't', url: 'javascript:alert(1)' })).toBe('unsupported')
+      expect(linux.deps.popupShare).not.toHaveBeenCalled()
+      expect(mac.deps.popupShare).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('net', () => {
+    it('clamps the options it passes to the fetcher, and returns its reply', async () => {
+      const result = { ok: true, status: 200, url: 'https://a.example', contentType: '', body: 'x' }
+      const fetcher = vi.fn(async () => result)
+      const { api } = onePair(net, createNetHandlers({ fetchText: fetcher }))
+      expect(
+        await api.fetchText('https://a.example', { timeoutMs: 999_999, expect: 'page' })
+      ).toEqual(result)
+      expect(fetcher).toHaveBeenCalledExactlyOnceWith('https://a.example', {
+        timeoutMs: 20_000,
+        allowPrivate: false,
+        expect: 'page'
+      })
+    })
+
+    it('takes no options at all', async () => {
+      const fetcher = vi.fn(async () => ({}) as never)
+      const { api } = onePair(net, createNetHandlers({ fetchText: fetcher }))
+      await api.fetchText('https://a.example')
+      expect(fetcher).toHaveBeenCalledExactlyOnceWith('https://a.example', {
+        timeoutMs: 15_000,
+        allowPrivate: false,
+        expect: 'feed'
+      })
+    })
+
+    it('answers not-web-address for a non-string address without fetching', async () => {
+      const fetcher = vi.fn()
+      const { api } = onePair(net, createNetHandlers({ fetchText: fetcher }))
+      const reply = await (api.fetchText as (url: unknown) => Promise<unknown>)(42)
+      expect(reply).toMatchObject({ ok: false, error: { code: 'not-web-address' } })
+      expect(fetcher).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('opml', () => {
+    function wiredOpml(): {
+      electron: ReturnType<typeof fakeElectron>
+      deps: Record<string, ReturnType<typeof vi.fn>>
+    } {
+      const deps = {
+        windowFor: vi.fn((sender: unknown) => ({ ownedBy: (sender as { id: number }).id })),
+        showOpenDialog: vi.fn(async () => ({ canceled: false, filePaths: ['/tmp/in.opml'] })),
+        showSaveDialog: vi.fn(async () => ({ canceled: false, filePath: '/tmp/out.opml' })),
+        t: vi.fn((key: string) => key),
+        downloadsPath: vi.fn(() => '/tmp'),
+        readTextFile: vi.fn(async () => ({ ok: true, name: 'in.opml', text: '<opml/>' })),
+        writeTextFile: vi.fn(async (path: string) => ({ ok: true, path })),
+        showItemInFolder: vi.fn()
+      }
+      const electron = fakeElectron()
+      registerCapability(electron.ipcMain, opml, createOpmlHandlers(deps as never))
+      return { electron, deps }
+    }
+    const apiOf = (w: FakeWindow): ApiOf<typeof opml> => exposeBridge(w.ipc, { opml }).opml
+
+    it('opens a picked file and returns what main read', async () => {
+      const { electron, deps } = wiredOpml()
+      const win = electron.window()
+      expect(await apiOf(win).open()).toEqual({ ok: true, name: 'in.opml', text: '<opml/>' })
+      expect(deps.readTextFile).toHaveBeenCalledExactlyOnceWith('/tmp/in.opml')
+    })
+
+    it('answers canceled when the dialog is closed', async () => {
+      const { electron, deps } = wiredOpml()
+      deps.showOpenDialog.mockResolvedValueOnce({ canceled: true, filePaths: [] })
+      deps.showSaveDialog.mockResolvedValueOnce({ canceled: true })
+      const api = apiOf(electron.window())
+      expect(await api.open()).toEqual({ ok: false, error: 'canceled' })
+      expect(await api.save('<opml/>', 'feeds.opml')).toEqual({ ok: false, error: 'canceled' })
+      expect(deps.writeTextFile).not.toHaveBeenCalled()
+    })
+
+    it('answers unwritable for text that is not a string or is too long, without a dialog', async () => {
+      const { electron, deps } = wiredOpml()
+      const save = apiOf(electron.window()).save as (
+        text: unknown,
+        name: unknown
+      ) => Promise<unknown>
+      expect(await save(5, 'x.opml')).toEqual({ ok: false, error: 'unwritable' })
+      expect(await save('x'.repeat(20 * 1024 * 1024 + 1), 'x.opml')).toEqual({
+        ok: false,
+        error: 'unwritable'
+      })
+      expect(deps.showSaveDialog).not.toHaveBeenCalled()
+    })
+
+    it('reveals the last saved file, even when asked from another window', async () => {
+      const { electron, deps } = wiredOpml()
+      const first = apiOf(electron.window())
+      const other = apiOf(electron.window())
+      await other.showSaved()
+      expect(deps.showItemInFolder).not.toHaveBeenCalled()
+      expect(await first.save('<opml/>', 'feeds.opml')).toEqual({ ok: true, path: '/tmp/out.opml' })
+      await other.showSaved()
+      expect(deps.showItemInFolder).toHaveBeenCalledExactlyOnceWith('/tmp/out.opml')
+    })
+
+    it('attaches each dialog to the window that asked', async () => {
+      const { electron, deps } = wiredOpml()
+      const a = electron.window()
+      const b = electron.window()
+      await apiOf(b).open()
+      expect(deps.showOpenDialog).toHaveBeenCalledWith(
+        { ownedBy: b.webContents.id },
+        expect.anything()
+      )
+      expect(a.webContents.id).not.toBe(b.webContents.id)
+    })
+  })
+
+  describe('language', () => {
+    it('lists the preferred languages, dropping what is not a tag', async () => {
+      const { api } = onePair(
+        language,
+        createLanguageHandlers({ preferred: () => ['fr-CA', '', 'en'] })
+      )
+      expect(await api.preferred()).toEqual(['fr-CA', 'en'])
+    })
+
+    it('tells main a valid language and rejects an invalid one', async () => {
+      const onLanguage = vi.fn()
+      const { api } = onePair(language, createLanguageHandlers({ preferred: () => [], onLanguage }))
+      await api.set('de')
+      expect(onLanguage).toHaveBeenCalledExactlyOnceWith('de')
+      await expect((api.set as (code: unknown) => Promise<void>)('xx-nope')).rejects.toThrow(
+        'Invalid language'
+      )
+      expect(onLanguage).toHaveBeenCalledOnce()
+    })
+  })
+})
+
 describe('the sender of a call', () => {
-  // Declared here only: the capabilities that need it (OPML, share) join BRIDGE later.
-  const opml = capability('opml', {
+  // A stand-in with the same shape as the real OPML capability, so the sender is easy to see.
+  const senderOpml = capability('opml', {
     open: call<() => Promise<number>>(),
     save: call<(text: string) => Promise<number>>(),
     showSaved: call<() => Promise<string | null>>()
@@ -669,29 +964,31 @@ describe('the sender of a call', () => {
 
   it('is the window that made the call', async () => {
     const electron = fakeElectron()
-    registerCapability(electron.ipcMain, opml, opmlHandlers().factory)
+    registerCapability(electron.ipcMain, senderOpml, opmlHandlers().factory)
     const a = electron.window()
     const b = electron.window()
-    const apiA = exposeBridge(a.ipc, { opml })
-    const apiB = exposeBridge(b.ipc, { opml })
+    const apiA = exposeBridge(a.ipc, { opml: senderOpml })
+    const apiB = exposeBridge(b.ipc, { opml: senderOpml })
     expect(await apiA.opml.open()).toBe(a.webContents.id)
     expect(await apiB.opml.open()).toBe(b.webContents.id)
   })
 
   it('cannot be named by the renderer’s arguments', async () => {
     const electron = fakeElectron()
-    registerCapability(electron.ipcMain, opml, opmlHandlers().factory)
+    registerCapability(electron.ipcMain, senderOpml, opmlHandlers().factory)
     const a = electron.window()
     const spoof = { sender: { id: 999 } }
-    const open = exposeBridge(a.ipc, { opml }).opml.open as (...args: unknown[]) => Promise<number>
+    const open = exposeBridge(a.ipc, { opml: senderOpml }).opml.open as (
+      ...args: unknown[]
+    ) => Promise<number>
     expect(await open(spoof)).toBe(a.webContents.id)
     expect(await open({ id: 999 }, spoof)).toBe(a.webContents.id)
   })
 
   it('keeps the caller’s state from one call to the next', async () => {
     const electron = fakeElectron()
-    registerCapability(electron.ipcMain, opml, opmlHandlers().factory)
-    const api = exposeBridge(electron.window().ipc, { opml })
+    registerCapability(electron.ipcMain, senderOpml, opmlHandlers().factory)
+    const api = exposeBridge(electron.window().ipc, { opml: senderOpml })
     expect(await api.opml.showSaved()).toBeNull()
     await api.opml.save('feeds.opml')
     expect(await api.opml.showSaved()).toBe('feeds.opml')
@@ -700,9 +997,9 @@ describe('the sender of a call', () => {
   it('builds the handlers once per call, and once at registration to check them', async () => {
     const electron = fakeElectron()
     const h = opmlHandlers()
-    registerCapability(electron.ipcMain, opml, h.factory)
+    registerCapability(electron.ipcMain, senderOpml, h.factory)
     expect(h.built()).toBe(1)
-    const api = exposeBridge(electron.window().ipc, { opml })
+    const api = exposeBridge(electron.window().ipc, { opml: senderOpml })
     await api.opml.open()
     await api.opml.showSaved()
     expect(h.built()).toBe(3)
@@ -710,14 +1007,14 @@ describe('the sender of a call', () => {
 
   it('refuses a factory whose handlers miss or add a call, at registration', () => {
     const missing = (): Record<string, AnyFn> => ({ open: () => 1, save: () => 1 })
-    expect(() => registerAny(fakeElectron().ipcMain, opml, missing)).toThrow('showSaved')
+    expect(() => registerAny(fakeElectron().ipcMain, senderOpml, missing)).toThrow('showSaved')
     const extra = (): Record<string, AnyFn> => ({
       open: () => 1,
       save: () => 1,
       showSaved: () => null,
       reveal: () => null
     })
-    expect(() => registerAny(fakeElectron().ipcMain, opml, extra)).toThrow('reveal')
+    expect(() => registerAny(fakeElectron().ipcMain, senderOpml, extra)).toThrow('reveal')
   })
 
   it('is not given to a plain handler object', async () => {
@@ -761,9 +1058,15 @@ describe('at type level', () => {
         proxy: ApiOf<typeof proxy>
         ai: ApiOf<typeof ai>
         sync: ApiOf<typeof sync>
+        store: ApiOf<typeof store>
+        secrets: ApiOf<typeof secrets>
+        shell: ApiOf<typeof shell>
+        net: ApiOf<typeof net>
+        opml: ApiOf<typeof opml>
+        language: ApiOf<typeof language>
       }>()
       // The preload spreads this into `api: RavenApi`.
-      const slice: Pick<RavenApi, 'update' | 'refresh' | 'proxy' | 'ai' | 'sync'> = api
+      const slice: Omit<RavenApi, 'platform' | 'library' | 'libraryProblem'> = api
       void slice
       // @ts-expect-error a capability filed under another name
       exposeBridge(fakeElectron().window().ipc, { updates: update })

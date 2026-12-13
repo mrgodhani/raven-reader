@@ -4,7 +4,7 @@ import { toast } from 'vue-sonner'
 import type { CodedError } from '@shared/errors'
 import type { Message } from '@shared/i18n/translate'
 import { useI18n } from '@/composables/useI18n'
-import { fetchText } from '@/lib/backend'
+import { bridge } from '@/lib/bridge/port'
 import { checkFeeds, type CheckProgress, type FeedCheck } from '@/lib/importRunner'
 import { LOCAL_ACCOUNT, scopeLibrary } from '@/lib/accounts'
 import { parseOpml, planImport, type ImportPlan } from '@/lib/opml'
@@ -142,7 +142,7 @@ export const useOpmlImportStore = defineStore('opmlImport', () => {
     }
     let halfway = false
     try {
-      await checkFeeds(added, fetchText, {
+      await checkFeeds(added, (url, options) => bridge().net.fetchText(url, options), {
         onResult: record,
         onProgress: (p) => {
           progress.value = p

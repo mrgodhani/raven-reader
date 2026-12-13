@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { useI18n } from '@/composables/useI18n'
-import { ravenApi } from '@/lib/backend'
+import { bridge } from '@/lib/bridge/port'
 import { useProxyStore } from '@/stores/proxy'
 import { useSettingsStore } from '@/stores/settings'
 import SettingsHeader from './SettingsHeader.vue'
@@ -63,12 +63,12 @@ function commitPort(): void {
 }
 
 async function savePassword(): Promise<void> {
-  const api = ravenApi()
-  if (!api) {
+  const secrets = bridge().secrets
+  if (!secrets) {
     passwordError.value = t('settings.proxy.noSecureStorage')
     return
   }
-  const result = await api.secrets.set('proxy.password', password.value)
+  const result = await secrets.set('proxy.password', password.value)
   if (!result.ok) {
     passwordError.value = t('settings.proxy.keychainUnavailable')
     return
@@ -80,7 +80,7 @@ async function savePassword(): Promise<void> {
 }
 
 async function removePassword(): Promise<void> {
-  await ravenApi()?.secrets.delete('proxy.password')
+  await bridge().secrets?.delete('proxy.password')
   proxy.value.hasPassword = false
   toast(t('settings.proxy.passwordRemoved'))
 }

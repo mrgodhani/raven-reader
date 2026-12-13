@@ -1,8 +1,9 @@
 import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import type { FetchResult } from '@shared/types'
 import { RSS } from '@/lib/__fixtures__/feeds'
+import { setBridge } from '@/lib/bridge/port'
 import { createMemoryBackend } from '@/lib/persist'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
 import { useLibraryStore } from './library'
@@ -38,14 +39,17 @@ const dead = (url: string): FetchResult => ({
   error: { code: 'network' }
 })
 
-let fetchText: ReturnType<typeof vi.fn>
+let fetchText: Mock<(url: string) => Promise<FetchResult>>
 let backend: Awaited<ReturnType<typeof sampleLibraryBackend>>
 
 beforeEach(async () => {
   setActivePinia(createPinia())
   toast.mockClear()
-  fetchText = vi.fn(async (url: string) => (url.includes('dead') ? dead(url) : feed(url)))
-  ;(window as unknown as { api: unknown }).api = { platform: 'darwin', fetchText }
+  fetchText = vi.fn(async (url: string): Promise<FetchResult> =>
+    url.includes('dead') ? dead(url) : feed(url)
+  )
+  ;(window as unknown as { api: unknown }).api = { platform: 'darwin' }
+  setBridge({ net: { fetchText } })
   await useSettingsStore().init(createMemoryBackend())
   backend = await sampleLibraryBackend()
   await useLibraryStore().init(backend)

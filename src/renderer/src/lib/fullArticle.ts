@@ -6,7 +6,8 @@ import { Readability } from '@mozilla/readability'
 import { isHttpStatus, type CodedError } from '@shared/errors'
 import type { Article } from '@shared/types'
 import { isSafeExternalUrl } from '@shared/url'
-import { fetchText } from './backend'
+import { bridge } from './bridge/port'
+import type { Fetcher } from './discovery'
 import { readCodeHints } from './codeHints'
 import { sanitizeArticleHtml } from './sanitize'
 
@@ -114,7 +115,10 @@ function extract(html: string, pageUrl: string): string | null {
 /** Fetches an article's page and returns its readable body, sanitised and with absolute addresses. */
 export async function fetchFullArticle(
   article: Pick<Article, 'url' | 'contentHtml'>,
-  deps: { fetchText: typeof fetchText } = { fetchText }
+  deps: { fetchText: Fetcher } = {
+    // Asked at call time, so a preview or test that swaps the bridge is heard.
+    fetchText: (url, options) => bridge().net.fetchText(url, options)
+  }
 ): Promise<FullArticleResult> {
   // The address came from a feed, not from the reader, so it never gets allowPrivate.
   if (!isSafeExternalUrl(article.url)) return fail({ code: 'not-web-address' })

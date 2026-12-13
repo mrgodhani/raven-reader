@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { useI18n } from '@/composables/useI18n'
-import { openExternal } from '@/lib/backend'
+import { bridge } from '@/lib/bridge/port'
 import { useAiStore } from '@/stores/ai'
 import AiModelPicker from './AiModelPicker.vue'
 import SettingsGroup from './SettingsGroup.vue'
@@ -243,7 +243,7 @@ const interfaceLanguage = computed(() =>
                 type="button"
                 class="flex w-fit items-center gap-1.5 text-[13px] text-primary underline-offset-2 hover:underline"
                 data-action="get-key"
-                @click="openExternal(info.keyPageUrl)"
+                @click="bridge().shell.openExternal(info.keyPageUrl)"
               >
                 <ExternalLink class="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
                 {{ t('settings.ai.key.getKey', { provider: info.name }) }}

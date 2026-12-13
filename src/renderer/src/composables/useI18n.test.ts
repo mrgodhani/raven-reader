@@ -9,6 +9,7 @@ import type { UiLocale } from '@shared/i18n/pseudo'
 import ar from '@shared/i18n/catalogs/ar.json'
 import de from '@shared/i18n/catalogs/de.json'
 import type { MessageKey } from '@shared/i18n/translate'
+import { setBridge } from '@/lib/bridge/port'
 import { createMemoryBackend } from '@/lib/persist'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
@@ -31,6 +32,13 @@ async function start(
   await settings.init(createMemoryBackend({ settings: { language } }))
   await initI18n(preferred)
   return settings
+}
+
+/** Installs the language bridge; returns the `set` fake, which records each reported code. */
+function languageBridge(set: (code: string) => Promise<void> = async () => undefined) {
+  const send = vi.fn(set)
+  setBridge({ language: { preferred: async () => ['en'], set: send } })
+  return send
 }
 
 beforeEach(() => {
@@ -93,19 +101,18 @@ describe('resolving the language', () => {
   it('uses the browser list when the bridge fails (the wrapper falls back)', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['fr-CA', 'en'])
-    ;(window as unknown as { api?: unknown }).api = {
-      preferredLanguages: async () => {
-        throw new Error('ipc down')
+    setBridge({
+      language: {
+        preferred: async () => {
+          throw new Error('ipc down')
+        },
+        set: async () => undefined
       }
-    }
-    try {
-      const settings = useSettingsStore()
-      await settings.init(createMemoryBackend({ settings: { language: 'system' } }))
-      await initI18n()
-      expect(useI18n().uiLocale.value).toBe('fr')
-    } finally {
-      ;(window as unknown as { api?: unknown }).api = undefined
-    }
+    })
+    const settings = useSettingsStore()
+    await settings.init(createMemoryBackend({ settings: { language: 'system' } }))
+    await initI18n()
+    expect(useI18n().uiLocale.value).toBe('fr')
   })
 })
 
@@ -198,14 +205,14 @@ describe('switching', () => {
 
 describe('telling the main process', () => {
   it('reports the resolved language after init', async () => {
-    const send = vi.spyOn(backend, 'setLanguage').mockResolvedValue()
+    const send = languageBridge()
     await start('system', ['de-AT'])
     expect(send).toHaveBeenCalledTimes(1)
     expect(send).toHaveBeenCalledWith('de')
   })
 
   it('reports each switch with the resolved code', async () => {
-    const send = vi.spyOn(backend, 'setLanguage').mockResolvedValue()
+    const send = languageBridge()
     const settings = await start('en')
     settings.state.language = 'ar'
     await vi.waitFor(() => expect(send).toHaveBeenLastCalledWith('ar'))
@@ -214,7 +221,7 @@ describe('telling the main process', () => {
 
   it('does not report a failed load', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    const send = vi.spyOn(backend, 'setLanguage').mockResolvedValue()
+    const send = languageBridge()
     const settings = await start('de')
     catalogLoaders.fr = () => Promise.reject(new Error('chunk missing'))
     settings.state.language = 'fr'
@@ -224,7 +231,7 @@ describe('telling the main process', () => {
   })
 
   it('does not report a stale load', async () => {
-    const send = vi.spyOn(backend, 'setLanguage').mockResolvedValue()
+    const send = languageBridge()
     const settings = await start('en')
     let releaseSlow: (c: Catalog) => void = () => {}
     catalogLoaders.de = () => new Promise<Catalog>((resolve) => (releaseSlow = resolve))
@@ -239,7 +246,9 @@ describe('telling the main process', () => {
 
   it('keeps the switch and logs when reporting fails', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-    vi.spyOn(backend, 'setLanguage').mockRejectedValue(new Error('ipc down'))
+    languageBridge(async () => {
+      throw new Error('ipc down')
+    })
     const settings = await start('en')
     settings.state.language = 'de'
     await vi.waitFor(() => expect(html.lang).toBe('de'))
@@ -272,7 +281,7 @@ describe('pseudo-locales', () => {
   })
 
   it('tells the main process English, never the pseudo code', async () => {
-    const send = vi.spyOn(backend, 'setLanguage').mockResolvedValue()
+    const send = languageBridge()
     const settings = await start('en-XA')
     settings.state.language = 'ar-XB'
     await vi.waitFor(() => expect(html.dir).toBe('rtl'))

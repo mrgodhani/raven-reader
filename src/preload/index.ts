@@ -6,15 +6,6 @@ import { exposeBridge } from '../shared/bridge/expose'
 // A narrow, typed bridge. The renderer never gets raw ipcRenderer or Node access.
 const api: RavenApi = {
   platform: process.platform,
-  store: {
-    read: (key) => ipcRenderer.invoke('store:read', key),
-    write: (key, value) => ipcRenderer.invoke('store:write', key, value)
-  },
-  secrets: {
-    set: (name, value) => ipcRenderer.invoke('secrets:set', name, value),
-    has: (name) => ipcRenderer.invoke('secrets:has', name),
-    delete: (name) => ipcRenderer.invoke('secrets:delete', name)
-  },
   library: {
     loadMeta: () => ipcRenderer.invoke('library:loadMeta'),
     applyMetaChange: (change) => ipcRenderer.invoke('library:applyMetaChange', change),
@@ -34,15 +25,7 @@ const api: RavenApi = {
   },
   // Generated from the declarations; the rest move onto the form one capability at a time.
   ...exposeBridge(ipcRenderer, BRIDGE),
-  libraryProblem: () => ipcRenderer.invoke('library:problem'),
-  openExternal: (url) => ipcRenderer.invoke('shell:open-external', url),
-  fetchText: (url, options) => ipcRenderer.invoke('net:fetch-text', url, options),
-  share: (payload) => ipcRenderer.invoke('share', payload),
-  openOpml: () => ipcRenderer.invoke('opml:open'),
-  saveOpml: (text, suggestedName) => ipcRenderer.invoke('opml:save', text, suggestedName),
-  showSavedFile: () => ipcRenderer.invoke('opml:show-saved'),
-  preferredLanguages: () => ipcRenderer.invoke('language:preferred'),
-  setLanguage: (code) => ipcRenderer.invoke('language:set', code)
+  libraryProblem: () => ipcRenderer.invoke('library:problem')
 }
 
 contextBridge.exposeInMainWorld('api', api)

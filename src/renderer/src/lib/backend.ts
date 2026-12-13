@@ -1,24 +1,23 @@
-import type { LocaleCode } from '@shared/i18n/locales'
-import type {
-  FetchOptions,
-  LibraryBackend,
-  LibraryProblem,
-  FetchResult,
-  OpenFileResult,
-  RavenApi,
-  SaveFileResult
-} from '@shared/types'
+import type { LibraryBackend, LibraryProblem, RavenApi } from '@shared/types'
 import { createSampleLibrary } from '@shared/sample'
+import { bridge } from './bridge/port'
 import { createMemoryLibrary } from './libraryBackend'
 import { createLocalStorageBackend, type StorageBackend } from './persist'
 
-/** The preload bridge, or undefined when running in a plain browser (dev:web, screenshots). */
+// What is left here is the library, the platform and the OS languages. Everything else the
+// renderer asks of the main process goes through the port (`lib/bridge/port.ts`).
+
+/**
+ * The preload bridge, or undefined when running in a plain browser (dev:web, screenshots). Only
+ * this file reads it now; declared capabilities come from `bridge()`.
+ */
 export function ravenApi(): RavenApi | undefined {
   return (window as unknown as { api?: RavenApi }).api
 }
 
+/** The JSON document store: main's under Electron, localStorage under dev:web. */
 export function defaultBackend(): StorageBackend {
-  return ravenApi()?.store ?? createLocalStorageBackend()
+  return bridge().store
 }
 
 /**
@@ -56,105 +55,14 @@ export function platform(): RavenApi['platform'] {
   return ravenApi()?.platform ?? 'web'
 }
 
-/** Opens a link in the system browser; falls back to a new tab outside Electron. */
-export async function openExternal(url: string): Promise<boolean> {
-  const api = ravenApi()
-  if (api) return api.openExternal(url)
-  window.open(url, '_blank', 'noopener,noreferrer')
-  return true
-}
-
-/** GET a page or feed. Runs in the main process (no CORS, no cookies); dev:web uses a dev-server route. */
-export async function fetchText(url: string, options: FetchOptions = {}): Promise<FetchResult> {
-  const api = ravenApi()
-  if (api?.fetchText) return api.fetchText(url, options)
-  if (import.meta.env.DEV) {
-    // ?fetchdelay=<ms> slows dev:web fetches, so screenshots can catch an import mid-run.
-    const delay = Number(new URLSearchParams(location.search).get('fetchdelay')) || 0
-    if (delay) await new Promise((resolve) => setTimeout(resolve, Math.min(delay, 60_000)))
-    const query = new URLSearchParams({
-      url,
-      timeoutMs: String(options.timeoutMs ?? 15_000),
-      allowPrivate: options.allowPrivate ? '1' : '0'
-    })
-    if (options.expect === 'page') query.set('expect', 'page')
-    const res = await fetch(`/__raven/fetch?${query}`)
-    return (await res.json()) as FetchResult
-  }
-  return {
-    ok: false,
-    status: 0,
-    url,
-    contentType: '',
-    body: '',
-    error: { code: 'needs-desktop' }
-  }
-}
-
-export const MAX_OPML_BYTES = 5 * 1024 * 1024
-
-/** Reads a dropped or picked File the way the main process reads a chosen path. */
-export async function readPickedFile(file: File): Promise<OpenFileResult> {
-  if (file.size > MAX_OPML_BYTES) return { ok: false, error: 'too-large' }
-  try {
-    return { ok: true, name: file.name, text: await file.text() }
-  } catch {
-    return { ok: false, error: 'unreadable' }
-  }
-}
-
-/** Shows the system open dialog for an OPML file (a file input outside Electron). */
-export function openOpmlFile(): Promise<OpenFileResult> {
-  const api = ravenApi()
-  if (api?.openOpml) return api.openOpml()
-  return new Promise((resolve) => {
-    const input = document.createElement('input')
-    input.type = 'file'
-    input.accept = '.opml,.xml,text/xml,application/xml'
-    input.addEventListener('change', () => {
-      const file = input.files?.[0]
-      resolve(file ? readPickedFile(file) : { ok: false, error: 'canceled' })
-    })
-    input.addEventListener('cancel', () => resolve({ ok: false, error: 'canceled' }))
-    input.click()
-  })
-}
-
-/** Shows the system save dialog for an export (a download outside Electron). */
-export async function saveOpmlFile(text: string, suggestedName: string): Promise<SaveFileResult> {
-  const api = ravenApi()
-  if (api?.saveOpml) return api.saveOpml(text, suggestedName)
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/x-opml' }))
-  const link = document.createElement('a')
-  link.href = url
-  // A translated name can carry bidi isolation characters around its date; the desktop app strips
-  // them from the name it saves, and so does this.
-  const name = suggestedName.replace(/\p{Bidi_Control}/gu, '')
-  link.download = name
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-  return { ok: true, path: name }
-}
-
-export async function showSavedFile(): Promise<void> {
-  await ravenApi()?.showSavedFile?.()
-}
-
 const browserLanguages = (): readonly string[] => [...(navigator.languages ?? [])]
 
 /** The OS's preferred languages, most preferred first; the browser's under dev:web or on failure. */
 export async function preferredLanguages(): Promise<readonly string[]> {
-  const api = ravenApi()
-  if (!api?.preferredLanguages) return browserLanguages()
   try {
-    return await api.preferredLanguages()
+    return await bridge().language.preferred()
   } catch (error) {
     console.error('Could not read the OS languages', error)
     return browserLanguages()
   }
-}
-
-/** Tells the main process which language the interface resolved to. No-op under dev:web. */
-export async function setLanguage(code: LocaleCode): Promise<void> {
-  await ravenApi()?.setLanguage?.(code)
 }

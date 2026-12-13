@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Article } from '@shared/types'
 import { setSessionLanguage } from '@/composables/useI18n'
+import { setBridge } from '@/lib/bridge/port'
 import { createMemoryBackend } from '@/lib/persist'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
 import { useAiStore } from '@/stores/ai'
@@ -37,13 +38,12 @@ beforeEach(async () => {
   observed = undefined
   vi.stubGlobal('ResizeObserver', FakeResizeObserver)
   setActivePinia(createPinia())
-  ;(window as unknown as { api: unknown }).api = {
-    platform: 'linux',
-    openExternal,
-    share: vi.fn().mockResolvedValue('unsupported'),
+  ;(window as unknown as { api: unknown }).api = { platform: 'linux' }
+  setBridge({
+    shell: { openExternal, share: vi.fn().mockResolvedValue('unsupported') },
     store: createMemoryBackend(),
     secrets: { set: vi.fn(), has: vi.fn(), delete: vi.fn() }
-  }
+  })
   await useSettingsStore().init(createMemoryBackend())
   const library = useLibraryStore()
   const backend = await sampleLibraryBackend()

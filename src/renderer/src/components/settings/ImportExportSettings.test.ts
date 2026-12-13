@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FetchResult, SaveFileResult } from '@shared/types'
 import { initI18n, resetI18nForTests, useI18n } from '@/composables/useI18n'
 import { RSS } from '@/lib/__fixtures__/feeds'
+import { setBridge } from '@/lib/bridge/port'
 import { createMemoryBackend } from '@/lib/persist'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
 import { useLibraryStore } from '@/stores/library'
@@ -36,13 +37,11 @@ const saveOpml = vi.fn<(xml: string, name: string) => Promise<SaveFileResult>>(a
 
 beforeEach(async () => {
   setActivePinia(createPinia())
-  ;(window as unknown as { api: unknown }).api = {
-    platform: 'darwin',
-    fetchText,
-    openOpml,
-    saveOpml,
-    showSavedFile: vi.fn()
-  }
+  ;(window as unknown as { api: unknown }).api = { platform: 'darwin' }
+  setBridge({
+    net: { fetchText },
+    opml: { open: openOpml, save: saveOpml, showSaved: vi.fn() }
+  })
   await useSettingsStore().init(createMemoryBackend())
   await useLibraryStore().init(await sampleLibraryBackend())
 })

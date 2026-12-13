@@ -27,7 +27,7 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { useI18n } from '@/composables/useI18n'
-import { fetchText } from '@/lib/backend'
+import { bridge } from '@/lib/bridge/port'
 import {
   discoverFeeds,
   type DiscoveredFeed,
@@ -193,7 +193,7 @@ async function find(): Promise<void> {
   const id = ++searchId
   searching.value = true
   error.value = null
-  const result = await discoverFeeds(query, fetchText)
+  const result = await discoverFeeds(query, (url, options) => bridge().net.fetchText(url, options))
   if (id !== searchId) return
   searching.value = false
   if (!result.ok) {
