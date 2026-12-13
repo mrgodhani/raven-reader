@@ -75,16 +75,16 @@ Main's handlers for the app calls are Electron-free factories next to `ipc.ts`: 
 
 Read the matching file before changing that area. Each was moved word for word out of this file.
 
-| Area | Read |
-|---|---|
-| `fetchText`, `src/main/net/` connections, the proxy | `docs/architecture/networking.md` |
-| settings files and the mirror, SQLite, the library model, discovery and OPML | `docs/architecture/data.md` |
-| background refresh, the tray, the refresh worker | `docs/architecture/refresh.md` |
-| Feedbin, Miniflux, FreshRSS sync, adding a provider | `docs/architecture/sync.md` |
-| full article, code highlighting, the body pipeline | `docs/architecture/reader.md` |
-| AI providers and keys, Catch up, Summarise | `docs/architecture/ai.md` |
-| auto-update, release files, Move to Applications | `docs/architecture/updates.md` |
-| every `?param=` preview state | `docs/architecture/dev-preview.md` |
+| Area                                                                         | Read                               |
+| ---------------------------------------------------------------------------- | ---------------------------------- |
+| `fetchText`, `src/main/net/` connections, the proxy                          | `docs/architecture/networking.md`  |
+| settings files and the mirror, SQLite, the library model, discovery and OPML | `docs/architecture/data.md`        |
+| background refresh, the tray, the refresh worker                             | `docs/architecture/refresh.md`     |
+| Feedbin, Miniflux, FreshRSS sync, adding a provider                          | `docs/architecture/sync.md`        |
+| full article, code highlighting, the body pipeline                           | `docs/architecture/reader.md`      |
+| AI providers and keys, Catch up, Summarise                                   | `docs/architecture/ai.md`          |
+| auto-update, release files, Move to Applications                             | `docs/architecture/updates.md`     |
+| every `?param=` preview state                                                | `docs/architecture/dev-preview.md` |
 
 ## Releasing
 
