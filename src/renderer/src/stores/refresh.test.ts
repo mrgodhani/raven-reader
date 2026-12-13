@@ -46,6 +46,26 @@ beforeEach(async () => {
 })
 
 describe('refresh store', () => {
+  it('logs a rejected setPrefs once and leaves no unhandled rejection', async () => {
+    const unhandled: unknown[] = []
+    const onUnhandled = (reason: unknown): void => void unhandled.push(reason)
+    process.on('unhandledRejection', onUnhandled)
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const { driver } = fakeDriver()
+      const failure = new Error('bridge down')
+      driver.setPrefs.mockRejectedValue(failure)
+      await useRefreshStore().init(driver)
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      expect(error).toHaveBeenCalledTimes(1)
+      expect(error).toHaveBeenCalledWith('Couldn’t send the refresh settings', failure)
+      expect(unhandled).toEqual([])
+    } finally {
+      process.off('unhandledRejection', onUnhandled)
+      error.mockRestore()
+    }
+  })
+
   it('starts from the driver’s status and tells it the saved schedule', async () => {
     const { driver } = fakeDriver(idle({ lastRunAt: '2026-12-01T10:00:00.000Z' }))
     const store = useRefreshStore()

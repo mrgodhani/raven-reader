@@ -121,10 +121,6 @@ describe('ai store: loading and pushing preferences', () => {
   })
 
   it('does not refresh the status after a push that is rejected', async () => {
-    // Today the store leaves this rejection unhandled (`Promise.resolve(p).then(refreshStatus)`
-    // derives a promise nobody catches), and the listener below absorbs and records it. Behaviour
-    // change 1 (PR C) will log it instead; this `unhandled` assertion is then replaced by a
-    // console.error spy.
     const { store, bridge } = await setup()
     bridge.status.mockClear()
     const failure = new Error('main is gone')
@@ -133,17 +129,21 @@ describe('ai store: loading and pushing preferences', () => {
     )
     const unhandled: unknown[] = []
     const onUnhandled = (e: unknown): void => void unhandled.push(e)
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     process.on('unhandledRejection', onUnhandled)
     try {
       store.setEnabled(true)
       await flush()
       await new Promise((resolve) => setTimeout(resolve, 0))
+      expect(errors).toHaveBeenCalledTimes(1)
+      expect(errors).toHaveBeenCalledWith('Couldn’t send the AI settings', failure)
     } finally {
       process.off('unhandledRejection', onUnhandled)
+      errors.mockRestore()
     }
     expect(bridge.setPrefs).toHaveBeenCalled()
     expect(bridge.status).not.toHaveBeenCalled()
-    expect(unhandled).toEqual([failure])
+    expect(unhandled).toEqual([])
   })
 
   it('copes with a bridge that fails to answer', async () => {

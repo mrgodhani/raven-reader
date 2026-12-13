@@ -1,9 +1,10 @@
 import { defineStore } from 'pinia'
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import type { RefreshStatus } from '@shared/types'
 import { isSyncable } from '@shared/sync/services'
 import { LOCAL_ACCOUNT } from '@/lib/accounts'
 import { ravenApi } from '@/lib/backend'
+import { mirrorSetting, type MirroredSetting } from '@/lib/mirrorSetting'
 import { bridgeDriver, webDriver, type RefreshDriver } from '@/lib/refreshDriver'
 import { useLibraryStore } from './library'
 import { useSettingsStore } from './settings'
@@ -23,7 +24,7 @@ export const useRefreshStore = defineStore('refresh', () => {
   const status = ref<RefreshStatus>({ ...IDLE })
   let driver: RefreshDriver | null = null
   let stopListening: (() => void) | null = null
-  let stopWatch: (() => void) | null = null
+  let mirror: MirroredSetting | null = null
 
   /** The open sync account, when its service has an adapter. */
   const syncAccount = computed(() => {
@@ -52,12 +53,11 @@ export const useRefreshStore = defineStore('refresh', () => {
       status.value = next
       if (finished) void library.reloadAfterRefresh()
     })
-    const push = (): void => {
-      // Plain data: Pinia state is a Proxy, which Electron's IPC can't clone.
-      void driver?.setPrefs({ ...settings.state.refresh })
-    }
-    push()
-    stopWatch = watch(() => ({ ...settings.state.refresh }), push)
+    mirror = mirrorSetting({
+      label: 'refresh settings',
+      source: () => settings.state.refresh,
+      send: (prefs) => driver?.setPrefs(prefs)
+    })
   }
 
   async function refreshNow(): Promise<void> {
@@ -71,9 +71,9 @@ export const useRefreshStore = defineStore('refresh', () => {
 
   function dispose(): void {
     stopListening?.()
-    stopWatch?.()
+    mirror?.stop()
     stopListening = null
-    stopWatch = null
+    mirror = null
   }
 
   return { status, running, canRefresh, failingFeeds, init, refreshNow, dispose }

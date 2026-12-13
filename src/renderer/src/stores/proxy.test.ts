@@ -102,6 +102,20 @@ describe('proxy store', () => {
     }
   })
 
+  it('logs a rejected send once instead of swallowing it', async () => {
+    const failure = new Error('main is gone')
+    install(vi.fn(async () => Promise.reject(failure)))
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      useProxyStore().init()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      expect(errors).toHaveBeenCalledTimes(1)
+      expect(errors).toHaveBeenCalledWith('Couldn’t send the proxy settings', failure)
+    } finally {
+      errors.mockRestore()
+    }
+  })
+
   it('reports a bridge when there is one', () => {
     install(async () => {})
     expect(useProxyStore().isDesktop()).toBe(true)

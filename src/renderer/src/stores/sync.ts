@@ -1,8 +1,9 @@
 import { defineStore } from 'pinia'
-import { ref, watch } from 'vue'
+import { ref } from 'vue'
 import type { CodedError } from '@shared/errors'
 import type { AccountSyncStatus, SyncAccountRef, VerifyInput } from '@shared/sync/types'
 import { syncBridge } from '@/lib/backend'
+import { mirrorSetting, type MirroredSetting } from '@/lib/mirrorSetting'
 import { useLibraryStore } from './library'
 import { useSettingsStore } from './settings'
 
@@ -16,7 +17,7 @@ export const useSyncStore = defineStore('sync', () => {
   const library = useLibraryStore()
   const statuses = ref<Record<string, AccountSyncStatus>>({})
   let stopListening: (() => void) | null = null
-  let stopWatch: (() => void) | null = null
+  let mirror: MirroredSetting | null = null
 
   const statusOf = (accountId: string): AccountSyncStatus | undefined => statuses.value[accountId]
 
@@ -29,13 +30,11 @@ export const useSyncStore = defineStore('sync', () => {
       username: a.username
     }))
 
+  /** Sends the list now and rejects if that fails (before `init`, it sends directly). */
   async function pushAccounts(): Promise<void> {
-    await syncBridge().setAccounts(refs())
+    if (mirror) await mirror.push()
+    else await syncBridge().setAccounts(refs())
   }
-
-  /** A push from the watcher or from init: a failure is logged, never thrown at the caller. */
-  const pushQuietly = (): Promise<void> =>
-    pushAccounts().catch((error) => console.error('Couldn’t send the sync accounts', error))
 
   function receive(next: AccountSyncStatus): void {
     const before = statuses.value[next.accountId]
@@ -45,16 +44,17 @@ export const useSyncStore = defineStore('sync', () => {
     }
   }
 
+  function stopMirror(): void {
+    mirror?.stop()
+    mirror = null
+  }
+
   /** Never throws: the app mounts after it, so a bridge failure is logged and the reader still opens. */
   async function init(): Promise<void> {
     stopListening?.()
-    stopWatch?.()
+    stopMirror()
     const bridge = syncBridge()
     stopListening = bridge.onStatus(receive)
-    stopWatch = watch(
-      () => JSON.stringify(refs()),
-      () => void pushQuietly()
-    )
     try {
       const all = await bridge.status()
       // A broadcast that arrived meanwhile is newer than this answer, so it is kept.
@@ -65,7 +65,13 @@ export const useSyncStore = defineStore('sync', () => {
     } catch (error) {
       console.error('Couldn’t read the sync status', error)
     }
-    await pushQuietly()
+    // Another init may have finished while this one waited: keep only one helper.
+    stopMirror()
+    mirror = mirrorSetting({
+      label: 'sync accounts',
+      source: refs,
+      send: (list) => syncBridge().setAccounts(list)
+    })
   }
 
   async function syncNow(accountId: string): Promise<void> {

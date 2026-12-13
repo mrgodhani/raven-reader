@@ -14,6 +14,7 @@ import type { DigestRecord, DigestRequest } from '@shared/ai/digest'
 import type { CodedError } from '@shared/errors'
 import type { RavenApi } from '@shared/types'
 import { aiBridge, ravenApi } from '@/lib/backend'
+import { mirrorSetting, type MirroredSetting } from '@/lib/mirrorSetting'
 import { useSettingsStore } from './settings'
 
 export interface ModelList {
@@ -59,7 +60,7 @@ export const useAiStore = defineStore('ai', () => {
   })
 
   let bridge: RavenApi['ai'] = aiBridge()
-  let stopPush: (() => void) | null = null
+  let mirror: MirroredSetting | null = null
   let stopJobs: (() => void) | null = null
   const loads = new Map<AiProvider, Promise<void>>()
   const jobListeners = new Set<(event: AiJobEvent) => void>()
@@ -130,18 +131,19 @@ export const useAiStore = defineStore('ai', () => {
     stopJobs = bridge.onJob((event) => {
       for (const listener of [...jobListeners]) listener(event)
     })
-    const push = (): void => {
-      // The bridge makes this plain data; the main process validates it again.
-      void Promise.resolve(bridge.setPrefs(prefs.value)).then(refreshStatus)
-    }
-    push()
-    stopPush = watch(() => JSON.stringify(prefs.value), push)
+    // The helper sends a plain copy (the bridge needs data, not a Pinia Proxy); main validates it again.
+    mirror = mirrorSetting({
+      label: 'AI settings',
+      source: () => prefs.value,
+      send: (p) => bridge.setPrefs(p),
+      after: refreshStatus
+    })
   }
 
   function dispose(): void {
-    stopPush?.()
+    mirror?.stop()
     stopJobs?.()
-    stopPush = null
+    mirror = null
     stopJobs = null
   }
 

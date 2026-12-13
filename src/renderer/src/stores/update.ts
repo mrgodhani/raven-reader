@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import type { UpdateStatus } from '@shared/update'
+import { mirrorSetting, type MirroredSetting } from '@/lib/mirrorSetting'
 import { WEB_UPDATE_STATUS, updateBridge } from '@/lib/backend'
 import { useOpmlImportStore } from './opmlImport'
 import { useSettingsStore } from './settings'
@@ -19,7 +20,7 @@ export const useUpdateStore = defineStore('update', () => {
   const status = ref<UpdateStatus>({ ...WEB_UPDATE_STATUS })
   let bridge = updateBridge()
   let stopListening: (() => void) | null = null
-  let stopWatch: (() => void) | null = null
+  let mirror: MirroredSetting | null = null
 
   const offer = computed<UpdateOffer | null>(() => {
     const s = status.value
@@ -41,11 +42,11 @@ export const useUpdateStore = defineStore('update', () => {
     stopListening = bridge.onStatus((next) => {
       status.value = next
     })
-    const push = (): void => {
-      void bridge.setPrefs({ ...settings.state.updates }).catch(() => {})
-    }
-    push()
-    stopWatch = watch(() => ({ ...settings.state.updates }), push)
+    mirror = mirrorSetting({
+      label: 'update settings',
+      source: () => settings.state.updates,
+      send: (prefs) => bridge.setPrefs(prefs)
+    })
   }
 
   function check(): Promise<void> {
@@ -63,9 +64,9 @@ export const useUpdateStore = defineStore('update', () => {
 
   function dispose(): void {
     stopListening?.()
-    stopWatch?.()
+    mirror?.stop()
     stopListening = null
-    stopWatch = null
+    mirror = null
   }
 
   return { status, offer, installBlocked, init, check, install, openReleasePage, dispose }
