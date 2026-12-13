@@ -1,8 +1,21 @@
 // @vitest-environment node
 import { describe, expect, expectTypeOf, it } from 'vitest'
+import type { DigestRecord, DigestRequest } from '../ai/digest'
+import type { SummaryRecord } from '../ai/summary'
+import type {
+  AiJob,
+  AiJobEvent,
+  AiModel,
+  AiPrefs,
+  AiProvider,
+  AiResult,
+  AiStatus
+} from '../ai/types'
+import type { CodedError } from '../errors'
+import type { AccountSyncStatus, SyncAccountRef, VerifyInput } from '../sync/types'
 import type { ProxyPrefs, RavenApi, RefreshPrefs, RefreshStatus } from '../types'
 import type { UpdatePrefs, UpdateStatus } from '../update'
-import { BRIDGE, proxy, refresh, update } from './capabilities'
+import { ai, BRIDGE, proxy, refresh, sync, update } from './capabilities'
 import {
   call,
   capability,
@@ -39,6 +52,37 @@ interface HandWritten {
     setPrefs(prefs: UpdatePrefs): Promise<void>
     openReleasePage(): Promise<void>
     onStatus(listener: (status: UpdateStatus) => void): () => void
+  }
+  // Copied verbatim from master's RavenApi['ai'], before ai moved onto the form.
+  ai: {
+    status(): Promise<AiStatus>
+    /** Tells the main process the AI preferences, at startup and whenever the reader changes them. */
+    setPrefs(prefs: AiPrefs): Promise<void>
+    /** Checks the key with the provider, and keeps it in the keychain only if accepted. */
+    saveKey(provider: AiProvider, key: string): Promise<AiResult<{ models: AiModel[] }>>
+    removeKey(provider: AiProvider): Promise<void>
+    listModels(provider: AiProvider): Promise<AiResult<{ models: AiModel[] }>>
+    /** Sends one tiny request to the active provider and model. */
+    test(): Promise<AiResult<{ ms: number }>>
+    start(job: AiJob): Promise<AiResult<{ jobId: string }>>
+    cancel(jobId: string): Promise<void>
+    /** The saved Catch-up digest for a source, or null when there is none. */
+    digestLatest(request: DigestRequest): Promise<DigestRecord | null>
+    /** The saved summary of an article, or null when there is none. */
+    summaryFor(articleId: string): Promise<SummaryRecord | null>
+    /** Calls back on every job event; returns the way to stop listening. */
+    onJob(listener: (event: AiJobEvent) => void): () => void
+  }
+  // Copied verbatim from master's RavenApi['sync'], before sync moved onto the form.
+  sync: {
+    /** Checks the credentials with the service and keeps the secret in the keychain only if accepted. */
+    verifyAndSave(input: VerifyInput): Promise<{ ok: true } | { ok: false; error: CodedError }>
+    syncNow(accountId: string): Promise<void>
+    status(): Promise<AccountSyncStatus[]>
+    /** Tells the main process which sync accounts exist, at startup and whenever they change. */
+    setAccounts(accounts: SyncAccountRef[]): Promise<void>
+    /** Calls back on every status change; returns the way to stop listening. */
+    onStatus(listener: (status: AccountSyncStatus) => void): () => void
   }
 }
 
@@ -77,12 +121,44 @@ describe('the declaration form at run time', () => {
     expect(channelOf(update, 'check')).toBe('update:check')
     expect(channelOf(refresh, 'setPrefs')).toBe('refresh:setPrefs')
     expect(channelOf(proxy, 'setPrefs')).toBe('proxy:setPrefs')
+    expect(channelOf(ai, 'summaryFor')).toBe('ai:summaryFor')
+    expect(channelOf(sync, 'verifyAndSave')).toBe('sync:verifyAndSave')
+  })
+
+  it('keeps every sync channel main handles today, the event sharing one with status', () => {
+    const calls = Object.keys(sync.members)
+      .filter((m) => m !== 'onStatus')
+      .map((m) => channelOf(sync, m as keyof typeof sync.members))
+    expect(calls.sort()).toEqual(
+      ['sync:setAccounts', 'sync:status', 'sync:syncNow', 'sync:verifyAndSave'].sort()
+    )
+    expect(channelOf(sync, 'onStatus')).toBe('sync:status')
+  })
+
+  it('keeps every ai channel main handles today', () => {
+    const calls = Object.keys(ai.members)
+      .filter((m) => m !== 'onJob')
+      .map((m) => channelOf(ai, m as keyof typeof ai.members))
+    expect(calls.sort()).toEqual(
+      [
+        'ai:cancel',
+        'ai:digestLatest',
+        'ai:listModels',
+        'ai:removeKey',
+        'ai:saveKey',
+        'ai:setPrefs',
+        'ai:start',
+        'ai:status',
+        'ai:summaryFor',
+        'ai:test'
+      ].sort()
+    )
+    expect(channelOf(ai, 'onJob')).toBe('ai:job')
   })
 
   it('keeps the event channels the app already uses', () => {
     expect(channelOf(update, 'onStatus')).toBe('update:status')
     expect(channelOf(refresh, 'onStatus')).toBe('refresh:status')
-    const ai = capability('ai', { onJob: event<unknown>() })
     expect(channelOf(ai, 'onJob')).toBe('ai:job')
   })
 
@@ -117,7 +193,7 @@ describe('the declaration form at run time', () => {
     }
     expect(new Set(calls).size).toBe(calls.length)
     expect(new Set(events).size).toBe(events.length)
-    expect(events.sort()).toEqual(['refresh:status', 'update:status'])
+    expect(events.sort()).toEqual(['ai:job', 'refresh:status', 'sync:status', 'update:status'])
   })
 
   it('returns the handler object unchanged', () => {
@@ -126,12 +202,16 @@ describe('the declaration form at run time', () => {
 })
 
 describe('the declaration form at type level', () => {
-  it('gives the renderer the same update, refresh and proxy it had when written by hand', () => {
+  it('gives the renderer the same update, refresh, proxy, ai and sync it had when written by hand', () => {
     expectTypeOf<Same<ApiOf<typeof update>, HandWritten['update']>>().toEqualTypeOf<true>()
     expectTypeOf<Same<ApiOf<typeof refresh>, HandWritten['refresh']>>().toEqualTypeOf<true>()
     expectTypeOf<Same<ApiOf<typeof proxy>, HandWritten['proxy']>>().toEqualTypeOf<true>()
+    expectTypeOf<Same<ApiOf<typeof ai>, HandWritten['ai']>>().toEqualTypeOf<true>()
+    expectTypeOf<Same<ApiOf<typeof sync>, HandWritten['sync']>>().toEqualTypeOf<true>()
     // RavenApi now derives from the declarations, so it must agree with them too.
     expectTypeOf<Same<RavenApi['update'], HandWritten['update']>>().toEqualTypeOf<true>()
+    expectTypeOf<Same<RavenApi['ai'], HandWritten['ai']>>().toEqualTypeOf<true>()
+    expectTypeOf<Same<RavenApi['sync'], HandWritten['sync']>>().toEqualTypeOf<true>()
   })
 
   it('turns an event into a listener that returns its unsubscribe', () => {

@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { createMemoryBackend } from '@/lib/persist'
+import { setBridge } from '@/lib/bridge/port'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
 import type { AiStatus } from '@shared/ai/types'
 import type { RavenApi } from '@shared/types'
@@ -204,7 +205,8 @@ describe('ArticleList Catch up button', () => {
       })),
       onJob: vi.fn(() => () => undefined)
     } as unknown as RavenApi['ai']
-    await useAiStore().init({ bridge, desktop: true })
+    setBridge({ ai: bridge })
+    await useAiStore().init()
     await flushPromises()
   }
 

@@ -13,6 +13,9 @@ type Capabilities = typeof BRIDGE
  */
 export type WebFallbacks = { [K in keyof Capabilities]: FallbackOf<Capabilities[K]> | null }
 
+/** What an action that needs the desktop app answers under dev:web. */
+export const NEEDS_DESKTOP = { ok: false, error: { code: 'needs-desktop' } } as const
+
 /** What the update bridge says outside the desktop app: there is nothing to update. */
 export const WEB_UPDATE_STATUS: UpdateStatus = {
   phase: 'disabled',
@@ -36,5 +39,33 @@ export const WEB = {
   refresh: null,
   // No main process applies a proxy, so nothing should look sent: a no-op would let a caller
   // "succeed" here, whereas null makes it check isDesktop or the null and skip.
-  proxy: null
+  proxy: null,
+  // Keys can't be kept outside the desktop app, so AI is off and says so.
+  ai: {
+    status: async () => ({
+      enabled: false,
+      provider: null,
+      model: null,
+      hasKey: { anthropic: false, gemini: false, openai: false, openrouter: false },
+      keychain: 'unavailable'
+    }),
+    setPrefs: async () => undefined,
+    saveKey: async () => NEEDS_DESKTOP,
+    removeKey: async () => undefined,
+    listModels: async () => NEEDS_DESKTOP,
+    test: async () => NEEDS_DESKTOP,
+    start: async () => NEEDS_DESKTOP,
+    cancel: async () => undefined,
+    digestLatest: async () => null,
+    summaryFor: async () => null,
+    onJob: () => () => undefined
+  },
+  // No keychain or server access outside the desktop app: nothing syncs, and signing in needs it.
+  sync: {
+    verifyAndSave: async () => NEEDS_DESKTOP,
+    syncNow: async () => undefined,
+    status: async () => [],
+    setAccounts: async () => undefined,
+    onStatus: () => () => undefined
+  }
 } satisfies WebFallbacks

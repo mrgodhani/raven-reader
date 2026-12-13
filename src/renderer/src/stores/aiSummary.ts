@@ -9,7 +9,7 @@ import type { CodedError, ErrorCode } from '@shared/errors'
 import { isLocaleCode } from '@shared/i18n/locales'
 import type { Article } from '@shared/types'
 import { useI18n } from '@/composables/useI18n'
-import { aiBridge } from '@/lib/backend'
+import { bridge } from '@/lib/bridge/port'
 import { useAiStore } from './ai'
 import { useFullArticleStore } from './fullArticle'
 
@@ -256,7 +256,7 @@ export const useAiSummaryStore = defineStore('aiSummary', () => {
     loaded.add(id)
     let record
     try {
-      record = await aiBridge().summaryFor(id)
+      record = await bridge().ai.summaryFor(id)
     } catch (error) {
       // Counts as none for now; the next open asks again.
       console.error(error)

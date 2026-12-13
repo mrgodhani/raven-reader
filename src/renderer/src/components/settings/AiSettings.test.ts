@@ -6,6 +6,7 @@ import type { AiStatus } from '@shared/ai/types'
 import type { RavenApi } from '@shared/types'
 import { initI18n } from '@/composables/useI18n'
 import { createMemoryBackend } from '@/lib/persist'
+import { setBridge } from '@/lib/bridge/port'
 import { useAiStore } from '@/stores/ai'
 import { useSettingsStore } from '@/stores/settings'
 import { useI18nTestReset } from '@/test/i18nSetup'
@@ -90,7 +91,9 @@ async function setup(
   }
   const bridge = fakeBridge()
   const ai = useAiStore()
-  await ai.init({ bridge, desktop: options.desktop ?? true })
+  // Outside the desktop app there is no bridge to swap in: the store sees the web fallback.
+  if (options.desktop ?? true) setBridge({ ai: bridge })
+  await ai.init()
   wrapper = mount(AiSettings, { attachTo: document.body })
   await flushPromises()
   return { settings, ai, bridge, w: wrapper }

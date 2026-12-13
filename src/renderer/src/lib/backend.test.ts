@@ -1,15 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { reactive } from 'vue'
 import type { ArticleQuery, LibraryBackend } from '@shared/types'
-import {
-  aiBridge,
-  fetchText,
-  plainLibrary,
-  preferredLanguages,
-  saveOpmlFile,
-  setLanguage,
-  syncBridge
-} from './backend'
+import { fetchText, plainLibrary, preferredLanguages, saveOpmlFile, setLanguage } from './backend'
 import { bridge } from './bridge/port'
 import { WEB_UPDATE_STATUS } from './bridge/web'
 
@@ -183,99 +175,6 @@ describe('saveOpmlFile outside the desktop app', () => {
       ok: true,
       path: 'subscriptions.opml'
     })
-  })
-})
-
-describe('aiBridge', () => {
-  afterEach(() => {
-    delete (window as unknown as { api?: unknown }).api
-  })
-
-  it('is a stub outside the desktop app: off, no keychain, and every action needs the desktop', async () => {
-    const ai = aiBridge()
-    expect(await ai.status()).toMatchObject({ enabled: false, keychain: 'unavailable' })
-    const needs = { ok: false, error: { code: 'needs-desktop' } }
-    expect(await ai.saveKey('openai', 'sk-abcdefgh')).toEqual(needs)
-    expect(await ai.listModels('openai')).toEqual(needs)
-    expect(await ai.test()).toEqual(needs)
-    expect(await ai.start({ kind: 'x', args: null })).toEqual(needs)
-    expect(await ai.digestLatest({ account: 'local', source: { kind: 'all' } })).toBeNull()
-    expect(await ai.summaryFor('f1:a')).toBeNull()
-    expect(() => ai.onJob(() => undefined)()).not.toThrow()
-  })
-
-  it('hands the real bridge plain data, which structured clone accepts', async () => {
-    const seen: unknown[] = []
-    const real = {
-      setPrefs: async (prefs: unknown) => {
-        structuredClone(prefs)
-        seen.push(prefs)
-      },
-      start: async (job: unknown) => {
-        structuredClone(job)
-        return { ok: true, jobId: 'j1' }
-      },
-      digestLatest: async (request: unknown) => {
-        structuredClone(request)
-        seen.push(request)
-        return null
-      },
-      summaryFor: async (id: unknown) => {
-        seen.push(id)
-        return null
-      }
-    }
-    ;(window as unknown as { api?: unknown }).api = { ai: real }
-    const prefs = reactive({ enabled: true, provider: 'gemini', models: { gemini: 'g' } })
-    await aiBridge().setPrefs(prefs as never)
-    expect(seen[0]).toEqual({ enabled: true, provider: 'gemini', models: { gemini: 'g' } })
-    expect(await aiBridge().start(reactive({ kind: 'k', args: { a: 1 } }))).toEqual({
-      ok: true,
-      jobId: 'j1'
-    })
-    const request = reactive({ account: 'local', source: reactive({ kind: 'feed', id: 'f' }) })
-    expect(await aiBridge().digestLatest(request as never)).toBeNull()
-    expect(seen[1]).toEqual({ account: 'local', source: { kind: 'feed', id: 'f' } })
-    expect(await aiBridge().summaryFor('f1:a')).toBeNull()
-    expect(seen[2]).toBe('f1:a')
-  })
-})
-
-describe('syncBridge', () => {
-  afterEach(() => {
-    delete (window as unknown as { api?: unknown }).api
-  })
-
-  it('is a stub outside the desktop app: verifying needs the desktop and nothing syncs', async () => {
-    const sync = syncBridge()
-    expect(await sync.verifyAndSave({ accountId: 'a', service: 'feedbin', secret: 's' })).toEqual({
-      ok: false,
-      error: { code: 'needs-desktop' }
-    })
-    expect(await sync.status()).toEqual([])
-    expect(await sync.syncNow('a')).toBeUndefined()
-    expect(await sync.setAccounts([])).toBeUndefined()
-    expect(() => sync.onStatus(() => undefined)()).not.toThrow()
-  })
-
-  it('hands the real bridge plain data, which structured clone accepts', async () => {
-    const seen: unknown[] = []
-    const real = {
-      verifyAndSave: async (input: unknown) => {
-        structuredClone(input)
-        seen.push(input)
-        return { ok: true }
-      },
-      setAccounts: async (accounts: unknown) => {
-        structuredClone(accounts)
-        seen.push(accounts)
-      }
-    }
-    ;(window as unknown as { api?: unknown }).api = { sync: real }
-    const input = reactive({ accountId: 'a', service: 'feedbin', secret: 's' })
-    expect(await syncBridge().verifyAndSave(input as never)).toEqual({ ok: true })
-    await syncBridge().setAccounts(reactive([reactive({ id: 'a' })]) as never)
-    expect(seen).toEqual([{ accountId: 'a', service: 'feedbin', secret: 's' }, [{ id: 'a' }]])
   })
 })
 

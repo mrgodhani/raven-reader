@@ -44,6 +44,7 @@ import { isLocaleCode } from '@shared/i18n/locales'
 import { isPseudoCode, type UiLocale } from '@shared/i18n/pseudo'
 import { setSessionLanguage } from '@/composables/useI18n'
 import { fetchText } from '@/lib/backend'
+import { setBridge } from '@/lib/bridge/port'
 import { discoverFeeds } from '@/lib/discovery'
 import type { SettingsSection } from '@/stores/ui'
 import { useLibraryStore } from '@/stores/library'
@@ -357,29 +358,6 @@ export function previewSyncBridge(statuses: AccountSyncStatus[]): RavenApi['sync
   }
 }
 
-/**
- * Makes `window.api.sync` the fake, which is where `syncBridge()` looks. In a plain browser there
- * is no `window.api`, so a minimal one is made; `openExternal` is kept working as in the browser.
- */
-function installSyncBridge(bridge: RavenApi['sync']): void {
-  const w = window as unknown as { api?: Partial<RavenApi> }
-  try {
-    if (w.api) {
-      w.api.sync = bridge
-    } else {
-      w.api = {
-        sync: bridge,
-        openExternal: async (url: string) => {
-          window.open(url, '_blank', 'noopener,noreferrer')
-          return true
-        }
-      }
-    }
-  } catch {
-    // A frozen bridge (the real preload) can't be replaced; the preview then shows the real one.
-  }
-}
-
 export async function applyPreviewParams(pinia: Pinia, search: string): Promise<void> {
   const params = new URLSearchParams(search)
   if (![...params.keys()].length) return
@@ -402,9 +380,11 @@ export async function applyPreviewParams(pinia: Pinia, search: string): Promise<
   }
   const syncState = parseSyncParam(search)
   if (syncState) {
-    installSyncBridge(
-      previewSyncBridge(previewSyncStatuses(syncState, parseSyncErrorParam(search)))
-    )
+    // Through the port, so a real, frozen `window.api.sync` can't keep the preview from taking
+    // over. The sync store's `init()` runs after the preview (main.ts), so it reads this fake.
+    setBridge({
+      sync: previewSyncBridge(previewSyncStatuses(syncState, parseSyncErrorParam(search)))
+    })
     if (syncState === 'unsupported') standInWithoutAdapter('miniflux')
     const ids = syncState === 'unsupported' ? ['feedbin-demo', 'miniflux-demo'] : ['feedbin-demo']
     for (const demo of DEMO_ACCOUNTS) {
@@ -477,8 +457,10 @@ export async function applyPreviewParams(pinia: Pinia, search: string): Promise<
     if (aiState === 'saved' || aiState === 'testerror') {
       settings.state.ai.models.anthropic = DEMO_MODELS[0].id
     }
+    // The override lasts the session; init again so the store, started earlier, talks to it.
+    setBridge({ ai: previewAiBridge(aiState) })
     const ai = useAiStore(pinia)
-    await ai.init({ bridge: previewAiBridge(aiState), desktop: true })
+    await ai.init()
     if (aiState === 'saved' || aiState === 'testerror') await ai.loadModels('anthropic')
     if (aiState === 'testerror') await ai.test()
   }
@@ -488,8 +470,9 @@ export async function applyPreviewParams(pinia: Pinia, search: string): Promise<
     settings.state.ai.enabled = true
     settings.state.ai.provider = 'anthropic'
     settings.state.ai.models.anthropic = DEMO_MODELS[0].id
+    setBridge({ ai: previewAiBridge('saved') })
     const ai = useAiStore(pinia)
-    await ai.init({ bridge: previewAiBridge('saved'), desktop: true })
+    await ai.init()
     await ai.loadModels('anthropic')
     useAiSummaryStore(pinia).seedPreview(
       select,

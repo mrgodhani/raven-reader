@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import type { CodedError } from '@shared/errors'
 import type { AccountSyncStatus, SyncAccountRef, VerifyInput } from '@shared/sync/types'
-import { syncBridge } from '@/lib/backend'
+import { bridge } from '@/lib/bridge/port'
 import { mirrorSetting, type MirroredSetting } from '@/lib/mirrorSetting'
 import { useLibraryStore } from './library'
 import { useSettingsStore } from './settings'
@@ -33,7 +33,7 @@ export const useSyncStore = defineStore('sync', () => {
   /** Sends the list now and rejects if that fails (before `init`, it sends directly). */
   async function pushAccounts(): Promise<void> {
     if (mirror) await mirror.push()
-    else await syncBridge().setAccounts(refs())
+    else await bridge().sync.setAccounts(refs())
   }
 
   function receive(next: AccountSyncStatus): void {
@@ -53,10 +53,10 @@ export const useSyncStore = defineStore('sync', () => {
   async function init(): Promise<void> {
     stopListening?.()
     stopMirror()
-    const bridge = syncBridge()
-    stopListening = bridge.onStatus(receive)
+    const api = bridge().sync
+    stopListening = api.onStatus(receive)
     try {
-      const all = await bridge.status()
+      const all = await api.status()
       // A broadcast that arrived meanwhile is newer than this answer, so it is kept.
       statuses.value = {
         ...Object.fromEntries(all.map((s) => [s.accountId, { ...s }])),
@@ -70,18 +70,18 @@ export const useSyncStore = defineStore('sync', () => {
     mirror = mirrorSetting({
       label: 'sync accounts',
       source: refs,
-      send: (list) => syncBridge().setAccounts(list)
+      send: (list) => bridge().sync.setAccounts(list)
     })
   }
 
   async function syncNow(accountId: string): Promise<void> {
-    await syncBridge().syncNow(accountId)
+    await bridge().sync.syncNow(accountId)
   }
 
   async function verifyAndSave(
     input: VerifyInput
   ): Promise<{ ok: true } | { ok: false; error: CodedError }> {
-    return syncBridge().verifyAndSave({ ...input })
+    return bridge().sync.verifyAndSave({ ...input })
   }
 
   return { statuses, statusOf, init, pushAccounts, syncNow, verifyAndSave }

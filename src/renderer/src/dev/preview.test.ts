@@ -1,6 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { bridge } from '@/lib/bridge/port'
 import { createMemoryBackend } from '@/lib/persist'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
 import { useAiStore } from '@/stores/ai'
@@ -8,6 +9,7 @@ import { useAiSummaryStore } from '@/stores/aiSummary'
 import { useAiDigestStore } from '@/stores/aiDigest'
 import { useLibraryStore } from '@/stores/library'
 import { useSettingsStore } from '@/stores/settings'
+import { useSyncStore } from '@/stores/sync'
 import { useUiStore } from '@/stores/ui'
 import { useUpdateStore } from '@/stores/update'
 import { LOCALES } from '@shared/i18n/locales'
@@ -236,18 +238,16 @@ describe('sync preview', () => {
     expect(seen).toEqual(['syncing'])
   })
 
-  it('opens the demo Feedbin account behind window.api.sync', async () => {
+  it('opens the demo Feedbin account behind the fake sync bridge', async () => {
     const pinia = createPinia()
     setActivePinia(pinia)
     const settings = useSettingsStore(pinia)
     await settings.init(createMemoryBackend())
     await applyPreviewParams(pinia, '?sync=failed&syncerror=sync-rate-limit')
     expect(settings.state.account).toBe('feedbin-demo')
-    const api = (window as unknown as { api: { sync: { status(): Promise<unknown[]> } } }).api
-    expect(await api.sync.status()).toEqual([
+    expect(await bridge().sync.status()).toEqual([
       expect.objectContaining({ phase: 'failed', error: { code: 'sync-rate-limit' } })
     ])
-    delete (window as unknown as { api?: unknown }).api
   })
 
   it('unsupported stands the demo Miniflux account in as a service with no adapter', async () => {
@@ -266,6 +266,40 @@ describe('sync preview', () => {
   })
 })
 
+describe('?sync= after the real preload has frozen its bridge', () => {
+  afterEach(() => {
+    delete (window as unknown as { api?: unknown }).api
+    restoreAdapters()
+  })
+
+  // main.ts runs the preview first and the sync store's init() after it, so the store reads
+  // whatever bridge the preview left; a frozen window.api.sync must not keep the fake out.
+  it('shows the fake’s statuses to a store started after the preview', async () => {
+    const real = Object.freeze({
+      verifyAndSave: vi.fn(async () => ({ ok: true })),
+      syncNow: vi.fn(async () => undefined),
+      status: vi.fn(async () => []),
+      setAccounts: vi.fn(async () => undefined),
+      onStatus: vi.fn(() => () => undefined)
+    })
+    ;(window as unknown as { api: unknown }).api = Object.freeze({ sync: real })
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    await useSettingsStore(pinia).init(createMemoryBackend())
+    await useLibraryStore(pinia).init(await sampleLibraryBackend())
+    await applyPreviewParams(pinia, '?sync=failed&syncerror=sync-rate-limit')
+    await useSyncStore(pinia).init()
+    await flushPromises()
+    expect(useSyncStore(pinia).statusOf('feedbin-demo')).toMatchObject({
+      phase: 'failed',
+      error: { code: 'sync-rate-limit' }
+    })
+    expect(real.status).not.toHaveBeenCalled()
+    expect(real.onStatus).not.toHaveBeenCalled()
+    expect(real.setAccounts).not.toHaveBeenCalled()
+  })
+})
+
 describe('?update= in applyPreviewParams', () => {
   it('starts the update store on the fake bridge in the state named', async () => {
     const pinia = createPinia()
@@ -279,5 +313,303 @@ describe('?update= in applyPreviewParams', () => {
     } finally {
       delete (window as unknown as { api?: unknown }).api
     }
+  })
+})
+
+describe('what each preview state shows the reader (characterisation)', () => {
+  const ID = 'margins-quiet-return'
+  const spy = () => vi.fn(async () => undefined)
+  /**
+   * A stand-in for the real bridge: anything it is asked to do is a preview that sent something.
+   */
+  const realBridge = () => {
+    const ai = {
+      status: spy(),
+      setPrefs: spy(),
+      saveKey: spy(),
+      removeKey: spy(),
+      listModels: spy(),
+      test: spy(),
+      start: spy(),
+      cancel: spy(),
+      digestLatest: spy(),
+      summaryFor: spy(),
+      onJob: vi.fn(() => () => undefined)
+    }
+    const sync = {
+      verifyAndSave: spy(),
+      syncNow: spy(),
+      status: spy(),
+      setAccounts: spy(),
+      onStatus: vi.fn(() => () => undefined)
+    }
+    // A preview may replace `api.sync`, so the spies are kept apart from the object it edits.
+    return { api: { ai: { ...ai }, sync: { ...sync } }, ai, sync }
+  }
+  const touched = (real: ReturnType<typeof realBridge>): number =>
+    [...Object.values(real.ai), ...Object.values(real.sync)].reduce(
+      (n, f) => n + f.mock.calls.length,
+      0
+    )
+
+  afterEach(() => {
+    delete (window as unknown as { api?: unknown }).api
+    restoreAdapters()
+  })
+
+  async function open(query: string) {
+    const real = realBridge()
+    ;(window as unknown as { api: unknown }).api = real.api
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    await useSettingsStore(pinia).init(createMemoryBackend())
+    await useLibraryStore(pinia).init(await sampleLibraryBackend())
+    await applyPreviewParams(pinia, query)
+    await flushPromises()
+    return { pinia, real }
+  }
+
+  describe('?ai=', () => {
+    it('off: AI is switched off', async () => {
+      const { pinia } = await open('?ai=off')
+      const ai = useAiStore(pinia)
+      expect(ai.desktop).toBe(true)
+      expect(ai.status).toMatchObject({ enabled: false, keychain: 'ok' })
+      expect(ai.hasKey.anthropic).toBe(false)
+      expect(ai.ready).toBe(false)
+    })
+
+    it('nokey: on, with no key and no model chosen', async () => {
+      const { pinia } = await open('?ai=nokey')
+      const ai = useAiStore(pinia)
+      expect(ai.status).toMatchObject({ enabled: true, provider: 'anthropic', model: null })
+      expect(ai.hasKey.anthropic).toBe(false)
+      expect(ai.ready).toBe(false)
+    })
+
+    it('saved: a key, a chosen model and a list of models, ready to use', async () => {
+      const { pinia } = await open('?ai=saved')
+      const ai = useAiStore(pinia)
+      expect(ai.status).toMatchObject({ enabled: true, model: 'claude-sonnet-demo' })
+      expect(ai.hasKey.anthropic).toBe(true)
+      expect(ai.lists.anthropic.phase).toBe('ready')
+      expect(ai.lists.anthropic.models.map((m) => m.id)).toContain('claude-sonnet-demo')
+      expect(ai.testAction.error).toBeNull()
+      expect(ai.ready).toBe(true)
+    })
+
+    it('testerror: the saved state, with a failed connection test that says ai-quota', async () => {
+      const { pinia } = await open('?ai=testerror')
+      const ai = useAiStore(pinia)
+      expect(ai.hasKey.anthropic).toBe(true)
+      expect(ai.testAction.error).toEqual({ code: 'ai-quota' })
+      expect(ai.testAction.ms).toBeNull()
+    })
+
+    it('keychain: the keychain is unavailable', async () => {
+      const { pinia } = await open('?ai=keychain')
+      const ai = useAiStore(pinia)
+      expect(ai.status?.keychain).toBe('unavailable')
+      expect(ai.keychainOk).toBe(false)
+    })
+
+    it.each(['off', 'nokey', 'saved', 'testerror', 'keychain'])(
+      '%s: nothing is stored or sent through the real bridge',
+      async (state) => {
+        const { pinia, real } = await open(`?ai=${state}`)
+        const ai = useAiStore(pinia)
+        await ai.saveKey('anthropic', 'sk-ant-abcdefgh')
+        await ai.test()
+        expect(touched(real)).toBe(0)
+      }
+    )
+  })
+
+  describe('?catchup=', () => {
+    it.each([
+      ['loading', 'loading'],
+      ['streaming', 'streaming'],
+      ['done', 'done'],
+      ['stopped', 'stopped'],
+      ['error', 'error'],
+      ['truncated', 'done'],
+      ['uncited', 'done'],
+      ['stale', 'done'],
+      ['nothing', 'empty']
+    ])('%s opens the briefing in phase %s, and sends nothing', async (state, phase) => {
+      const { pinia, real } = await open(`?catchup=${state}`)
+      const ui = useUiStore(pinia)
+      expect(ui.catchUp).toEqual({ kind: 'all' })
+      expect(useAiDigestStore(pinia).stateByKey(ui.catchUpKey!).phase).toBe(phase)
+      expect(touched(real)).toBe(0)
+    })
+
+    it('carries the chosen source, error and back-link through applyPreviewParams', async () => {
+      const { pinia } = await open('?catchup=error&catchuperror=ai-auth&source=favourites')
+      const ui = useUiStore(pinia)
+      expect(ui.catchUp).toEqual({ kind: 'favourites' })
+      expect(useAiDigestStore(pinia).stateByKey(ui.catchUpKey!).error).toEqual({
+        code: 'ai-auth'
+      })
+      const back = await open('?catchup=done&catchupback=1')
+      const state = useAiDigestStore(back.pinia).stateByKey(useUiStore(back.pinia).catchUpKey!)
+      expect(useUiStore(back.pinia).selectedId).toBe(state.items.find((i) => i.n === 1)!.id)
+      expect(useUiStore(back.pinia).returnToCatchUp).toBe(true)
+    })
+  })
+
+  describe('?summary=', () => {
+    it('fetching and short have no summary text, loading has none yet', async () => {
+      for (const state of ['fetching', 'short'] as const) {
+        const { pinia } = await open(`?select=${ID}&summary=${state}`)
+        const s = useAiSummaryStore(pinia).stateFor(ID)
+        expect(s.phase).toBe(state)
+        expect(s.output).toBe('')
+        expect(s.meta).toBeNull()
+      }
+      const { pinia } = await open(`?select=${ID}&summary=loading`)
+      expect(useAiSummaryStore(pinia).stateFor(ID)).toMatchObject({ phase: 'loading', output: '' })
+    })
+
+    it('streaming and stopped show the same partial text, ending mid-line', async () => {
+      for (const state of ['streaming', 'stopped'] as const) {
+        const { pinia } = await open(`?select=${ID}&summary=${state}`)
+        const s = useAiSummaryStore(pinia).stateFor(ID)
+        expect(s.phase).toBe(state)
+        expect(s.output.length).toBeGreaterThan(20)
+        expect(s.output.endsWith('\n')).toBe(false)
+        expect(s.meta).toMatchObject({ provider: 'anthropic', model: 'claude-sonnet-demo' })
+      }
+    })
+
+    it('done, truncated, trimmed and hidden hold the full text and a time', async () => {
+      for (const state of ['done', 'truncated', 'trimmed', 'hidden'] as const) {
+        const { pinia } = await open(`?select=${ID}&summary=${state}`)
+        const s = useAiSummaryStore(pinia).stateFor(ID)
+        expect(s.phase).toBe('done')
+        expect(s.output).toContain('central library')
+        expect(s.createdAt).toBe('2026-12-06T09:30:00.000Z')
+        expect(s.truncated).toBe(state === 'truncated')
+        expect(s.meta?.trimmed).toBe(state === 'trimmed')
+        expect(useAiSummaryStore(pinia).visible(ID)).toBe(state !== 'hidden')
+      }
+    })
+
+    it.each(['ai-quota', 'ai-auth', 'timeout'])('error shows the code %s', async (code) => {
+      const { pinia } = await open(`?select=${ID}&summary=error&summaryerror=${code}`)
+      const s = useAiSummaryStore(pinia).stateFor(ID)
+      expect(s.phase).toBe('error')
+      expect(s.error).toEqual({ code })
+    })
+
+    it.each([
+      'fetching',
+      'loading',
+      'streaming',
+      'done',
+      'stopped',
+      'short',
+      'error',
+      'truncated',
+      'trimmed',
+      'hidden'
+    ])('%s: nothing is stored or sent through the real bridge', async (state) => {
+      const { real } = await open(`?select=${ID}&summary=${state}`)
+      expect(touched(real)).toBe(0)
+    })
+  })
+
+  // main.ts starts the ai store on the real bridge before the preview runs, so each AI preview
+  // must init it again after swapping in its fake, or the store keeps the real one's answers.
+  describe('AI previews after the ai store has started on the real bridge', () => {
+    async function openAfterStart(query: string) {
+      const real = realBridge()
+      ;(window as unknown as { api: unknown }).api = real.api
+      const pinia = createPinia()
+      setActivePinia(pinia)
+      await useSettingsStore(pinia).init(createMemoryBackend())
+      await useLibraryStore(pinia).init(await sampleLibraryBackend())
+      await useAiStore(pinia).init()
+      await flushPromises()
+      expect(real.ai.onJob).toHaveBeenCalledTimes(1)
+      await applyPreviewParams(pinia, query)
+      await flushPromises()
+      return { pinia, real }
+    }
+
+    it('?ai=saved shows the fake’s status, not the real bridge’s', async () => {
+      const { pinia, real } = await openAfterStart('?ai=saved')
+      const ai = useAiStore(pinia)
+      // The real bridge answered the store's own start (undefined), the fake everything after.
+      expect(real.ai.status).toHaveBeenCalled()
+      expect(ai.desktop).toBe(true)
+      expect(ai.hasKey.anthropic).toBe(true)
+      expect(ai.ready).toBe(true)
+    })
+
+    it('?summary=done makes AI ready from the fake', async () => {
+      const { pinia } = await openAfterStart(`?select=${ID}&summary=done`)
+      expect(useAiStore(pinia).ready).toBe(true)
+    })
+
+    it('?catchup=streaming hears the fake’s job events', async () => {
+      const { pinia } = await openAfterStart('?catchup=streaming')
+      const ui = useUiStore(pinia)
+      expect(useAiDigestStore(pinia).stateByKey(ui.catchUpKey!).phase).toBe('streaming')
+    })
+  })
+
+  describe('?sync=', () => {
+    async function openSync(query: string) {
+      const opened = await open(query)
+      const sync = useSyncStore(opened.pinia)
+      await sync.init()
+      await flushPromises()
+      return { ...opened, sync, settings: useSettingsStore(opened.pinia) }
+    }
+
+    it.each([
+      ['syncing', 'syncing', 0],
+      ['synced', 'synced', 0],
+      ['failed', 'failed', 3],
+      ['signin', 'needs-sign-in', 0],
+      ['unsupported', 'synced', 0]
+    ] as const)('%s: the demo Feedbin account is %s', async (state, phase, pending) => {
+      const { sync, settings, real } = await openSync(`?sync=${state}`)
+      expect(sync.statusOf('feedbin-demo')).toMatchObject({ phase, pending })
+      expect(settings.state.accounts.some((a) => a.id === 'feedbin-demo')).toBe(true)
+      expect(settings.state.account).toBe(
+        state === 'unsupported' ? 'miniflux-demo' : 'feedbin-demo'
+      )
+      expect(touched(real)).toBe(0)
+    })
+
+    it('unsupported also reports the demo Miniflux account as unsupported', async () => {
+      const { sync, settings } = await openSync('?sync=unsupported')
+      expect(sync.statusOf('miniflux-demo')?.phase).toBe('unsupported')
+      expect(settings.state.accounts.map((a) => a.id).sort()).toEqual([
+        'feedbin-demo',
+        'miniflux-demo'
+      ])
+    })
+
+    it('failed names the error from syncerror, defaulting to sync-server', async () => {
+      const named = await openSync('?sync=failed&syncerror=sync-auth')
+      expect(named.sync.statusOf('feedbin-demo')?.error).toEqual({ code: 'sync-auth' })
+      const dflt = await openSync('?sync=failed')
+      expect(dflt.sync.statusOf('feedbin-demo')?.error).toEqual({ code: 'sync-server' })
+      const other = await openSync('?sync=synced&syncerror=sync-auth')
+      expect(other.sync.statusOf('feedbin-demo')?.error).toBeNull()
+    })
+
+    it('Sync now and signing in change nothing and reach no real bridge', async () => {
+      const { sync, real } = await openSync('?sync=failed')
+      await sync.syncNow('feedbin-demo')
+      expect(
+        await sync.verifyAndSave({ accountId: 'feedbin-demo', service: 'feedbin', secret: 'x' })
+      ).toEqual({ ok: true })
+      expect(sync.statusOf('feedbin-demo')?.phase).toBe('failed')
+      expect(touched(real)).toBe(0)
+    })
   })
 })

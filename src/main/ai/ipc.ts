@@ -1,6 +1,7 @@
-// The `ai:*` handlers. Every argument from the renderer is checked and rebuilt from known fields,
-// and every reply is rebuilt too, so only the contract's shapes cross the bridge. No Electron
-// imports in the logic: `registerAiIpc` takes anything shaped like ipcMain.
+// The `ai` capability's handlers (declared in src/shared/bridge/capabilities.ts, registered with
+// `registerCapability`). Every argument from the renderer is checked and rebuilt from known
+// fields, and every reply is rebuilt too, so only the contract's shapes cross the bridge. No
+// Electron imports, so the handlers are tested in plain Node.
 import { parseDigestRequest, type DigestRecord, type DigestRequest } from '../../shared/ai/digest'
 import { parseArticleId, type SummaryRecord } from '../../shared/ai/summary'
 import {
@@ -100,6 +101,10 @@ function plainSummaryRecord(r: SummaryRecord): SummaryRecord {
   }
 }
 
+/**
+ * One handler per declared `ai` call, each taking `unknown` arguments; `registerCapability` holds
+ * it to `HandlersOf<typeof ai>`, so a missing, extra or trusting handler fails typecheck.
+ */
 export interface AiHandlers {
   status: AiService['status']
   setPrefs(prefs: unknown): Promise<void>
@@ -228,22 +233,4 @@ export function createAiHandlers(
       }
     }
   }
-}
-
-/** Anything with ipcMain's `handle`, so the binding is testable without Electron. */
-export interface IpcLike {
-  handle(channel: string, listener: (event: unknown, ...args: unknown[]) => unknown): void
-}
-
-export function registerAiIpc(ipc: IpcLike, handlers: AiHandlers): void {
-  ipc.handle('ai:status', () => handlers.status())
-  ipc.handle('ai:setPrefs', (_e, prefs) => handlers.setPrefs(prefs))
-  ipc.handle('ai:saveKey', (_e, provider, key) => handlers.saveKey(provider, key))
-  ipc.handle('ai:removeKey', (_e, provider) => handlers.removeKey(provider))
-  ipc.handle('ai:listModels', (_e, provider) => handlers.listModels(provider))
-  ipc.handle('ai:test', () => handlers.test())
-  ipc.handle('ai:start', (_e, job) => handlers.start(job))
-  ipc.handle('ai:cancel', (_e, jobId) => handlers.cancel(jobId))
-  ipc.handle('ai:digestLatest', (_e, request) => handlers.digestLatest(request))
-  ipc.handle('ai:summaryFor', (_e, id) => handlers.summaryFor(id))
 }

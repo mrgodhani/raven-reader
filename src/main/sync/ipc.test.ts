@@ -5,7 +5,7 @@ import type { SecretResult } from '../../shared/types'
 import type { AccountSyncStatus, SyncAccountRef } from '../../shared/sync/types'
 import { createSettingsMirror, type SettingsMirror } from '../settings/mirror'
 import { defaultMainSettings } from '../settings/testing'
-import { createSyncHandlers, registerSyncIpc, type SyncHandlerDeps } from './ipc'
+import { createSyncHandlers, type SyncHandlerDeps } from './ipc'
 import type { SyncService } from './service'
 
 // A row whose adapter hasn't shipped: FreshRSS stands in for one here, whatever the real table says.
@@ -433,19 +433,142 @@ describe('sync:setAccounts', () => {
   })
 })
 
-describe('registerSyncIpc', () => {
-  it('registers the four channels on anything shaped like ipcMain', async () => {
-    const { h, calls } = setup()
-    const handlers = new Map<string, (event: unknown, ...args: unknown[]) => unknown>()
-    registerSyncIpc({ handle: (channel, listener) => void handlers.set(channel, listener) }, h)
-    expect([...handlers.keys()].sort()).toEqual([
-      'sync:setAccounts',
-      'sync:status',
-      'sync:syncNow',
-      'sync:verifyAndSave'
+describe('handler replies and secrecy (characterisation)', () => {
+  const spyConsole = (): ReturnType<typeof vi.spyOn>[] =>
+    (['log', 'info', 'warn', 'error', 'debug'] as const).map((m) =>
+      vi.spyOn(console, m).mockImplementation(() => undefined)
+    )
+
+  it('status keeps only the code, plus the status for http, in each error', async () => {
+    const statuses = [
+      { accountId: 'a', phase: 'failed', lastSyncAt: null, error: null, pending: 0 },
+      {
+        accountId: 'b',
+        phase: 'failed',
+        lastSyncAt: null,
+        error: { code: 'sync-server', status: 500, detail: SECRET },
+        pending: 1
+      },
+      {
+        accountId: 'c',
+        phase: 'failed',
+        lastSyncAt: null,
+        error: { code: 'http', status: 429, detail: SECRET },
+        pending: 2
+      }
+    ] as unknown as AccountSyncStatus[]
+    const { service } = fakeService()
+    service.status = () => statuses
+    const h = createSyncHandlers({
+      service,
+      secrets: fakeSecrets().secrets,
+      accounts: () => [],
+      setAccounts: () => undefined
+    })
+    const result = await h.status()
+    expect(result.map((s) => s.error)).toStrictEqual([
+      null,
+      { code: 'sync-server' },
+      { code: 'http', status: 429 }
     ])
-    await handlers.get('sync:syncNow')!({}, 'feedbin-1')
-    expect(calls.syncNow).toEqual([['feedbin-1']])
-    expect(await handlers.get('sync:verifyAndSave')!({}, feedbinInput)).toEqual({ ok: true })
+    expect(leaks(result)).toBe(false)
+  })
+
+  it('status is an empty list when no account exists', async () => {
+    const { service } = fakeService()
+    service.status = () => []
+    const h = createSyncHandlers({
+      service,
+      secrets: fakeSecrets().secrets,
+      accounts: () => [],
+      setAccounts: () => undefined
+    })
+    expect(await h.status()).toEqual([])
+  })
+
+  it('keeps an http error’s status when verify fails with one, and drops the rest', async () => {
+    const { h, map } = setup({
+      verify: {
+        ok: false,
+        error: { code: 'http', status: 503, detail: SECRET } as unknown as CodedError
+      }
+    })
+    const result = await h.verifyAndSave(feedbinInput)
+    expect(result).toStrictEqual({ ok: false, error: { code: 'http', status: 503 } })
+    expect(map.size).toBe(0)
+  })
+
+  it('never lets the secret into a reply, an error or the console, on any path', async () => {
+    const spies = spyConsole()
+    const replies: unknown[] = []
+    const errors: unknown[] = []
+    const run = async (h: ReturnType<typeof setup>['h'], input: unknown): Promise<void> => {
+      try {
+        replies.push(await h.verifyAndSave(input))
+      } catch (e) {
+        errors.push(String(e))
+      }
+    }
+    await run(setup().h, feedbinInput)
+    await run(setup({ verify: { ok: false, error: { code: 'sync-auth' } } }).h, feedbinInput)
+    await run(
+      setup({
+        verify: async () => {
+          throw new Error('verify failed')
+        }
+      }).h,
+      feedbinInput
+    )
+    await run(setup({ secret: { ok: false, error: 'unavailable' } }).h, feedbinInput)
+    await run(setup().h, { ...minifluxInput, serverUrl: 'ftp://x' })
+    await run(setup().h, { ...feedbinInput, accountId: '' })
+    const { service } = fakeService()
+    const throwing = createSyncHandlers({
+      service,
+      secrets: {
+        set: async () => {
+          throw new Error('disk full')
+        }
+      },
+      accounts: () => [],
+      setAccounts: () => undefined
+    })
+    await run(throwing, feedbinInput)
+    expect(replies).toContainEqual({ ok: false, error: { code: 'save-failed' } })
+    expect(leaks([replies, errors])).toBe(false)
+    for (const spy of spies) expect(leaks(spy.mock.calls)).toBe(false)
+  })
+
+  it('logs a fixed line, no account and no error object, when saving the secret throws', async () => {
+    const [, , warn, error] = spyConsole()
+    const { service } = fakeService()
+    const h = createSyncHandlers({
+      service,
+      secrets: {
+        set: async () => {
+          throw new Error(`disk full ${SECRET}`)
+        }
+      },
+      accounts: () => [],
+      setAccounts: () => undefined
+    })
+    await h.verifyAndSave(feedbinInput)
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(warn.mock.calls[0]).toHaveLength(1)
+    expect(typeof warn.mock.calls[0][0]).toBe('string')
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('feedbin-m1x2')
+    expect(error).not.toHaveBeenCalled()
+  })
+
+  it('syncNow resolves with nothing and the service hears the same id', async () => {
+    const { h, calls } = setup()
+    expect(await h.syncNow('a'.repeat(200))).toBeUndefined()
+    expect(calls.syncNow).toEqual([['a'.repeat(200)]])
+    await expect(h.syncNow(undefined)).rejects.toThrow('Invalid account')
+  })
+
+  it('setAccounts resolves with nothing', async () => {
+    const { h } = setup()
+    expect(await h.setAccounts([])).toBeUndefined()
   })
 })

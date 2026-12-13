@@ -1,9 +1,10 @@
 import { createPinia, setActivePinia } from 'pinia'
-import { nextTick } from 'vue'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { nextTick, reactive } from 'vue'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AiJobEvent, AiModel, AiStatus } from '@shared/ai/types'
 import type { RavenApi } from '@shared/types'
 import { createMemoryBackend } from '@/lib/persist'
+import { setBridge } from '@/lib/bridge/port'
 import { useAiStore } from './ai'
 import { useSettingsStore } from './settings'
 
@@ -54,7 +55,8 @@ async function setup(initialStatus: Partial<AiStatus> = {}, saved: object = {}) 
   await settings.init(createMemoryBackend({ settings: { ai: saved } }))
   const fake = fakeBridge(initialStatus)
   const store = useAiStore()
-  await store.init({ bridge: fake.bridge, desktop: true })
+  setBridge({ ai: fake.bridge })
+  await store.init()
   return { settings, store, ...fake }
 }
 
@@ -152,7 +154,8 @@ describe('ai store: loading and pushing preferences', () => {
     const store = useAiStore()
     const broken = fakeBridge().bridge
     broken.status.mockRejectedValue(new Error('gone'))
-    await store.init({ bridge: broken, desktop: true })
+    setBridge({ ai: broken })
+    await store.init()
     expect(store.status).toBeNull()
     expect(store.hasKey.openai).toBe(false)
     expect(store.ready).toBe(false)
@@ -401,10 +404,10 @@ describe('ai store: jobs', () => {
   })
 
   it('stops listening to the bridge when disposed, and init again does not double up', async () => {
-    const { store, unlisten, bridge, emit } = await setup()
+    const { store, unlisten, emit } = await setup()
     const listener = vi.fn()
     store.onJob(listener)
-    await store.init({ bridge, desktop: true })
+    await store.init()
     expect(unlisten).toHaveBeenCalledTimes(1)
     emit({ jobId: 'j', type: 'done' })
     expect(listener).toHaveBeenCalledTimes(1)
@@ -444,5 +447,109 @@ describe('ai store: digestLatest', () => {
     bridge.digestLatest.mockResolvedValue(null)
     expect(await store.digestLatest(request)).toBeNull()
     expect(bridge.digestLatest).toHaveBeenCalledWith(request)
+  })
+})
+
+describe('ai store: the job stream keeps its order', () => {
+  it('delivers meta, deltas and the end to a listener in the order main sent them', async () => {
+    const { store, emit } = await setup()
+    const seen: string[] = []
+    store.onJob((e) => seen.push(e.type === 'delta' ? `delta:${e.text}` : e.type))
+    emit({ jobId: 'j1', type: 'meta', meta: { n: 1 } })
+    emit({ jobId: 'j1', type: 'delta', text: 'a' })
+    emit({ jobId: 'j1', type: 'delta', text: 'b' })
+    emit({ jobId: 'j1', type: 'delta', text: 'c' })
+    emit({ jobId: 'j1', type: 'done' })
+    expect(seen).toEqual(['meta', 'delta:a', 'delta:b', 'delta:c', 'done'])
+  })
+
+  it('gives every listener the same order, and a stopped one nothing after it stopped', async () => {
+    const { store, emit } = await setup()
+    const first: string[] = []
+    const second: string[] = []
+    store.onJob((e) => first.push(e.type))
+    const stop = store.onJob((e) => second.push(e.type))
+    emit({ jobId: 'j1', type: 'meta', meta: {} })
+    emit({ jobId: 'j1', type: 'delta', text: 'x' })
+    stop()
+    emit({ jobId: 'j1', type: 'error', error: { code: 'ai-overloaded' } })
+    expect(first).toEqual(['meta', 'delta', 'error'])
+    expect(second).toEqual(['meta', 'delta'])
+  })
+})
+
+describe('ai store: with no bridge at all (dev:web)', () => {
+  async function bare() {
+    delete (window as unknown as { api?: unknown }).api
+    setActivePinia(createPinia())
+    await useSettingsStore().init(createMemoryBackend())
+    const store = useAiStore()
+    await store.init()
+    return store
+  }
+
+  it('is off with no key and an unavailable keychain, and never ready', async () => {
+    const store = await bare()
+    expect(store.desktop).toBe(false)
+    expect(store.status).toEqual({
+      enabled: false,
+      provider: null,
+      model: null,
+      hasKey: { anthropic: false, gemini: false, openai: false, openrouter: false },
+      keychain: 'unavailable'
+    })
+    expect(store.ready).toBe(false)
+  })
+
+  it('answers every action with needs-desktop, or null for a saved record', async () => {
+    const store = await bare()
+    const needs = { code: 'needs-desktop' }
+    expect(await store.saveKey('openai', 'sk-abcdefgh')).toEqual({ ok: false, error: needs })
+    expect(store.keyAction.error).toEqual(needs)
+    await store.loadModels('openai')
+    expect(store.lists.openai).toMatchObject({ phase: 'failed', error: needs })
+    await store.test()
+    expect(store.testAction.error).toEqual(needs)
+    expect(await store.start({ kind: 'digest', args: null })).toEqual({ ok: false, error: needs })
+    expect(await store.digestLatest({ account: 'local', source: { kind: 'all' } })).toBeNull()
+    await expect(store.cancel('j1')).resolves.toBeUndefined()
+    await expect(store.removeKey('openai')).resolves.toBeUndefined()
+  })
+})
+
+describe('ai store: plain data to the real bridge', () => {
+  afterEach(() => {
+    delete (window as unknown as { api?: unknown }).api
+  })
+
+  it('sends a reactive job and digest request as plain data', async () => {
+    const seen: unknown[] = []
+    const real = {
+      ...fakeBridge().bridge,
+      start: vi.fn(async (job: unknown) => {
+        structuredClone(job)
+        seen.push(job)
+        return { ok: true as const, jobId: 'j1' }
+      }),
+      digestLatest: vi.fn(async (request: unknown) => {
+        structuredClone(request)
+        seen.push(request)
+        return null
+      })
+    }
+    ;(window as unknown as { api: unknown }).api = { ai: real }
+    setActivePinia(createPinia())
+    await useSettingsStore().init(createMemoryBackend())
+    const store = useAiStore()
+    await store.init()
+    expect(store.desktop).toBe(true)
+    const job = reactive({ kind: 'summary', args: reactive({ articleId: 'a' }) })
+    expect(await store.start(job)).toEqual({ ok: true, jobId: 'j1' })
+    const request = reactive({ account: 'local', source: reactive({ kind: 'all' as const }) })
+    expect(await store.digestLatest(request)).toBeNull()
+    expect(seen).toEqual([
+      { kind: 'summary', args: { articleId: 'a' } },
+      { account: 'local', source: { kind: 'all' } }
+    ])
   })
 })

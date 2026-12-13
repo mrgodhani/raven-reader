@@ -1,8 +1,8 @@
 import { createPinia, setActivePinia } from 'pinia'
-import { nextTick } from 'vue'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { nextTick, reactive } from 'vue'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AccountSyncStatus } from '@shared/sync/types'
-import type { RavenApi } from '@shared/types'
+import { setBridge } from '@/lib/bridge/port'
 import { createMemoryBackend } from '@/lib/persist'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
 import { useLibraryStore } from './library'
@@ -30,7 +30,7 @@ function fakeBridge(initial: AccountSyncStatus[] = []) {
       return () => undefined
     })
   }
-  ;(window as unknown as { api: Partial<RavenApi> }).api = { sync } as Partial<RavenApi>
+  setBridge({ sync })
   return { sync, emit: (s: AccountSyncStatus) => listener(s) }
 }
 
@@ -47,10 +47,6 @@ beforeEach(async () => {
   setActivePinia(createPinia())
   await useSettingsStore().init(createMemoryBackend())
   await useLibraryStore().init(await sampleLibraryBackend())
-})
-
-afterEach(() => {
-  delete (window as unknown as { api?: unknown }).api
 })
 
 describe('sync store', () => {
@@ -154,5 +150,82 @@ describe('sync store', () => {
     const input = { accountId: 'feedbin-1', service: 'feedbin' as const, secret: 'x' }
     expect(await store.verifyAndSave(input)).toEqual({ ok: true })
     expect(sync.verifyAndSave).toHaveBeenCalledWith(input)
+  })
+})
+
+describe('sync store: events and unsubscribing', () => {
+  it('delivers statuses in the order sent, each as its own copy', async () => {
+    const { emit } = fakeBridge()
+    const store = useSyncStore()
+    await store.init()
+    const seen: string[] = []
+    for (const phase of ['syncing', 'synced', 'failed'] as const) {
+      emit(status({ phase }))
+      seen.push(store.statusOf('feedbin-1')!.phase)
+    }
+    expect(seen).toEqual(['syncing', 'synced', 'failed'])
+  })
+
+  it('stops listening to the previous subscription when init runs again', async () => {
+    const { sync } = fakeBridge()
+    const stops: ReturnType<typeof vi.fn>[] = []
+    sync.onStatus.mockImplementation(() => {
+      const stop = vi.fn()
+      stops.push(stop)
+      return stop
+    })
+    const store = useSyncStore()
+    await store.init()
+    expect(stops[0]).not.toHaveBeenCalled()
+    await store.init()
+    expect(stops[0]).toHaveBeenCalledTimes(1)
+    expect(stops[1]).not.toHaveBeenCalled()
+  })
+})
+
+describe('sync store: plain data to the real bridge', () => {
+  it('sends a reactive sign-in and the account list as plain data', async () => {
+    const { sync } = fakeBridge()
+    sync.verifyAndSave.mockImplementation(async (...input: unknown[]) => {
+      structuredClone(input)
+      return { ok: true as const }
+    })
+    sync.setAccounts.mockImplementation(async (...list: unknown[]) => {
+      structuredClone(list)
+    })
+    const store = useSyncStore()
+    await store.init()
+    const input = reactive({ accountId: 'feedbin-1', service: 'feedbin' as const, secret: 'x' })
+    expect(await store.verifyAndSave(input)).toEqual({ ok: true })
+    expect(sync.verifyAndSave).toHaveBeenLastCalledWith({
+      accountId: 'feedbin-1',
+      service: 'feedbin',
+      secret: 'x'
+    })
+    useSettingsStore().state.accounts.push(reactive({ ...feedbin }))
+    await nextTick()
+    expect(sync.setAccounts).toHaveBeenLastCalledWith([
+      {
+        id: 'feedbin-1',
+        service: 'feedbin',
+        serverUrl: 'https://api.feedbin.com',
+        username: 'a@example.com'
+      }
+    ])
+  })
+})
+
+describe('sync store: with no bridge at all (dev:web)', () => {
+  it('has no statuses, signing in needs the desktop, and nothing throws', async () => {
+    delete (window as unknown as { api?: unknown }).api
+    const store = useSyncStore()
+    await expect(store.init()).resolves.toBeUndefined()
+    expect(store.statuses).toEqual({})
+    expect(store.statusOf('feedbin-1')).toBeUndefined()
+    expect(
+      await store.verifyAndSave({ accountId: 'feedbin-1', service: 'feedbin', secret: 'x' })
+    ).toEqual({ ok: false, error: { code: 'needs-desktop' } })
+    await expect(store.syncNow('feedbin-1')).resolves.toBeUndefined()
+    await expect(store.pushAccounts()).resolves.toBeUndefined()
   })
 })

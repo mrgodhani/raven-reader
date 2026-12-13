@@ -1,8 +1,9 @@
-// The `sync:*` handlers. Every argument from the renderer is checked and rebuilt from known fields,
-// and every reply is rebuilt too, so only the contract's shapes cross the bridge. The secret comes
-// in once, through verifyAndSave, and goes only to the service's verify and to the keychain: it is
-// never returned, logged or put in an error. No Electron imports: `registerSyncIpc` takes anything
-// shaped like ipcMain.
+// The `sync` capability's handlers (declared in src/shared/bridge/capabilities.ts, registered with
+// `registerCapability`). Every argument from the renderer is checked and rebuilt from known
+// fields, and every reply is rebuilt too, so only the contract's shapes cross the bridge. The
+// secret comes in once, through verifyAndSave, and goes only to the service's verify and to the
+// keychain: it is never returned, logged or put in an error. No Electron imports, so the handlers
+// are tested in plain Node.
 import type { CodedError } from '../../shared/errors'
 import type { SecretResult } from '../../shared/types'
 import { serviceOf } from '../../shared/sync/services'
@@ -32,6 +33,10 @@ export interface SyncHandlerDeps {
   keychainUsable?: () => boolean
 }
 
+/**
+ * One handler per declared `sync` call, each taking `unknown` arguments; `registerCapability`
+ * holds it to `HandlersOf<typeof sync>`.
+ */
 export interface SyncHandlers {
   verifyAndSave(input: unknown): Promise<VerifyReply>
   syncNow(accountId: unknown): Promise<void>
@@ -132,16 +137,4 @@ export function createSyncHandlers(deps: SyncHandlerDeps): SyncHandlers {
       deps.setAccounts(refs)
     }
   }
-}
-
-/** Anything with ipcMain's `handle`, so the binding is testable without Electron. */
-export interface IpcLike {
-  handle(channel: string, listener: (event: unknown, ...args: unknown[]) => unknown): void
-}
-
-export function registerSyncIpc(ipc: IpcLike, handlers: SyncHandlers): void {
-  ipc.handle('sync:verifyAndSave', (_e, input) => handlers.verifyAndSave(input))
-  ipc.handle('sync:syncNow', (_e, accountId) => handlers.syncNow(accountId))
-  ipc.handle('sync:status', () => handlers.status())
-  ipc.handle('sync:setAccounts', (_e, refs) => handlers.setAccounts(refs))
 }

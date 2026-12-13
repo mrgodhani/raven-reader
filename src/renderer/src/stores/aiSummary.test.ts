@@ -6,6 +6,7 @@ import type { AiJobEvent } from '@shared/ai/types'
 import type { Article, RavenApi } from '@shared/types'
 import type { FullArticleResult } from '@/lib/fullArticle'
 import { createMemoryBackend } from '@/lib/persist'
+import { setBridge } from '@/lib/bridge/port'
 import { initI18n, resetI18nForTests } from '@/composables/useI18n'
 import { useAiStore } from './ai'
 import { useAiSummaryStore } from './aiSummary'
@@ -13,13 +14,6 @@ import { useFullArticleStore } from './fullArticle'
 import { useSettingsStore } from './settings'
 
 type Bridge = RavenApi['ai']
-
-// The store reads saved summaries through aiBridge(); every test's fake bridge stands in for it.
-let currentBridge: Bridge | null = null
-vi.mock('@/lib/backend', async (importOriginal) => {
-  const real = await importOriginal<typeof import('@/lib/backend')>()
-  return { ...real, aiBridge: () => currentBridge ?? real.aiBridge() }
-})
 
 vi.mock('./saveNotice', () => ({
   reportSaveError: vi.fn(),
@@ -122,9 +116,9 @@ async function setup(opts: { ready?: boolean; outputLanguage?: 'interface' | 'ar
       return () => undefined
     })
   } satisfies Bridge
-  currentBridge = bridge
+  setBridge({ ai: bridge })
   const ai = useAiStore()
-  await ai.init({ bridge, desktop: true })
+  await ai.init()
   return {
     summary: useAiSummaryStore(),
     full: useFullArticleStore(),
@@ -141,7 +135,6 @@ const settle = async (): Promise<void> => {
 afterEach(() => {
   vi.unstubAllEnvs()
   vi.restoreAllMocks()
-  currentBridge = null
 })
 
 describe('ai summary store: a run', () => {

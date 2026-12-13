@@ -36,7 +36,7 @@ import {
 import { adapters } from './ai/adapters'
 import { createDigestKind } from './ai/digestKind'
 import { createSummaryKind } from './ai/summaryKind'
-import { activeModel, aiPrefsListener, createAiHandlers, registerAiIpc } from './ai/ipc'
+import { activeModel, aiPrefsListener, createAiHandlers } from './ai/ipc'
 import { createAiJobs } from './ai/jobs'
 import { keychainUsable } from './ai/keychain'
 import { createAiService } from './ai/service'
@@ -71,7 +71,7 @@ import { isSyncable } from '../shared/sync/services'
 import { createStartupTrace } from './startupTrace'
 import { createSettingsMirror } from './settings/mirror'
 import { readSavedSettings } from './settings/snapshot'
-import { createSyncHandlers, registerSyncIpc } from './sync/ipc'
+import { createSyncHandlers } from './sync/ipc'
 import { PROTOCOLS } from './sync/protocols'
 import {
   createSyncService,
@@ -431,16 +431,15 @@ app.whenReady().then(async () => {
         now: () => new Date(),
         setTimer: (fn, ms) => setTimeout(fn, ms),
         clearTimer: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
-        broadcast: (status) => {
-          for (const window of mainWindows) window.webContents.send('sync:status', status)
-        },
+        broadcast: (status) => emit(BRIDGE.sync, 'onStatus', status),
         initialAccounts: mirror.get('accounts')
       })
     : inertSyncService()
   sync.service = engine
   mirror.subscribe('accounts', (next) => engine.setAccounts(next))
-  registerSyncIpc(
+  registerCapability(
     ipcMain,
+    BRIDGE.sync,
     createSyncHandlers({
       service: engine,
       secrets,
@@ -460,9 +459,7 @@ app.whenReady().then(async () => {
   })
   const aiJobs = createAiJobs({
     generate: aiService.generate,
-    emit: (event) => {
-      for (const window of mainWindows) window.webContents.send('ai:job', event)
-    }
+    emit: (event) => emit(BRIDGE.ai, 'onJob', event)
   })
   // Catch up reads its articles from the database here, so the renderer never sends article text.
   aiJobs.register(
@@ -483,8 +480,9 @@ app.whenReady().then(async () => {
     })
   )
   mirror.subscribe('ai', aiPrefsListener(aiService, aiJobs))
-  registerAiIpc(
+  registerCapability(
     ipcMain,
+    BRIDGE.ai,
     createAiHandlers(
       aiService,
       aiJobs,
