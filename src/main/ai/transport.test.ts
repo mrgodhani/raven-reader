@@ -1,7 +1,12 @@
 // @vitest-environment node
+import { createServer } from 'node:http'
+import net, { type AddressInfo } from 'node:net'
 import { inspect } from 'node:util'
-import { MockAgent } from 'undici'
+import { Agent, MockAgent, errors } from 'undici'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { RAVEN_PRIVATE } from '../net/address'
+import type { NetCode } from '../net/classify'
+import { runConnectionContract, type Outcome } from '../net/contract'
 import type { ProxyPrefs } from '../../shared/types'
 import { createProxyRouter, useProxyRouter } from '../proxy/router'
 import { closedPort, startHttpProxy, startOrigin, startSocks5 } from '../proxy/testing/servers'
@@ -13,6 +18,16 @@ import {
   type RawResponse,
   type Send
 } from './transport'
+
+const NET_CODES = [
+  'timeout',
+  'network',
+  'private-network',
+  'proxy-config',
+  'proxy-unreachable',
+  'proxy-auth',
+  'too-large'
+] as const
 
 const KEY = 'sk-test-SECRET-0123456789'
 const enc = new TextEncoder()
@@ -405,3 +420,224 @@ describe('AI transport through a proxy', () => {
     expect(events).toEqual([])
   })
 })
+
+describe('AI transport: the guard on the real connection', () => {
+  afterEach(() => useProxyRouter(null))
+  const URL_ = 'https://api.openai.com/v1/responses'
+
+  it('ends a proxied route that never answers by firstEventMs: timeout, not proxy-unreachable', async () => {
+    const mock = new MockAgent()
+    mock.disableNetConnect()
+    mock
+      .get('https://api.openai.com')
+      .intercept({ path: '/v1/responses', method: 'POST' })
+      .reply(200, '')
+      .delay(10_000)
+    useProxyRouter({
+      setPrefs: () => {},
+      choose: async () => ({ dispatcher: mock, proxied: true }),
+      close: async () => {}
+    })
+    try {
+      const started = Date.now()
+      const e = await caught(
+        drain(
+          createTransport({ limits: { firstEventMs: 150, idleMs: 5_000, totalMs: 20_000 } }).stream(
+            post(URL_),
+            new AbortController().signal
+          )
+        )
+      )
+      expect(e).toBeInstanceOf(TransportFailure)
+      expect((e as TransportFailure).error).toEqual({ code: 'timeout' })
+      expect(Date.now() - started).toBeLessThan(3_000)
+    } finally {
+      await mock.close()
+    }
+  }, 5_000)
+
+  it('ends a body that stalls after the headers by idleMs: timeout', async () => {
+    // Headers and one chunk, then silence. The connector hands undici a plain socket to this
+    // server for the https origin, so no TLS and no real network are involved.
+    const sockets = new Set<net.Socket>()
+    const server = createServer((_req, res) => {
+      res.writeHead(200, { 'content-type': 'text/event-stream' })
+      res.write('data: 1\n\n')
+    })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const { port } = server.address() as AddressInfo
+    const dispatcher = new Agent({
+      connect: (_opts, cb) => {
+        const socket = net.connect(port, '127.0.0.1')
+        sockets.add(socket)
+        socket.once('connect', () => cb(null, socket))
+        socket.once('error', (error) => cb(error, null))
+      }
+    })
+    try {
+      const events: SseEvent[] = []
+      const started = Date.now()
+      const run = async (): Promise<void> => {
+        const t = createTransport({
+          dispatcher,
+          limits: { firstEventMs: 2_000, idleMs: 300, totalMs: 20_000 }
+        })
+        for await (const e of t.stream(post(URL_), new AbortController().signal)) events.push(e)
+      }
+      const e = await caught(run())
+      expect(events).toEqual([{ data: '1' }])
+      expect(e).toBeInstanceOf(TransportFailure)
+      expect((e as TransportFailure).error).toEqual({ code: 'timeout' })
+      expect(Date.now() - started).toBeLessThan(2_500)
+    } finally {
+      for (const s of sockets) s.destroy()
+      server.closeAllConnections()
+      await new Promise<void>((resolve) => server.close(() => resolve()))
+      await dispatcher.close().catch(() => {})
+    }
+  }, 5_000)
+})
+
+describe('characterisation: AI transport', () => {
+  afterEach(() => vi.useRealTimers())
+
+  const chunked = (status: number, parts: Uint8Array[]): Send => {
+    return async () => ({
+      status,
+      body: (async function* () {
+        for (const p of parts) yield p
+      })(),
+      close: () => {}
+    })
+  }
+  const URL_ = 'https://api.openai.com/v1/models'
+
+  it('maps a JSON body over 8 MiB to too-large, and accepts one at the cap', async () => {
+    const eightMiB = 8 * 1024 * 1024
+    const over = chunked(200, [new Uint8Array(eightMiB), new Uint8Array(1)])
+    const e = await caught(createTransport({ send: over }).getJson(get(URL_)))
+    expect(e).toBeInstanceOf(TransportFailure)
+    expect((e as TransportFailure).error).toEqual({ code: 'too-large' })
+
+    const json = enc.encode(`{"pad":"${'a'.repeat(eightMiB - 10)}"}`)
+    expect(json.byteLength).toBe(eightMiB)
+    const exact = await createTransport({ send: chunked(200, [json]) }).getJson(get(URL_))
+    expect(exact.status).toBe(200)
+  })
+
+  it('drops an error body over 64 KiB and keeps a smaller one', async () => {
+    const small = enc.encode('{"error":"quota"}')
+    const kept = await caught(createTransport({ send: chunked(429, [small]) }).getJson(get(URL_)))
+    expect(kept).toBeInstanceOf(TransportHttpError)
+    expect((kept as TransportHttpError).body).toEqual({ error: 'quota' })
+
+    const big = enc.encode(`{"error":"${'a'.repeat(64 * 1024)}"}`)
+    const dropped = await caught(createTransport({ send: chunked(429, [big]) }).getJson(get(URL_)))
+    expect(dropped).toBeInstanceOf(TransportHttpError)
+    expect((dropped as TransportHttpError).status).toBe(429)
+    expect((dropped as TransportHttpError).body).toBeUndefined()
+  })
+
+  it('counts the connect phase against the first-event timer', async () => {
+    vi.useFakeTimers()
+    // A send that never answers until the guard's signal fires: the connection never opens.
+    const send: Send = (_req, signal) =>
+      new Promise((_resolve, reject) => {
+        signal.addEventListener('abort', () => reject(new Error('aborted')), { once: true })
+      })
+    let settled = false
+    const result = caught(
+      drain(
+        createTransport({ send }).stream(
+          post('https://api.openai.com/v1/responses'),
+          new AbortController().signal
+        )
+      )
+    ).finally(() => (settled = true))
+    await vi.advanceTimersByTimeAsync(59_999)
+    expect(settled).toBe(false)
+    await vi.advanceTimersByTimeAsync(2)
+    expect(((await result) as TransportFailure).error).toEqual({ code: 'timeout' })
+  })
+
+  it('reports a direct connect timeout as timeout', async () => {
+    const agent = new MockAgent()
+    agent.disableNetConnect()
+    agent
+      .get('https://api.openai.com')
+      .intercept({ path: '/v1/models', method: 'GET' })
+      .replyWithError(new errors.ConnectTimeoutError('Connect Timeout Error'))
+    try {
+      const e = await caught(createTransport({ dispatcher: agent }).getJson(get(URL_)))
+      expect(e).toBeInstanceOf(TransportFailure)
+      // Behaviour change 2: was 'network'.
+      expect((e as TransportFailure).error).toEqual({ code: 'timeout' })
+    } finally {
+      await agent.close()
+    }
+  })
+
+  it('reports an address refused at resolution as private-network', async () => {
+    // Behaviour change 3: was 'network'.
+    const agent = new MockAgent()
+    agent.disableNetConnect()
+    const refused = new Error('fetch failed', {
+      cause: Object.assign(new Error('refused'), { code: RAVEN_PRIVATE })
+    })
+    agent
+      .get('https://api.openai.com')
+      .intercept({ path: '/v1/models', method: 'GET' })
+      .replyWithError(refused)
+    try {
+      const e = await caught(createTransport({ dispatcher: agent }).getJson(get(URL_)))
+      expect(e).toBeInstanceOf(TransportFailure)
+      expect((e as TransportFailure).error).toEqual({ code: 'private-network' })
+    } finally {
+      await agent.close()
+    }
+  })
+
+  it('leaves no listener on the caller signal after a call, ok or failed', async () => {
+    const agent = new MockAgent()
+    agent.disableNetConnect()
+    const pool = agent.get('https://api.openai.com')
+    pool.intercept({ path: '/v1/models', method: 'GET' }).reply(200, '{"a":1}')
+    pool.intercept({ path: '/v1/models', method: 'GET' }).replyWithError(new Error('boom'))
+    const caller = new AbortController()
+    const added = vi.spyOn(caller.signal, 'addEventListener')
+    const removed = vi.spyOn(caller.signal, 'removeEventListener')
+    try {
+      const t = createTransport({ dispatcher: agent })
+      await t.getJson(get(URL_), caller.signal)
+      await caught(t.getJson(get(URL_), caller.signal))
+      expect(added.mock.calls.length).toBeGreaterThan(0)
+      expect(removed.mock.calls.length).toBe(added.mock.calls.length)
+    } finally {
+      await agent.close()
+    }
+  })
+})
+
+runConnectionContract(
+  () => ({
+    name: 'AI transport',
+    privateScope: false,
+    address: (kind) => (kind === 'public' ? 'https://api.openai.com/v1/models' : null),
+    async request(url, options = {}): Promise<Outcome> {
+      try {
+        // The contract replies with plain text, which getJson would call a bad body (#27), so the
+        // harness reads the stream, where a caller abort ends quietly (#26).
+        const signal = options.caller ?? new AbortController().signal
+        for await (const event of createTransport().stream(get(url), signal)) void event
+        return signal.aborted ? 'caller-abort' : 'ok'
+      } catch (error) {
+        if (error instanceof TransportFailure) {
+          const code = error.error.code
+          return (NET_CODES as readonly string[]).includes(code) ? (code as NetCode) : 'refused'
+        }
+        throw error
+      }
+    }
+  }),
+  'AI transport'
+)
