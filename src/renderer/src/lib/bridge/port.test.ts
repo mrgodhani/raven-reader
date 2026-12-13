@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
 import { createPinia, defineStore, setActivePinia } from 'pinia'
 import { isProxy, reactive } from 'vue'
-import { BRIDGE, proxy, refresh, update } from '@shared/bridge/capabilities'
+import { ai, BRIDGE, proxy, refresh, sync, update } from '@shared/bridge/capabilities'
 import type { ApiOf, Capability } from '@shared/bridge/declare'
 import type { ProxyPrefs, RefreshPrefs } from '@shared/types'
 import type { UpdateStatus } from '@shared/update'
 import { activeOverrides, bridge, isDesktop, setBridge } from './port'
-import { WEB, WEB_UPDATE_STATUS, type WebFallbacks } from './web'
+import { NEEDS_DESKTOP, WEB, WEB_UPDATE_STATUS, type WebFallbacks } from './web'
 
 type Name = keyof typeof BRIDGE
 type Recorder = ReturnType<typeof vi.fn>
@@ -187,6 +187,117 @@ describe('bridge(): plain data', () => {
   })
 })
 
+// Moved from lib/backend.test.ts (aiBridge on the real bridge), with the same expected values.
+describe('bridge().ai on the real bridge', () => {
+  it('hands the real bridge plain data, which structured clone accepts', async () => {
+    const seen: unknown[] = []
+    const real = {
+      setPrefs: async (prefs: unknown) => {
+        structuredClone(prefs)
+        seen.push(prefs)
+      },
+      start: async (job: unknown) => {
+        structuredClone(job)
+        return { ok: true, jobId: 'j1' }
+      },
+      digestLatest: async (request: unknown) => {
+        structuredClone(request)
+        seen.push(request)
+        return null
+      },
+      summaryFor: async (id: unknown) => {
+        seen.push(id)
+        return null
+      }
+    }
+    installApi({ ai: real })
+    const prefs = reactive({ enabled: true, provider: 'gemini', models: { gemini: 'g' } })
+    await bridge().ai.setPrefs(prefs as never)
+    expect(seen[0]).toEqual({ enabled: true, provider: 'gemini', models: { gemini: 'g' } })
+    expect(await bridge().ai.start(reactive({ kind: 'k', args: { a: 1 } }))).toEqual({
+      ok: true,
+      jobId: 'j1'
+    })
+    const request = reactive({ account: 'local', source: reactive({ kind: 'feed', id: 'f' }) })
+    expect(await bridge().ai.digestLatest(request as never)).toBeNull()
+    expect(seen[1]).toEqual({ account: 'local', source: { kind: 'feed', id: 'f' } })
+    expect(await bridge().ai.summaryFor('f1:a')).toBeNull()
+    expect(seen[2]).toBe('f1:a')
+  })
+
+  it('passes the real bridge’s other arguments and replies through unchanged', async () => {
+    const real = {
+      saveKey: vi.fn(async () => ({ ok: true, models: [] })),
+      listModels: vi.fn(async () => ({ ok: false, error: { code: 'ai-auth' } })),
+      cancel: vi.fn(async () => undefined),
+      summaryFor: vi.fn(async () => null)
+    }
+    installApi({ ai: real })
+    expect(await bridge().ai.saveKey('openai', 'k')).toEqual({ ok: true, models: [] })
+    expect(real.saveKey).toHaveBeenCalledWith('openai', 'k')
+    expect(await bridge().ai.listModels('gemini')).toEqual({
+      ok: false,
+      error: { code: 'ai-auth' }
+    })
+    await bridge().ai.cancel('j1')
+    expect(real.cancel).toHaveBeenCalledWith('j1')
+  })
+
+  it('gives the caller the real bridge’s event remover', () => {
+    const removeJob = vi.fn()
+    installApi({ ai: { onJob: vi.fn(() => removeJob) } })
+    bridge().ai.onJob(() => undefined)()
+    expect(removeJob).toHaveBeenCalledTimes(1)
+  })
+
+  it('is desktop once the preload exposes it', () => {
+    installApi({ ai: fakeOf(ai).api })
+    expect(isDesktop('ai')).toBe(true)
+  })
+})
+
+// Moved from lib/backend.test.ts (syncBridge on the real bridge), with the same expected values.
+describe('bridge().sync on the real bridge', () => {
+  it('hands the real bridge plain data, which structured clone accepts', async () => {
+    const seen: unknown[] = []
+    const real = {
+      verifyAndSave: async (input: unknown) => {
+        structuredClone(input)
+        seen.push(input)
+        return { ok: true }
+      },
+      setAccounts: async (accounts: unknown) => {
+        structuredClone(accounts)
+        seen.push(accounts)
+      }
+    }
+    installApi({ sync: real })
+    const input = reactive({ accountId: 'a', service: 'feedbin', secret: 's' })
+    expect(await bridge().sync.verifyAndSave(input as never)).toEqual({ ok: true })
+    await bridge().sync.setAccounts(reactive([reactive({ id: 'a' })]) as never)
+    expect(seen).toEqual([{ accountId: 'a', service: 'feedbin', secret: 's' }, [{ id: 'a' }]])
+  })
+
+  it('passes the real bridge’s other arguments and replies through unchanged', async () => {
+    const real = { syncNow: vi.fn(async () => undefined), status: vi.fn(async () => []) }
+    installApi({ sync: real })
+    await bridge().sync.syncNow('acct')
+    expect(real.syncNow).toHaveBeenCalledWith('acct')
+  })
+
+  it('gives the caller the real bridge’s event remover', () => {
+    const removeStatus = vi.fn()
+    installApi({ sync: { onStatus: vi.fn(() => removeStatus) } })
+    bridge().sync.onStatus(() => undefined)()
+    expect(removeStatus).toHaveBeenCalledTimes(1)
+  })
+
+  it('is desktop once the preload exposes it', () => {
+    installApi({ sync: fakeOf(sync).api })
+    expect(isDesktop('sync')).toBe(true)
+  })
+})
+
 describe('bridge(): errors', () => {
   it('lets a rejection reach the caller unchanged, and logs nothing', async () => {
     const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((level) =>
@@ -276,6 +387,61 @@ describe('web fallbacks', () => {
     const remove = web.onStatus(() => undefined)
     expect(typeof remove).toBe('function')
     expect(remove()).toBeUndefined()
+  })
+
+  // Moved from lib/backend.test.ts (aiBridge's dev:web stub), with the same expected values.
+  it('answers ai outside the desktop app: off, no keychain, and every action needs the desktop', async () => {
+    const web = bridge().ai
+    expect(await web.status()).toMatchObject({ enabled: false, keychain: 'unavailable' })
+    const needs = { ok: false, error: { code: 'needs-desktop' } }
+    expect(await web.saveKey('openai', 'sk-abcdefgh')).toEqual(needs)
+    expect(await web.listModels('openai')).toEqual(needs)
+    expect(await web.test()).toEqual(needs)
+    expect(await web.start({ kind: 'x', args: null })).toEqual(needs)
+    expect(await web.digestLatest({ account: 'local', source: { kind: 'all' } })).toBeNull()
+    expect(await web.summaryFor('f1:a')).toBeNull()
+    expect(() => web.onJob(() => undefined)()).not.toThrow()
+  })
+
+  it('answers ai exactly: off, no keys, an unavailable keychain, nothing from desktop actions', async () => {
+    expect((window as unknown as { api?: unknown }).api).toBeUndefined()
+    expect(isDesktop('ai')).toBe(false)
+    const web = bridge().ai
+    expect(await web.status()).toStrictEqual({
+      enabled: false,
+      provider: null,
+      model: null,
+      hasKey: { anthropic: false, gemini: false, openai: false, openrouter: false },
+      keychain: 'unavailable'
+    })
+    const needs = { ok: false, error: { code: 'needs-desktop' } }
+    expect(NEEDS_DESKTOP).toStrictEqual(needs)
+    expect(await web.saveKey('openai', 'sk-abcdefgh')).toStrictEqual(needs)
+    expect(await web.listModels('openai')).toStrictEqual(needs)
+    expect(await web.test()).toStrictEqual(needs)
+    expect(await web.start({ kind: 'x', args: null })).toStrictEqual(needs)
+    expect(await web.digestLatest({ account: 'local', source: { kind: 'all' } })).toBeNull()
+    expect(await web.summaryFor('f1:a')).toBeNull()
+    expect(
+      await web.setPrefs({ enabled: true, provider: null, models: {} } as never)
+    ).toBeUndefined()
+    expect(await web.removeKey('openai')).toBeUndefined()
+    expect(await web.cancel('j1')).toBeUndefined()
+    expect(web.onJob(() => undefined)()).toBeUndefined()
+  })
+
+  // Moved from lib/backend.test.ts (syncBridge's dev:web stub), with the same expected values.
+  it('answers sync outside the desktop app: no statuses, signing in needs the desktop', async () => {
+    expect((window as unknown as { api?: unknown }).api).toBeUndefined()
+    expect(isDesktop('sync')).toBe(false)
+    const web = bridge().sync
+    expect(await web.status()).toStrictEqual([])
+    expect(
+      await web.verifyAndSave({ accountId: 'a', service: 'feedbin', secret: 's' })
+    ).toStrictEqual({ ok: false, error: { code: 'needs-desktop' } })
+    expect(await web.syncNow('a')).toBeUndefined()
+    expect(await web.setAccounts([])).toBeUndefined()
+    expect(web.onStatus(() => undefined)()).toBeUndefined()
   })
 
   it('has no refresh or proxy fallback: their callers pick a stand-in', () => {

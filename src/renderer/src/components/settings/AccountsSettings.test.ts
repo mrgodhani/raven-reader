@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { reactive } from 'vue'
 import type { AccountSyncStatus } from '@shared/sync/types'
 import type { SyncAccount } from '@shared/types'
+import { setBridge } from '@/lib/bridge/port'
 import { createMemoryBackend } from '@/lib/persist'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
 import { useLibraryStore } from '@/stores/library'
@@ -169,6 +170,34 @@ describe('AccountsSettings', () => {
     await addFeedbin()
     expect(settings.state.accounts).toHaveLength(3)
     expect(w.text()).toContain('This account is already in Raven.')
+    w.unmount()
+  })
+
+  it('says secure storage is missing under dev:web, and adds nothing', async () => {
+    delete (window as unknown as { api?: unknown }).api
+    const w = mountPage()
+    await addMiniflux(w, 'home.example.com')
+    expect(w.text()).toContain('Secure storage isn’t available here')
+    expect(sync.verifyAndSave).not.toHaveBeenCalled()
+    expect(useSettingsStore().state.accounts).toEqual([])
+    w.unmount()
+  })
+
+  it('adds an account under dev:web when a preview stands in for sync', async () => {
+    delete (window as unknown as { api?: unknown }).api
+    setBridge({
+      sync: {
+        verifyAndSave: async () => ({ ok: true }),
+        syncNow: async () => undefined,
+        status: async () => [],
+        setAccounts: async () => undefined,
+        onStatus: () => () => undefined
+      }
+    })
+    const w = mountPage()
+    await addMiniflux(w, 'home.example.com')
+    expect(sync.verifyAndSave).toHaveBeenCalledTimes(1)
+    expect(useSettingsStore().state.accounts).toHaveLength(1)
     w.unmount()
   })
 

@@ -28,7 +28,7 @@ beforeEach(async () => {
   setActivePinia(createPinia())
   await useSettingsStore().init(createMemoryBackend())
   await initI18n(['en'])
-  await useAiStore().init({ desktop: false })
+  await useAiStore().init()
 })
 afterEach(() => {
   wrapper?.unmount()

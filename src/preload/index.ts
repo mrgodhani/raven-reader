@@ -34,39 +34,6 @@ const api: RavenApi = {
   },
   // Generated from the declarations; the rest move onto the form one capability at a time.
   ...exposeBridge(ipcRenderer, BRIDGE),
-  ai: {
-    status: () => ipcRenderer.invoke('ai:status'),
-    setPrefs: (prefs) => ipcRenderer.invoke('ai:setPrefs', prefs),
-    saveKey: (provider, key) => ipcRenderer.invoke('ai:saveKey', provider, key),
-    removeKey: (provider) => ipcRenderer.invoke('ai:removeKey', provider),
-    listModels: (provider) => ipcRenderer.invoke('ai:listModels', provider),
-    test: () => ipcRenderer.invoke('ai:test'),
-    start: (job) => ipcRenderer.invoke('ai:start', job),
-    cancel: (jobId) => ipcRenderer.invoke('ai:cancel', jobId),
-    digestLatest: (request) => ipcRenderer.invoke('ai:digestLatest', request),
-    summaryFor: (articleId) => ipcRenderer.invoke('ai:summaryFor', articleId),
-    onJob: (listener) => {
-      const handler = (_event: unknown, job: Parameters<typeof listener>[0]): void => listener(job)
-      ipcRenderer.on('ai:job', handler)
-      return () => {
-        ipcRenderer.removeListener('ai:job', handler)
-      }
-    }
-  },
-  sync: {
-    verifyAndSave: (input) => ipcRenderer.invoke('sync:verifyAndSave', input),
-    syncNow: (accountId) => ipcRenderer.invoke('sync:syncNow', accountId),
-    status: () => ipcRenderer.invoke('sync:status'),
-    setAccounts: (accounts) => ipcRenderer.invoke('sync:setAccounts', accounts),
-    onStatus: (listener) => {
-      const handler = (_event: unknown, status: Parameters<typeof listener>[0]): void =>
-        listener(status)
-      ipcRenderer.on('sync:status', handler)
-      return () => {
-        ipcRenderer.removeListener('sync:status', handler)
-      }
-    }
-  },
   libraryProblem: () => ipcRenderer.invoke('library:problem'),
   openExternal: (url) => ipcRenderer.invoke('shell:open-external', url),
   fetchText: (url, options) => ipcRenderer.invoke('net:fetch-text', url, options),

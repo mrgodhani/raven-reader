@@ -5,9 +5,11 @@
 // "Error invoking remote method"). Every capability in BRIDGE is driven, so a new one is covered
 // as soon as it is declared.
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
+import type { AiJobEvent, AiStatus } from '../../shared/ai/types'
+import type { AccountSyncStatus } from '../../shared/sync/types'
 import type { RavenApi } from '../../shared/types'
 import type { UpdateStatus } from '../../shared/update'
-import { BRIDGE, proxy, refresh, update } from '../../shared/bridge/capabilities'
+import { ai, BRIDGE, proxy, refresh, sync, update } from '../../shared/bridge/capabilities'
 import {
   call,
   capability,
@@ -17,6 +19,11 @@ import {
   type Capability
 } from '../../shared/bridge/declare'
 import { exposeBridge, type RendererIpcLike } from '../../shared/bridge/expose'
+import { createAiHandlers } from '../ai/ipc'
+import type { AiJobs } from '../ai/jobs'
+import type { AiService } from '../ai/service'
+import { createSyncHandlers } from '../sync/ipc'
+import type { SyncService } from '../sync/service'
 import { broadcaster } from './broadcast'
 import { registerCapability, type IpcLike } from './register'
 
@@ -419,6 +426,212 @@ describe('events', () => {
   })
 })
 
+describe('ai, with its real handlers', () => {
+  const KEY = 'sk-proj-SECRET-0123456789'
+  const STATUS: AiStatus = {
+    enabled: true,
+    provider: 'openai',
+    model: 'gpt-5-mini',
+    hasKey: { anthropic: false, gemini: false, openai: true, openrouter: false },
+    keychain: 'ok'
+  }
+
+  function wiredAi(): {
+    api: ApiOf<typeof ai>
+    main: FakeWindow
+    service: Record<string, ReturnType<typeof vi.fn>>
+    jobs: Record<string, ReturnType<typeof vi.fn>>
+  } {
+    const service = {
+      status: vi.fn(async () => ({ ...STATUS, extra: 'dropped' })),
+      saveKey: vi.fn(async () => ({ ok: true, models: [{ id: 'm', name: 'M', key: KEY }] })),
+      removeKey: vi.fn(async () => undefined),
+      listModels: vi.fn(async () => ({ ok: true, models: [] })),
+      test: vi.fn(async () => ({ ok: true, ms: 7 }))
+    }
+    const jobs = {
+      start: vi.fn(() => ({ ok: true, jobId: 'j1' })),
+      cancel: vi.fn(),
+      cancelAll: vi.fn()
+    }
+    const electron = fakeElectron()
+    registerCapability(
+      electron.ipcMain,
+      ai,
+      createAiHandlers(service as unknown as AiService, jobs as unknown as AiJobs, {
+        prefs: () => ({
+          enabled: true,
+          provider: 'openai',
+          models: {},
+          outputLanguage: 'interface'
+        }),
+        set: () => {}
+      })
+    )
+    const main = electron.window()
+    return { api: exposeBridge(main.ipc, { ai }).ai, main, service, jobs }
+  }
+
+  it('answers a call across the bridge with the reply the handler rebuilt', async () => {
+    const { api, service, jobs } = wiredAi()
+    expect(await api.status()).toStrictEqual(STATUS)
+    const saved = await api.saveKey('openai', `  ${KEY}  `)
+    expect(saved).toStrictEqual({ ok: true, models: [{ id: 'm', name: 'M' }] })
+    expect(JSON.stringify(saved)).not.toContain(KEY)
+    expect(service.saveKey).toHaveBeenCalledExactlyOnceWith('openai', KEY)
+    expect(await api.start({ kind: 'digest', args: { a: 1 } })).toStrictEqual({
+      ok: true,
+      jobId: 'j1'
+    })
+    expect(jobs.start).toHaveBeenCalledExactlyOnceWith({ kind: 'digest', args: { a: 1 } })
+    expect(await api.digestLatest({ account: 'local', source: { kind: 'all' } })).toBeNull()
+  })
+
+  it('keeps a handler’s refusal: a bad provider is check-failed, and removeKey rejects', async () => {
+    const { api, service } = wiredAi()
+    const listModels = api.listModels as (provider: unknown) => Promise<unknown>
+    expect(await listModels('nope')).toStrictEqual({ ok: false, error: { code: 'check-failed' } })
+    const removeKey = api.removeKey as (provider: unknown) => Promise<void>
+    await expect(removeKey('nope')).rejects.toThrow('Invalid provider')
+    expect(service.removeKey).not.toHaveBeenCalled()
+  })
+
+  it('delivers job events on ai:job in the order main sent them', () => {
+    const { api, main } = wiredAi()
+    const seen: AiJobEvent[] = []
+    const stop = api.onJob((event) => seen.push(event))
+    const emit = broadcaster(() => [main])
+    const events: AiJobEvent[] = [
+      { jobId: 'j1', type: 'meta', meta: { n: 1 } },
+      { jobId: 'j1', type: 'delta', text: 'a' },
+      { jobId: 'j1', type: 'delta', text: 'b' },
+      { jobId: 'j1', type: 'done' }
+    ]
+    for (const event of events) emit(ai, 'onJob', event)
+    expect(seen).toEqual(events)
+    stop()
+    emit(ai, 'onJob', { jobId: 'j1', type: 'done' })
+    expect(seen).toHaveLength(events.length)
+    expect(main.listenerCount('ai:job')).toBe(0)
+  })
+})
+
+describe('sync, with its real handlers', () => {
+  const SECRET = 'hunter2-very-secret'
+  const INPUT = { accountId: 'feedbin-m1x2', service: 'feedbin', username: 'me', secret: SECRET }
+  const STATUS: AccountSyncStatus = {
+    accountId: 'feedbin-m1x2',
+    phase: 'failed',
+    lastSyncAt: '2026-12-01T10:00:00.000Z',
+    error: { code: 'http', status: 502 },
+    pending: 3
+  }
+
+  function wiredSync(verify: unknown = { ok: true }): {
+    api: ApiOf<typeof sync>
+    main: FakeWindow
+    service: Record<string, ReturnType<typeof vi.fn>>
+    saved: Map<string, string>
+  } {
+    const service = {
+      verify: vi.fn(async () => verify),
+      signedIn: vi.fn(),
+      syncNow: vi.fn(async () => undefined),
+      // fields the contract doesn't have must not cross the bridge
+      status: vi.fn(() => [
+        { ...STATUS, extra: 'dropped', error: { code: 'http', status: 502, message: SECRET } },
+        { ...STATUS, accountId: 'b', error: { code: 'sync-server', message: SECRET } }
+      ])
+    }
+    const saved = new Map<string, string>()
+    const electron = fakeElectron()
+    registerCapability(
+      electron.ipcMain,
+      sync,
+      createSyncHandlers({
+        service: service as unknown as SyncService,
+        secrets: {
+          set: async (name, value) => {
+            saved.set(name, value)
+            return { ok: true }
+          }
+        },
+        accounts: () => [],
+        setAccounts: () => {}
+      })
+    )
+    const main = electron.window()
+    return { api: exposeBridge(main.ipc, { sync }).sync, main, service, saved }
+  }
+
+  it('answers a call across the bridge, and keeps the secret out of every reply', async () => {
+    const { api, service, saved } = wiredSync()
+    const reply = await api.verifyAndSave({ ...INPUT } as never)
+    expect(reply).toStrictEqual({ ok: true })
+    expect(JSON.stringify(reply)).not.toContain(SECRET)
+    expect(saved).toEqual(new Map([['account.feedbin-m1x2', SECRET]]))
+    expect(service.verify).toHaveBeenCalledOnce()
+    await api.syncNow('feedbin-m1x2')
+    expect(service.syncNow).toHaveBeenCalledExactlyOnceWith('feedbin-m1x2')
+  })
+
+  it('rebuilds a status, keeping only the code (and the status for http) of an error', async () => {
+    const { api } = wiredSync()
+    const list = await api.status()
+    expect(list).toStrictEqual([
+      { ...STATUS },
+      { ...STATUS, accountId: 'b', error: { code: 'sync-server' } }
+    ])
+    expect(JSON.stringify(list)).not.toContain(SECRET)
+  })
+
+  it('rebuilds a refused sign-in to its code, never the message', async () => {
+    const { api, saved } = wiredSync({
+      ok: false,
+      error: { code: 'sync-auth', message: SECRET }
+    })
+    const reply = await api.verifyAndSave({ ...INPUT } as never)
+    expect(reply).toStrictEqual({ ok: false, error: { code: 'sync-auth' } })
+    expect(JSON.stringify(reply)).not.toContain(SECRET)
+    expect(saved.size).toBe(0)
+  })
+
+  it('keeps a handler’s refusal: bad input is check-failed, and syncNow rejects', async () => {
+    const { api, service, saved } = wiredSync()
+    const verify = api.verifyAndSave as (input: unknown) => Promise<unknown>
+    const refused = await verify({ accountId: 'x', secret: SECRET })
+    expect(refused).toStrictEqual({ ok: false, error: { code: 'check-failed' } })
+    expect(JSON.stringify(refused)).not.toContain(SECRET)
+    expect(saved.size).toBe(0)
+    const syncNow = api.syncNow as (accountId: unknown) => Promise<void>
+    const error = await syncNow(42).then(
+      () => null,
+      (e: Error) => e
+    )
+    expect(error?.message).toContain('Invalid account')
+    expect(error?.message).not.toContain(SECRET)
+    expect(service.syncNow).not.toHaveBeenCalled()
+  })
+
+  it('delivers status events on sync:status in order, until the listener is removed', () => {
+    const { api, main } = wiredSync()
+    const seen: AccountSyncStatus[] = []
+    const stop = api.onStatus((status) => seen.push(status))
+    const emit = broadcaster(() => [main])
+    const events: AccountSyncStatus[] = [
+      { ...STATUS, phase: 'syncing', error: null },
+      { ...STATUS, phase: 'syncing', pending: 2, error: null },
+      { ...STATUS, phase: 'idle', pending: 0, error: null }
+    ]
+    for (const e of events) emit(sync, 'onStatus', e)
+    expect(seen).toEqual(events)
+    stop()
+    emit(sync, 'onStatus', events[0])
+    expect(seen).toHaveLength(events.length)
+    expect(main.listenerCount('sync:status')).toBe(0)
+  })
+})
+
 describe('the sender of a call', () => {
   // Declared here only: the capabilities that need it (OPML, share) join BRIDGE later.
   const opml = capability('opml', {
@@ -546,9 +759,11 @@ describe('at type level', () => {
         update: ApiOf<typeof update>
         refresh: ApiOf<typeof refresh>
         proxy: ApiOf<typeof proxy>
+        ai: ApiOf<typeof ai>
+        sync: ApiOf<typeof sync>
       }>()
       // The preload spreads this into `api: RavenApi`.
-      const slice: Pick<RavenApi, 'update' | 'refresh' | 'proxy'> = api
+      const slice: Pick<RavenApi, 'update' | 'refresh' | 'proxy' | 'ai' | 'sync'> = api
       void slice
       // @ts-expect-error a capability filed under another name
       exposeBridge(fakeElectron().window().ipc, { updates: update })

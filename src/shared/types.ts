@@ -1,20 +1,9 @@
 // Types shared by the main process, the preload bridge and the renderer.
 
-import type {
-  AiJob,
-  AiJobEvent,
-  AiModel,
-  AiPrefs,
-  AiProvider,
-  AiResult,
-  AiStatus
-} from './ai/types'
-import type { DigestRecord, DigestRequest } from './ai/digest'
-import type { SummaryRecord } from './ai/summary'
+import type { AiPrefs } from './ai/types'
 import type { CodedError } from './errors'
 import type { LocaleCode } from './i18n/locales'
 import type { UiLocale } from './i18n/pseudo'
-import type { AccountSyncStatus, SyncAccountRef, VerifyInput } from './sync/types'
 import type { BRIDGE } from './bridge/capabilities'
 import type { ApiOfAll } from './bridge/expose'
 import type { UpdatePrefs } from './update'
@@ -377,7 +366,8 @@ export type SecretResult = { ok: true } | { ok: false; error: 'unavailable' | 'i
 
 /**
  * What the preload exposes. The capabilities declared in `bridge/capabilities.ts` (update,
- * refresh, proxy so far) derive from their declarations; the rest is still written out here.
+ * refresh, proxy, ai and sync so far) derive from their declarations; the rest is still written
+ * out here.
  */
 export type RavenApi = ApiOfAll<typeof BRIDGE> & {
   platform: 'darwin' | 'linux' | 'win32' | 'web' | (string & {})
@@ -394,37 +384,6 @@ export type RavenApi = ApiOfAll<typeof BRIDGE> & {
   library: LibraryBackend
   /** Why the library opened empty or fresh, or null when it opened normally. */
   libraryProblem(): Promise<LibraryProblem | null>
-  /** Bring-your-own-key AI. The main process holds the keys; the renderer can write one only through saveKey. */
-  ai: {
-    status(): Promise<AiStatus>
-    /** Tells the main process the AI preferences, at startup and whenever the reader changes them. */
-    setPrefs(prefs: AiPrefs): Promise<void>
-    /** Checks the key with the provider, and keeps it in the keychain only if accepted. */
-    saveKey(provider: AiProvider, key: string): Promise<AiResult<{ models: AiModel[] }>>
-    removeKey(provider: AiProvider): Promise<void>
-    listModels(provider: AiProvider): Promise<AiResult<{ models: AiModel[] }>>
-    /** Sends one tiny request to the active provider and model. */
-    test(): Promise<AiResult<{ ms: number }>>
-    start(job: AiJob): Promise<AiResult<{ jobId: string }>>
-    cancel(jobId: string): Promise<void>
-    /** The saved Catch-up digest for a source, or null when there is none. */
-    digestLatest(request: DigestRequest): Promise<DigestRecord | null>
-    /** The saved summary of an article, or null when there is none. */
-    summaryFor(articleId: string): Promise<SummaryRecord | null>
-    /** Calls back on every job event; returns the way to stop listening. */
-    onJob(listener: (event: AiJobEvent) => void): () => void
-  }
-  /** Account sync, owned by the main process. The secret goes out through verifyAndSave once and never comes back. */
-  sync: {
-    /** Checks the credentials with the service and keeps the secret in the keychain only if accepted. */
-    verifyAndSave(input: VerifyInput): Promise<{ ok: true } | { ok: false; error: CodedError }>
-    syncNow(accountId: string): Promise<void>
-    status(): Promise<AccountSyncStatus[]>
-    /** Tells the main process which sync accounts exist, at startup and whenever they change. */
-    setAccounts(accounts: SyncAccountRef[]): Promise<void>
-    /** Calls back on every status change; returns the way to stop listening. */
-    onStatus(listener: (status: AccountSyncStatus) => void): () => void
-  }
   openExternal(url: string): Promise<boolean>
   fetchText(url: string, options?: FetchOptions): Promise<FetchResult>
   share(payload: { title: string; url: string }): Promise<'shared' | 'unsupported'>

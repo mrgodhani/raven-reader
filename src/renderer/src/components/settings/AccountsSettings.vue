@@ -26,6 +26,7 @@ import {
   type AccountEntry
 } from '@/lib/accounts'
 import { openExternal, ravenApi } from '@/lib/backend'
+import { isDesktop } from '@/lib/bridge/port'
 import { formatAgo } from '@/lib/time'
 import { useLibraryStore } from '@/stores/library'
 import { useSyncStore } from '@/stores/sync'
@@ -150,8 +151,8 @@ function hintFor(error: CodedError, id: SyncService): string {
 
 async function save(): Promise<void> {
   if (saving.value || !validate()) return
-  const api = ravenApi()
-  if (!api?.sync) {
+  // A preview's fake sync counts as the desktop, so the `?sync=` states can add an account.
+  if (!isDesktop('sync')) {
     errors.value = { secret: t('settings.accounts.noSecureStorage') }
     return
   }

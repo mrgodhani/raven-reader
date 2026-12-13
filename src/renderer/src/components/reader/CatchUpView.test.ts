@@ -8,6 +8,7 @@ import type { AiJobEvent } from '@shared/ai/types'
 import type { CodedError } from '@shared/errors'
 import type { ArticleSummary, RavenApi, SourceView } from '@shared/types'
 import { createMemoryBackend } from '@/lib/persist'
+import { setBridge } from '@/lib/bridge/port'
 import { localDayRange } from '@/lib/time'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
 import { useAiStore } from '@/stores/ai'
@@ -79,7 +80,8 @@ async function setup(opts: { outputLanguage?: 'interface' | 'article' } = {}) {
       return () => undefined
     })
   } satisfies Bridge
-  await useAiStore().init({ bridge, desktop: true })
+  setBridge({ ai: bridge })
+  await useAiStore().init()
   const ui = useUiStore()
   ui.openCatchUp(source, useAiDigestStore().keyFor(source))
   return {

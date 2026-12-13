@@ -12,10 +12,8 @@ import {
   activeModel,
   aiPrefsListener,
   createAiHandlers,
-  registerAiIpc,
   type AiHandlers,
-  type AiPrefsSource,
-  type IpcLike
+  type AiPrefsSource
 } from './ipc'
 import { createAiJobs, textOf, type AiJobKind, type AiJobs } from './jobs'
 import { createAiService, type AiService } from './service'
@@ -399,47 +397,6 @@ describe('aiPrefsListener', () => {
   })
 })
 
-describe('registerAiIpc', () => {
-  it('binds the ten ai:* channels and passes arguments through', async () => {
-    const channels = new Map<string, (event: unknown, ...args: unknown[]) => unknown>()
-    const ipc: IpcLike = { handle: (c, l) => void channels.set(c, l) }
-    const calls: string[] = []
-    const handlers = new Proxy({} as AiHandlers, {
-      get:
-        (_t, name: string) =>
-        (...args: unknown[]) => {
-          calls.push(`${name}:${JSON.stringify(args)}`)
-          return Promise.resolve(name)
-        }
-    })
-    registerAiIpc(ipc, handlers)
-    expect([...channels.keys()].sort()).toEqual(
-      [
-        'ai:cancel',
-        'ai:digestLatest',
-        'ai:listModels',
-        'ai:removeKey',
-        'ai:saveKey',
-        'ai:setPrefs',
-        'ai:start',
-        'ai:status',
-        'ai:summaryFor',
-        'ai:test'
-      ].sort()
-    )
-    await channels.get('ai:saveKey')?.({}, 'openai', 'k')
-    await channels.get('ai:cancel')?.({}, 'job-1')
-    await channels.get('ai:digestLatest')?.({}, { account: 'local' })
-    await channels.get('ai:summaryFor')?.({}, 'f1:a')
-    expect(calls).toEqual([
-      'saveKey:["openai","k"]',
-      'cancel:["job-1"]',
-      'digestLatest:[{"account":"local"}]',
-      'summaryFor:["f1:a"]'
-    ])
-  })
-})
-
 describe('digestLatest', () => {
   const record = (): DigestRecord => ({
     items: [
@@ -681,5 +638,205 @@ describe('summaryFor', () => {
         error: { code: 'check-failed' }
       })
     }
+  })
+})
+
+describe('handler replies and secrecy, against a stand-in service', () => {
+  const SECRET_KEY = 'sk-proj-SECRET-0123456789'
+  const STATUS: AiStatus = {
+    enabled: true,
+    provider: 'openai',
+    model: 'gpt-5-mini',
+    hasKey: { anthropic: false, gemini: false, openai: true, openrouter: false },
+    keychain: 'ok'
+  }
+
+  interface Stand {
+    handlers: AiHandlers
+    service: Record<string, ReturnType<typeof vi.fn>>
+    jobs: Record<string, ReturnType<typeof vi.fn>>
+    source: AiPrefsSource
+  }
+
+  function stand(over: Record<string, unknown> = {}, provider: string | null = 'openai'): Stand {
+    const service = {
+      status: vi.fn(async () => STATUS),
+      saveKey: vi.fn(async () => ({ ok: true, models: [] })),
+      removeKey: vi.fn(async () => undefined),
+      listModels: vi.fn(async () => ({ ok: true, models: [] })),
+      test: vi.fn(async () => ({ ok: true, ms: 5 })),
+      ...over
+    }
+    const jobs = {
+      start: vi.fn(() => ({ ok: true, jobId: 'j1' })),
+      cancel: vi.fn(),
+      cancelAll: vi.fn()
+    }
+    const mirror = defaultMirror()
+    const source: AiPrefsSource = {
+      prefs: () => ({ ...mirror.get('ai'), provider: provider as AiPrefs['provider'] }),
+      set: (value) => mirror.set('ai', value)
+    }
+    return {
+      handlers: createAiHandlers(
+        service as unknown as AiService,
+        jobs as unknown as AiJobs,
+        source
+      ),
+      service,
+      jobs,
+      source
+    }
+  }
+
+  const consoleCalls = (): unknown[][] =>
+    (['log', 'info', 'warn', 'error', 'debug'] as const).flatMap(
+      (m) => vi.spyOn(console, m).mock.calls
+    )
+
+  it('rebuilds the status from known fields, dropping anything else', async () => {
+    const { handlers } = stand({
+      status: async () => ({
+        ...STATUS,
+        extra: 'x',
+        key: SECRET_KEY,
+        hasKey: { ...STATUS.hasKey, evil: true }
+      })
+    })
+    const result = await handlers.status()
+    expect(result).toStrictEqual(STATUS)
+  })
+
+  it('rebuilds the test result: ok keeps only ms, a failure keeps its error', async () => {
+    const ok = stand({ test: async () => ({ ok: true, ms: 7, extra: 'x' }) })
+    expect(await ok.handlers.test()).toStrictEqual({ ok: true, ms: 7 })
+    const bad = stand({ test: async () => ({ ok: false, error: { code: 'ai-quota' }, extra: 1 }) })
+    expect(await bad.handlers.test()).toStrictEqual({ ok: false, error: { code: 'ai-quota' } })
+  })
+
+  it.each(['saveKey', 'listModels'] as const)(
+    'rebuilds the models %s returns, field by field',
+    async (name) => {
+      const dirty = {
+        ok: true,
+        extra: 'x',
+        models: [
+          { id: 'a', name: 'A', contextTokens: 10, createdAt: '2026-01-01', secret: 'x' },
+          { id: 'b', name: 'B', createdAt: undefined }
+        ]
+      }
+      const { handlers } = stand({ [name]: async () => dirty })
+      const args = name === 'saveKey' ? ['openai', SECRET_KEY] : ['openai']
+      const result = await (handlers[name] as (...a: unknown[]) => Promise<unknown>)(...args)
+      expect(result).toStrictEqual({
+        ok: true,
+        models: [
+          { id: 'a', name: 'A', contextTokens: 10, createdAt: '2026-01-01' },
+          { id: 'b', name: 'B' }
+        ]
+      })
+      expect(JSON.stringify(result)).not.toContain(SECRET_KEY)
+    }
+  )
+
+  it.each(['saveKey', 'listModels'] as const)(
+    'passes on only the error code of a failed %s',
+    async (name) => {
+      const { handlers } = stand({
+        [name]: async () => ({ ok: false, error: { code: 'ai-auth' }, extra: SECRET_KEY })
+      })
+      const args = name === 'saveKey' ? ['openai', SECRET_KEY] : ['openai']
+      const result = await (handlers[name] as (...a: unknown[]) => Promise<unknown>)(...args)
+      expect(result).toStrictEqual({ ok: false, error: { code: 'ai-auth' } })
+    }
+  )
+
+  it('hands the service the provider and the cleaned key, and only for a valid pair', async () => {
+    const { handlers, service } = stand()
+    await handlers.saveKey('openai', `  ${SECRET_KEY}\n`)
+    expect(service.saveKey).toHaveBeenCalledWith('openai', SECRET_KEY)
+    service.saveKey.mockClear()
+    await handlers.saveKey('nope', SECRET_KEY)
+    await handlers.saveKey('openai', 'bad key')
+    expect(service.saveKey).not.toHaveBeenCalled()
+  })
+
+  it('never lets the key into a reply, an error or the console', async () => {
+    const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((m) =>
+      vi.spyOn(console, m).mockImplementation(() => undefined)
+    )
+    const replies: unknown[] = []
+    const ok = stand()
+    replies.push(await ok.handlers.saveKey('openai', SECRET_KEY))
+    const refused = stand({ saveKey: async () => ({ ok: false, error: { code: 'ai-auth' } }) })
+    replies.push(await refused.handlers.saveKey('openai', SECRET_KEY))
+    replies.push(await refused.handlers.saveKey('openai', 'bad key'))
+    replies.push(await refused.handlers.saveKey('nope', SECRET_KEY))
+    const throwing = stand({
+      saveKey: async () => {
+        throw new Error('provider down')
+      }
+    })
+    const error = await throwing.handlers.saveKey('openai', SECRET_KEY).catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(Error)
+    expect((error as Error).message).toBe('provider down')
+    replies.push(String(error))
+    expect(JSON.stringify(replies)).not.toContain(SECRET_KEY)
+    for (const spy of spies) expect(JSON.stringify(spy.mock.calls)).not.toContain(SECRET_KEY)
+    expect(consoleCalls().length).toBe(0)
+  })
+
+  it('removeKey cancels running jobs only when it removes the active provider’s key', async () => {
+    const active = stand({}, 'openai')
+    await active.handlers.removeKey('openai')
+    expect(active.jobs.cancelAll).toHaveBeenCalledTimes(1)
+    expect(active.service.removeKey).toHaveBeenCalledWith('openai')
+    const other = stand({}, 'openai')
+    await other.handlers.removeKey('gemini')
+    expect(other.jobs.cancelAll).not.toHaveBeenCalled()
+    expect(other.service.removeKey).toHaveBeenCalledWith('gemini')
+    const bad = stand()
+    await expect(bad.handlers.removeKey('nope')).rejects.toThrow('Invalid provider')
+    expect(bad.service.removeKey).not.toHaveBeenCalled()
+  })
+
+  it('start passes the job only its kind and args, and replies with just the id or the error', async () => {
+    const { handlers, jobs } = stand()
+    const reply = await handlers.start({ kind: 'digest', args: { a: 1 }, evil: true })
+    expect(jobs.start).toHaveBeenCalledWith({ kind: 'digest', args: { a: 1 } })
+    expect(reply).toStrictEqual({ ok: true, jobId: 'j1' })
+    jobs.start.mockReturnValueOnce({ ok: true, jobId: 'j2', extra: 'x' })
+    expect(await handlers.start({ kind: 'digest' })).toStrictEqual({ ok: true, jobId: 'j2' })
+    jobs.start.mockReturnValueOnce({ ok: false, error: { code: 'ai-off' }, extra: 'x' })
+    expect(await handlers.start({ kind: 'digest' })).toStrictEqual({
+      ok: false,
+      error: { code: 'ai-off' }
+    })
+    jobs.start.mockClear()
+    await handlers.start({ kind: '' })
+    expect(jobs.start).not.toHaveBeenCalled()
+  })
+
+  it('cancel reaches the jobs only for a short string', async () => {
+    const { handlers, jobs } = stand()
+    await handlers.cancel('job-1')
+    await handlers.cancel(5)
+    await handlers.cancel('x'.repeat(101))
+    expect(jobs.cancel.mock.calls).toEqual([['job-1']])
+  })
+
+  it('setPrefs hands exactly what the renderer sent to the preferences source', async () => {
+    const set = vi.fn()
+    const handlers = createAiHandlers({} as AiService, {} as AiJobs, {
+      prefs: () => defaultAiPrefs(),
+      set
+    })
+    const value = { enabled: true, evil: 1 }
+    await handlers.setPrefs(value)
+    expect(set).toHaveBeenCalledWith(value)
+    set.mockImplementationOnce(() => {
+      throw new Error('Invalid AI settings')
+    })
+    await expect(handlers.setPrefs(1)).rejects.toThrow('Invalid AI settings')
   })
 })

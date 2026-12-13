@@ -4,6 +4,7 @@ import type { DigestRecord } from '@shared/ai/digest'
 import type { AiJobEvent } from '@shared/ai/types'
 import type { RavenApi } from '@shared/types'
 import { createMemoryBackend } from '@/lib/persist'
+import { setBridge } from '@/lib/bridge/port'
 import { localDayRange } from '@/lib/time'
 import { initI18n, resetI18nForTests } from '@/composables/useI18n'
 import { useAiStore } from './ai'
@@ -102,7 +103,8 @@ async function setup(opts: { outputLanguage?: 'interface' | 'article'; language?
       return () => undefined
     })
   } satisfies Bridge
-  await useAiStore().init({ bridge, desktop: true })
+  setBridge({ ai: bridge })
+  await useAiStore().init()
   const library = useLibraryStore()
   const noteFlags = vi.spyOn(library, 'noteFlags')
   return {

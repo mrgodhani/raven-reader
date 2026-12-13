@@ -7,6 +7,7 @@ import { cited } from '@shared/ai/digestFormat'
 import type { AiJobEvent } from '@shared/ai/types'
 import { isErrorCode, type ErrorCode } from '@shared/errors'
 import type { RavenApi, SourceView } from '@shared/types'
+import { setBridge } from '@/lib/bridge/port'
 import { useAiStore } from '@/stores/ai'
 import { useAiDigestStore } from '@/stores/aiDigest'
 import { useLibraryStore } from '@/stores/library'
@@ -175,7 +176,9 @@ export async function applyCatchUpPreview(
   settings.state.ai.provider = 'anthropic'
   settings.state.ai.models.anthropic = model
   const bridge = previewCatchUpBridge({ model, record })
-  await useAiStore(pinia).init({ bridge, desktop: true })
+  // The override lasts the session; init again so the store, started earlier, talks to it.
+  setBridge({ ai: bridge })
+  await useAiStore(pinia).init()
 
   const digest = useAiDigestStore(pinia)
   const key = await digest.show(source)

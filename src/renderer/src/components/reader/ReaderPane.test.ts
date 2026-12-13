@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DigestRecord } from '@shared/ai/digest'
 import type { RavenApi, SourceView } from '@shared/types'
 import { createMemoryBackend } from '@/lib/persist'
+import { setBridge } from '@/lib/bridge/port'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
 import { localDayRange } from '@/lib/time'
 import { useAiStore } from '@/stores/ai'
@@ -97,7 +98,8 @@ async function withAi(opts: { ready?: boolean } = {}) {
     summaryFor: vi.fn<Bridge['summaryFor']>(async () => null),
     onJob: vi.fn(() => () => undefined)
   } satisfies Bridge
-  await useAiStore().init({ bridge, desktop: true })
+  setBridge({ ai: bridge })
+  await useAiStore().init()
   return { bridge, digest: useAiDigestStore(), ui: useUiStore(), library: useLibraryStore() }
 }
 

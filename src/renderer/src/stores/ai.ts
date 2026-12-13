@@ -12,8 +12,7 @@ import {
 } from '@shared/ai/types'
 import type { DigestRecord, DigestRequest } from '@shared/ai/digest'
 import type { CodedError } from '@shared/errors'
-import type { RavenApi } from '@shared/types'
-import { aiBridge, ravenApi } from '@/lib/backend'
+import { bridge, isDesktop } from '@/lib/bridge/port'
 import { mirrorSetting, type MirroredSetting } from '@/lib/mirrorSetting'
 import { useSettingsStore } from './settings'
 
@@ -35,7 +34,8 @@ const NO_KEYS: AiStatus['hasKey'] = {
 /**
  * The reader's side of AI: what the main process says (status), the model lists it fetched, the
  * actions behind Settings › AI, and the job events later features listen to. Renderer code reaches
- * the main process only through `aiBridge()`; a key goes out through `saveKey` and never comes back.
+ * the main process only through `bridge().ai`, asked at each call so a preview or test can swap
+ * it first; a key goes out through `saveKey` and never comes back.
  */
 export const useAiStore = defineStore('ai', () => {
   const settings = useSettingsStore()
@@ -59,7 +59,6 @@ export const useAiStore = defineStore('ai', () => {
     error: null
   })
 
-  let bridge: RavenApi['ai'] = aiBridge()
   let mirror: MirroredSetting | null = null
   let stopJobs: (() => void) | null = null
   const loads = new Map<AiProvider, Promise<void>>()
@@ -102,7 +101,7 @@ export const useAiStore = defineStore('ai', () => {
 
   async function refreshStatus(): Promise<void> {
     try {
-      status.value = await bridge.status()
+      status.value = await bridge().ai.status()
     } catch {
       status.value = null
     }
@@ -123,19 +122,22 @@ export const useAiStore = defineStore('ai', () => {
     }
   }
 
-  async function init(options: { bridge?: RavenApi['ai']; desktop?: boolean } = {}): Promise<void> {
+  /**
+   * Starts (or restarts) talking to the main process. Re-callable: it stops the previous
+   * subscription and mirror first, which is how a preview that swaps the bridge takes over.
+   */
+  async function init(): Promise<void> {
     dispose()
-    bridge = options.bridge ?? aiBridge()
-    desktop.value = options.desktop ?? ravenApi()?.ai !== undefined
+    desktop.value = isDesktop('ai')
     await refreshStatus()
-    stopJobs = bridge.onJob((event) => {
+    stopJobs = bridge().ai.onJob((event) => {
       for (const listener of [...jobListeners]) listener(event)
     })
     // The helper sends a plain copy (the bridge needs data, not a Pinia Proxy); main validates it again.
     mirror = mirrorSetting({
       label: 'AI settings',
       source: () => prefs.value,
-      send: (p) => bridge.setPrefs(p),
+      send: (p) => bridge().ai.setPrefs(p),
       after: refreshStatus
     })
   }
@@ -155,7 +157,7 @@ export const useAiStore = defineStore('ai', () => {
     lists[forProvider] = { ...lists[forProvider], phase: 'loading', error: null }
     const run = (async () => {
       try {
-        adopt(forProvider, await bridge.listModels(forProvider))
+        adopt(forProvider, await bridge().ai.listModels(forProvider))
       } catch {
         lists[forProvider] = { phase: 'failed', models: [], error: { code: 'check-failed' } }
       } finally {
@@ -171,7 +173,7 @@ export const useAiStore = defineStore('ai', () => {
     keyAction.pending = true
     keyAction.error = null
     try {
-      const result = await bridge.saveKey(forProvider, key)
+      const result = await bridge().ai.saveKey(forProvider, key)
       if (result.ok) {
         // The check listed the models, so the picker has them already.
         adopt(forProvider, result)
@@ -190,7 +192,7 @@ export const useAiStore = defineStore('ai', () => {
   }
 
   async function removeKey(forProvider: AiProvider): Promise<void> {
-    await bridge.removeKey(forProvider)
+    await bridge().ai.removeKey(forProvider)
     lists[forProvider] = emptyList()
     if (keyAction.provider === forProvider) keyAction.error = null
     resetTest()
@@ -211,7 +213,7 @@ export const useAiStore = defineStore('ai', () => {
     testAction.ms = null
     testAction.error = null
     try {
-      const result = await bridge.test()
+      const result = await bridge().ai.test()
       // A result that arrives after the test was reset (key removed, provider changed) is stale.
       if (run !== testRun) return
       if (result.ok) testAction.ms = result.ms
@@ -245,13 +247,13 @@ export const useAiStore = defineStore('ai', () => {
 
   // For features that start jobs: the bridge's events, fanned out.
   function start(job: AiJob): Promise<AiResult<{ jobId: string }>> {
-    return bridge.start(job)
+    return bridge().ai.start(job)
   }
   function cancel(jobId: string): Promise<void> {
-    return Promise.resolve(bridge.cancel(jobId))
+    return Promise.resolve(bridge().ai.cancel(jobId))
   }
   function digestLatest(request: DigestRequest): Promise<DigestRecord | null> {
-    return Promise.resolve(bridge.digestLatest(request))
+    return Promise.resolve(bridge().ai.digestLatest(request))
   }
   function onJob(listener: (event: AiJobEvent) => void): () => void {
     jobListeners.add(listener)
