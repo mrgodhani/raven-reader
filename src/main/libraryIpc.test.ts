@@ -326,6 +326,58 @@ describe('library bridge handlers', () => {
     expect(sent[1]).not.toHaveProperty('media')
   })
 
+  describe('vimeo media', () => {
+    const vimeo = { kind: 'video', provider: 'vimeo', videoId: '76979871', durationSec: 12 }
+    const sentMedia = async (media: unknown): Promise<unknown> => {
+      const { lib, calls } = stub()
+      await createLibraryHandlers(lib).importItems('f1', [{ ...item, media }])
+      return (calls.importItems[0][1] as Record<string, unknown>[])[0].media
+    }
+
+    it('round-trips a video without a hash, leaving no hash key', async () => {
+      const out = await sentMedia(vimeo)
+      expect(out).toEqual(vimeo)
+      expect(out).not.toHaveProperty('hash')
+    })
+
+    it('round-trips a video with a hash', async () => {
+      const withHash = { ...vimeo, hash: 'abc123def456' }
+      expect(await sentMedia(withHash)).toEqual(withHash)
+    })
+
+    it('drops fields it does not know and turns a bad duration into 0', async () => {
+      expect(
+        await sentMedia({ ...vimeo, src: 'https://x.example', extra: 1, durationSec: 'x' })
+      ).toEqual({
+        ...vimeo,
+        durationSec: 0
+      })
+    })
+
+    it('rejects a bad id, a missing id, a bad hash', async () => {
+      const { lib, calls } = stub()
+      const h = createLibraryHandlers(lib)
+      const bad = [
+        { ...vimeo, videoId: '12ab' },
+        { ...vimeo, videoId: '1234567890123456' },
+        { ...vimeo, videoId: '../x' },
+        { ...vimeo, videoId: 5 },
+        { ...vimeo, videoId: undefined },
+        { ...vimeo, hash: 'XYZ' },
+        { ...vimeo, hash: 'abc' },
+        { ...vimeo, hash: 'a'.repeat(33) },
+        { ...vimeo, hash: 7 }
+      ]
+      for (const media of bad) {
+        await expect(
+          h.importItems('f1', [{ ...item, media }]),
+          JSON.stringify(media)
+        ).rejects.toThrow()
+      }
+      expect(calls.importItems).toBeUndefined()
+    })
+  })
+
   it('accepts a direct video file and drops one with an unsafe address', async () => {
     const { lib, calls } = stub()
     const h = createLibraryHandlers(lib)

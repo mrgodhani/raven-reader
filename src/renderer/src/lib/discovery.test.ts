@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { FetchOptions, FetchResult } from '@shared/types'
 import { discoverFeeds } from './discovery'
-import { ATOM, PODCAST, RSS, YOUTUBE } from './__fixtures__/feeds'
+import { ATOM, PODCAST, RSS, YOUTUBE, vimeoChannelRss, vimeoUserRss } from './__fixtures__/feeds'
 
 const VOX_HTML = `<!doctype html><html><head>
 <title>Vox - Understand the News</title>
@@ -431,6 +431,24 @@ describe('discoverFeeds: Apple Podcasts', () => {
 })
 
 describe('discoverFeeds: Vimeo', () => {
+  it.each([
+    ['https://vimeo.com/newyorktimes', 'https://vimeo.com/newyorktimes/videos/rss', vimeoUserRss],
+    [
+      'https://vimeo.com/channels/staffpicks',
+      'https://vimeo.com/channels/staffpicks/videos/rss',
+      vimeoChannelRss
+    ]
+  ])(
+    'names the feed found for %s with its own title and types it as video',
+    async (input, feed, body) => {
+      const result = await discoverFeeds(input, fetcher({ [feed]: body }))
+      if (!result.ok) throw new Error(result.error)
+      const title =
+        body === vimeoUserRss ? 'Vimeo / The New York Times’s videos' : 'Vimeo / Vimeo Staff Picks'
+      expect(result.feeds).toEqual([expect.objectContaining({ url: feed, title, kind: 'video' })])
+    }
+  )
+
   const rss = (title: string) => `<?xml version="1.0"?><rss version="2.0"><channel>
 <title>${title}</title><link>https://vimeo.com/newyorktimes</link><description>d</description>
 <item><title>A video</title><link>https://vimeo.com/1251800528</link><guid>g1</guid></item></channel></rss>`

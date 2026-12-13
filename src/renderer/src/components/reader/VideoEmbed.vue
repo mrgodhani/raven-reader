@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Play } from '@lucide/vue'
+import type { EmbeddedVideo } from '@shared/types'
 import { useI18n } from '@/composables/useI18n'
+import { embedUrl } from '@/lib/embed'
 import { formatDuration } from '@/lib/time'
 
 const props = defineProps<{
-  videoId: string
+  media: EmbeddedVideo
   title: string
   poster?: string
   durationSec: number
@@ -14,12 +16,9 @@ const props = defineProps<{
 const { t, format } = useI18n()
 
 // The player's chrome runs left to right in every language (dir="ltr" on the root).
-// The player only loads after the reader asks for it: no YouTube requests until then.
+// The player only loads after the reader asks for it: no YouTube or Vimeo requests until then.
 const started = ref(false)
-const src = computed(
-  () =>
-    `https://www.youtube-nocookie.com/embed/${encodeURIComponent(props.videoId)}?autoplay=1&rel=0&modestbranding=1`
-)
+const src = computed(() => embedUrl(props.media))
 </script>
 
 <template>

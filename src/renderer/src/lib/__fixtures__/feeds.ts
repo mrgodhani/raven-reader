@@ -92,3 +92,88 @@ export const JSONFEED = JSON.stringify({
     }
   ]
 })
+
+// Vimeo's RSS shape (checked 2026-12-13, SPEC-vimeo-video.md): no enclosure, a url-less
+// media:content carrying the media:player address, its duration and a nested thumbnail.
+// Titles and text are made up.
+export const vimeoChannelRss = `<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <title>Vimeo / Vimeo Staff Picks</title>
+  <link>https://vimeo.com/channels/staffpicks/videos</link>
+  <description>Hand-picked videos.</description>
+  <image>
+    <url>https://i.vimeocdn.com/channel/staffpicks-cover_600</url>
+    <title>Vimeo / Vimeo Staff Picks</title>
+    <link>https://vimeo.com/channels/staffpicks/videos</link>
+  </image>
+  <language>en-US</language>
+  <generator>Vimeo</generator>
+  <atom:link href="https://vimeo.com/channels/staffpicks/videos/rss" rel="self" type="application/rss+xml"/>
+  <item>
+    <title>River Light</title>
+    <pubDate>Sat, 12 Dec 2026 09:34:15 -0500</pubDate>
+    <link>https://vimeo.com/channels/staffpicks/1252153244</link>
+    <description>A short film about a town on the edge of a river.</description>
+    <guid isPermaLink="false">tag:vimeo,2026-12-12:clip1252153244</guid>
+    <media:content medium="video" duration="959">
+      <media:player url="https://player.vimeo.com/video/1252153244?h=7982cbb2f6"/>
+      <media:credit role="author" scheme="urn:ebu">Sam Example</media:credit>
+      <media:thumbnail height="540" width="960" url="https://i.vimeocdn.com/video/1001-river-d_960?region=us"/>
+      <media:title>River Light</media:title>
+    </media:content>
+  </item>
+  <item>
+    <title>Paper Birds</title>
+    <pubDate>Fri, 11 Dec 2026 12:00:00 -0500</pubDate>
+    <link>https://vimeo.com/channels/staffpicks/1251990001</link>
+    <description>An animated short made from folded paper.</description>
+    <guid isPermaLink="false">tag:vimeo,2026-12-11:clip1251990001</guid>
+    <media:content medium="video" duration="312">
+      <media:player url="https://player.vimeo.com/video/1251990001?h=0a1b2c3d4e"/>
+      <media:credit role="author" scheme="urn:ebu">Lee Sample</media:credit>
+      <media:thumbnail height="540" width="960" url="https://i.vimeocdn.com/video/1002-birds-d_960?region=us"/>
+      <media:title>Paper Birds</media:title>
+    </media:content>
+  </item>
+</channel>
+</rss>`
+
+/** A user's feed (the vimeo.com/newyorktimes shape): items link the bare `/<id>` page. */
+export const vimeoUserRss = `<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <title>Vimeo / The New York Times’s videos</title>
+  <link>https://vimeo.com/newyorktimes/videos</link>
+  <description>Videos uploaded by The New York Times on Vimeo.</description>
+  <language>en-US</language>
+  <generator>Vimeo</generator>
+  <atom:link href="https://vimeo.com/newyorktimes/videos/rss" rel="self" type="application/rss+xml"/>
+  <item>
+    <title>Morning Market</title>
+    <pubDate>Thu, 10 Dec 2026 08:00:00 -0500</pubDate>
+    <link>https://vimeo.com/1251800528</link>
+    <description>Stall holders set up before dawn.</description>
+    <guid isPermaLink="false">tag:vimeo,2026-12-10:clip1251800528</guid>
+    <media:content medium="video" duration="184">
+      <media:player url="https://player.vimeo.com/video/1251800528?h=ebcf5e196a"/>
+      <media:credit role="author" scheme="urn:ebu">The New York Times</media:credit>
+      <media:thumbnail height="540" width="960" url="https://i.vimeocdn.com/video/2001-market-d_960?region=us"/>
+      <media:title>Morning Market</media:title>
+    </media:content>
+  </item>
+  <item>
+    <title>Night Ferry</title>
+    <pubDate>Wed, 09 Dec 2026 20:15:00 -0500</pubDate>
+    <link>https://vimeo.com/1251700042</link>
+    <description>The last crossing of the day.</description>
+    <guid isPermaLink="false">tag:vimeo,2026-12-09:clip1251700042</guid>
+    <media:content medium="video" duration="95">
+      <media:player url="https://player.vimeo.com/video/1251700042?h=5f6e7d8c9b"/>
+      <media:credit role="author" scheme="urn:ebu">The New York Times</media:credit>
+      <media:thumbnail height="540" width="960" url="https://i.vimeocdn.com/video/2002-ferry-d_960?region=us"/>
+      <media:title>Night Ferry</media:title>
+    </media:content>
+  </item>
+</channel>
+</rss>`

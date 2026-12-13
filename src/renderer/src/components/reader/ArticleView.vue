@@ -303,9 +303,12 @@ function onBodyClick(event: MouseEvent): void {
 
     <div class="mt-7">
       <VideoEmbed
-        v-if="article.media?.kind === 'video' && article.media.provider === 'youtube'"
+        v-if="
+          article.media?.kind === 'video' &&
+          (article.media.provider === 'youtube' || article.media.provider === 'vimeo')
+        "
         :key="article.id"
-        :video-id="article.media.videoId"
+        :media="article.media"
         :title="article.title"
         :poster="cover"
         :duration-sec="article.media.durationSec"

@@ -3,6 +3,7 @@
 // Electron imports so it can be tested in plain Node; ipc.ts registers these on ipcMain.
 import { ERROR_CODES, isHttpStatus, type CodedError } from '../shared/errors'
 import { remoteIdOf } from '../shared/sync/ids'
+import { VIMEO_HASH, VIMEO_ID } from '../shared/media'
 import { isSafeExternalUrl } from '../shared/url'
 import type {
   ArticleFilter,
@@ -227,6 +228,14 @@ function media(v: unknown): ArticleMedia | undefined {
       videoId: text(o.videoId, 'media', 100),
       durationSec
     }
+  }
+  if (o.kind === 'video' && o.provider === 'vimeo') {
+    if (typeof o.videoId !== 'string' || !VIMEO_ID.test(o.videoId)) return fail('media')
+    if (o.hash === undefined) {
+      return { kind: 'video', provider: 'vimeo', videoId: o.videoId, durationSec }
+    }
+    if (typeof o.hash !== 'string' || !VIMEO_HASH.test(o.hash)) return fail('media')
+    return { kind: 'video', provider: 'vimeo', videoId: o.videoId, hash: o.hash, durationSec }
   }
   return fail('media')
 }

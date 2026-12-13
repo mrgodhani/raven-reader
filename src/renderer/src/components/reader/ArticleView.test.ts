@@ -106,6 +106,29 @@ describe('ArticleView media', () => {
     expect(w.find('button[aria-label^="Play"]').exists()).toBe(true)
   })
 
+  it('offers a Vimeo video as a click-to-load embed that opens the Vimeo player', async () => {
+    const article: Article = {
+      ...base,
+      url: 'https://vimeo.com/76979871',
+      media: {
+        kind: 'video',
+        provider: 'vimeo',
+        videoId: '76979871',
+        hash: 'f1e2d3c4b5',
+        durationSec: 62
+      }
+    }
+    const w = mount(ArticleView, { props: { article, feed } })
+    expect(w.find('video').exists()).toBe(false)
+    expect(w.find('iframe').exists()).toBe(false)
+    const play = w.get(`button[aria-label="Play ${article.title}"]`)
+    expect(play.text()).toContain('1:02')
+    await play.trigger('click')
+    expect(w.get('iframe').attributes('src')).toBe(
+      'https://player.vimeo.com/video/76979871?autoplay=1&dnt=1&h=f1e2d3c4b5'
+    )
+  })
+
   it('still plays audio', () => {
     // The audio player's slider measures itself; jsdom has no ResizeObserver.
     vi.stubGlobal(
