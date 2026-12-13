@@ -6,7 +6,7 @@ import { request, type Dispatcher } from 'undici'
 import { AI_PROVIDERS } from '../../shared/ai/types'
 import { PROVIDER_INFO } from '../../shared/ai/providers'
 import type { CodedError } from '../../shared/errors'
-import { BodyTooLarge, cappedChunks, readCapped as readCappedBytes } from '../net/body'
+import { BodyTooLarge, cappedChunks, readCapped } from '../net/body'
 import { openLease } from '../net/lease'
 import type { HttpRequest, SseEvent } from './adapters/types'
 import { parseSse } from './sse'
@@ -153,8 +153,8 @@ function createGuard(
 }
 
 /** The body as text, or null when it is over the cap. */
-async function readCapped(body: AsyncIterable<Uint8Array>, max: number): Promise<string | null> {
-  const bytes = await readCappedBytes(body, max, 'null')
+async function readText(body: AsyncIterable<Uint8Array>, max: number): Promise<string | null> {
+  const bytes = await readCapped(body, max, 'null')
   return bytes === null ? null : new TextDecoder().decode(bytes)
 }
 
@@ -238,7 +238,7 @@ export function createTransport(
     if (res.status >= 200 && res.status < 300) return
     let text: string | null = null
     try {
-      text = await readCapped(res.body, ERROR_BODY_BYTES)
+      text = await readText(res.body, ERROR_BODY_BYTES)
     } catch {
       // the status alone is enough
     }
@@ -256,7 +256,7 @@ export function createTransport(
       try {
         res = await send(req, guard.signal)
         await failOnStatus(res)
-        const text = await readCapped(res.body, limits.maxJsonBytes)
+        const text = await readText(res.body, limits.maxJsonBytes)
         if (text === null) throw new TransportFailure({ code: 'too-large' })
         try {
           return { status: res.status, json: JSON.parse(text) as unknown }

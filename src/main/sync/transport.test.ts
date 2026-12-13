@@ -10,6 +10,7 @@ import {
 } from '../../shared/sync/types'
 import type { ProxyPrefs } from '../../shared/types'
 import { guardedLookup } from '../fetch'
+import { runConnectionContract, type ConnectionHarness, type Outcome } from '../net/contract'
 import { createProxyRouter, useProxyRouter } from '../proxy/router'
 import { closedPort, startHttpProxy, startOrigin, startSocks5 } from '../proxy/testing/servers'
 import { basicAuth } from './auth/basic'
@@ -1188,6 +1189,30 @@ describe('characterisation: sync transport', () => {
     expect((await result).body).toEqual({ ok: 1 })
   })
 
+  it('restarts the deadline for a sign-in call', async () => {
+    vi.useFakeTimers()
+    const slow = SYNC_TIMEOUT_MS - 2_000
+    agent.get(ORIGIN).intercept({ path: '/login', method: 'POST' }).reply(200, 'Auth=t').delay(slow)
+    agent
+      .get(ORIGIN)
+      .intercept({ path: '/x', method: 'GET' })
+      .reply(200, { ok: 1 }, JSON_TYPE)
+      .delay(slow)
+    const http = make({
+      auth: (send) => ({
+        async apply(headers) {
+          const res = await send({ method: 'POST', path: '/login', form: { Passwd: SECRET } })
+          headers.authorization = `Session token=${String(res.body)}`
+        },
+        onUnauthorized: async () => false
+      })
+    })
+    const result = http.request(get('/x'))
+    // The sign-in and the request together outlast one deadline; each is within its own.
+    await vi.advanceTimersByTimeAsync(slow * 2 + 100)
+    expect((await result).body).toEqual({ ok: 1 })
+  })
+
   it('maps a direct connect timeout to timeout', async () => {
     agent
       .get(ORIGIN)
@@ -1197,3 +1222,55 @@ describe('characterisation: sync transport', () => {
     expect(codeOf(e)).toEqual({ code: 'timeout' })
   })
 })
+
+// The shared connection rules (SPEC-guarded-connection #1-#9), run against the real router path:
+// no dispatcher is passed, so every request is routed the way production routes it.
+const NET_CODES = new Set<string>([
+  'timeout',
+  'network',
+  'private-network',
+  'proxy-config',
+  'proxy-unreachable',
+  'proxy-auth',
+  'too-large'
+])
+
+function syncHarness(): ConnectionHarness {
+  const addresses = {
+    public: 'https://sync.raven.test/',
+    privateName: 'https://localhost/',
+    privateLiteral: 'https://127.0.0.1/'
+  }
+  return {
+    name: 'sync transport',
+    address: (kind) => addresses[kind],
+    async request(url, options = {}): Promise<Outcome> {
+      let http
+      try {
+        http = createSyncTransport({
+          origin: new URL(url).origin,
+          auth: basicAuth(USER, SECRET),
+          signal: options.caller,
+          allowPrivateHost: options.privateHost ?? null,
+          // Only the scoped case reaches a plain-http local server.
+          requireHttps: options.privateHost === undefined
+        })
+      } catch {
+        return 'refused'
+      }
+      try {
+        await http.request(get('/x'))
+        return 'ok'
+      } catch (error) {
+        if (error instanceof SyncHttpError) {
+          const { code } = error.error
+          return NET_CODES.has(code) ? (code as Outcome) : 'refused'
+        }
+        if ((error as Error | undefined)?.name === 'AbortError') return 'caller-abort'
+        throw error
+      }
+    }
+  }
+}
+
+runConnectionContract(() => syncHarness(), 'sync transport')
