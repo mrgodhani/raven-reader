@@ -5,6 +5,8 @@ import { errors } from 'undici'
 import type { AddressInfo } from 'node:net'
 import type { ProxyPrefs } from '../shared/types'
 import { fetchText, guardedLookup } from './fetch'
+import type { NetCode } from './net/classify'
+import { runConnectionContract, type ConnectionHarness } from './net/contract'
 import { createProxyRouter, useProxyRouter } from './proxy/router'
 import { closedPort, startHttpProxy, startOrigin } from './proxy/testing/servers'
 
@@ -552,6 +554,53 @@ describe('fetchText on a real connection', () => {
   })
 })
 
+describe('fetchText on a real connection: the size cap', () => {
+  afterEach(() => {
+    useProxyRouter(null)
+  })
+
+  it('cancels the body at the cap and the server sees the connection close', async () => {
+    const timers = new Set<NodeJS.Timeout>()
+    let closed!: () => void
+    const serverSawClose = new Promise<void>((resolve) => (closed = resolve))
+    const server = createServer((_req, res) => {
+      res.writeHead(200, { 'content-type': 'text/plain' })
+      const chunk = 'a'.repeat(4096)
+      res.write(chunk)
+      const tick = setInterval(() => res.write(chunk), 20)
+      timers.add(tick)
+      res.on('close', () => {
+        clearInterval(tick)
+        closed()
+      })
+    })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    try {
+      const { port } = server.address() as AddressInfo
+      const result = await fetchText(`http://127.0.0.1:${port}/`, {
+        allowPrivate: true,
+        maxBytes: 1024,
+        timeoutMs: 3000
+      })
+      expect(result).toMatchObject({ ok: true, truncated: true })
+      expect(result.ok && result.body.length).toBe(1024)
+      // The endless body is released at the cap, not drained: the server's side closes promptly.
+      const timeout = new Promise<string>((resolve) => {
+        const t = setTimeout(() => resolve('still open'), 1000)
+        timers.add(t)
+      })
+      expect(await Promise.race([serverSawClose.then(() => 'closed'), timeout])).toBe('closed')
+    } finally {
+      for (const t of timers) {
+        clearInterval(t)
+        clearTimeout(t)
+      }
+      server.closeAllConnections()
+      await new Promise<void>((resolve) => server.close(() => resolve()))
+    }
+  })
+})
+
 describe('fetchText through a proxy', () => {
   const cleanup: (() => Promise<void>)[] = []
   afterEach(async () => {
@@ -751,14 +800,50 @@ describe('characterisation: fetchText', () => {
     })
   })
 
-  it('reports a direct connect timeout as network', async () => {
+  it('reports a direct connect timeout as timeout', async () => {
     quietWarnings()
     const connectTimeout = Object.assign(new TypeError('fetch failed'), {
       cause: new errors.ConnectTimeoutError('Connect Timeout Error')
     })
     const fetchImpl = vi.fn().mockRejectedValue(connectTimeout)
     const result = await fetchText('https://site.example/', { fetchImpl })
-    // Today's value; behaviour change 2 makes this 'timeout'.
-    expect(result).toMatchObject({ ok: false, status: 0, error: { code: 'network' } })
+    // Behaviour change 2: was 'network'.
+    expect(result).toMatchObject({ ok: false, status: 0, error: { code: 'timeout' } })
   })
 })
+
+const NET_CODES: ReadonlySet<string> = new Set<NetCode>([
+  'timeout',
+  'network',
+  'private-network',
+  'proxy-config',
+  'proxy-unreachable',
+  'proxy-auth',
+  'too-large'
+])
+
+// The shared connection rules, on the real router path (no fetchImpl). fetchText has no caller
+// signal, and its name check refuses a private name or literal before any connection.
+runConnectionContract((): ConnectionHarness => {
+  const warn = quietWarnings()
+  return {
+    name: 'fetchText',
+    callerAbort: false,
+    address: (kind) =>
+      ({
+        public: 'http://feeds.raven.test/',
+        privateName: 'http://localhost/',
+        privateLiteral: 'http://127.0.0.1/'
+      })[kind],
+    async request(url, options = {}) {
+      const result = await fetchText(url, {
+        allowPrivate: options.privateHost !== undefined,
+        timeoutMs: 2000
+      })
+      if (result.ok) return 'ok'
+      const code = result.error?.code
+      return code !== undefined && NET_CODES.has(code) ? (code as NetCode) : 'refused'
+    },
+    dispose: () => warn.mockRestore()
+  }
+}, 'fetchText')

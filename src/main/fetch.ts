@@ -1,11 +1,10 @@
-import type { LookupFunction } from 'node:net'
-import { Agent, fetch as undiciFetch } from 'undici'
+import { fetch as undiciFetch } from 'undici'
 import type { CodedError } from '../shared/errors'
 import type { FetchResult } from '../shared/types'
 import { isPrivateHost, isSafeExternalUrl } from '../shared/url'
-import { RAVEN_PRIVATE, guardedLookup } from './net/address'
-import { ProxyConfigError, proxyErrorCode } from './proxy/errors'
-import { proxyRouter } from './proxy/router'
+import { guardedLookup } from './net/address'
+import { readCapped } from './net/body'
+import { openLease, type Lease } from './net/lease'
 
 const USER_AGENT = 'RavenReader/1.0 (+https://ravenreader.app)'
 const ACCEPT =
@@ -51,18 +50,6 @@ const MAX_REDIRECTS = 5
 // The guard lives in net/address.ts; it is re-exported so existing imports keep working.
 export { guardedLookup }
 
-const agents = new Map<string | null, Agent>()
-function agentFor(allowedHost: string | null): Agent {
-  let agent = agents.get(allowedHost)
-  if (!agent) {
-    agent = new Agent({
-      connect: { lookup: guardedLookup(allowedHost) as unknown as LookupFunction }
-    })
-    agents.set(allowedHost, agent)
-  }
-  return agent
-}
-
 function charsetOf(contentType: string): string | null {
   return /charset=["']?([\w-]+)/i.exec(contentType)?.[1] ?? null
 }
@@ -81,37 +68,6 @@ function decoderFor(label: string | null): TextDecoder {
   } catch {
     return new TextDecoder('utf-8')
   }
-}
-
-async function readCapped(
-  res: Response,
-  maxBytes: number
-): Promise<{ bytes: Uint8Array; truncated: boolean }> {
-  const reader = res.body?.getReader()
-  if (!reader) return { bytes: new Uint8Array(), truncated: false }
-  const chunks: Uint8Array[] = []
-  let size = 0
-  let truncated = false
-  while (true) {
-    const { done, value } = await reader.read()
-    if (done) break
-    if (size + value.byteLength > maxBytes) {
-      chunks.push(value.subarray(0, maxBytes - size))
-      size = maxBytes
-      truncated = true
-      await reader.cancel()
-      break
-    }
-    chunks.push(value)
-    size += value.byteLength
-  }
-  const bytes = new Uint8Array(size)
-  let offset = 0
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset)
-    offset += chunk.byteLength
-  }
-  return { bytes, truncated }
 }
 
 const originOf = (address: string): string => {
@@ -134,9 +90,6 @@ function logFailure(address: string, error: unknown): void {
   const detail = cause === undefined ? describe(error) : `${describe(error)} (${describe(cause)})`
   console.warn(`Couldn’t fetch from ${originOf(address) || 'an address'}:`, scrub(detail))
 }
-
-const causeCode = (error: unknown): unknown =>
-  error instanceof Error ? (error.cause as NodeJS.ErrnoException | undefined)?.code : undefined
 
 /** A request header value that is present, short and has no line breaks or control characters. */
 function isHeaderValue(value: string | undefined): value is string {
@@ -171,7 +124,8 @@ export async function fetchText(url: string, options: FetchOptions = {}): Promis
     body: '',
     error
   })
-  const signal = AbortSignal.timeout(timeoutMs)
+  // One deadline for the whole fetch: every hop and the body share it.
+  const deadline = AbortSignal.timeout(timeoutMs)
   // Local-network access belongs to the address the reader typed, never to where it redirects.
   let allowedHost: string | null = null
   if (allowPrivate && isSafeExternalUrl(url)) allowedHost = new URL(url).hostname
@@ -181,8 +135,8 @@ export async function fetchText(url: string, options: FetchOptions = {}): Promis
   if (isHeaderValue(ifNoneMatch)) validators['If-None-Match'] = ifNoneMatch
   if (isHeaderValue(ifModifiedSince)) validators['If-Modified-Since'] = ifModifiedSince
   const firstOrigin = originOf(url)
-  // Whether the hop in flight goes through a proxy, so a failure can be read as the proxy's.
-  let viaProxy = false
+  // The lease of the hop in flight: it chooses the hop's connection and reads its failure.
+  let lease: Lease | undefined
   try {
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
       if (!isSafeExternalUrl(current)) return fail({ code: 'not-web-address' }, 0, current)
@@ -192,29 +146,26 @@ export async function fetchText(url: string, options: FetchOptions = {}): Promis
       }
       const init = {
         redirect: 'manual' as const,
-        signal,
+        // The shared deadline, not the lease's signal, so the body read stays tied to it.
+        signal: deadline,
         headers: {
           ...(expect === 'page' ? PAGE_HEADERS : FEED_HEADERS),
           ...(originOf(current) === firstOrigin ? validators : {})
         }
       }
-      // The real path picks its connection per hop: direct (through the guarded lookup), or the
-      // reader's proxy. The address the reader typed on their own network is always direct. Tests
-      // inject their own fetch.
+      // The real path picks its connection per hop through a lease: direct (through the guarded
+      // lookup), or the reader's proxy. The address the reader typed on their own network is
+      // always direct. Tests inject their own fetch, which skips the router and the dispatcher.
+      // Each hop's lease only chooses the connection and reads the failure; its own signal goes
+      // unused (the shared deadline is passed instead). Release the last hop's before opening.
+      lease?.release()
+      lease = openLease(new URL(current), { privateHost: allowedHost }, { deadline })
       let res: Response
       if (fetchImpl) {
         res = await fetchImpl(current, init)
       } else {
-        const direct = (): Agent => agentFor(allowedHost)
-        const choice =
-          host === allowedHost
-            ? { dispatcher: direct(), proxied: false }
-            : await proxyRouter().choose(current, direct)
-        viaProxy = choice.proxied
-        res = (await undiciFetch(current, {
-          ...init,
-          dispatcher: choice.dispatcher
-        })) as unknown as Response
+        const { dispatcher } = await lease.route()
+        res = (await undiciFetch(current, { ...init, dispatcher })) as unknown as Response
       }
       const location = res.headers.get('location')
       if (res.status >= 300 && res.status < 400 && location) {
@@ -238,7 +189,7 @@ export async function fetchText(url: string, options: FetchOptions = {}): Promis
         }
       }
       const rawType = res.headers.get('content-type') ?? ''
-      const { bytes, truncated } = await readCapped(res, maxBytes)
+      const { bytes, truncated } = await readCapped(res.body, maxBytes, 'truncate')
       // A page declares its encoding in the header or its first bytes; a feed in its XML prolog,
       // which the parser handles, so feeds keep the header-or-UTF-8 rule.
       const label = charsetOf(rawType) ?? (expect === 'page' ? metaCharset(bytes) : null)
@@ -257,14 +208,12 @@ export async function fetchText(url: string, options: FetchOptions = {}): Promis
     }
     return fail({ code: 'too-many-redirects' }, 0, current)
   } catch (error) {
-    if (causeCode(error) === RAVEN_PRIVATE) return fail({ code: 'private-network' })
-    if (error instanceof ProxyConfigError) return fail({ code: 'proxy-config' })
-    if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
-      return fail({ code: 'timeout' })
-    }
-    const proxyCode = viaProxy ? proxyErrorCode(error) : null
-    if (proxyCode) return fail({ code: proxyCode })
-    logFailure(current, error)
-    return fail({ code: 'network' })
+    const read = lease ? lease.classify(error) : 'network'
+    // There is no caller signal, so `caller-abort` can't happen; if it ever did, it is a stop.
+    const code = read === 'caller-abort' ? 'timeout' : read
+    if (code === 'network') logFailure(current, error)
+    return fail({ code })
+  } finally {
+    lease?.release()
   }
 }

@@ -6,8 +6,7 @@
 // Everything thrown is a SyncHttpError built from a code (plus a wait for 429 and 503), or an
 // AbortError when the caller stopped. No thrown value carries a message, a header, a body or a
 // cause from below, so neither the secret nor the Authorization value can ride along.
-import type { LookupFunction } from 'node:net'
-import { Agent, request, type Dispatcher } from 'undici'
+import { request, type Dispatcher } from 'undici'
 import type { CodedError } from '../../shared/errors'
 import {
   DEFAULT_RETRY_AFTER_MS,
@@ -15,9 +14,8 @@ import {
   SYNC_TIMEOUT_MS
 } from '../../shared/sync/types'
 import { isPrivateHost } from '../../shared/url'
-import { RAVEN_PRIVATE, guardedLookup } from '../net/address'
-import { ProxyConfigError, proxyErrorCode } from '../proxy/errors'
-import { proxyRouter } from '../proxy/router'
+import { readCapped } from '../net/body'
+import { openLease } from '../net/lease'
 import type { AuthOption, AuthStrategy } from './auth/types'
 import type { SyncHttp, SyncRequest, SyncResponse } from './protocols/types'
 
@@ -41,7 +39,7 @@ export interface SyncTransportOptions {
   origin: string
   /** The account's strategy, or a factory given an unauthenticated sender (to sign in with). */
   auth: AuthOption
-  /** For tests (undici `MockAgent`); the default connects through the guarded DNS lookup. */
+  /** For tests (undici `MockAgent`); the default leases a guarded or proxied connection. */
   dispatcher?: Dispatcher
   /** The one host whose private or loopback addresses may be reached: the user's own server. */
   allowPrivateHost?: string | null
@@ -56,12 +54,6 @@ export interface SyncTransportOptions {
 const USER_AGENT = 'RavenReader/1.0 (+https://ravenreader.app)'
 const ACCEPT = 'application/json, text/plain;q=0.9, */*;q=0.5'
 const MAX_RETRY_AFTER_MS = 24 * 60 * 60_000
-const TIMEOUT_CODES = new Set([
-  'UND_ERR_HEADERS_TIMEOUT',
-  'UND_ERR_BODY_TIMEOUT',
-  'UND_ERR_CONNECT_TIMEOUT',
-  'ETIMEDOUT'
-])
 /** Headers an adapter may not set: the transport owns the target, the framing and credentials. */
 const RESERVED_HEADERS = new Set([
   'host',
@@ -210,17 +202,6 @@ function prepare(req: SyncRequest): { headers: Record<string, string>; body?: st
   return { headers }
 }
 
-function causeCodes(error: unknown): string[] {
-  const codes: string[] = []
-  let current: unknown = error
-  for (let depth = 0; depth < 5 && current && typeof current === 'object'; depth++) {
-    const code = (current as { code?: unknown }).code
-    if (typeof code === 'string') codes.push(code)
-    current = (current as { cause?: unknown }).cause
-  }
-  return codes
-}
-
 function plainHeaders(raw: Record<string, string | string[] | undefined>): Record<string, string> {
   const out: Record<string, string> = {}
   for (const [name, value] of Object.entries(raw)) {
@@ -230,7 +211,7 @@ function plainHeaders(raw: Record<string, string | string[] | undefined>): Recor
   return out
 }
 
-function decode(bytes: Buffer, contentType: string): string {
+function decode(bytes: Uint8Array, contentType: string): string {
   const label = /;\s*charset\s*=\s*"?([\w.:-]+)"?/i.exec(contentType)?.[1]
   if (label) {
     try {
@@ -260,7 +241,7 @@ function parseJsonLossless(text: string): unknown {
   ) as unknown
 }
 
-function parseBody(bytes: Buffer, contentType: string): unknown {
+function parseBody(bytes: Uint8Array, contentType: string): unknown {
   if (bytes.byteLength === 0) return null
   const text = decode(bytes, contentType)
   if (!JSON_TYPE.test(contentType)) return text
@@ -274,40 +255,11 @@ function parseBody(bytes: Buffer, contentType: string): unknown {
 
 type BodyStream = AsyncIterable<Uint8Array> & { destroy(): unknown }
 
-async function readCapped(body: BodyStream): Promise<Buffer> {
-  const parts: Uint8Array[] = []
-  let size = 0
-  for await (const chunk of body) {
-    size += chunk.byteLength
-    if (size > SYNC_MAX_BODY_BYTES) {
-      body.destroy()
-      throw fail({ code: 'too-large' })
-    }
-    parts.push(chunk)
-  }
-  return Buffer.concat(parts)
-}
-
-const agents = new Map<string | null, Agent>()
-function agentFor(allowedHost: string | null): Agent {
-  let agent = agents.get(allowedHost)
-  if (!agent) {
-    agent = new Agent({
-      connect: {
-        lookup: guardedLookup(allowedHost) as unknown as LookupFunction,
-        timeout: SYNC_TIMEOUT_MS
-      }
-    })
-    agents.set(allowedHost, agent)
-  }
-  return agent
-}
-
 interface Answer {
   status: number
   headers: Record<string, string>
   /** Read only for a 2xx. */
-  bytes: Buffer | null
+  bytes: Uint8Array | null
 }
 
 export function createSyncTransport(options: SyncTransportOptions): SyncHttp {
@@ -316,7 +268,10 @@ export function createSyncTransport(options: SyncTransportOptions): SyncHttp {
   const allowedHost = scopedPrivateHost(options.origin, options.allowPrivateHost)
   const parsed = parseOrigin(options.origin, options.requireHttps ?? true, allowedHost)
 
-  /** One HTTP exchange under its own time limit, joined with the caller's signal. */
+  /**
+   * One HTTP exchange on its own connection lease: its own time limit, joined with the caller's
+   * signal. A sign-in call and the retry after a 401 are new exchanges, so each gets the full limit.
+   */
   async function exchange(
     url: URL,
     method: SyncRequest['method'],
@@ -324,34 +279,23 @@ export function createSyncTransport(options: SyncTransportOptions): SyncHttp {
     body: string | undefined
   ): Promise<Answer> {
     if (caller?.aborted) throw abortError()
-    const controller = new AbortController()
-    let timedOut = false
-    const timer = setTimeout(() => {
-      timedOut = true
-      controller.abort()
-    }, SYNC_TIMEOUT_MS)
-    const onAbort = (): void => controller.abort()
-    caller?.addEventListener('abort', onAbort, { once: true })
+    // The lease chooses the connection: a test's dispatcher, the account's own server (always
+    // direct), or whatever the reader's proxy choice says. It never falls back to direct.
+    const lease = openLease(
+      url,
+      { privateHost: allowedHost, connectMs: SYNC_TIMEOUT_MS },
+      { deadlineMs: SYNC_TIMEOUT_MS, caller, dispatcher: options.dispatcher }
+    )
     let stream: BodyStream | undefined
-    let viaProxy = false
     try {
-      // The connection is chosen per request: a test's dispatcher, the account's own private server
-      // (always direct), or whatever the reader's proxy choice says.
-      let dispatcher: Dispatcher
-      if (options.dispatcher) dispatcher = options.dispatcher
-      else if (allowedHost !== null && url.hostname === allowedHost)
-        dispatcher = agentFor(allowedHost)
-      else {
-        const choice = await proxyRouter().choose(url.href, () => agentFor(allowedHost))
-        dispatcher = choice.dispatcher
-        viaProxy = choice.proxied
-      }
+      const { dispatcher } = await lease.route()
       const res = await request(url, {
         method,
         headers,
         body,
         dispatcher,
-        signal: controller.signal,
+        // The body is read in full below, before the lease is released, so its signal covers it.
+        signal: lease.signal,
         // undici's request() follows no redirects, so a 3xx comes back as a status.
         headersTimeout: SYNC_TIMEOUT_MS,
         bodyTimeout: SYNC_TIMEOUT_MS
@@ -366,27 +310,19 @@ export function createSyncTransport(options: SyncTransportOptions): SyncHttp {
         bytes: null
       }
       if (answer.status >= 200 && answer.status < 300) {
-        const declared = Number(answer.headers['content-length'])
-        if (Number.isFinite(declared) && declared > SYNC_MAX_BODY_BYTES) {
-          throw fail({ code: 'too-large' })
-        }
-        answer.bytes = await readCapped(stream)
+        answer.bytes = await readCapped(stream, SYNC_MAX_BODY_BYTES, 'fail', {
+          declaredLength: answer.headers['content-length']
+        })
       }
       return answer
     } catch (error) {
-      if (caller?.aborted) throw abortError()
+      const code = lease.classify(error)
+      if (code === 'caller-abort') throw abortError()
       if (error instanceof SyncHttpError) throw error
-      if (error instanceof ProxyConfigError) throw fail({ code: 'proxy-config' })
-      const codes = causeCodes(error)
-      if (timedOut) throw fail({ code: 'timeout' })
-      const proxyCode = viaProxy ? proxyErrorCode(error) : null
-      if (proxyCode) throw fail({ code: proxyCode })
-      if (codes.some((c) => TIMEOUT_CODES.has(c))) throw fail({ code: 'timeout' })
-      if (codes.includes(RAVEN_PRIVATE)) throw fail({ code: 'private-network' })
-      throw fail({ code: 'network' })
+      // Only the code: nothing of the error from below rides along.
+      throw fail({ code })
     } finally {
-      clearTimeout(timer)
-      caller?.removeEventListener('abort', onAbort)
+      lease.release()
       try {
         stream?.destroy()
       } catch {
@@ -404,7 +340,7 @@ export function createSyncTransport(options: SyncTransportOptions): SyncHttp {
       return {
         status,
         headers: answer.headers,
-        body: parseBody(answer.bytes ?? Buffer.alloc(0), type),
+        body: parseBody(answer.bytes ?? new Uint8Array(), type),
         notModified: false
       }
     }
