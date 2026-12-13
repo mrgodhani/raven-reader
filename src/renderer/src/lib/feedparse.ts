@@ -1,6 +1,6 @@
 // Reads RSS 2.0, RSS 1.0 (RDF), Atom and JSON Feed documents into one shape.
 // Item HTML stays untrusted: it is sanitised at render time, never here.
-import { feedKind, mediaFrom, type MediaCandidate } from '@shared/media'
+import { feedKind, mediaFrom, vimeoFrom, type MediaCandidate } from '@shared/media'
 import { clipText } from '@shared/text'
 import type { ArticleMedia, MediaKind, ParsedItem } from '@shared/types'
 
@@ -91,15 +91,73 @@ function baseOf(el: Element, fallback: string): string {
 }
 
 /** media:content elements of an item or entry, in or outside a media:group. */
+const contentEls = (el: Element): Element[] => [
+  ...kids(el, 'media:content'),
+  ...kids(kid(el, 'media:group'), 'media:content')
+]
+
+/** The media:content elements as media candidates (url, type, medium, duration). */
 function mediaContents(el: Element, base: string, fallbackDuration: number): MediaCandidate[] {
-  return [...kids(el, 'media:content'), ...kids(kid(el, 'media:group'), 'media:content')].map(
-    (m) => ({
-      url: resolveUrl(attr(m, 'url'), base),
-      type: attr(m, 'type'),
-      medium: attr(m, 'medium').toLowerCase(),
-      durationSec: seconds(attr(m, 'duration')) || fallbackDuration
-    })
-  )
+  return contentEls(el).map((m) => ({
+    url: resolveUrl(attr(m, 'url'), base),
+    type: attr(m, 'type'),
+    medium: attr(m, 'medium').toLowerCase(),
+    durationSec: seconds(attr(m, 'duration')) || fallbackDuration
+  }))
+}
+
+/** A media:thumbnail nested in a media:content (in or outside a media:group), as Vimeo sends it. */
+const nestedThumbnail = (el: Element): string =>
+  contentEls(el)
+    .map((m) => attr(kid(m, 'media:thumbnail'), 'url'))
+    .find(Boolean) ?? ''
+
+/** Whether an address is on vimeo.com itself (not the player host, not a lookalike). */
+function onVimeo(url: string): boolean {
+  try {
+    const host = new URL(url).hostname
+    return host === 'vimeo.com' || host === 'www.vimeo.com'
+  } catch {
+    return false
+  }
+}
+
+/**
+ * A Vimeo video in an item or entry. The first media:player that is a Vimeo player wins, with its
+ * media:content's duration; a media:player straight in the media:group comes after those. Failing
+ * that, the item's link counts, but only when the item says it is a media item (it has a
+ * media:content or media:group) or the whole feed comes from vimeo.com: a link aggregator whose
+ * item happens to link a Vimeo page must stay an article feed.
+ */
+function vimeoMedia(
+  el: Element,
+  link: string,
+  base: string,
+  duration: number,
+  vimeoFeed: boolean
+): ArticleMedia | undefined {
+  const contents = contentEls(el)
+  const players = [
+    ...contents.map((m) => ({
+      player: kid(m, 'media:player'),
+      durationSec: seconds(attr(m, 'duration'))
+    })),
+    { player: kid(kid(el, 'media:group'), 'media:player'), durationSec: 0 }
+  ]
+  for (const { player, durationSec } of players) {
+    const url = attr(player, 'url')
+    const found = url
+      ? vimeoFrom({ playerUrl: resolveUrl(url, base), durationSec: durationSec || duration })
+      : undefined
+    if (found) return found
+  }
+  if (!vimeoFeed && !contents.length && !kid(el, 'media:group')) return undefined
+  // A media:content that names another player describes another video, so its duration is not used.
+  const ownDuration = contents
+    .filter((m) => !kid(m, 'media:player'))
+    .map((m) => seconds(attr(m, 'duration')))
+    .find((d) => d > 0)
+  return vimeoFrom({ link, durationSec: ownDuration ?? duration })
 }
 
 const isItunes = (el: Element | null | undefined): boolean =>
@@ -165,6 +223,8 @@ function parseRss(root: Element, baseUrl: string): ParsedFeed {
       channelBase
     ) || undefined
 
+  const vimeoFeed = onVimeo(resolveUrl(text(kid(channel, 'link')), channelBase)) || onVimeo(baseUrl)
+
   const parsed = items.map((item): ParsedItem => {
     const base = baseOf(item, baseUrl)
     const link = resolveUrl(text(kid(item, 'link')), base)
@@ -173,15 +233,16 @@ function parseRss(root: Element, baseUrl: string): ParsedFeed {
     const contentHtml = encoded || description
     const enclosures = kids(item, 'enclosure')
     const duration = seconds(text(kid(item, 'itunes:duration')))
-    const media = mediaFrom([
-      ...enclosures.map((e) => ({
-        url: resolveUrl(attr(e, 'url'), base),
-        type: attr(e, 'type'),
-        medium: '',
-        durationSec: duration
-      })),
-      ...mediaContents(item, base, duration)
-    ])
+    const media =
+      mediaFrom([
+        ...enclosures.map((e) => ({
+          url: resolveUrl(attr(e, 'url'), base),
+          type: attr(e, 'type'),
+          medium: '',
+          durationSec: duration
+        })),
+        ...mediaContents(item, base, duration)
+      ]) ?? vimeoMedia(item, link, base, duration, vimeoFeed)
     const imageEnclosure = enclosures.find((e) => attr(e, 'type').startsWith('image/'))
     const mediaImage = kids(item, 'media:content').find(
       (m) => attr(m, 'medium') === 'image' || attr(m, 'type').startsWith('image/')
@@ -195,6 +256,7 @@ function parseRss(root: Element, baseUrl: string): ParsedFeed {
         base
       ) ||
       firstImage(contentHtml) ||
+      resolveUrl(nestedThumbnail(item), base) ||
       (media ? channelImage : undefined)
     return {
       guid: text(kid(item, 'guid')) || link || text(kid(item, 'title')),
@@ -234,6 +296,7 @@ function atomLink(el: Element | undefined, base: string): string {
 
 function parseAtom(root: Element, baseUrl: string): ParsedFeed {
   const entries = kids(root, 'entry')
+  const vimeoFeed = onVimeo(atomLink(root, baseUrl)) || onVimeo(baseUrl)
   const parsed = entries.map((entry): ParsedItem => {
     const base = baseOf(entry, baseUrl)
     const group = kid(entry, 'media:group')
@@ -245,9 +308,10 @@ function parseAtom(root: Element, baseUrl: string): ParsedFeed {
       atomContent(summaryEl) ||
       (description ? textToHtml(description) : '')
     const duration = seconds(text(kid(entry, 'itunes:duration')))
+    const url = atomLink(entry, baseUrl)
     const media: ArticleMedia | undefined = videoId
       ? { kind: 'video', provider: 'youtube', videoId, durationSec: 0 }
-      : mediaFrom([
+      : (mediaFrom([
           ...kids(entry, 'link')
             .filter((l) => attr(l, 'rel') === 'enclosure')
             .map((l) => ({
@@ -257,8 +321,7 @@ function parseAtom(root: Element, baseUrl: string): ParsedFeed {
               durationSec: duration
             })),
           ...mediaContents(entry, base, duration)
-        ])
-    const url = atomLink(entry, baseUrl)
+        ]) ?? vimeoMedia(entry, url, base, duration, vimeoFeed))
     return {
       guid: text(kid(entry, 'id')) || url,
       title: plainText(text(kid(entry, 'title')), 400),
@@ -277,7 +340,9 @@ function parseAtom(root: Element, baseUrl: string): ParsedFeed {
         resolveUrl(
           attr(kid(group, 'media:thumbnail'), 'url') || attr(kid(entry, 'media:thumbnail'), 'url'),
           base
-        ) || firstImage(contentHtml),
+        ) ||
+        firstImage(contentHtml) ||
+        resolveUrl(nestedThumbnail(entry), base),
       media
     }
   })

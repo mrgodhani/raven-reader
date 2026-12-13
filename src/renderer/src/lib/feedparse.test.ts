@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { parseFeed } from './feedparse'
-import { ATOM, JSONFEED, PODCAST, RSS, YOUTUBE } from './__fixtures__/feeds'
+import {
+  ATOM,
+  JSONFEED,
+  PODCAST,
+  RSS,
+  vimeoChannelRss,
+  vimeoUserRss,
+  YOUTUBE
+} from './__fixtures__/feeds'
 
 describe('parseFeed', () => {
   it('reads an RSS 2.0 feed and its items', () => {
@@ -389,5 +397,326 @@ describe('parseFeed: media', () => {
       )
     expect(parseFeed(tie(ITUNES_NS))!.kind).toBe('podcast')
     expect(parseFeed(tie(''))!.kind).toBe('video')
+  })
+})
+
+describe('parseFeed: Vimeo', () => {
+  it('turns a Vimeo channel feed into a video feed named with its channel title', () => {
+    const feed = parseFeed(vimeoChannelRss)!
+    expect(feed).toMatchObject({
+      format: 'rss',
+      title: 'Vimeo / Vimeo Staff Picks',
+      kind: 'video'
+    })
+    expect(feed.items).toHaveLength(2)
+    expect(feed.items[0]).toMatchObject({
+      guid: 'tag:vimeo,2026-12-12:clip1252153244',
+      title: 'River Light',
+      url: 'https://vimeo.com/channels/staffpicks/1252153244',
+      thumbnail: 'https://i.vimeocdn.com/video/1001-river-d_960?region=us'
+    })
+    expect(feed.items[0].media).toEqual({
+      kind: 'video',
+      provider: 'vimeo',
+      videoId: '1252153244',
+      hash: '7982cbb2f6',
+      durationSec: 959
+    })
+    expect(feed.items[1].media).toEqual({
+      kind: 'video',
+      provider: 'vimeo',
+      videoId: '1251990001',
+      hash: '0a1b2c3d4e',
+      durationSec: 312
+    })
+    expect(feed.items[1].thumbnail).toBe('https://i.vimeocdn.com/video/1002-birds-d_960?region=us')
+  })
+
+  it('turns a Vimeo user feed, whose items link the bare video page, into a video feed', () => {
+    const feed = parseFeed(vimeoUserRss)!
+    expect(feed).toMatchObject({ title: 'Vimeo / The New York Times’s videos', kind: 'video' })
+    expect(feed.items.map((i) => i.media)).toEqual([
+      {
+        kind: 'video',
+        provider: 'vimeo',
+        videoId: '1251800528',
+        hash: 'ebcf5e196a',
+        durationSec: 184
+      },
+      {
+        kind: 'video',
+        provider: 'vimeo',
+        videoId: '1251700042',
+        hash: '5f6e7d8c9b',
+        durationSec: 95
+      }
+    ])
+    expect(feed.items[0]).toMatchObject({
+      url: 'https://vimeo.com/1251800528',
+      thumbnail: 'https://i.vimeocdn.com/video/2001-market-d_960?region=us'
+    })
+    expect(feed.items[1].thumbnail).toBe('https://i.vimeocdn.com/video/2002-ferry-d_960?region=us')
+  })
+
+  it('reads media:player inside media:group, directly or in its media:content', () => {
+    const feed = parseFeed(
+      rss(
+        `<item><title>1</title><link>https://example.com/1</link>
+           <media:group><media:content medium="video" duration="40"><media:player url="https://player.vimeo.com/video/111"/></media:content></media:group></item>
+         <item><title>2</title><link>https://example.com/2</link>
+           <media:group><media:player url="https://player.vimeo.com/video/222?h=abcdef12"/></media:group></item>`,
+        '',
+        MEDIA_NS
+      )
+    )!
+    expect(feed.items[0].media).toEqual({
+      kind: 'video',
+      provider: 'vimeo',
+      videoId: '111',
+      durationSec: 40
+    })
+    expect(feed.items[1].media).toEqual({
+      kind: 'video',
+      provider: 'vimeo',
+      videoId: '222',
+      hash: 'abcdef12',
+      durationSec: 0
+    })
+    expect(feed.kind).toBe('video')
+  })
+
+  it('recognises a Vimeo item from its link when it carries media:content but no player', () => {
+    const feed = parseFeed(
+      rss(
+        `<item><title>1</title><link>https://vimeo.com/groups/shorts/videos/333</link>
+           <media:content medium="video" duration="70"/></item>
+         <item><title>2</title><link>https://vimeo.com/334</link>
+           <media:group><media:content medium="video" duration="80"/></media:group></item>`,
+        '',
+        MEDIA_NS
+      )
+    )!
+    expect(feed.items.map((i) => i.media)).toEqual([
+      { kind: 'video', provider: 'vimeo', videoId: '333', durationSec: 70 },
+      { kind: 'video', provider: 'vimeo', videoId: '334', durationSec: 80 }
+    ])
+    expect(feed.kind).toBe('video')
+  })
+
+  it('recognises a bare Vimeo link in a feed that comes from vimeo.com', () => {
+    const feed = parseFeed(
+      `<?xml version="1.0"?><rss version="2.0"><channel><title>Vimeo / Shorts</title>
+         <link>https://vimeo.com/groups/shorts/videos</link>
+         <item><title>1</title><link>https://vimeo.com/groups/shorts/videos/335</link></item>
+       </channel></rss>`
+    )!
+    expect(feed.items[0].media).toEqual({
+      kind: 'video',
+      provider: 'vimeo',
+      videoId: '335',
+      durationSec: 0
+    })
+    expect(feed.kind).toBe('video')
+  })
+
+  it('keeps a link aggregator with one vimeo.com item an article feed', () => {
+    const feed = parseFeed(
+      rss(
+        `<item><title>1</title><link>https://example.com/a</link><description>x</description></item>
+         <item><title>2</title><link>https://vimeo.com/123456</link><description>y</description></item>
+         <item><title>3</title><link>https://example.com/b</link><description>z</description></item>`,
+        '<image><url>https://s.example/logo.png</url></image>'
+      )
+    )!
+    for (const item of feed.items) {
+      expect(item.media).toBeUndefined()
+      expect(item.thumbnail).toBeUndefined()
+    }
+    expect(feed.kind).toBe('article')
+  })
+
+  it('keeps an Atom link aggregator with one vimeo.com entry an article feed', () => {
+    const feed = parseFeed(
+      atom(
+        `<entry><title>a</title><id>1</id><link href="https://example.com/a"/></entry>
+         <entry><title>b</title><id>2</id><link href="https://vimeo.com/123456"/></entry>`
+      )
+    )!
+    for (const item of feed.items) expect(item.media).toBeUndefined()
+    expect(feed.kind).toBe('article')
+  })
+
+  it('takes the first Vimeo player, past a media:content with another player', () => {
+    const feed = parseFeed(
+      rss(
+        `<item><title>1</title><link>https://vimeo.com/999</link>
+           <media:content medium="video" duration="10"><media:player url="https://www.youtube.com/watch?v=abc"/></media:content>
+           <media:content medium="video" duration="20"><media:player url="https://player.vimeo.com/video/123?h=abcdef12"/></media:content></item>`,
+        '',
+        MEDIA_NS
+      )
+    )!
+    expect(feed.items[0].media).toEqual({
+      kind: 'video',
+      provider: 'vimeo',
+      videoId: '123',
+      hash: 'abcdef12',
+      durationSec: 20
+    })
+  })
+
+  it('keeps a real video file over a Vimeo player or link', () => {
+    const feed = parseFeed(
+      rss(
+        `<item><title>1</title><link>https://vimeo.com/444</link>
+           <enclosure url="https://v.example/a.mp4" type="video/mp4"/></item>
+         <item><title>2</title><link>https://vimeo.com/555</link>
+           <media:content url="https://v.example/b.webm" type="video/webm" duration="12"><media:player url="https://player.vimeo.com/video/555"/></media:content></item>`,
+        '',
+        MEDIA_NS
+      )
+    )!
+    expect(feed.items[0].media).toMatchObject({
+      kind: 'video',
+      provider: 'file',
+      src: 'https://v.example/a.mp4'
+    })
+    expect(feed.items[1].media).toMatchObject({
+      kind: 'video',
+      provider: 'file',
+      src: 'https://v.example/b.webm',
+      durationSec: 12
+    })
+  })
+
+  it('leaves an article feed whose bodies link Vimeo pages as articles', () => {
+    const feed = parseFeed(
+      rss(
+        `<item><title>1</title><link>https://blog.example/1</link>
+           <description>&lt;p&gt;Watch &lt;a href="https://vimeo.com/1252153244"&gt;this&lt;/a&gt;.&lt;/p&gt;</description></item>
+         <item><title>2</title><link>https://blog.example/2</link>
+           <description>See https://player.vimeo.com/video/1252153244</description></item>`
+      )
+    )!
+    for (const item of feed.items) expect(item.media).toBeUndefined()
+    expect(feed.kind).toBe('article')
+  })
+
+  it('ignores a player on a lookalike host and a link that is not a video page', () => {
+    const feed = parseFeed(
+      rss(
+        `<item><title>1</title><link>https://vimeo.com/channels/staffpicks</link>
+           <media:content medium="video"><media:player url="https://player.vimeo.com.evil.example/video/1"/></media:content></item>
+         <item><title>2</title><link>https://notvimeo.com/123</link></item>`,
+        '',
+        MEDIA_NS
+      )
+    )!
+    for (const item of feed.items) expect(item.media).toBeUndefined()
+    expect(feed.kind).toBe('article')
+  })
+
+  it('reads Vimeo media in Atom after yt:videoId and enclosure files', () => {
+    const feed = parseFeed(
+      atom(
+        `<entry><title>a</title><id>1</id><link href="https://vimeo.com/777"/>
+           <media:group><media:content medium="video" duration="61"><media:player url="https://player.vimeo.com/video/777?h=deadbeef"/><media:thumbnail url="https://i.vimeocdn.com/777.jpg"/></media:content></media:group></entry>
+         <entry><title>b</title><id>2</id><link href="https://vimeo.com/888"/><media:content medium="video" duration="33"/></entry>
+         <entry><title>c</title><id>3</id><link href="https://vimeo.com/999"/>
+           <link rel="enclosure" href="https://a.example/c.mp4" type="video/mp4"/></entry>
+         <entry><title>d</title><id>4</id><yt:videoId>abc123</yt:videoId><link href="https://vimeo.com/1000"/></entry>`,
+        `${MEDIA_NS} xmlns:yt="http://www.youtube.com/xml/schemas/2015"`
+      )
+    )!
+    expect(feed.items[0].media).toEqual({
+      kind: 'video',
+      provider: 'vimeo',
+      videoId: '777',
+      hash: 'deadbeef',
+      durationSec: 61
+    })
+    expect(feed.items[0].thumbnail).toBe('https://i.vimeocdn.com/777.jpg')
+    expect(feed.items[1].media).toEqual({
+      kind: 'video',
+      provider: 'vimeo',
+      videoId: '888',
+      durationSec: 33
+    })
+    expect(feed.items[2].media).toMatchObject({ provider: 'file', src: 'https://a.example/c.mp4' })
+    expect(feed.items[3].media).toMatchObject({ provider: 'youtube', videoId: 'abc123' })
+    expect(feed.kind).toBe('video')
+  })
+})
+
+describe('parseFeed: nested media:thumbnail', () => {
+  it('uses a thumbnail inside media:content or media:group > media:content', () => {
+    const feed = parseFeed(
+      rss(
+        `<item><title>1</title><media:content medium="video"><media:thumbnail url="https://t.example/1.jpg"/></media:content></item>
+         <item><title>2</title><media:group><media:content medium="video"><media:thumbnail url="/2.jpg"/></media:content></media:group></item>`,
+        '',
+        MEDIA_NS
+      ),
+      'https://t.example/feed.xml'
+    )!
+    expect(feed.items[0].thumbnail).toBe('https://t.example/1.jpg')
+    expect(feed.items[1].thumbnail).toBe('https://t.example/2.jpg')
+  })
+
+  it('comes after the existing sources and after an image in the body', () => {
+    const nested = `<media:content medium="video"><media:thumbnail url="https://t.example/nested.jpg"/></media:content>`
+    const feed = parseFeed(
+      rss(
+        `<item><title>1</title><media:thumbnail url="https://t.example/direct.jpg"/>${nested}</item>
+         <item><title>2</title><enclosure url="https://t.example/enc.png" type="image/png"/>${nested}</item>
+         <item><title>3</title><description>&lt;img src="https://t.example/body.jpg"&gt;</description>${nested}</item>
+         <item><title>4</title>${nested}<media:content medium="image" url="https://t.example/medium.jpg"/></item>
+         <item><title>5</title>${nested}<media:content type="image/webp" url="https://t.example/typed.webp"/></item>
+         <item><title>6</title>${nested}<itunes:image href="https://t.example/itunes.jpg"/></item>`,
+        '<image><url>https://t.example/channel.jpg</url></image>',
+        `${MEDIA_NS} ${ITUNES_NS}`
+      )
+    )!
+    expect(feed.items.map((i) => i.thumbnail)).toEqual([
+      'https://t.example/direct.jpg',
+      'https://t.example/enc.png',
+      'https://t.example/body.jpg',
+      'https://t.example/medium.jpg',
+      'https://t.example/typed.webp',
+      'https://t.example/itunes.jpg'
+    ])
+  })
+
+  it('does not replace the body image an article feed already shows', () => {
+    const feed = parseFeed(
+      rss(
+        `<item><title>1</title><description>&lt;img src="https://cdn.example/x.jpg"&gt;</description>
+           <media:content url="https://cdn.example/x.jpg"><media:thumbnail url="https://cdn.example/x-thumb.jpg"/></media:content></item>`,
+        '',
+        MEDIA_NS
+      )
+    )!
+    expect(feed.items[0].thumbnail).toBe('https://cdn.example/x.jpg')
+  })
+
+  it('does the same in Atom, and still fills a gap or beats the channel image', () => {
+    const nested = `<media:content url="https://cdn.example/x.jpg"><media:thumbnail url="https://cdn.example/x-thumb.jpg"/></media:content>`
+    const atomFeed = parseFeed(
+      atom(
+        `<entry><title>a</title><id>1</id><content type="html">&lt;img src="https://cdn.example/x.jpg"&gt;</content>${nested}</entry>
+         <entry><title>b</title><id>2</id>${nested}</entry>`,
+        MEDIA_NS
+      )
+    )!
+    expect(atomFeed.items[0].thumbnail).toBe('https://cdn.example/x.jpg')
+    expect(atomFeed.items[1].thumbnail).toBe('https://cdn.example/x-thumb.jpg')
+    const rssFeed = parseFeed(
+      rss(
+        `<item><title>1</title><link>https://vimeo.com/123</link><media:content medium="video"><media:thumbnail url="https://cdn.example/n.jpg"/></media:content></item>`,
+        '<image><url>https://cdn.example/channel.jpg</url></image>',
+        MEDIA_NS
+      )
+    )!
+    expect(rssFeed.items[0].thumbnail).toBe('https://cdn.example/n.jpg')
   })
 })

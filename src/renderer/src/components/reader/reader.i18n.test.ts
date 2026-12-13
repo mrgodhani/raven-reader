@@ -176,7 +176,13 @@ describe('the reading pane in a pseudo-language', () => {
     for (const label of allAttributes(yt.get('button[aria-label]').element.parentElement!)) {
       expect(label, label).toMatch(/^\[/)
     }
-    const embed = mount(VideoEmbed, { props: { videoId: 'x', title: 'Clip', durationSec: 60 } })
+    const embed = mount(VideoEmbed, {
+      props: {
+        media: { kind: 'video', provider: 'youtube', videoId: 'x', durationSec: 60 },
+        title: 'Clip',
+        durationSec: 60
+      }
+    })
     expect(embed.get('button').attributes('aria-label')).toMatch(/^\[/)
     const file = mount(FileVideoPlayer, {
       props: { src: 'https://x.example/v.mp4', type: 'video/mp4', title: 'Clip', durationSec: 5 }
@@ -257,7 +263,13 @@ describe('media controls stay left to right', () => {
       props: { src: 'https://x.example/v.mp4', type: 'video/mp4', title: 'Clip', durationSec: 5 }
     })
     expect(w.get('video').element.closest('[dir="ltr"]')).not.toBeNull()
-    const embed = mount(VideoEmbed, { props: { videoId: 'x', title: 'Clip', durationSec: 60 } })
+    const embed = mount(VideoEmbed, {
+      props: {
+        media: { kind: 'video', provider: 'vimeo', videoId: '76979871', durationSec: 60 },
+        title: 'Clip',
+        durationSec: 60
+      }
+    })
     expect(embed.get('button').element.closest('[dir="ltr"]')).not.toBeNull()
   })
 })

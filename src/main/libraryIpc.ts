@@ -3,7 +3,9 @@
 // Electron imports so it can be tested in plain Node; ipc.ts registers these on ipcMain.
 import { ERROR_CODES, isHttpStatus, type CodedError } from '../shared/errors'
 import { remoteIdOf } from '../shared/sync/ids'
+import { VIMEO_HASH, VIMEO_ID } from '../shared/media'
 import { isSafeExternalUrl } from '../shared/url'
+import type { ParsedFeedData } from '../shared/refreshRun'
 import type {
   ArticleFilter,
   ArticleMedia,
@@ -228,6 +230,14 @@ function media(v: unknown): ArticleMedia | undefined {
       durationSec
     }
   }
+  if (o.kind === 'video' && o.provider === 'vimeo') {
+    if (typeof o.videoId !== 'string' || !VIMEO_ID.test(o.videoId)) return fail('media')
+    if (o.hash === undefined) {
+      return { kind: 'video', provider: 'vimeo', videoId: o.videoId, durationSec }
+    }
+    if (typeof o.hash !== 'string' || !VIMEO_HASH.test(o.hash)) return fail('media')
+    return { kind: 'video', provider: 'vimeo', videoId: o.videoId, hash: o.hash, durationSec }
+  }
   return fail('media')
 }
 
@@ -296,6 +306,20 @@ function isoTime(v: unknown): string {
   return new Date(v).toISOString()
 }
 
+/**
+ * A parsed feed, rebuilt from known fields. Both the bridge's feed checks and the refresh
+ * worker's answers come through here: the worker parses untrusted XML, so it is trusted no more
+ * than a renderer.
+ */
+export function parsedFeed(v: unknown): ParsedFeedData {
+  const f = object(v, 'check')
+  return {
+    siteUrl: cleanUrl(f.siteUrl, 'check'),
+    kind: oneOf(f.kind, KINDS, 'check'),
+    items: items(f.items)
+  }
+}
+
 function feedCheck(v: unknown): FeedCheckResult {
   const o = object(v, 'check')
   const feedId = id(o.feedId, 'check')
@@ -310,16 +334,11 @@ function feedCheck(v: unknown): FeedCheckResult {
     }
   }
   if (o.ok === true) {
-    const f = object(o.feed, 'check')
     return {
       feedId,
       ok: true,
       url,
-      feed: {
-        siteUrl: cleanUrl(f.siteUrl, 'check'),
-        kind: oneOf(f.kind, KINDS, 'check'),
-        items: items(f.items)
-      },
+      feed: parsedFeed(o.feed),
       ...validators(o)
     }
   }

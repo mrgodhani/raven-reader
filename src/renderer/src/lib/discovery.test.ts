@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { FetchOptions, FetchResult } from '@shared/types'
 import { discoverFeeds } from './discovery'
-import { ATOM, PODCAST, RSS, YOUTUBE } from './__fixtures__/feeds'
+import { ATOM, PODCAST, RSS, YOUTUBE, vimeoChannelRss, vimeoUserRss } from './__fixtures__/feeds'
 
 const VOX_HTML = `<!doctype html><html><head>
 <title>Vox - Understand the News</title>
@@ -427,5 +427,112 @@ describe('discoverFeeds: Apple Podcasts', () => {
     const fetchText = fetcher({})
     await discoverFeeds('https://overcast.example/id1200361736', fetchText)
     expect(asked(fetchText).some((u) => u.includes('itunes.apple.com'))).toBe(false)
+  })
+})
+
+describe('discoverFeeds: Vimeo', () => {
+  it.each([
+    ['https://vimeo.com/newyorktimes', 'https://vimeo.com/newyorktimes/videos/rss', vimeoUserRss],
+    [
+      'https://vimeo.com/channels/staffpicks',
+      'https://vimeo.com/channels/staffpicks/videos/rss',
+      vimeoChannelRss
+    ]
+  ])(
+    'names the feed found for %s with its own title and types it as video',
+    async (input, feed, body) => {
+      const result = await discoverFeeds(input, fetcher({ [feed]: body }))
+      if (!result.ok) throw new Error(result.error)
+      const title =
+        body === vimeoUserRss ? 'Vimeo / The New York Times’s videos' : 'Vimeo / Vimeo Staff Picks'
+      expect(result.feeds).toEqual([expect.objectContaining({ url: feed, title, kind: 'video' })])
+    }
+  )
+
+  const rss = (title: string) => `<?xml version="1.0"?><rss version="2.0"><channel>
+<title>${title}</title><link>https://vimeo.com/newyorktimes</link><description>d</description>
+<item><title>A video</title><link>https://vimeo.com/1251800528</link><guid>g1</guid></item></channel></rss>`
+  const TITLE = 'Vimeo / The New York Times’s videos'
+
+  it.each([
+    ['https://vimeo.com/newyorktimes', 'https://vimeo.com/newyorktimes/videos/rss'],
+    ['https://www.vimeo.com/newyorktimes/', 'https://vimeo.com/newyorktimes/videos/rss'],
+    ['https://vimeo.com/newyorktimes?ref=x#top', 'https://vimeo.com/newyorktimes/videos/rss'],
+    ['https://vimeo.com/channels/staffpicks', 'https://vimeo.com/channels/staffpicks/videos/rss'],
+    [
+      'https://vimeo.com/channels/staffpicks/videos',
+      'https://vimeo.com/channels/staffpicks/videos/rss'
+    ],
+    ['https://vimeo.com/groups/motion/', 'https://vimeo.com/groups/motion/videos/rss']
+  ])('sends %s straight to %s', async (input, feed) => {
+    const fetchText = fetcher({ [feed]: rss(TITLE) })
+    const result = await discoverFeeds(input, fetchText)
+    if (!result.ok) throw new Error(result.error)
+    expect(result.feeds).toHaveLength(1)
+    expect(result.feeds[0]).toMatchObject({ url: feed, title: TITLE })
+    expect(asked(fetchText)).toEqual([feed])
+    expect(result.site.url).toBe(feed.replace('/videos/rss', ''))
+  })
+
+  it.each([
+    ['https://vimeo.com/newyorktimes/videos', 'https://vimeo.com/newyorktimes/videos/rss'],
+    ['https://vimeo.com/groups/motion/videos', 'https://vimeo.com/groups/motion/videos/rss'],
+    ['https://vimeo.com/Channels/staffpicks', 'https://vimeo.com/channels/staffpicks/videos/rss'],
+    ['https://vimeo.com/GROUPS/motion', 'https://vimeo.com/groups/motion/videos/rss']
+  ])('also sends %s to %s', async (input, feed) => {
+    const fetchText = fetcher({ [feed]: rss(TITLE) })
+    const result = await discoverFeeds(input, fetchText)
+    if (!result.ok) throw new Error(result.error)
+    expect(asked(fetchText)).toEqual([feed])
+  })
+
+  it.each([
+    'https://vimeo.com/1251800528',
+    'https://vimeo.com/channels/staffpicks/1251800528',
+    'https://vimeo.com/newyorktimes/about',
+    'https://vimeo.com/channels',
+    'https://vimeo.com/groups',
+    ...['showcase', 'ondemand', 'album', 'categories', 'watch', 'search'].map(
+      (s) => `https://vimeo.com/${s}`
+    ),
+    ...['features', 'upload', 'settings', 'log_in', 'join'].map((s) => `https://vimeo.com/${s}`),
+    'https://vimeo.com/channels/bad%20name',
+    'https://vimeo.com/channels/a.b/videos',
+    'https://vimeo.com/user%2F..%2Fx'
+  ])('does not apply the rule to %s', async (input) => {
+    const fetchText = fetcher({})
+    await discoverFeeds(input, fetchText)
+    expect(asked(fetchText).some((u) => u.endsWith('/videos/rss'))).toBe(false)
+  })
+
+  it('falls through to the page’s own alternate link when the guessed feed does not parse', async () => {
+    const page = `<html><head><title>Vimeo</title>
+<link rel="alternate" type="application/rss+xml" title="Feed" href="https://vimeo.com/feeds/other.rss"></head></html>`
+    const fetchText = fetcher({
+      'https://vimeo.com/newyorktimes/videos/rss': 'not a feed',
+      'https://vimeo.com/newyorktimes': respond(page),
+      'https://vimeo.com/feeds/other.rss': rss(TITLE)
+    })
+    const result = await discoverFeeds('https://vimeo.com/newyorktimes', fetchText)
+    if (!result.ok) throw new Error(result.error)
+    expect(result.feeds.map((f) => f.url)).toEqual(['https://vimeo.com/feeds/other.rss'])
+    const calls = asked(fetchText)
+    expect(calls).toContain('https://vimeo.com/newyorktimes/videos/rss')
+    expect(calls.indexOf('https://vimeo.com/newyorktimes/videos/rss')).toBeLessThan(
+      calls.indexOf('https://vimeo.com/newyorktimes')
+    )
+  })
+
+  it('falls through when the guessed feed answers 404', async () => {
+    const page = `<html><head><title>Vimeo</title>
+<link rel="alternate" type="application/rss+xml" title="Feed" href="https://vimeo.com/feeds/other.rss"></head></html>`
+    const fetchText = fetcher({
+      'https://vimeo.com/newyorktimes': respond(page),
+      'https://vimeo.com/feeds/other.rss': rss(TITLE)
+    })
+    const result = await discoverFeeds('https://vimeo.com/newyorktimes', fetchText)
+    if (!result.ok) throw new Error(result.error)
+    expect(asked(fetchText)).toContain('https://vimeo.com/newyorktimes/videos/rss')
+    expect(result.feeds.map((f) => f.url)).toEqual(['https://vimeo.com/feeds/other.rss'])
   })
 })
