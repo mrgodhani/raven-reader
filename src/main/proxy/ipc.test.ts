@@ -1,15 +1,29 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { createProxyHandlers, registerProxyIpc } from './ipc'
-import { parseProxyPrefs, readSavedProxyPrefs } from './prefs'
+import { createSettingsMirror } from '../settings/mirror'
+import { readSavedSettings } from '../settings/snapshot'
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+// The handlers wired as index.ts wires them: through a real mirror started from a settings.json,
+// with a `proxy` listener standing in for applying the proxy.
+function bridge(settings: object = {}) {
+  const d = mkdtempSync(join(tmpdir(), 'raven-proxy-bridge-'))
+  mkdirSync(join(d, 'raven'))
+  writeFileSync(join(d, 'raven', 'settings.json'), JSON.stringify(settings))
+  const mirror = createSettingsMirror(readSavedSettings(d))
+  const apply = vi.fn()
+  mirror.subscribe('proxy', apply)
+  const handlers = createProxyHandlers((value) => mirror.set('proxy', value))
+  return { mirror, apply, handlers }
+}
+
 describe('proxy bridge', () => {
   it('rebuilds what the renderer sends from known fields', () => {
-    const apply = vi.fn()
-    createProxyHandlers(apply).setPrefs({
+    const { mirror, apply, handlers } = bridge()
+    handlers.setPrefs({
       mode: 'manual',
       protocol: 'socks5',
       host: 'p.example',
@@ -20,7 +34,7 @@ describe('proxy bridge', () => {
       password: 'must-not-pass',
       __proto__: { evil: true }
     })
-    expect(apply).toHaveBeenCalledWith({
+    const rebuilt = {
       mode: 'manual',
       protocol: 'socks5',
       host: 'p.example',
@@ -28,43 +42,36 @@ describe('proxy bridge', () => {
       username: 'me',
       hasPassword: true,
       bypass: 'a.example'
-    })
+    }
+    expect(apply).toHaveBeenCalledTimes(1)
+    expect(apply.mock.calls[0][0]).toStrictEqual(rebuilt)
+    expect(mirror.get('proxy')).toStrictEqual(rebuilt)
   })
 
   it('repairs a hostile value and refuses a non-object', () => {
-    expect(parseProxyPrefs({ mode: 'x', port: '80', host: 5 }).mode).toBe('none')
-    for (const bad of [null, 'x', 4, [1]]) expect(() => parseProxyPrefs(bad)).toThrow()
+    const { mirror, apply, handlers } = bridge({
+      proxy: { mode: 'manual', protocol: 'http', host: 'saved.example', port: 3128 }
+    })
+    handlers.setPrefs({ mode: 'x', port: '80', host: 5 })
+    expect(apply).toHaveBeenCalledTimes(1)
+    expect(apply.mock.calls[0][0].mode).toBe('none')
+    expect(mirror.get('proxy').mode).toBe('none')
+
+    const fresh = bridge({
+      proxy: { mode: 'manual', protocol: 'http', host: 'saved.example', port: 3128 }
+    })
+    const before = fresh.mirror.get('proxy')
+    for (const bad of [null, 'x', 4, [1]]) {
+      expect(() => fresh.handlers.setPrefs(bad)).toThrow('Invalid proxy settings')
+    }
+    expect(fresh.apply).not.toHaveBeenCalled()
+    expect(fresh.mirror.get('proxy')).toBe(before)
+    expect(fresh.mirror.get('proxy')).toMatchObject({ mode: 'manual', host: 'saved.example' })
   })
 
   it('registers one handler', () => {
     const handle = vi.fn()
     registerProxyIpc({ handle } as never, { setPrefs: vi.fn() })
     expect(handle.mock.calls.map((c) => c[0])).toEqual(['proxy:setPrefs'])
-  })
-})
-
-describe('readSavedProxyPrefs', () => {
-  const dir = (settings?: string): string => {
-    const d = mkdtempSync(join(tmpdir(), 'raven-proxy-'))
-    if (settings !== undefined) {
-      mkdirSync(join(d, 'raven'))
-      writeFileSync(join(d, 'raven', 'settings.json'), settings)
-    }
-    return d
-  }
-  it('reads the saved proxy, repaired', () => {
-    const saved = JSON.stringify({
-      proxy: { mode: 'manual', host: 'p.example', port: 3128, bypass: 5 }
-    })
-    expect(readSavedProxyPrefs(dir(saved))).toMatchObject({
-      mode: 'manual',
-      host: 'p.example',
-      port: 3128,
-      bypass: 'localhost, 127.0.0.1'
-    })
-  })
-  it('means No proxy without a file or with a damaged one', () => {
-    expect(readSavedProxyPrefs(dir()).mode).toBe('none')
-    expect(readSavedProxyPrefs(dir('{nope')).mode).toBe('none')
   })
 })

@@ -13,7 +13,6 @@ import {
 } from '../../shared/ai/types'
 import { normalizeKey } from '../../shared/ai/key'
 import type { AiJobs } from './jobs'
-import { parseAiPrefs } from './prefs'
 import type { AiService } from './service'
 
 const MAX_KIND_LENGTH = 64
@@ -114,15 +113,34 @@ export interface AiHandlers {
   summaryFor(articleId: unknown): Promise<SummaryRecord | null>
 }
 
+/** Where the handlers read and change the AI preferences: main's settings mirror. */
+export interface AiPrefsSource {
+  /** The current preferences (`mirror.get('ai')`). */
+  prefs(): AiPrefs
+  /** Stores what the renderer sent (`mirror.set('ai', value)`), or throws if it's refused. */
+  set(value: unknown): void
+}
+
+/**
+ * What a change to the AI preferences sets off, subscribed to the mirror's `ai` key. Turning AI off
+ * stops everything that is running, then the service hears of the change.
+ */
+export function aiPrefsListener(
+  service: Pick<AiService, 'setPrefs'>,
+  jobs: Pick<AiJobs, 'cancelAll'>
+): (next: AiPrefs, previous: AiPrefs) => void {
+  return (next, previous) => {
+    if (previous.enabled && !next.enabled) jobs.cancelAll()
+    service.setPrefs(next)
+  }
+}
+
 export function createAiHandlers(
   service: AiService,
   jobs: AiJobs,
-  /** The preferences read at startup, so a change to off or to another provider can be told. */
-  initial: AiPrefs,
+  source: AiPrefsSource,
   readers: AiReaders = {}
 ): AiHandlers {
-  let current = initial
-
   return {
     status: async () => {
       const s = await service.status()
@@ -141,11 +159,8 @@ export function createAiHandlers(
     },
 
     async setPrefs(prefs) {
-      const next = parseAiPrefs(prefs)
-      // Turning AI off stops everything that is running.
-      if (current.enabled && !next.enabled) jobs.cancelAll()
-      current = next
-      service.setPrefs(next)
+      // The mirror checks it, stores it and tells `aiPrefsListener`.
+      source.set(prefs)
     },
 
     async saveKey(provider, key) {
@@ -159,7 +174,7 @@ export function createAiHandlers(
     async removeKey(provider) {
       if (!isAiProvider(provider)) throw new Error('Invalid provider')
       // Jobs using the key stop before it goes.
-      if (current.provider === provider) jobs.cancelAll()
+      if (source.prefs().provider === provider) jobs.cancelAll()
       await service.removeKey(provider as AiProvider)
     },
 

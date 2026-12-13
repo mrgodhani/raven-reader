@@ -1,8 +1,6 @@
-// The main process's own view of the interface language: what it starts in (read before any window
-// exists) and the translator for the menu bar and the startup error box. No Electron imports, so
-// it is tested in plain Node.
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+// The main process's own view of the interface language: how a saved language is read (the file
+// itself is read once, before any window exists, by `settings/snapshot.ts`) and the translator for
+// the menu bar and the startup error box. No Electron imports, so it is tested in plain Node.
 import { bundledCatalogs } from '../shared/i18n/catalogs/bundled'
 import { isLocaleCode, localeInfo, type LocaleCode } from '../shared/i18n/locales'
 import { isPseudoCode } from '../shared/i18n/pseudo'
@@ -12,23 +10,15 @@ import { createTranslator, type Translate } from '../shared/i18n/translate'
 export type SavedLanguage = 'system' | LocaleCode
 
 /**
- * The `language` setting, read synchronously from `settings.json` so the menu and the first window
- * are built in the right language. The settings store reads asynchronously, which is too late.
- * A missing or damaged file, or a value Raven doesn't know, means System. A development
- * pseudo-language shows as English here: the main process has real languages only.
+ * The `language` in the parsed settings.json: System, a language Raven ships, or a development
+ * pseudo-language shown as English (the main process has real languages only). Anything else,
+ * including a root that is not an object, means System.
  */
-export function readSavedLanguage(userDataDir: string): SavedLanguage {
-  try {
-    const parsed: unknown = JSON.parse(
-      readFileSync(join(userDataDir, 'raven', 'settings.json'), 'utf8')
-    )
-    const language = (parsed as { language?: unknown } | null)?.language
-    if (language === 'system') return 'system'
-    if (isLocaleCode(language)) return language
-    if (isPseudoCode(language)) return 'en'
-  } catch {
-    // no file yet, or not valid JSON: start from System
-  }
+export function savedLanguageFrom(parsed: unknown): SavedLanguage {
+  const language = (parsed as { language?: unknown } | null)?.language
+  if (language === 'system') return 'system'
+  if (isLocaleCode(language)) return language
+  if (isPseudoCode(language)) return 'en'
   return 'system'
 }
 

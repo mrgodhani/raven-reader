@@ -6,16 +6,18 @@
 import { describe, expect, it } from 'vitest'
 import type { GenerateRequest, StreamStep } from '../ai/adapters/types'
 import { createDigestKind } from '../ai/digestKind'
-import { activeModel, createAiHandlers, type AiHandlers } from '../ai/ipc'
+import { activeModel, aiPrefsListener, createAiHandlers, type AiHandlers } from '../ai/ipc'
 import { createAiJobs } from '../ai/jobs'
 import type { AiService } from '../ai/service'
 import { MAX_DIGEST_ITEMS, type DigestMeta } from '../../shared/ai/digest'
-import { defaultAiPrefs, type AiJobEvent, type AiStatus } from '../../shared/ai/types'
+import type { AiJobEvent, AiStatus } from '../../shared/ai/types'
 import { contractFixture } from '../../shared/backendContract'
 import type { LibraryState } from '../../shared/types'
 import { latestDigest, saveDigest, unreadForDigest } from './digest'
 import type { Db } from './index'
 import { memoryDb } from './testing'
+import { createSettingsMirror } from '../settings/mirror'
+import { defaultMainSettings } from '../settings/testing'
 
 const NOW = '2026-12-01T10:00:00.000Z'
 const PIECES = ['# Rust and sound\n\n', '## Tools\n- Cargo grows up [1]\n', '- New episode [2]\n']
@@ -57,9 +59,15 @@ function rig(fixture: LibraryState): Rig {
       now: () => new Date(NOW)
     })
   )
-  const handlers = createAiHandlers(service, jobs, defaultAiPrefs(), {
-    digestLatest: (request) => latestDigest(db, request)
-  })
+  // The AI preferences through main's settings mirror, from the defaults.
+  const mirror = createSettingsMirror(defaultMainSettings())
+  mirror.subscribe('ai', aiPrefsListener(service, jobs))
+  const handlers = createAiHandlers(
+    service,
+    jobs,
+    { prefs: () => mirror.get('ai'), set: (value) => mirror.set('ai', value) },
+    { digestLatest: (request) => latestDigest(db, request) }
+  )
   return { db, handlers, events, calls }
 }
 

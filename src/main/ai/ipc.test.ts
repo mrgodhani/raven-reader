@@ -8,10 +8,34 @@ import { parseSummaryArgs, type SummaryRecord } from '../../shared/ai/summary'
 import { defaultAiPrefs, type AiJobEvent, type AiPrefs, type AiStatus } from '../../shared/ai/types'
 import type { SecretResult } from '../../shared/types'
 import { adapters } from './adapters'
-import { activeModel, createAiHandlers, registerAiIpc, type AiHandlers, type IpcLike } from './ipc'
+import {
+  activeModel,
+  aiPrefsListener,
+  createAiHandlers,
+  registerAiIpc,
+  type AiHandlers,
+  type AiPrefsSource,
+  type IpcLike
+} from './ipc'
 import { createAiJobs, textOf, type AiJobKind, type AiJobs } from './jobs'
 import { createAiService, type AiService } from './service'
 import { createTransport } from './transport'
+import { createSettingsMirror, type SettingsMirror } from '../settings/mirror'
+import { defaultMainSettings } from '../settings/testing'
+
+/** A real settings mirror from every slice's defaults, as main builds it with nothing saved. */
+function defaultMirror(): SettingsMirror {
+  return createSettingsMirror(defaultMainSettings())
+}
+
+/** The handlers' view of a mirror: its `ai` getter and setter. */
+const sourceOf = (mirror: SettingsMirror): AiPrefsSource => ({
+  prefs: () => mirror.get('ai'),
+  set: (value) => mirror.set('ai', value)
+})
+
+/** For handlers that never touch the preferences. */
+const unusedSource = (): AiPrefsSource => sourceOf(defaultMirror())
 
 const KEY = 'sk-proj-SECRET-0123456789'
 const fixture = (provider: string, name: string): string =>
@@ -33,19 +57,20 @@ interface Rig {
   events: AiJobEvent[]
   secrets: ReturnType<typeof memorySecrets>
   agent: MockAgent
-  prefs: AiPrefs
+  mirror: SettingsMirror
 }
 
 function rig(options: { keychain?: boolean } = {}): Rig {
   const agent = new MockAgent()
   agent.disableNetConnect()
   const secrets = memorySecrets()
-  const prefs = defaultAiPrefs()
+  // Wired as main wires it: the service reads the mirror, and a subscription carries changes.
+  const mirror = defaultMirror()
   const service = createAiService({
     adapters,
     transport: createTransport({ dispatcher: agent }),
     secrets,
-    prefs: () => prefs,
+    prefs: () => mirror.get('ai'),
     keychainUsable: () => options.keychain ?? true
   })
   const events: AiJobEvent[] = []
@@ -62,7 +87,14 @@ function rig(options: { keychain?: boolean } = {}): Rig {
       )
   }
   jobs.register('fake', kind)
-  return { handlers: createAiHandlers(service, jobs, prefs), events, secrets, agent, prefs }
+  mirror.subscribe('ai', aiPrefsListener(service, jobs))
+  return {
+    handlers: createAiHandlers(service, jobs, sourceOf(mirror)),
+    events,
+    secrets,
+    agent,
+    mirror
+  }
 }
 
 let r: Rig
@@ -237,8 +269,12 @@ describe('validation', () => {
   })
 
   it('rebuilds preferences from known fields and refuses a non-object', async () => {
+    const before = r.mirror.get('ai')
     await expect(r.handlers.setPrefs('on')).rejects.toThrow('Invalid AI settings')
     await expect(r.handlers.setPrefs(null)).rejects.toThrow('Invalid AI settings')
+    // A refused call changes nothing.
+    expect(r.mirror.get('ai')).toBe(before)
+    expect((await r.handlers.status()).enabled).toBe(false)
     await r.handlers.setPrefs({
       enabled: true,
       provider: 'gemini',
@@ -316,6 +352,50 @@ describe('cancelling', () => {
     await new Promise((resolve) => setTimeout(resolve, 400))
     expect(r.events).toEqual([])
     expect(r.secrets.map.has('ai.openai')).toBe(false)
+  })
+})
+
+describe('aiPrefsListener', () => {
+  const prefs = (enabled: boolean): AiPrefs => ({
+    ...defaultAiPrefs(),
+    enabled,
+    provider: 'openai',
+    models: { openai: 'gpt-5-mini' }
+  })
+  function wired() {
+    const calls: string[] = []
+    const service = { setPrefs: vi.fn(() => void calls.push('service.setPrefs')) }
+    const jobs = { cancelAll: vi.fn(() => void calls.push('jobs.cancelAll')) }
+    return { calls, service, jobs, listener: aiPrefsListener(service, jobs) }
+  }
+
+  it('turning AI off cancels the jobs before the service hears of it', () => {
+    const { calls, service, listener } = wired()
+    listener(prefs(false), prefs(true))
+    expect(calls).toEqual(['jobs.cancelAll', 'service.setPrefs'])
+    expect(service.setPrefs).toHaveBeenCalledWith(prefs(false))
+  })
+
+  it('cancels nothing when AI stays on, stays off or is turned on', () => {
+    for (const [next, previous] of [
+      [prefs(true), prefs(true)],
+      [prefs(false), prefs(false)],
+      [prefs(true), prefs(false)]
+    ]) {
+      const { calls, service, listener } = wired()
+      listener(next, previous)
+      expect(calls).toEqual(['service.setPrefs'])
+      expect(service.setPrefs).toHaveBeenCalledWith(next)
+    }
+  })
+
+  it('reads the previous value from the mirror it is subscribed to', () => {
+    const mirror = defaultMirror()
+    const { calls, listener } = wired()
+    mirror.subscribe('ai', listener)
+    mirror.set('ai', prefs(true))
+    mirror.set('ai', prefs(false))
+    expect(calls).toEqual(['service.setPrefs', 'jobs.cancelAll', 'service.setPrefs'])
   })
 })
 
@@ -398,7 +478,7 @@ describe('digestLatest', () => {
   // digestLatest uses neither the service nor the jobs runner: any call to them would throw.
   const handlersWith = (digest?: {
     digestLatest(request: DigestRequest): DigestRecord | null
-  }): AiHandlers => createAiHandlers({} as AiService, {} as AiJobs, defaultAiPrefs(), digest)
+  }): AiHandlers => createAiHandlers({} as AiService, {} as AiJobs, unusedSource(), digest)
 
   it('refuses bad arguments with null and never asks the database', async () => {
     const digestLatest = vi.fn(() => record())
@@ -543,7 +623,7 @@ describe('summaryFor', () => {
   })
   // summaryFor uses neither the service nor the jobs runner.
   const handlersWith = (summaryFor?: (id: string) => SummaryRecord | null): AiHandlers =>
-    createAiHandlers({} as AiService, {} as AiJobs, defaultAiPrefs(), { summaryFor })
+    createAiHandlers({} as AiService, {} as AiJobs, unusedSource(), { summaryFor })
 
   it('refuses a bad id with null and never asks the database', async () => {
     const reader = vi.fn(() => record())
@@ -588,7 +668,7 @@ describe('summaryFor', () => {
       target: (a) => a.articleId,
       run: never
     })
-    const handlers = createAiHandlers({} as AiService, jobs, defaultAiPrefs())
+    const handlers = createAiHandlers({} as AiService, jobs, unusedSource())
     const bad = [
       null,
       {},

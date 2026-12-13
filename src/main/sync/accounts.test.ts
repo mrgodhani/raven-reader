@@ -1,21 +1,6 @@
 // @vitest-environment node
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
-import { cleanAccountRefs, readSavedAccounts, userServerUrl } from './accounts'
-
-const dirs: string[] = []
-afterEach(() => {
-  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true })
-})
-function userData(settings?: string): string {
-  const dir = mkdtempSync(join(tmpdir(), 'raven-accounts-'))
-  dirs.push(dir)
-  mkdirSync(join(dir, 'raven'))
-  if (settings !== undefined) writeFileSync(join(dir, 'raven', 'settings.json'), settings)
-  return dir
-}
+import { describe, expect, it } from 'vitest'
+import { cleanAccountRefs, userServerUrl } from './accounts'
 
 const feedbin = {
   id: 'feedbin-m1x2',
@@ -108,25 +93,5 @@ describe('cleanAccountRefs', () => {
 
   it('turns anything that is not a list into no accounts', () => {
     for (const v of [null, undefined, 5, 'x', {}]) expect(cleanAccountRefs(v)).toEqual([])
-  })
-})
-
-describe('readSavedAccounts', () => {
-  it('reads the saved accounts', () => {
-    const dir = userData(JSON.stringify({ accounts: [feedbin, miniflux], refresh: {} }))
-    expect(readSavedAccounts(dir).map((a) => a.id)).toEqual(['feedbin-m1x2', 'miniflux-1'])
-  })
-
-  it('has no accounts for a missing, damaged or incomplete file', () => {
-    expect(readSavedAccounts(userData())).toEqual([])
-    expect(readSavedAccounts(userData('{not json'))).toEqual([])
-    expect(readSavedAccounts(userData('null'))).toEqual([])
-    expect(readSavedAccounts(userData('{}'))).toEqual([])
-    expect(readSavedAccounts(userData('{"accounts":"x"}'))).toEqual([])
-  })
-
-  it('keeps the good rows of a partly damaged list', () => {
-    const dir = userData(JSON.stringify({ accounts: [{ id: 5 }, miniflux] }))
-    expect(readSavedAccounts(dir).map((a) => a.id)).toEqual(['miniflux-1'])
   })
 })
