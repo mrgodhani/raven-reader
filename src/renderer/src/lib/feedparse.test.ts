@@ -663,7 +663,7 @@ describe('parseFeed: nested media:thumbnail', () => {
     expect(feed.items[1].thumbnail).toBe('https://t.example/2.jpg')
   })
 
-  it('comes after the existing sources and before an image in the body', () => {
+  it('comes after the existing sources and after an image in the body', () => {
     const nested = `<media:content medium="video"><media:thumbnail url="https://t.example/nested.jpg"/></media:content>`
     const feed = parseFeed(
       rss(
@@ -680,10 +680,43 @@ describe('parseFeed: nested media:thumbnail', () => {
     expect(feed.items.map((i) => i.thumbnail)).toEqual([
       'https://t.example/direct.jpg',
       'https://t.example/enc.png',
-      'https://t.example/nested.jpg',
+      'https://t.example/body.jpg',
       'https://t.example/medium.jpg',
       'https://t.example/typed.webp',
       'https://t.example/itunes.jpg'
     ])
+  })
+
+  it('does not replace the body image an article feed already shows', () => {
+    const feed = parseFeed(
+      rss(
+        `<item><title>1</title><description>&lt;img src="https://cdn.example/x.jpg"&gt;</description>
+           <media:content url="https://cdn.example/x.jpg"><media:thumbnail url="https://cdn.example/x-thumb.jpg"/></media:content></item>`,
+        '',
+        MEDIA_NS
+      )
+    )!
+    expect(feed.items[0].thumbnail).toBe('https://cdn.example/x.jpg')
+  })
+
+  it('does the same in Atom, and still fills a gap or beats the channel image', () => {
+    const nested = `<media:content url="https://cdn.example/x.jpg"><media:thumbnail url="https://cdn.example/x-thumb.jpg"/></media:content>`
+    const atomFeed = parseFeed(
+      atom(
+        `<entry><title>a</title><id>1</id><content type="html">&lt;img src="https://cdn.example/x.jpg"&gt;</content>${nested}</entry>
+         <entry><title>b</title><id>2</id>${nested}</entry>`,
+        MEDIA_NS
+      )
+    )!
+    expect(atomFeed.items[0].thumbnail).toBe('https://cdn.example/x.jpg')
+    expect(atomFeed.items[1].thumbnail).toBe('https://cdn.example/x-thumb.jpg')
+    const rssFeed = parseFeed(
+      rss(
+        `<item><title>1</title><link>https://vimeo.com/123</link><media:content medium="video"><media:thumbnail url="https://cdn.example/n.jpg"/></media:content></item>`,
+        '<image><url>https://cdn.example/channel.jpg</url></image>',
+        MEDIA_NS
+      )
+    )!
+    expect(rssFeed.items[0].thumbnail).toBe('https://cdn.example/n.jpg')
   })
 })

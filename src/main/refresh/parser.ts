@@ -2,8 +2,8 @@
 // the renderer's own parser and answers over a narrow channel, so there is only one parser.
 // This file is the part that needs no Electron: the lifecycle (open on first use, destroy after the
 // run, replace a stuck worker) and the request/answer matching, both tested in plain Node.
-import type { MediaKind } from '../../shared/types'
 import type { ParsedFeedData } from '../../shared/refreshRun'
+import { parsedFeed } from '../libraryIpc'
 
 export interface WorkerResult {
   id: number
@@ -23,14 +23,14 @@ export interface ParserTransport {
   destroy(): void
 }
 
-const KINDS: readonly MediaKind[] = ['article', 'podcast', 'video']
-
-function isParsedFeed(value: unknown): value is ParsedFeedData {
-  if (typeof value !== 'object' || value === null) return false
-  const v = value as Record<string, unknown>
-  return (
-    typeof v.siteUrl === 'string' && KINDS.includes(v.kind as MediaKind) && Array.isArray(v.items)
-  )
+/** The worker parses untrusted XML, so its answer is checked and rebuilt like a renderer's. */
+function checked(value: unknown): ParsedFeedData | Error {
+  try {
+    return parsedFeed(value)
+  } catch (error) {
+    // The runner logs the rejection; the cause says which part failed.
+    return new Error('Invalid answer from the parser', { cause: error })
+  }
 }
 
 /** Turns a channel into parse calls, matching each answer to the request it belongs to. */
@@ -48,9 +48,9 @@ export function transportFor(channel: Channel): ParserTransport {
     pending.delete(answer.id)
     if (answer.error !== undefined) return waiting.reject(new Error(answer.error))
     if (answer.result === null || answer.result === undefined) return waiting.resolve(null)
-    if (!isParsedFeed(answer.result))
-      return waiting.reject(new Error('Invalid answer from the parser'))
-    waiting.resolve(answer.result)
+    const feed = checked(answer.result)
+    if (feed instanceof Error) return waiting.reject(feed)
+    waiting.resolve(feed)
   })
 
   return {

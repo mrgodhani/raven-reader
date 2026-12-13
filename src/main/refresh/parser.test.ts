@@ -150,4 +150,67 @@ describe('channel transport', () => {
     ch.emit({ id: ch.sent[0].id, result: { siteUrl: 5, kind: 'nope', items: 'x' } as never })
     await expect(p).rejects.toThrow(/invalid/i)
   })
+
+  describe('checks every item the worker sends, as the bridge does', () => {
+    const item = {
+      guid: 'g1',
+      title: 'A video',
+      url: 'https://vimeo.com/76979871',
+      publishedAt: '2026-12-01T10:00:00Z',
+      summary: 'About it',
+      contentHtml: '<p>Hi</p>'
+    }
+    const vimeo = { kind: 'video', provider: 'vimeo', videoId: '76979871', durationSec: 12 }
+    const answer = async (result: unknown): Promise<ParsedFeedData | null> => {
+      const ch = fakeChannel()
+      const p = transportFor(ch).parse('x', 'u')
+      ch.emit({ id: ch.sent[0].id, result: result as ParsedFeedData })
+      return p
+    }
+    const withMedia = (media: unknown): unknown => ({
+      siteUrl: 'https://vimeo.com/channels/staffpicks',
+      kind: 'video',
+      items: [{ ...item, media }]
+    })
+
+    it.each([
+      ['a vimeo id that is not digits', { ...vimeo, videoId: '1/../x' }],
+      ['a vimeo id that is a number', { ...vimeo, videoId: 76979871 }],
+      ['a vimeo hash that is not hex', { ...vimeo, hash: 'zz' }],
+      ['a youtube id that is not text', { kind: 'video', provider: 'youtube', videoId: 42 }],
+      ['an unknown provider', { kind: 'video', provider: 'dailymotion', videoId: 'x1' }]
+    ])('refuses an item with %s', async (_, media) => {
+      await expect(answer(withMedia(media))).rejects.toThrow('Invalid answer from the parser')
+    })
+
+    it('refuses an item that is not an item', async () => {
+      const bad = { siteUrl: 'https://a.example/', kind: 'article', items: [{ guid: 7 }] }
+      await expect(answer(bad)).rejects.toThrow('Invalid answer from the parser')
+    })
+
+    it('passes a valid vimeo item through, rebuilt from known fields', async () => {
+      const result = await answer({
+        siteUrl: 'https://vimeo.com/channels/staffpicks',
+        kind: 'video',
+        injected: true,
+        items: [
+          {
+            ...item,
+            sneaky: 'x',
+            media: { ...vimeo, hash: 'abc123', src: 'https://evil.example', extra: 1 }
+          }
+        ]
+      })
+      expect(result).toEqual({
+        siteUrl: 'https://vimeo.com/channels/staffpicks',
+        kind: 'video',
+        items: [{ ...item, media: { ...vimeo, hash: 'abc123' } }]
+      })
+    })
+
+    it('blanks an unsafe site address rather than keeping it', async () => {
+      const result = await answer({ ...feed, siteUrl: 'javascript:alert(1)' })
+      expect(result).toEqual({ ...feed, siteUrl: '' })
+    })
+  })
 })

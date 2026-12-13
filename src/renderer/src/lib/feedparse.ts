@@ -252,11 +252,11 @@ function parseRss(root: Element, baseUrl: string): ParsedFeed {
         attr(kid(item, 'media:thumbnail'), 'url') ||
           attr(mediaImage, 'url') ||
           attr(imageEnclosure, 'url') ||
-          attr(kid(item, 'itunes:image'), 'href') ||
-          nestedThumbnail(item),
+          attr(kid(item, 'itunes:image'), 'href'),
         base
       ) ||
       firstImage(contentHtml) ||
+      resolveUrl(nestedThumbnail(item), base) ||
       (media ? channelImage : undefined)
     return {
       guid: text(kid(item, 'guid')) || link || text(kid(item, 'title')),
@@ -338,11 +338,11 @@ function parseAtom(root: Element, baseUrl: string): ParsedFeed {
       author: text(kid(kid(entry, 'author'), 'name')) || undefined,
       thumbnail:
         resolveUrl(
-          attr(kid(group, 'media:thumbnail'), 'url') ||
-            attr(kid(entry, 'media:thumbnail'), 'url') ||
-            nestedThumbnail(entry),
+          attr(kid(group, 'media:thumbnail'), 'url') || attr(kid(entry, 'media:thumbnail'), 'url'),
           base
-        ) || firstImage(contentHtml),
+        ) ||
+        firstImage(contentHtml) ||
+        resolveUrl(nestedThumbnail(entry), base),
       media
     }
   })
