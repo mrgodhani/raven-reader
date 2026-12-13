@@ -3,6 +3,17 @@ import { describe, expect, it, vi } from 'vitest'
 import type { UpdatePhase, UpdateStatus } from '../../shared/update'
 import { createUpdateHandlers, registerUpdateIpc } from './ipc'
 import type { UpdateService } from './service'
+import { createSettingsMirror } from '../settings/mirror'
+import { defaultMainSettings } from '../settings/testing'
+
+// A real mirror stands in for main: a subscriber plays the service's setPrefs.
+function wired() {
+  const mirror = createSettingsMirror(defaultMainSettings())
+  const s = service()
+  mirror.subscribe('updates', (next) => s.setPrefs(next))
+  const h = createUpdateHandlers(s, vi.fn(), (value) => mirror.set('updates', value))
+  return { mirror, s, h }
+}
 
 function service(phase: UpdatePhase = { phase: 'idle', lastCheckedAt: null }) {
   const status: UpdateStatus = { ...phase, current: '2.0.0', mode: 'auto', kind: 'mac' }
@@ -20,7 +31,7 @@ function service(phase: UpdatePhase = { phase: 'idle', lastCheckedAt: null }) {
 describe('update handlers', () => {
   it('passes status, check and install through', async () => {
     const s = service()
-    const h = createUpdateHandlers(s, vi.fn())
+    const h = createUpdateHandlers(s, vi.fn(), vi.fn())
     expect(h.status()).toMatchObject({ phase: 'idle', current: '2.0.0' })
     await h.check()
     h.install()
@@ -29,15 +40,18 @@ describe('update handlers', () => {
   })
 
   it('repairs the prefs before they reach the service', () => {
-    const s = service()
-    createUpdateHandlers(s, vi.fn()).setPrefs({ autoCheck: 'no', channel: 'beta' })
+    const { s, h, mirror } = wired()
+    h.setPrefs({ autoCheck: 'no', channel: 'beta' })
     expect(s.setPrefs).toHaveBeenCalledWith({ autoCheck: true })
+    expect(mirror.get('updates')).toEqual({ autoCheck: true })
   })
 
   it('refuses prefs that are not an object', () => {
-    const s = service()
-    expect(() => createUpdateHandlers(s, vi.fn()).setPrefs('off')).toThrow()
+    const { s, h, mirror } = wired()
+    const before = mirror.get('updates')
+    expect(() => h.setPrefs('off')).toThrow('Invalid update settings')
     expect(s.setPrefs).not.toHaveBeenCalled()
+    expect(mirror.get('updates')).toBe(before)
   })
 
   it('opens the release page of the version on offer', async () => {
@@ -47,7 +61,7 @@ describe('update handlers', () => {
       { phase: 'downloading', version: '2.1.0', percent: 5 }
     ] as UpdatePhase[]) {
       const open = vi.fn(async () => true)
-      await createUpdateHandlers(service(phase), open).openReleasePage()
+      await createUpdateHandlers(service(phase), open, vi.fn()).openReleasePage()
       expect(open).toHaveBeenCalledWith(
         'https://github.com/mrgodhani/raven-reader/releases/tag/v2.1.0'
       )
@@ -56,7 +70,7 @@ describe('update handlers', () => {
 
   it('opens the running version’s page when nothing newer is on offer', async () => {
     const open = vi.fn(async () => true)
-    await createUpdateHandlers(service(), open).openReleasePage()
+    await createUpdateHandlers(service(), open, vi.fn()).openReleasePage()
     expect(open).toHaveBeenCalledWith(
       'https://github.com/mrgodhani/raven-reader/releases/tag/v2.0.0'
     )
@@ -68,7 +82,7 @@ describe('update handlers', () => {
     const open = vi.fn(async () => true)
     registerUpdateIpc(
       { handle: (channel, fn) => void handlers.set(channel, fn as never) },
-      createUpdateHandlers(s, open)
+      createUpdateHandlers(s, open, vi.fn())
     )
     expect([...handlers.keys()].sort()).toEqual([
       'update:check',

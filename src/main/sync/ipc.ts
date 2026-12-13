@@ -5,14 +5,13 @@
 // shaped like ipcMain.
 import type { CodedError } from '../../shared/errors'
 import type { SecretResult } from '../../shared/types'
-import { MAX_ACCOUNTS } from '../../shared/sync/accountRefs'
 import { serviceOf } from '../../shared/sync/services'
 import {
   parseVerifyInput,
   type AccountSyncStatus,
   type SyncAccountRef
 } from '../../shared/sync/types'
-import { cleanAccountRefs, isAccountId, userServerUrlFor } from './accounts'
+import { isAccountId, userServerUrlFor } from './accounts'
 import type { SyncService as SyncEngineService } from './service'
 
 const MAX_USERNAME = 500
@@ -24,6 +23,11 @@ export interface SyncHandlerDeps {
   secrets: { set(name: string, value: string): Promise<SecretResult> }
   /** The accounts main knows now, to tell a new account from one signing in again. */
   accounts(): SyncAccountRef[]
+  /**
+   * Hands the renderer's list to the settings mirror, which checks it (`accountsSlice.parse`) and
+   * tells the service. A refusal throws and changes nothing.
+   */
+  setAccounts(value: unknown): void
   /** False when the OS keychain would keep the secret as plain text; then nothing is saved. */
   keychainUsable?: () => boolean
 }
@@ -123,9 +127,9 @@ export function createSyncHandlers(deps: SyncHandlerDeps): SyncHandlers {
     },
 
     async setAccounts(refs) {
-      // Not a list is a broken call, not "no accounts": refusing it keeps every account syncing.
-      if (!Array.isArray(refs) || refs.length > MAX_ACCOUNTS) throw new Error('Invalid accounts')
-      service.setAccounts(cleanAccountRefs(refs))
+      // The rule lives in `accountsSlice.parse`: not a list is a broken call, not "no accounts",
+      // and refusing it keeps every account syncing.
+      deps.setAccounts(refs)
     }
   }
 }

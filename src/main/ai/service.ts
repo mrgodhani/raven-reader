@@ -18,6 +18,7 @@ import { TransportFailure, TransportHttpError, type Transport } from './transpor
 
 export interface AiService {
   status(): Promise<AiStatus>
+  /** Reacts to a preference change (it stores nothing: `deps.prefs` is the source): off stops tests. */
   setPrefs(prefs: AiPrefs): void
   saveKey(provider: AiProvider, key: string): Promise<AiResult<{ models: AiModel[] }>>
   removeKey(provider: AiProvider): Promise<void>
@@ -31,7 +32,7 @@ export interface AiServiceDeps {
   adapters: Record<AiProvider, ProviderAdapter>
   transport: Transport
   secrets: Pick<SecretStore, 'get' | 'set' | 'has' | 'delete'>
-  /** The preferences read at startup; `setPrefs` replaces them from then on. */
+  /** The live preferences (main's settings mirror), read on every call. */
   prefs: () => AiPrefs
   /** Whether the OS keychain can keep a key safely. */
   keychainUsable: () => boolean
@@ -51,9 +52,7 @@ export const secretName = (provider: AiProvider): string => `ai.${provider}`
 export function createAiService(deps: AiServiceDeps): AiService {
   const { adapters, transport, secrets, keychainUsable } = deps
   const now = deps.now ?? Date.now
-  // What the renderer last reported wins over the startup read the factory was given.
-  let reported: AiPrefs | null = null
-  const prefs = (): AiPrefs => reported ?? deps.prefs()
+  const prefs = (): AiPrefs => deps.prefs()
 
   // Connection tests in flight, so turning AI off or removing the key can stop them.
   const tests = new Set<AbortController>()
@@ -161,7 +160,6 @@ export function createAiService(deps: AiServiceDeps): AiService {
     },
 
     setPrefs(next) {
-      reported = next
       if (!next.enabled) abortTests()
     },
 

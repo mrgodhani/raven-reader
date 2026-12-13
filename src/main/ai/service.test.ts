@@ -87,9 +87,10 @@ const on = (provider: AiProvider | null, models: AiPrefs['models'] = {}): AiPref
   models
 })
 
+/** `prefs` is fixed, or a getter the test changes (main's mirror getter in the app). */
 function service(
   fake: Fake,
-  prefs: AiPrefs,
+  prefs: AiPrefs | (() => AiPrefs),
   secrets = memorySecrets(),
   extra: { keychainUsable?: () => boolean; now?: () => number } = {}
 ) {
@@ -97,7 +98,7 @@ function service(
     adapters,
     transport: fake.transport,
     secrets,
-    prefs: () => prefs,
+    prefs: typeof prefs === 'function' ? prefs : () => prefs,
     keychainUsable: extra.keychainUsable ?? (() => true),
     now: extra.now
   })
@@ -298,14 +299,28 @@ describe('status and removeKey', () => {
   })
 
   it('follows the preferences the renderer reports', async () => {
-    const svc = service(fakeTransport({}), defaultAiPrefs())
+    // The live source stands in for main's mirror: the renderer's push changes it, then setPrefs.
+    let current = defaultAiPrefs()
+    const fake = fakeTransport({})
+    const svc = service(fake, () => current)
     expect((await svc.status()).enabled).toBe(false)
-    svc.setPrefs(on('openai', { openai: 'gpt-5-mini' }))
+    current = on('openai', { openai: 'gpt-5-mini' })
+    svc.setPrefs(current)
     expect(await svc.status()).toMatchObject({
       enabled: true,
       provider: 'openai',
       model: 'gpt-5-mini'
     })
+    // A change calls no provider.
+    current = { ...current, enabled: false }
+    svc.setPrefs(current)
+    expect(fake.requests).toEqual([])
+  })
+
+  it('keeps no copy of the preferences: setPrefs only reacts', async () => {
+    const svc = service(fakeTransport({}), defaultAiPrefs())
+    svc.setPrefs(on('openai', { openai: 'gpt-5-mini' }))
+    expect(await svc.status()).toMatchObject({ enabled: false, provider: null, model: null })
   })
 })
 
@@ -467,15 +482,36 @@ describe('test', () => {
 
   it('is stopped when AI is turned off', async () => {
     const fake = fakeTransport(hanging())
-    const svc = service(
-      fake,
-      on('anthropic', { anthropic: 'm' }),
-      memorySecrets({ 'ai.anthropic': KEY })
-    )
+    let current = on('anthropic', { anthropic: 'm' })
+    const svc = service(fake, () => current, memorySecrets({ 'ai.anthropic': KEY }))
     const pending = svc.test()
     await new Promise((r) => setTimeout(r, 0))
-    svc.setPrefs({ ...on('anthropic', { anthropic: 'm' }), enabled: false })
+    current = { ...on('anthropic', { anthropic: 'm' }), enabled: false }
+    svc.setPrefs(current)
     expect(await pending).toEqual({ ok: false, error: { code: 'ai-off' } })
+    expect(fake.signals[0].aborted).toBe(true)
+  })
+
+  it('is not stopped by a change that keeps AI on', async () => {
+    let t = 0
+    let release: () => void = () => {}
+    const fake = fakeTransport({
+      stream: async function* () {
+        await new Promise<void>((resolve) => (release = resolve))
+        yield* eventsOf(fixtures('anthropic', 'stream-text.sse'))
+      }
+    })
+    let current = on('anthropic', { anthropic: 'm' })
+    const svc = service(fake, () => current, memorySecrets({ 'ai.anthropic': KEY }), {
+      now: () => t++
+    })
+    const pending = svc.test()
+    await new Promise((r) => setTimeout(r, 0))
+    current = { ...current, outputLanguage: 'article' }
+    svc.setPrefs(current)
+    expect(fake.signals[0].aborted).toBe(false)
+    release()
+    expect((await pending).ok).toBe(true)
   })
 
   it('succeeds on a completed stream and reports the elapsed milliseconds', async () => {

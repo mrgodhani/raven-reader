@@ -16,6 +16,7 @@ import {
 import { join } from 'node:path'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
+import type { ProxyPrefs } from '../shared/types'
 import { isSafeExternalUrl } from '../shared/url'
 import { closeDb } from './db'
 import { latestDigest, saveDigest, unreadForDigest } from './db/digest'
@@ -29,22 +30,19 @@ import {
   applyChromiumLanguage,
   createMainLanguage,
   readPreferredLanguages,
-  readSavedLanguage,
   resolveStartupLocale,
   translatorFor
 } from './i18n'
 import { adapters } from './ai/adapters'
 import { createDigestKind } from './ai/digestKind'
 import { createSummaryKind } from './ai/summaryKind'
-import { activeModel, createAiHandlers, registerAiIpc } from './ai/ipc'
+import { activeModel, aiPrefsListener, createAiHandlers, registerAiIpc } from './ai/ipc'
 import { createAiJobs } from './ai/jobs'
 import { keychainUsable } from './ai/keychain'
-import { readSavedAiPrefs } from './ai/prefs'
 import { createAiService } from './ai/service'
 import { createTransport } from './ai/transport'
 import { fetchText } from './fetch'
 import { createProxyHandlers, registerProxyIpc } from './proxy/ipc'
-import { readSavedProxyPrefs } from './proxy/prefs'
 import { createProxyRouter, useProxyRouter } from './proxy/router'
 import { applyProxyToSessions, proxyBlocked, proxyCredentialsFor } from './proxy/session'
 import { registerIpc } from './ipc'
@@ -55,7 +53,6 @@ import {
 } from '../shared/refreshPolicy'
 import { registerRefreshIpc } from './refresh/ipc'
 import { createParserSession } from './refresh/parser'
-import { readSavedRefreshPrefs } from './refresh/prefs'
 import { createRefreshService } from '../shared/refreshService'
 import { createTrayController } from './refresh/tray'
 import { openWorkerTransport } from './refresh/workerWindow'
@@ -64,14 +61,13 @@ import { updateModeFor, type InstallKind } from '../shared/update'
 import { detectInstallKind } from './update/installKind'
 import { createUpdateHandlers, registerUpdateIpc } from './update/ipc'
 import { createLatestVersion } from './update/latestVersion'
-import { readSavedUpdatePrefs } from './update/prefs'
 import { createUpdateService } from './update/service'
 import { UPDATER_SESSION, createElectronUpdater, electronAutoUpdater } from './update/updater'
 import { createMenuController } from './menu'
 import { isSyncable } from '../shared/sync/services'
-import type { SyncAccountRef } from '../shared/sync/types'
 import { createStartupTrace } from './startupTrace'
-import { readSavedAccounts } from './sync/accounts'
+import { createSettingsMirror } from './settings/mirror'
+import { readSavedSettings } from './settings/snapshot'
 import { createSyncHandlers, registerSyncIpc } from './sync/ipc'
 import { PROTOCOLS } from './sync/protocols'
 import {
@@ -162,12 +158,16 @@ const trace = createStartupTrace({
   log: (line) => console.log(line)
 })
 const preferredLanguages = readPreferredLanguages(() => app.getPreferredSystemLanguages())
-const startLocale = resolveStartupLocale(readSavedLanguage(userData), preferredLanguages)
+// The one read of settings.json: the language here, and the settings main mirrors below.
+const { language: savedLanguage, ...savedSlices } = readSavedSettings(userData)
+const startLocale = resolveStartupLocale(savedLanguage, preferredLanguages)
 if (process.platform === 'linux') applyChromiumLanguage(startLocale, app.commandLine, process.env)
 
 app.whenReady().then(async () => {
   trace.mark('app ready')
   electronApp.setAppUserModelId('app.ravenreader')
+  // Main's copy of the mirrored settings, from the saved values; the renderer's pushes change it.
+  const mirror = createSettingsMirror(savedSlices)
 
   // First, before the library, the timers or a window exist, so a relaunch from Applications cuts
   // nothing short. macOS only; the dialogs follow the startup language.
@@ -239,7 +239,6 @@ app.whenReady().then(async () => {
   // Background refresh. The timer, the checks and the saving live here so they carry on with no
   // window; parsing runs in a hidden window that reuses the reader's own parser.
   const mainWindows = new Set<BrowserWindow>()
-  let refreshPrefs = readSavedRefreshPrefs(userData)
   const staticTray =
     process.platform === 'darwin' ||
     (process.platform === 'linux' && linuxTraySupported(process.env))
@@ -261,7 +260,7 @@ app.whenReady().then(async () => {
     now: () => new Date(),
     setTimer: (fn, ms) => setTimeout(fn, ms),
     clearTimer: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
-    initialPrefs: refreshPrefs,
+    initialPrefs: mirror.get('refresh'),
     runnerDeps: {
       feeds: () => library.refreshableFeeds(),
       fetch: fetchText,
@@ -323,7 +322,7 @@ app.whenReady().then(async () => {
     const wanted =
       refreshEnabled &&
       mainWindows.size === 0 &&
-      shouldKeepRunning({ prefs: refreshPrefs, trayAvailable: trayAvailable() })
+      shouldKeepRunning({ prefs: mirror.get('refresh'), trayAvailable: trayAvailable() })
     if (!wanted) return tray.hide()
     if (!tray.show()) trayFailed = true
   }
@@ -347,10 +346,9 @@ app.whenReady().then(async () => {
     tray.hide()
     closeDb(db)
   })
-  // The accounts main syncs: read from settings.json now, replaced whenever the renderer sends its list.
-  let syncAccounts: SyncAccountRef[] = readSavedAccounts(userData)
+  // The accounts main syncs live in the mirror: saved ones now, the renderer's list when it sends one.
   const isSyncedAccount = (accountId: string): boolean =>
-    syncAccounts.some((a) => a.id === accountId && isSyncable(a.service))
+    mirror.get('accounts').some((a) => a.id === accountId && isSyncable(a.service))
   const { secrets } = registerIpc(
     userData,
     library,
@@ -368,12 +366,11 @@ app.whenReady().then(async () => {
   // (images, media, embeds) follows the same choice. The saved choice is read now, before a window
   // exists, so a scheduled refresh with the window closed uses it. The password stays in the keychain
   // and is read when a proxy connection is built.
-  let proxyPrefs = readSavedProxyPrefs(userData)
   const proxy = createProxyRouter({
     getPassword: () => secrets.get('proxy.password'),
     resolveSystem: (url) => session.defaultSession.resolveProxy(url)
   })
-  proxy.setPrefs(proxyPrefs)
+  proxy.setPrefs(mirror.get('proxy'))
   useProxyRouter(proxy)
   // electron-updater sends its requests through its own partition, opened here with the same
   // options it uses, so the proxy covers update checks and downloads too.
@@ -381,17 +378,17 @@ app.whenReady().then(async () => {
     session.defaultSession,
     session.fromPartition(UPDATER_SESSION, { cache: false })
   ]
-  const applyProxy = (prefs: typeof proxyPrefs): Promise<void> => {
-    proxyPrefs = prefs
+  const applyProxy = (prefs: ProxyPrefs): Promise<void> => {
     proxy.setPrefs(prefs)
     return applyProxyToSessions(proxiedSessions(), prefs).catch((error: unknown) => {
       console.warn('Couldn’t apply the proxy to the reader’s content and updates', error)
     })
   }
-  const proxyApplied = applyProxy(proxyPrefs)
+  const proxyApplied = applyProxy(mirror.get('proxy'))
+  mirror.subscribe('proxy', (next) => void applyProxy(next))
   registerProxyIpc(
     ipcMain,
-    createProxyHandlers((prefs) => void applyProxy(prefs))
+    createProxyHandlers((value) => mirror.set('proxy', value))
   )
   // The configured proxy asking for a login; a site's own prompt or any other proxy is left alone.
   // Returns whether it answered.
@@ -399,7 +396,7 @@ app.whenReady().then(async () => {
     authInfo: Electron.AuthInfo,
     callback: (username?: string, password?: string) => void
   ): boolean => {
-    const who = proxyCredentialsFor(proxyPrefs, authInfo)
+    const who = proxyCredentialsFor(mirror.get('proxy'), authInfo)
     if (!who) return false
     void (async () => {
       const password = who.needsPassword
@@ -432,33 +429,28 @@ app.whenReady().then(async () => {
         broadcast: (status) => {
           for (const window of mainWindows) window.webContents.send('sync:status', status)
         },
-        initialAccounts: syncAccounts
+        initialAccounts: mirror.get('accounts')
       })
     : inertSyncService()
   sync.service = engine
+  mirror.subscribe('accounts', (next) => engine.setAccounts(next))
   registerSyncIpc(
     ipcMain,
     createSyncHandlers({
-      service: {
-        ...engine,
-        setAccounts: (refs) => {
-          syncAccounts = refs
-          engine.setAccounts(refs)
-        }
-      },
+      service: engine,
       secrets,
-      accounts: () => syncAccounts,
+      accounts: () => mirror.get('accounts'),
+      setAccounts: (value) => mirror.set('accounts', value),
       keychainUsable: keychainIsUsable
     })
   )
   // AI: bring your own key. Calls go from here, never from the renderer, and nothing is sent until
-  // the reader acts. The service reads the saved preferences now; the renderer reports changes.
-  const aiPrefs = readSavedAiPrefs(userData)
+  // the reader acts. The service reads the preferences from the mirror; the renderer reports changes.
   const aiService = createAiService({
     adapters,
     transport: createTransport(),
     secrets,
-    prefs: () => aiPrefs,
+    prefs: () => mirror.get('ai'),
     keychainUsable: keychainIsUsable
   })
   const aiJobs = createAiJobs({
@@ -485,12 +477,18 @@ app.whenReady().then(async () => {
       active: async () => activeModel(await aiService.status())
     })
   )
+  mirror.subscribe('ai', aiPrefsListener(aiService, aiJobs))
   registerAiIpc(
     ipcMain,
-    createAiHandlers(aiService, aiJobs, aiPrefs, {
-      digestLatest: (request) => latestDigest(db, request),
-      summaryFor: (id) => summaryFor(db, id)
-    })
+    createAiHandlers(
+      aiService,
+      aiJobs,
+      { prefs: () => mirror.get('ai'), set: (value) => mirror.set('ai', value) },
+      {
+        digestLatest: (request) => latestDigest(db, request),
+        summaryFor: (id) => summaryFor(db, id)
+      }
+    )
   )
   app.on('will-quit', () => aiJobs.cancelAll())
   // Application updates from GitHub Releases. macOS and the AppImage download quietly and install
@@ -522,7 +520,7 @@ app.whenReady().then(async () => {
           })
         : undefined,
     latestVersion: createLatestVersion(fetchText),
-    prefs: readSavedUpdatePrefs(userData),
+    prefs: mirror.get('updates'),
     lastCheckedAt:
       typeof savedUpdateState?.lastCheckedAt === 'string' ? savedUpdateState.lastCheckedAt : null,
     saveLastCheckedAt: (iso) => {
@@ -530,7 +528,7 @@ app.whenReady().then(async () => {
         console.warn('Couldn’t save when updates were last checked', error)
       })
     },
-    proxyBlocked: () => proxyBlocked(proxyPrefs),
+    proxyBlocked: () => proxyBlocked(mirror.get('proxy')),
     now: () => new Date(),
     setTimer: (fn, ms) => setTimeout(fn, ms),
     clearTimer: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
@@ -539,19 +537,21 @@ app.whenReady().then(async () => {
     },
     log: (message, error) => console.warn(message, error ?? '')
   })
+  mirror.subscribe('updates', (next) => updates.setPrefs(next))
   registerUpdateIpc(
     ipcMain,
-    createUpdateHandlers(updates, (url) => shell.openExternal(url))
+    createUpdateHandlers(
+      updates,
+      (url) => shell.openExternal(url),
+      (value) => mirror.set('updates', value)
+    )
   )
   app.on('will-quit', () => updates.stop())
-  registerRefreshIpc({
-    ...refresh,
-    setPrefs: (prefs) => {
-      refreshPrefs = prefs
-      refresh.setPrefs(prefs)
-      syncTray()
-    }
+  mirror.subscribe('refresh', (next) => {
+    refresh.setPrefs(next)
+    syncTray()
   })
+  registerRefreshIpc(refresh, (value) => mirror.set('refresh', value))
   trace.mark('services + IPC registered')
   await proxyApplied
   trace.mark('proxy applied')
@@ -571,12 +571,15 @@ app.whenReady().then(async () => {
   app.on('window-all-closed', () => {
     const quit = quitWhenLastWindowCloses({
       platform: process.platform,
-      prefs: refreshPrefs,
+      prefs: mirror.get('refresh'),
       trayAvailable: trayAvailable() && refreshEnabled
     })
     if (quit) return app.quit()
     if (
-      shouldKeepRunning({ prefs: refreshPrefs, trayAvailable: trayAvailable() && refreshEnabled })
+      shouldKeepRunning({
+        prefs: mirror.get('refresh'),
+        trayAvailable: trayAvailable() && refreshEnabled
+      })
     ) {
       void announceBackgroundOnce()
     }

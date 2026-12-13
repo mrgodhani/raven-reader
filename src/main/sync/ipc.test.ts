@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest'
 import type { CodedError } from '../../shared/errors'
 import type { SecretResult } from '../../shared/types'
 import type { AccountSyncStatus, SyncAccountRef } from '../../shared/sync/types'
+import { createSettingsMirror, type SettingsMirror } from '../settings/mirror'
+import { defaultMainSettings } from '../settings/testing'
 import { createSyncHandlers, registerSyncIpc, type SyncHandlerDeps } from './ipc'
 import type { SyncService } from './service'
 
@@ -70,6 +72,10 @@ function fakeSecrets(result: SecretResult = { ok: true }): {
   }
 }
 
+function freshMirror(): SettingsMirror {
+  return createSettingsMirror(defaultMainSettings())
+}
+
 function setup(
   options: {
     verify?: VerifyResult | (() => Promise<VerifyResult>)
@@ -81,16 +87,22 @@ function setup(
   h: ReturnType<typeof createSyncHandlers>
   calls: Record<string, unknown[][]>
   map: Map<string, string>
+  mirror: SettingsMirror
 } {
   const { service, calls } = fakeService(options.verify)
   const { secrets, map } = fakeSecrets(options.secret)
+  // The real mirror, with the service's setAccounts listening as it does in main.
+  const mirror = freshMirror()
+  mirror.subscribe('accounts', (next) => service.setAccounts(next))
+  if (options.accounts) mirror.set('accounts', options.accounts)
   const h = createSyncHandlers({
     service,
     secrets,
-    accounts: () => options.accounts ?? [],
+    accounts: () => mirror.get('accounts'),
+    setAccounts: (value) => mirror.set('accounts', value),
     keychainUsable: options.keychainUsable
   })
-  return { h, calls, map }
+  return { h, calls, map, mirror }
 }
 
 const feedbinInput = {
@@ -144,6 +156,19 @@ describe('sync:verifyAndSave', () => {
       username: 'me@example.com'
     }
     const { h, calls } = setup({ accounts: [existing] })
+    expect(await h.verifyAndSave(feedbinInput)).toEqual({ ok: true })
+    expect(calls.signedIn).toEqual([['feedbin-m1x2']])
+  })
+
+  it('treats an account saved through setAccounts as existing', async () => {
+    const ref: SyncAccountRef = {
+      id: 'feedbin-m1x2',
+      service: 'feedbin',
+      serverUrl: 'https://api.feedbin.com',
+      username: 'me@example.com'
+    }
+    const { h, calls } = setup()
+    await h.setAccounts([ref])
     expect(await h.verifyAndSave(feedbinInput)).toEqual({ ok: true })
     expect(calls.signedIn).toEqual([['feedbin-m1x2']])
   })
@@ -216,7 +241,8 @@ describe('sync:verifyAndSave', () => {
           throw new Error(`disk full ${SECRET}`)
         }
       },
-      accounts: () => []
+      accounts: () => [],
+      setAccounts: () => undefined
     })
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const result = await h.verifyAndSave(feedbinInput)
@@ -376,28 +402,34 @@ describe('sync:setAccounts', () => {
   })
 
   it('refuses something that is not a list, rather than forgetting every account', async () => {
-    const { h, calls } = setup()
-    for (const v of [null, 'x', {}, 5]) await expect(h.setAccounts(v)).rejects.toThrow()
-    await expect(h.setAccounts(new Array(1001).fill({}))).rejects.toThrow()
+    const { h, calls, mirror } = setup()
+    for (const v of [null, 'x', {}, 5]) {
+      await expect(h.setAccounts(v)).rejects.toThrow('Invalid accounts')
+    }
+    await expect(h.setAccounts(new Array(1001).fill({}))).rejects.toThrow('Invalid accounts')
     expect(calls.setAccounts).toBeUndefined()
+    expect(mirror.get('accounts')).toEqual([])
   })
 
-  it('refuses a list longer than 1000 and never reaches the service', async () => {
-    const { h, calls } = setup()
+  it('refuses a list longer than 1000 and keeps the accounts it has', async () => {
+    const { h, calls, mirror } = setup()
     const ref = {
       id: 'feedbin-1',
       service: 'feedbin',
       serverUrl: 'https://api.feedbin.com',
       username: 'me@example.com'
     }
+    await h.setAccounts([ref])
     await expect(h.setAccounts(new Array(1001).fill(ref))).rejects.toThrow('Invalid accounts')
-    expect(calls.setAccounts).toBeUndefined()
+    expect(calls.setAccounts).toEqual([[[ref]]])
+    expect(mirror.get('accounts')).toEqual([ref])
   })
 
   it('accepts an empty list (every account removed)', async () => {
-    const { h, calls } = setup()
+    const { h, calls, mirror } = setup()
     await h.setAccounts([])
     expect(calls.setAccounts).toEqual([[[]]])
+    expect(mirror.get('accounts')).toEqual([])
   })
 })
 
