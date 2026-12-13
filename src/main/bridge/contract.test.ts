@@ -1,0 +1,598 @@
+// @vitest-environment node
+// The bridge contract (spec/SPEC-bridge-capabilities.md, rows 1, 4 and 9): the real exposeBridge,
+// registerCapability and broadcaster, joined by an in-memory ipc pair that behaves like Electron's
+// (arguments and payloads are structured-cloned; a handler's error reaches the caller wrapped in
+// "Error invoking remote method"). Every capability in BRIDGE is driven, so a new one is covered
+// as soon as it is declared.
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
+import type { RavenApi } from '../../shared/types'
+import type { UpdateStatus } from '../../shared/update'
+import { BRIDGE, proxy, refresh, update } from '../../shared/bridge/capabilities'
+import {
+  call,
+  capability,
+  channelOf,
+  event,
+  type ApiOf,
+  type Capability
+} from '../../shared/bridge/declare'
+import { exposeBridge, type RendererIpcLike } from '../../shared/bridge/expose'
+import { broadcaster } from './broadcast'
+import { registerCapability, type IpcLike } from './register'
+
+type Listener = (event: unknown, ...args: unknown[]) => void
+type MainHandler = (event: unknown, ...args: unknown[]) => unknown
+
+interface FakeWindow {
+  readonly webContents: { readonly id: number; send(channel: string, payload: unknown): void }
+  readonly ipc: RendererIpcLike
+  /** The listeners currently attached in this window's renderer, per channel. */
+  listenerCount(channel: string): number
+}
+
+/** One main process (`ipcMain.handle`) and any number of windows, each with its own renderer. */
+function fakeElectron(): { ipcMain: IpcLike; window(): FakeWindow; channels(): string[] } {
+  const handlers = new Map<string, MainHandler>()
+  let nextId = 1
+  return {
+    ipcMain: {
+      handle(channel, listener) {
+        // Electron refuses a second handler on one channel, so a collision fails loudly here too.
+        if (handlers.has(channel)) {
+          throw new Error(`Attempted to register a second handler for '${channel}'`)
+        }
+        handlers.set(channel, listener)
+      }
+    },
+    channels: () => [...handlers.keys()],
+    window() {
+      const listeners = new Map<string, Listener[]>()
+      const webContents = {
+        id: nextId++,
+        send(channel: string, payload: unknown) {
+          for (const l of [...(listeners.get(channel) ?? [])]) l({}, structuredClone(payload))
+        }
+      }
+      const ipc: RendererIpcLike = {
+        async invoke(channel, ...args) {
+          const handler = handlers.get(channel)
+          if (!handler) throw new Error(`No handler registered for '${channel}'`)
+          // Only the error's text crosses the process boundary, with no cause attached.
+          return Promise.resolve()
+            .then(() => handler({ sender: webContents }, ...structuredClone(args)))
+            .then(structuredClone, (error: unknown) => {
+              throw new Error(`Error invoking remote method '${channel}': ${String(error)}`)
+            })
+        },
+        on(channel, listener) {
+          listeners.set(channel, [...(listeners.get(channel) ?? []), listener])
+        },
+        removeListener(channel, listener) {
+          const list = listeners.get(channel) ?? []
+          const at = list.indexOf(listener)
+          if (at >= 0) listeners.set(channel, list.toSpliced(at, 1))
+        }
+      }
+      return { webContents, ipc, listenerCount: (ch) => listeners.get(ch)?.length ?? 0 }
+    }
+  }
+}
+
+const caps = (): Capability[] => Object.values(BRIDGE)
+const callsOf = (cap: Capability): string[] =>
+  Object.keys(cap.members).filter((m) => cap.members[m].kind === 'call')
+const eventsOf = (cap: Capability): string[] =>
+  Object.keys(cap.members).filter((m) => cap.members[m].kind === 'event')
+
+type AnyFn = (...args: unknown[]) => unknown
+
+/** Registration over a capability chosen at run time, where its handler type can't be named. */
+function registerAny(ipc: IpcLike, cap: Capability, handlers: object): void {
+  registerCapability(ipc, cap, handlers as never)
+}
+
+interface Recorded {
+  cap: string
+  member: string
+  args: unknown[]
+}
+
+/** A handler per declared call that records what reached it and answers with where it landed. */
+function recording(cap: Capability, log: Recorded[]): Record<string, AnyFn> {
+  return Object.fromEntries(
+    callsOf(cap).map((member) => [
+      member,
+      (...args: unknown[]) => {
+        log.push({ cap: cap.name, member, args })
+        return { from: `${cap.name}.${member}`, args }
+      }
+    ])
+  )
+}
+
+/** The exposed surface as plain records, for driving every member generically. */
+function exposed(ipc: RendererIpcLike): Record<string, Record<string, AnyFn>> {
+  return exposeBridge(ipc, BRIDGE) as unknown as Record<string, Record<string, AnyFn>>
+}
+
+function wired(): {
+  electron: ReturnType<typeof fakeElectron>
+  win: FakeWindow
+  api: Record<string, Record<string, AnyFn>>
+  log: Recorded[]
+} {
+  const electron = fakeElectron()
+  const log: Recorded[] = []
+  for (const cap of caps()) registerAny(electron.ipcMain, cap, recording(cap, log))
+  const win = electron.window()
+  return { electron, win, api: exposed(win.ipc), log }
+}
+
+describe('calls', () => {
+  it('registers one handler per declared call, and nothing else', () => {
+    const { electron } = wired()
+    const expected = caps().flatMap((cap) => callsOf(cap).map((m) => channelOf(cap, m as never)))
+    expect(electron.channels().sort()).toEqual(expected.sort())
+  })
+
+  it('takes every call to exactly its own handler, with its arguments, and returns the reply', async () => {
+    const { api, log } = wired()
+    for (const cap of caps()) {
+      for (const member of callsOf(cap)) {
+        log.length = 0
+        // More arguments than any declaration takes: today's handlers ignore the extras.
+        const args = [{ value: 1, nested: [true, null] }, 'two', 3]
+        const reply = await api[cap.name][member](...args)
+        expect(log).toEqual([{ cap: cap.name, member, args }])
+        expect(reply).toEqual({ from: `${cap.name}.${member}`, args })
+      }
+    }
+  })
+
+  it('passes no arguments when the caller gives none', async () => {
+    const { api, log } = wired()
+    await api.update.check()
+    expect(log).toEqual([{ cap: 'update', member: 'check', args: [] }])
+  })
+
+  it('gives no two calls the same channel across every capability', () => {
+    const channels = caps().flatMap((cap) => callsOf(cap).map((m) => channelOf(cap, m as never)))
+    expect(new Set(channels).size).toBe(channels.length)
+    // Registering them all on one ipcMain (which refuses a repeat) is the same check, end to end.
+    expect(() => wired()).not.toThrow()
+  })
+
+  it('gives no two events the same channel across every capability', () => {
+    const channels = caps().flatMap((cap) => eventsOf(cap).map((m) => channelOf(cap, m as never)))
+    expect(new Set(channels).size).toBe(channels.length)
+  })
+
+  it('refuses a handler object missing a declared call', () => {
+    for (const cap of caps()) {
+      for (const member of callsOf(cap)) {
+        const { [member]: dropped, ...rest } = recording(cap, [])
+        void dropped
+        expect(() => registerAny(fakeElectron().ipcMain, cap, rest)).toThrow(member)
+      }
+    }
+  })
+
+  it('refuses a declared call whose handler is not a function', () => {
+    for (const cap of caps()) {
+      const [member] = callsOf(cap)
+      const handlers = { ...recording(cap, []), [member]: 'not a function' }
+      expect(() => registerAny(fakeElectron().ipcMain, cap, handlers)).toThrow(member)
+    }
+  })
+
+  it('refuses a handler the capability does not declare, events included', () => {
+    for (const cap of caps()) {
+      const extra = { ...recording(cap, []), download: () => {} }
+      expect(() => registerAny(fakeElectron().ipcMain, cap, extra)).toThrow('download')
+      for (const member of eventsOf(cap)) {
+        const asHandler = { ...recording(cap, []), [member]: () => {} }
+        expect(() => registerAny(fakeElectron().ipcMain, cap, asHandler)).toThrow(member)
+      }
+    }
+  })
+
+  it('registers nothing when it refuses', () => {
+    const electron = fakeElectron()
+    const { check, ...rest } = recording(update, [])
+    void check
+    expect(() => registerAny(electron.ipcMain, update, rest)).toThrow()
+    expect(electron.channels()).toEqual([])
+  })
+
+  it('exposes only the declared members: no generic way to reach another channel', () => {
+    const api = exposed(fakeElectron().window().ipc)
+    expect(Object.keys(api).sort()).toEqual(Object.keys(BRIDGE).sort())
+    for (const cap of caps()) {
+      expect(Object.keys(api[cap.name]).sort()).toEqual(Object.keys(cap.members).sort())
+      for (const fn of Object.values(api[cap.name])) expect(typeof fn).toBe('function')
+    }
+  })
+
+  it('refuses a capability filed under a key other than its own name', () => {
+    const ipc = fakeElectron().window().ipc
+    // The type refuses it too (see "at type level"); this is the run-time backstop.
+    const misfiled = { updates: update } as unknown as { update: typeof update }
+    expect(() => exposeBridge(ipc, misfiled)).toThrow(/updates/)
+  })
+})
+
+describe('a handler that throws', () => {
+  const SECRET = 'sk-ant-SECRET'
+  const spies: Array<ReturnType<typeof vi.spyOn>> = []
+
+  beforeEach(() => {
+    for (const level of ['log', 'info', 'warn', 'error', 'debug', 'trace'] as const) {
+      spies.push(vi.spyOn(console, level).mockImplementation(() => {}))
+    }
+  })
+
+  afterEach(() => {
+    spies.length = 0
+  })
+
+  it('rejects at the caller with its own message, and no argument in it or in any log', async () => {
+    for (const cap of caps()) {
+      for (const member of callsOf(cap)) {
+        const electron = fakeElectron()
+        const handlers = {
+          ...recording(cap, []),
+          [member]: () => {
+            throw new Error('Invalid x')
+          }
+        }
+        registerAny(electron.ipcMain, cap, handlers)
+        const api = exposed(electron.window().ipc)
+        const pending = api[cap.name][member](SECRET, { key: SECRET }) as Promise<unknown>
+        const rejection = await pending.then(
+          () => expect.unreachable(`${cap.name}.${member} resolved`),
+          (error: unknown) => error as Error
+        )
+        expect(rejection.message).toContain('Invalid x')
+        expect(rejection.message).not.toContain(SECRET)
+        expect(JSON.stringify(rejection, Object.getOwnPropertyNames(rejection))).not.toContain(
+          SECRET
+        )
+      }
+    }
+    for (const spy of spies) expect(JSON.stringify(spy.mock.calls)).not.toContain(SECRET)
+  })
+
+  it('passes the very error object on, so its message text is kept for the caller', () => {
+    // `saveErrors.ts` matches `Document too large`: registration adds no wrapper of its own.
+    const handlers = new Map<string, MainHandler>()
+    const thrown = new Error('Document too large')
+    registerCapability({ handle: (ch, l) => void handlers.set(ch, l) }, proxy, {
+      setPrefs: () => {
+        throw thrown
+      }
+    })
+    expect(() => handlers.get('proxy:setPrefs')!({}, SECRET)).toThrow(thrown)
+    let caught: unknown
+    try {
+      handlers.get('proxy:setPrefs')!({}, SECRET)
+    } catch (error) {
+      caught = error
+    }
+    expect(caught).toBe(thrown)
+    expect(thrown.message).toBe('Document too large')
+  })
+
+  it('passes a rejected promise on unchanged', async () => {
+    const handlers = new Map<string, MainHandler>()
+    const refused = new Error('refused')
+    registerCapability({ handle: (ch, l) => void handlers.set(ch, l) }, proxy, {
+      setPrefs: async () => {
+        throw refused
+      }
+    })
+    await expect(handlers.get('proxy:setPrefs')!({}, SECRET)).rejects.toBe(refused)
+  })
+})
+
+describe('events', () => {
+  function windows(): {
+    electron: ReturnType<typeof fakeElectron>
+    main: FakeWindow
+    other: FakeWindow
+    worker: FakeWindow
+  } {
+    const electron = fakeElectron()
+    return {
+      electron,
+      main: electron.window(),
+      other: electron.window(),
+      worker: electron.window()
+    }
+  }
+
+  const payload = { phase: 'idle', nested: { at: '2026-12-13T00:00:00.000Z', list: [1, 2] } }
+
+  it('reaches every subscribed listener with the payload unchanged', () => {
+    for (const cap of caps()) {
+      for (const member of eventsOf(cap)) {
+        const { main } = windows()
+        const api = exposed(main.ipc)
+        const a = vi.fn()
+        const b = vi.fn()
+        api[cap.name][member](a)
+        api[cap.name][member](b)
+        broadcaster(() => [main])(cap, member as never, payload as never)
+        expect(a).toHaveBeenCalledExactlyOnceWith(payload)
+        expect(b).toHaveBeenCalledExactlyOnceWith(payload)
+      }
+    }
+  })
+
+  it('stops only the unsubscribed listener, and detaches its handler', () => {
+    for (const cap of caps()) {
+      for (const member of eventsOf(cap)) {
+        const { main } = windows()
+        const api = exposed(main.ipc)
+        const channel = channelOf(cap, member as never)
+        const a = vi.fn()
+        const b = vi.fn()
+        const offA = api[cap.name][member](a) as () => void
+        api[cap.name][member](b)
+        offA()
+        expect(main.listenerCount(channel)).toBe(1)
+        broadcaster(() => [main])(cap, member as never, payload as never)
+        expect(a).not.toHaveBeenCalled()
+        expect(b).toHaveBeenCalledExactlyOnceWith(payload)
+      }
+    }
+  })
+
+  it('gives each subscription its own remover, even for the same listener', () => {
+    const { main } = windows()
+    const api = exposed(main.ipc)
+    const listener = vi.fn()
+    const first = api.update.onStatus(listener) as () => void
+    const second = api.update.onStatus(listener) as () => void
+    first()
+    broadcaster(() => [main])(update, 'onStatus', payload as never)
+    expect(listener).toHaveBeenCalledOnce()
+    second()
+    broadcaster(() => [main])(update, 'onStatus', payload as never)
+    expect(listener).toHaveBeenCalledOnce()
+    expect(main.listenerCount('update:status')).toBe(0)
+  })
+
+  it('hands the listener the payload only, never the ipc event', () => {
+    const { main } = windows()
+    const listener = vi.fn()
+    exposed(main.ipc).refresh.onStatus(listener)
+    broadcaster(() => [main])(refresh, 'onStatus', payload as never)
+    expect(listener.mock.calls[0]).toEqual([payload])
+  })
+
+  it('sends to every window it is given and to no other, such as the refresh worker', () => {
+    for (const cap of caps()) {
+      for (const member of eventsOf(cap)) {
+        const { main, other, worker } = windows()
+        const heard = [main, other, worker].map((w) => {
+          const listener = vi.fn()
+          exposed(w.ipc)[cap.name][member](listener)
+          return listener
+        })
+        broadcaster(() => [main, other])(cap, member as never, payload as never)
+        expect(heard[0]).toHaveBeenCalledExactlyOnceWith(payload)
+        expect(heard[1]).toHaveBeenCalledExactlyOnceWith(payload)
+        expect(heard[2]).not.toHaveBeenCalled()
+      }
+    }
+  })
+
+  it('asks for the windows at each send, so a window opened later hears the next one', () => {
+    const { main, other } = windows()
+    const open = new Set([main])
+    const emit = broadcaster(() => open)
+    const late = vi.fn()
+    exposed(other.ipc).update.onStatus(late)
+    emit(update, 'onStatus', payload as never)
+    expect(late).not.toHaveBeenCalled()
+    open.add(other)
+    emit(update, 'onStatus', payload as never)
+    expect(late).toHaveBeenCalledExactlyOnceWith(payload)
+  })
+
+  it('stops sending to a window once it leaves the targets, as a closed window does', () => {
+    const { main, other } = windows()
+    const open = new Set([main, other])
+    const emit = broadcaster(() => open)
+    const gone = vi.fn()
+    exposed(other.ipc).update.onStatus(gone)
+    emit(update, 'onStatus', payload as never)
+    open.delete(other)
+    emit(update, 'onStatus', payload as never)
+    expect(gone).toHaveBeenCalledOnce()
+  })
+
+  it('sends on the event’s channel, not a call’s', () => {
+    const send = vi.fn()
+    broadcaster(() => [{ webContents: { send } }])(update, 'onStatus', payload as never)
+    expect(send).toHaveBeenCalledExactlyOnceWith('update:status', payload)
+  })
+})
+
+describe('the sender of a call', () => {
+  // Declared here only: the capabilities that need it (OPML, share) join BRIDGE later.
+  const opml = capability('opml', {
+    open: call<() => Promise<number>>(),
+    save: call<(text: string) => Promise<number>>(),
+    showSaved: call<() => Promise<string | null>>()
+  })
+
+  function opmlHandlers(): {
+    factory: (ctx: { sender: unknown }) => {
+      open: () => number
+      save: (text: unknown) => number
+      showSaved: () => string | null
+    }
+    built: () => number
+  } {
+    let lastSaved: string | null = null // lives with the caller, across calls
+    let built = 0
+    const idOf = (sender: unknown): number => (sender as { id: number }).id
+    return {
+      built: () => built,
+      factory: ({ sender }) => {
+        built++
+        return {
+          open: () => idOf(sender),
+          save: (text) => {
+            lastSaved = String(text)
+            return idOf(sender)
+          },
+          showSaved: () => lastSaved
+        }
+      }
+    }
+  }
+
+  it('is the window that made the call', async () => {
+    const electron = fakeElectron()
+    registerCapability(electron.ipcMain, opml, opmlHandlers().factory)
+    const a = electron.window()
+    const b = electron.window()
+    const apiA = exposeBridge(a.ipc, { opml })
+    const apiB = exposeBridge(b.ipc, { opml })
+    expect(await apiA.opml.open()).toBe(a.webContents.id)
+    expect(await apiB.opml.open()).toBe(b.webContents.id)
+  })
+
+  it('cannot be named by the renderer’s arguments', async () => {
+    const electron = fakeElectron()
+    registerCapability(electron.ipcMain, opml, opmlHandlers().factory)
+    const a = electron.window()
+    const spoof = { sender: { id: 999 } }
+    const open = exposeBridge(a.ipc, { opml }).opml.open as (...args: unknown[]) => Promise<number>
+    expect(await open(spoof)).toBe(a.webContents.id)
+    expect(await open({ id: 999 }, spoof)).toBe(a.webContents.id)
+  })
+
+  it('keeps the caller’s state from one call to the next', async () => {
+    const electron = fakeElectron()
+    registerCapability(electron.ipcMain, opml, opmlHandlers().factory)
+    const api = exposeBridge(electron.window().ipc, { opml })
+    expect(await api.opml.showSaved()).toBeNull()
+    await api.opml.save('feeds.opml')
+    expect(await api.opml.showSaved()).toBe('feeds.opml')
+  })
+
+  it('builds the handlers once per call, and once at registration to check them', async () => {
+    const electron = fakeElectron()
+    const h = opmlHandlers()
+    registerCapability(electron.ipcMain, opml, h.factory)
+    expect(h.built()).toBe(1)
+    const api = exposeBridge(electron.window().ipc, { opml })
+    await api.opml.open()
+    await api.opml.showSaved()
+    expect(h.built()).toBe(3)
+  })
+
+  it('refuses a factory whose handlers miss or add a call, at registration', () => {
+    const missing = (): Record<string, AnyFn> => ({ open: () => 1, save: () => 1 })
+    expect(() => registerAny(fakeElectron().ipcMain, opml, missing)).toThrow('showSaved')
+    const extra = (): Record<string, AnyFn> => ({
+      open: () => 1,
+      save: () => 1,
+      showSaved: () => null,
+      reveal: () => null
+    })
+    expect(() => registerAny(fakeElectron().ipcMain, opml, extra)).toThrow('reveal')
+  })
+
+  it('is not given to a plain handler object', async () => {
+    const handlers = new Map<string, MainHandler>()
+    const setPrefs = vi.fn()
+    registerCapability({ handle: (ch, l) => void handlers.set(ch, l) }, proxy, { setPrefs })
+    await handlers.get('proxy:setPrefs')!({ sender: { id: 1 } }, 'value')
+    expect(setPrefs).toHaveBeenCalledExactlyOnceWith('value')
+  })
+})
+
+// Checked by `npm run typecheck`; the refused calls would throw at run time, so the bodies are
+// compiled but never run.
+function typeOnly(check: () => void): void {
+  void check
+}
+
+describe('at type level', () => {
+  const STATUS: UpdateStatus = {
+    phase: 'idle',
+    lastCheckedAt: null,
+    current: '1.0.0',
+    mode: 'none',
+    kind: 'unpackaged'
+  }
+  const updateHandlers = {
+    status: () => STATUS,
+    check: async () => {},
+    install: () => {},
+    setPrefs: (value: unknown) => void value,
+    openReleasePage: async () => {}
+  }
+  const ipcMain: IpcLike = { handle: () => {} }
+
+  it('exposes each capability under its own name with the renderer’s types', () => {
+    typeOnly(() => {
+      const api = exposeBridge(fakeElectron().window().ipc, BRIDGE)
+      expectTypeOf(api).toEqualTypeOf<{
+        update: ApiOf<typeof update>
+        refresh: ApiOf<typeof refresh>
+        proxy: ApiOf<typeof proxy>
+      }>()
+      // The preload spreads this into `api: RavenApi`.
+      const slice: Pick<RavenApi, 'update' | 'refresh' | 'proxy'> = api
+      void slice
+      // @ts-expect-error a capability filed under another name
+      exposeBridge(fakeElectron().window().ipc, { updates: update })
+    })
+  })
+
+  it('registers a handler object or a per-call factory, exactly the calls either way', () => {
+    typeOnly(() => {
+      registerCapability(ipcMain, update, updateHandlers)
+      registerCapability(ipcMain, update, (ctx) => {
+        expectTypeOf(ctx.sender).toEqualTypeOf<unknown>()
+        return updateHandlers
+      })
+      const { install, ...missing } = updateHandlers
+      void install
+      // @ts-expect-error install has no handler
+      registerCapability(ipcMain, update, missing)
+      // @ts-expect-error download is not declared on update
+      registerCapability(ipcMain, update, { ...updateHandlers, download: async () => {} })
+      // @ts-expect-error onStatus is an event, not a call
+      registerCapability(ipcMain, update, { ...updateHandlers, onStatus: () => {} })
+      // @ts-expect-error a handler must take unknown and check it
+      registerCapability(ipcMain, proxy, { setPrefs: (prefs: { mode: string }) => void prefs })
+      // @ts-expect-error the factory form is held to the same check
+      registerCapability(ipcMain, update, () => missing)
+      // @ts-expect-error and so is an extra handler from a factory
+      registerCapability(ipcMain, update, () => ({ ...updateHandlers, download: async () => {} }))
+    })
+  })
+
+  it('broadcasts only declared events, with their payload type', () => {
+    typeOnly(() => {
+      const emit = broadcaster(() => [])
+      emit(update, 'onStatus', STATUS)
+      // @ts-expect-error check is a call, not an event
+      emit(update, 'check', STATUS)
+      // @ts-expect-error the payload must be an UpdateStatus
+      emit(update, 'onStatus', { phase: 'idle' })
+      // @ts-expect-error proxy declares no event
+      emit(proxy, 'onStatus', STATUS)
+      const custom = capability('custom', { onPing: event<number>() })
+      emit(custom, 'onPing', 1)
+      // @ts-expect-error the payload must be a number
+      emit(custom, 'onPing', '1')
+    })
+  })
+})

@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import type { RefreshStatus } from '@shared/types'
 import { isSyncable } from '@shared/sync/services'
 import { LOCAL_ACCOUNT } from '@/lib/accounts'
-import { ravenApi } from '@/lib/backend'
+import { bridge } from '@/lib/bridge/port'
 import { mirrorSetting, type MirroredSetting } from '@/lib/mirrorSetting'
 import { bridgeDriver, webDriver, type RefreshDriver } from '@/lib/refreshDriver'
 import { useLibraryStore } from './library'
@@ -45,7 +45,7 @@ export const useRefreshStore = defineStore('refresh', () => {
 
   async function init(use?: RefreshDriver): Promise<void> {
     dispose()
-    const api = ravenApi()?.refresh
+    const api = bridge().refresh
     driver = use ?? (api ? bridgeDriver(api) : webDriver(library))
     status.value = { ...IDLE, ...(await driver.status()) }
     stopListening = driver.onStatus((next) => {

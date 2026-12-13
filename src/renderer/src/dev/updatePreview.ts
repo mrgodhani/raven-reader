@@ -2,7 +2,9 @@
 // `?update=` (see preview.ts for the grammar), on a fake in-memory update bridge. Nothing is
 // checked, downloaded, installed or opened.
 import { isErrorCode } from '@shared/errors'
-import type { RavenApi } from '@shared/types'
+import type { ApiOf } from '@shared/bridge/declare'
+import type { update } from '@shared/bridge/capabilities'
+import { setBridge } from '@/lib/bridge/port'
 import type { InstallKind, UpdatePhase, UpdateStatus } from '@shared/update'
 
 const CURRENT = '2.0.0'
@@ -66,7 +68,7 @@ export function parseUpdatePreview(search: string): UpdateStatus | null {
  * An update bridge that answers one status from memory. Check now walks through `checking` to up
  * to date, so the spinner can be reviewed; everything else does nothing.
  */
-export function previewUpdateBridge(start: UpdateStatus): RavenApi['update'] {
+export function previewUpdateBridge(start: UpdateStatus): ApiOf<typeof update> {
   let status = start
   const listeners = new Set<(s: UpdateStatus) => void>()
   const set = (next: UpdateStatus): void => {
@@ -95,20 +97,13 @@ export function previewUpdateBridge(start: UpdateStatus): RavenApi['update'] {
 }
 
 /**
- * Makes `window.api.update` the fake for a `?update=` page, which is where `updateBridge()`
- * looks; call it before the update store starts. Returns whether it did.
+ * Makes the fake the update bridge for a `?update=` page, through the port's override, which
+ * works even when the real preload's `window.api` is frozen. Call it before the update store
+ * starts. Returns whether it did.
  */
 export function applyUpdatePreview(search: string): boolean {
   const status = parseUpdatePreview(search)
   if (!status) return false
-  const bridge = previewUpdateBridge(status)
-  const w = window as unknown as { api?: Partial<RavenApi> }
-  try {
-    if (w.api) w.api.update = bridge
-    else w.api = { update: bridge }
-  } catch {
-    // A frozen bridge (the real preload) can't be replaced; the preview then shows the real one.
-    return false
-  }
+  setBridge({ update: previewUpdateBridge(status) })
   return true
 }

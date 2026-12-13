@@ -1,4 +1,6 @@
-import type { RavenApi, RefreshPrefs, RefreshStatus } from '@shared/types'
+import type { ApiOf } from '@shared/bridge/declare'
+import type { refresh } from '@shared/bridge/capabilities'
+import type { RefreshPrefs, RefreshStatus } from '@shared/types'
 import { createRefreshService } from '@shared/refreshService'
 import { fetchText as defaultFetch } from './backend'
 import { parseFeed } from './feedparse'
@@ -59,6 +61,6 @@ export function webDriver(
   }
 }
 
-export function bridgeDriver(api: RavenApi['refresh']): RefreshDriver {
+export function bridgeDriver(api: ApiOf<typeof refresh>): RefreshDriver {
   return api
 }

@@ -2,8 +2,9 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AccountSyncStatus } from '@shared/sync/types'
-import type { Feed, RavenApi, SyncAccount } from '@shared/types'
+import type { Feed, SyncAccount } from '@shared/types'
 import type { UpdatePhase, UpdateStatus } from '@shared/update'
+import { resetBridge, setBridge } from '@/lib/bridge/port'
 import { createMemoryLibrary } from '@/lib/libraryBackend'
 import { createMemoryBackend } from '@/lib/persist'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
@@ -421,7 +422,7 @@ describe('Sidebar update line', () => {
       })
     }
     bridge = fake
-    ;(window as unknown as { api: Partial<RavenApi> }).api = { update: fake as never }
+    setBridge({ update: fake as never })
     await useUpdateStore().init()
     const w = mountSidebar()
     await flushPromises()
@@ -429,7 +430,7 @@ describe('Sidebar update line', () => {
   }
 
   afterEach(() => {
-    delete (window as unknown as { api?: unknown }).api
+    resetBridge()
   })
 
   const line = (w: ReturnType<typeof mountSidebar>) => w.find('[data-update-line]')

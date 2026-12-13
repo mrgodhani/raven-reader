@@ -42,7 +42,10 @@ import { keychainUsable } from './ai/keychain'
 import { createAiService } from './ai/service'
 import { createTransport } from './ai/transport'
 import { fetchText } from './fetch'
-import { createProxyHandlers, registerProxyIpc } from './proxy/ipc'
+import { BRIDGE } from '../shared/bridge/capabilities'
+import { broadcaster } from './bridge/broadcast'
+import { registerCapability } from './bridge/register'
+import { createProxyHandlers } from './proxy/ipc'
 import { createProxyRouter, useProxyRouter } from './proxy/router'
 import { applyProxyToSessions, proxyBlocked, proxyCredentialsFor } from './proxy/session'
 import { registerIpc } from './ipc'
@@ -51,7 +54,7 @@ import {
   quitWhenLastWindowCloses,
   shouldKeepRunning
 } from '../shared/refreshPolicy'
-import { registerRefreshIpc } from './refresh/ipc'
+import { createRefreshHandlers } from './refresh/ipc'
 import { createParserSession } from './refresh/parser'
 import { createRefreshService } from '../shared/refreshService'
 import { createTrayController } from './refresh/tray'
@@ -59,7 +62,7 @@ import { openWorkerTransport } from './refresh/workerWindow'
 import { createJsonStore } from './store'
 import { updateModeFor, type InstallKind } from '../shared/update'
 import { detectInstallKind } from './update/installKind'
-import { createUpdateHandlers, registerUpdateIpc } from './update/ipc'
+import { createUpdateHandlers } from './update/ipc'
 import { createLatestVersion } from './update/latestVersion'
 import { createUpdateService } from './update/service'
 import { UPDATER_SESSION, createElectronUpdater, electronAutoUpdater } from './update/updater'
@@ -239,6 +242,7 @@ app.whenReady().then(async () => {
   // Background refresh. The timer, the checks and the saving live here so they carry on with no
   // window; parsing runs in a hidden window that reuses the reader's own parser.
   const mainWindows = new Set<BrowserWindow>()
+  const emit = broadcaster(() => mainWindows)
   const staticTray =
     process.platform === 'darwin' ||
     (process.platform === 'linux' && linuxTraySupported(process.env))
@@ -272,7 +276,7 @@ app.whenReady().then(async () => {
     loadLastRunAt: () => library.lastRefreshAt(),
     saveLastRunAt: (iso) => library.setLastRefreshAt(iso),
     broadcast: (status) => {
-      for (const window of mainWindows) window.webContents.send('refresh:status', status)
+      emit(BRIDGE.refresh, 'onStatus', status)
       // The worker window is only needed during a run.
       if (status.phase === 'idle') parser.close()
     },
@@ -386,8 +390,9 @@ app.whenReady().then(async () => {
   }
   const proxyApplied = applyProxy(mirror.get('proxy'))
   mirror.subscribe('proxy', (next) => void applyProxy(next))
-  registerProxyIpc(
+  registerCapability(
     ipcMain,
+    BRIDGE.proxy,
     createProxyHandlers((value) => mirror.set('proxy', value))
   )
   // The configured proxy asking for a login; a site's own prompt or any other proxy is left alone.
@@ -533,13 +538,14 @@ app.whenReady().then(async () => {
     setTimer: (fn, ms) => setTimeout(fn, ms),
     clearTimer: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
     broadcast: (status) => {
-      for (const window of mainWindows) window.webContents.send('update:status', status)
+      emit(BRIDGE.update, 'onStatus', status)
     },
     log: (message, error) => console.warn(message, error ?? '')
   })
   mirror.subscribe('updates', (next) => updates.setPrefs(next))
-  registerUpdateIpc(
+  registerCapability(
     ipcMain,
+    BRIDGE.update,
     createUpdateHandlers(
       updates,
       (url) => shell.openExternal(url),
@@ -551,7 +557,11 @@ app.whenReady().then(async () => {
     refresh.setPrefs(next)
     syncTray()
   })
-  registerRefreshIpc(refresh, (value) => mirror.set('refresh', value))
+  registerCapability(
+    ipcMain,
+    BRIDGE.refresh,
+    createRefreshHandlers(refresh, (value) => mirror.set('refresh', value))
+  )
   trace.mark('services + IPC registered')
   await proxyApplied
   trace.mark('proxy applied')

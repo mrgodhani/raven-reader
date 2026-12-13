@@ -2,12 +2,13 @@ import { createPinia, setActivePinia } from 'pinia'
 import { nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ProxyPrefs } from '@shared/types'
+import { resetBridge, setBridge } from '@/lib/bridge/port'
 import { createMemoryBackend } from '@/lib/persist'
 import { useProxyStore } from './proxy'
 import { useSettingsStore } from './settings'
 
 function install(setPrefs: (p: ProxyPrefs) => Promise<void>): void {
-  ;(window as unknown as { api?: unknown }).api = { proxy: { setPrefs } }
+  setBridge({ proxy: { setPrefs } })
 }
 
 beforeEach(async () => {
@@ -15,6 +16,7 @@ beforeEach(async () => {
   await useSettingsStore().init(createMemoryBackend())
 })
 afterEach(() => {
+  resetBridge()
   delete (window as unknown as { api?: unknown }).api
 })
 
@@ -119,5 +121,37 @@ describe('proxy store', () => {
   it('reports a bridge when there is one', () => {
     install(async () => {})
     expect(useProxyStore().isDesktop()).toBe(true)
+  })
+
+  // Characterisation (spec-bridge-capabilities, rows 7 and 8): behaviour as it is today.
+  it('logs a rejected on-demand push instead of throwing', async () => {
+    const setPrefs = vi.fn<(prefs: ProxyPrefs) => Promise<void>>(async () => {})
+    install(setPrefs)
+    const store = useProxyStore()
+    store.init()
+    const failure = new Error('main is gone')
+    setPrefs.mockReset()
+    setPrefs.mockRejectedValue(failure)
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      expect(() => store.push()).not.toThrow()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      expect(errors).toHaveBeenCalledTimes(1)
+      expect(errors).toHaveBeenCalledWith('Couldn’t send the proxy settings', failure)
+    } finally {
+      errors.mockRestore()
+    }
+  })
+
+  it('sends a copy structured clone accepts, on load, on change and on push', async () => {
+    const seen: ProxyPrefs[] = []
+    install(async (p) => void seen.push(structuredClone(p)))
+    const store = useProxyStore()
+    store.init()
+    useSettingsStore().state.proxy.host = 'p.example'
+    await nextTick()
+    store.push()
+    expect(seen).toHaveLength(3)
+    expect(seen.at(-1)?.host).toBe('p.example')
   })
 })

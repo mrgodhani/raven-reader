@@ -10,6 +10,8 @@ import {
   setLanguage,
   syncBridge
 } from './backend'
+import { bridge } from './bridge/port'
+import { WEB_UPDATE_STATUS } from './bridge/web'
 
 describe('plainLibrary', () => {
   it('sends reactive arguments as plain data that can be structured-cloned', async () => {
@@ -274,5 +276,29 @@ describe('syncBridge', () => {
     expect(await syncBridge().verifyAndSave(input as never)).toEqual({ ok: true })
     await syncBridge().setAccounts(reactive([reactive({ id: 'a' })]) as never)
     expect(seen).toEqual([{ accountId: 'a', service: 'feedbin', secret: 's' }, [{ id: 'a' }]])
+  })
+})
+
+describe('the update bridge through the port', () => {
+  afterEach(() => {
+    delete (window as unknown as { api?: unknown }).api
+  })
+
+  it('is a stub outside the desktop app: disabled, and every action does nothing', async () => {
+    const update = bridge().update
+    expect(await update.status()).toEqual(WEB_UPDATE_STATUS)
+    expect(await update.check()).toBeUndefined()
+    expect(await update.install()).toBeUndefined()
+    expect(await update.setPrefs({ autoCheck: false })).toBeUndefined()
+    expect(await update.openReleasePage()).toBeUndefined()
+    expect(update.onStatus(() => {})()).toBeUndefined()
+  })
+
+  it('hands the real bridge its prefs as plain data (main’s mirror drops any extra field)', async () => {
+    const setPrefs = vi.fn(async (prefs: unknown) => void structuredClone(prefs))
+    ;(window as unknown as { api: unknown }).api = { update: { setPrefs } }
+    const prefs = reactive({ autoCheck: false, extra: 1 })
+    await bridge().update.setPrefs(prefs as never)
+    expect(setPrefs).toHaveBeenCalledWith({ autoCheck: false, extra: 1 })
   })
 })

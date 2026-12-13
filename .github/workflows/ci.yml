@@ -94,6 +94,10 @@ jobs:
           key: electron-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - run: npm ci
       - run: npx electron-vite build
+      # The preload runs sandboxed, where only `electron` can be required: the shared bridge code
+      # must be bundled into it (spec/SPEC-bridge-capabilities.md, row 2).
+      - name: Preload requires only electron
+        run: test "$(grep -o 'require([^)]*)' out/preload/index.js | sort -u)" = 'require("electron")'
   actionlint:
     runs-on: ubuntu-latest
     timeout-minutes: 5
