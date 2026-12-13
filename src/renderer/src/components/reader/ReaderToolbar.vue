@@ -35,7 +35,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { isMac } from '@/composables/useApp'
 import Trans from '@/components/i18n/Trans.vue'
 import { useI18n } from '@/composables/useI18n'
-import { openExternal, ravenApi } from '@/lib/backend'
+import { bridge } from '@/lib/bridge/port'
 import { useAiStore } from '@/stores/ai'
 import { useAiSummaryStore } from '@/stores/aiSummary'
 import { useFullArticleStore } from '@/stores/fullArticle'
@@ -152,7 +152,7 @@ function pressSummarise(): void {
 }
 
 async function openOriginal(): Promise<void> {
-  const ok = await openExternal(props.article.url)
+  const ok = await bridge().shell.openExternal(props.article.url)
   if (!ok)
     toast.error(t('reader.toast.openFailed'), {
       description: t('reader.toast.openFailedHint')
@@ -175,7 +175,10 @@ function emailLink(): void {
 }
 
 async function nativeShare(): Promise<void> {
-  const result = await ravenApi()?.share({ title: props.article.title, url: props.article.url })
+  const result = await bridge().shell.share({
+    title: props.article.title,
+    url: props.article.url
+  })
   if (result !== 'shared') await copyLink()
 }
 </script>

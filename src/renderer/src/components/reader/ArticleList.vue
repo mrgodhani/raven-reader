@@ -25,7 +25,7 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger
 } from '@/components/ui/context-menu'
-import { openExternal } from '@/lib/backend'
+import { bridge } from '@/lib/bridge/port'
 import { isSyncable } from '@shared/sync/services'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useAccounts } from '@/composables/useAccounts'
@@ -288,7 +288,7 @@ const empty = computed(() => {
               }}
             </ContextMenuItem>
             <ContextMenuSeparator />
-            <ContextMenuItem @select="openExternal(menuArticle.url)"
+            <ContextMenuItem @select="bridge().shell.openExternal(menuArticle.url)"
               ><ExternalLink class="rtl:-scale-x-100" />
               {{ t('list.menu.openInBrowser') }}</ContextMenuItem
             >

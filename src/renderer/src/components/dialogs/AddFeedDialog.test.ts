@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FetchResult } from '@shared/types'
 import { initI18n, resetI18nForTests, useI18n } from '@/composables/useI18n'
 import { ATOM, RSS } from '@/lib/__fixtures__/feeds'
+import { setBridge } from '@/lib/bridge/port'
 import { createMemoryBackend } from '@/lib/persist'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
 import { useLibraryStore } from '@/stores/library'
@@ -33,7 +34,8 @@ let backend: Awaited<ReturnType<typeof sampleLibraryBackend>>
 
 beforeEach(async () => {
   setActivePinia(createPinia())
-  ;(window as unknown as { api: unknown }).api = { platform: 'darwin', fetchText }
+  ;(window as unknown as { api: unknown }).api = { platform: 'darwin' }
+  setBridge({ net: { fetchText } })
   await useSettingsStore().init(createMemoryBackend())
   backend = await sampleLibraryBackend()
   await useLibraryStore().init(backend)

@@ -48,7 +48,7 @@ import { useAccounts } from '@/composables/useAccounts'
 import { accountSubtitleMessage, localize } from '@/lib/accounts'
 import { isMac } from '@/composables/useApp'
 import { useSettingsStore } from '@/stores/settings'
-import { openExternal, saveOpmlFile, showSavedFile } from '@/lib/backend'
+import { bridge } from '@/lib/bridge/port'
 import { serializeOpml } from '@/lib/opml'
 
 const ALL = '__all'
@@ -190,13 +190,13 @@ async function exportSelected(): Promise<void> {
   const ids = [...selected]
   const today = new Date().toISOString().slice(0, 10)
   const xml = serializeOpml(library.lib, { feedIds: ids })
-  const result = await saveOpmlFile(xml, t('files.exportName', { date: today }))
+  const result = await bridge().opml.save(xml, t('files.exportName', { date: today }))
   if (result.ok) {
     toast.success(t('settings.export.exported', { count: ids.length }), {
       description: result.path,
       action: {
         label: t(isMac() ? 'settings.export.showInFinder' : 'settings.export.showInFolder'),
-        onClick: () => void showSavedFile()
+        onClick: () => void bridge().opml.showSaved()
       }
     })
   } else if (result.error === 'unwritable') {
@@ -277,7 +277,7 @@ function openFolderDialog(id: string | null): void {
         type="button"
         data-action="open-service"
         class="rounded-sm text-foreground underline underline-offset-2 hover:text-foreground/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        @click="openExternal(service.helpUrl)"
+        @click="bridge().shell.openExternal(service.helpUrl)"
       >
         {{ t('settings.feeds.openService', { service: service.name }) }}
       </button>

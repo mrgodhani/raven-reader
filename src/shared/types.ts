@@ -2,7 +2,6 @@
 
 import type { AiPrefs } from './ai/types'
 import type { CodedError } from './errors'
-import type { LocaleCode } from './i18n/locales'
 import type { UiLocale } from './i18n/pseudo'
 import type { BRIDGE } from './bridge/capabilities'
 import type { ApiOfAll } from './bridge/expose'
@@ -365,36 +364,15 @@ export type SaveFileResult =
 export type SecretResult = { ok: true } | { ok: false; error: 'unavailable' | 'invalid-name' }
 
 /**
- * What the preload exposes. The capabilities declared in `bridge/capabilities.ts` (update,
- * refresh, proxy, ai and sync so far) derive from their declarations; the rest is still written
- * out here.
+ * What the preload exposes. The capabilities declared in `bridge/capabilities.ts` derive from
+ * their declarations; the platform and the library are still written out here.
  */
 export type RavenApi = ApiOfAll<typeof BRIDGE> & {
   platform: 'darwin' | 'linux' | 'win32' | 'web' | (string & {})
-  store: {
-    read(key: string): Promise<unknown>
-    write(key: string, value: unknown): Promise<void>
-  }
-  secrets: {
-    set(name: string, value: string): Promise<SecretResult>
-    has(name: string): Promise<boolean>
-    delete(name: string): Promise<void>
-  }
   /** The SQLite library in the main process, behind the same contract as the in-memory one. */
   library: LibraryBackend
   /** Why the library opened empty or fresh, or null when it opened normally. */
   libraryProblem(): Promise<LibraryProblem | null>
-  openExternal(url: string): Promise<boolean>
-  fetchText(url: string, options?: FetchOptions): Promise<FetchResult>
-  share(payload: { title: string; url: string }): Promise<'shared' | 'unsupported'>
-  openOpml(): Promise<OpenFileResult>
-  saveOpml(text: string, suggestedName: string): Promise<SaveFileResult>
-  /** Reveals the file most recently saved by saveOpml in Finder or the file manager. */
-  showSavedFile(): Promise<void>
-  /** The OS's preferred languages as BCP 47 tags, most preferred first. */
-  preferredLanguages(): Promise<readonly string[]>
-  /** Tells the main process which interface language the reader resolved to. */
-  setLanguage(code: LocaleCode): Promise<void>
 }
 
 /** What the hidden refresh-worker window's preload exposes to its page: nothing else. */

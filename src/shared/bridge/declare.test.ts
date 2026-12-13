@@ -12,10 +12,34 @@ import type {
   AiStatus
 } from '../ai/types'
 import type { CodedError } from '../errors'
+import type { LocaleCode } from '../i18n/locales'
 import type { AccountSyncStatus, SyncAccountRef, VerifyInput } from '../sync/types'
-import type { ProxyPrefs, RavenApi, RefreshPrefs, RefreshStatus } from '../types'
+import type {
+  FetchOptions,
+  FetchResult,
+  OpenFileResult,
+  ProxyPrefs,
+  RavenApi,
+  RefreshPrefs,
+  RefreshStatus,
+  SaveFileResult,
+  SecretResult
+} from '../types'
 import type { UpdatePrefs, UpdateStatus } from '../update'
-import { ai, BRIDGE, proxy, refresh, sync, update } from './capabilities'
+import {
+  ai,
+  BRIDGE,
+  language,
+  net,
+  opml,
+  proxy,
+  refresh,
+  secrets,
+  shell,
+  store,
+  sync,
+  update
+} from './capabilities'
 import {
   call,
   capability,
@@ -83,6 +107,37 @@ interface HandWritten {
     setAccounts(accounts: SyncAccountRef[]): Promise<void>
     /** Calls back on every status change; returns the way to stop listening. */
     onStatus(listener: (status: AccountSyncStatus) => void): () => void
+  }
+  // Copied verbatim from master's RavenApi, before these moved onto the form. The loose methods
+  // are grouped under the capability they became (openExternal, share: shell; fetchText: net;
+  // openOpml, saveOpml, showSavedFile: opml; preferredLanguages, setLanguage: language).
+  store: {
+    read(key: string): Promise<unknown>
+    write(key: string, value: unknown): Promise<void>
+  }
+  secrets: {
+    set(name: string, value: string): Promise<SecretResult>
+    has(name: string): Promise<boolean>
+    delete(name: string): Promise<void>
+  }
+  shell: {
+    openExternal(url: string): Promise<boolean>
+    share(payload: { title: string; url: string }): Promise<'shared' | 'unsupported'>
+  }
+  net: {
+    fetchText(url: string, options?: FetchOptions): Promise<FetchResult>
+  }
+  opml: {
+    open(): Promise<OpenFileResult>
+    save(text: string, suggestedName: string): Promise<SaveFileResult>
+    /** Reveals the file most recently saved by saveOpml in Finder or the file manager. */
+    showSaved(): Promise<void>
+  }
+  language: {
+    /** The OS's preferred languages as BCP 47 tags, most preferred first. */
+    preferred(): Promise<readonly string[]>
+    /** Tells the main process which interface language the reader resolved to. */
+    set(code: LocaleCode): Promise<void>
   }
 }
 
@@ -156,6 +211,19 @@ describe('the declaration form at run time', () => {
     expect(channelOf(ai, 'onJob')).toBe('ai:job')
   })
 
+  it('keeps every channel main handles for store, secrets, shell, net, opml and language', () => {
+    const channels = (cap: (typeof BRIDGE)[keyof typeof BRIDGE]): string[] =>
+      Object.keys(cap.members)
+        .map((m) => channelOf(cap, m as keyof typeof cap.members))
+        .sort()
+    expect(channels(store)).toEqual(['store:read', 'store:write'])
+    expect(channels(secrets)).toEqual(['secrets:delete', 'secrets:has', 'secrets:set'])
+    expect(channels(shell)).toEqual(['shell:openExternal', 'shell:share'])
+    expect(channels(net)).toEqual(['net:fetchText'])
+    expect(channels(opml)).toEqual(['opml:open', 'opml:save', 'opml:showSaved'])
+    expect(channels(language)).toEqual(['language:preferred', 'language:set'])
+  })
+
   it('keeps the event channels the app already uses', () => {
     expect(channelOf(update, 'onStatus')).toBe('update:status')
     expect(channelOf(refresh, 'onStatus')).toBe('refresh:status')
@@ -212,6 +280,21 @@ describe('the declaration form at type level', () => {
     expectTypeOf<Same<RavenApi['update'], HandWritten['update']>>().toEqualTypeOf<true>()
     expectTypeOf<Same<RavenApi['ai'], HandWritten['ai']>>().toEqualTypeOf<true>()
     expectTypeOf<Same<RavenApi['sync'], HandWritten['sync']>>().toEqualTypeOf<true>()
+  })
+
+  it('gives the renderer the same store, secrets, shell, net, opml and language as before', () => {
+    expectTypeOf<Same<ApiOf<typeof store>, HandWritten['store']>>().toEqualTypeOf<true>()
+    expectTypeOf<Same<ApiOf<typeof secrets>, HandWritten['secrets']>>().toEqualTypeOf<true>()
+    expectTypeOf<Same<ApiOf<typeof shell>, HandWritten['shell']>>().toEqualTypeOf<true>()
+    expectTypeOf<Same<ApiOf<typeof net>, HandWritten['net']>>().toEqualTypeOf<true>()
+    expectTypeOf<Same<ApiOf<typeof opml>, HandWritten['opml']>>().toEqualTypeOf<true>()
+    expectTypeOf<Same<ApiOf<typeof language>, HandWritten['language']>>().toEqualTypeOf<true>()
+    expectTypeOf<Same<RavenApi['store'], HandWritten['store']>>().toEqualTypeOf<true>()
+    expectTypeOf<Same<RavenApi['secrets'], HandWritten['secrets']>>().toEqualTypeOf<true>()
+    expectTypeOf<Same<RavenApi['shell'], HandWritten['shell']>>().toEqualTypeOf<true>()
+    expectTypeOf<Same<RavenApi['net'], HandWritten['net']>>().toEqualTypeOf<true>()
+    expectTypeOf<Same<RavenApi['opml'], HandWritten['opml']>>().toEqualTypeOf<true>()
+    expectTypeOf<Same<RavenApi['language'], HandWritten['language']>>().toEqualTypeOf<true>()
   })
 
   it('turns an event into a listener that returns its unsubscribe', () => {

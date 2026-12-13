@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSessionLanguage } from '@/composables/useI18n'
+import { setBridge } from '@/lib/bridge/port'
 import { createMemoryBackend } from '@/lib/persist'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
 import { useI18nTestReset } from '@/test/i18nSetup'
@@ -20,13 +21,15 @@ const OPML = `<?xml version="1.0"?><opml version="2.0"><body>
 </body></opml>`
 
 beforeEach(async () => {
-  ;(window as unknown as { api: unknown }).api = {
-    platform: 'darwin',
-    fetchText: vi.fn(),
-    openOpml: vi.fn(async () => ({ ok: true as const, name: 'feedly.opml', text: OPML })),
-    saveOpml: vi.fn(),
-    showSavedFile: vi.fn()
-  }
+  ;(window as unknown as { api: unknown }).api = { platform: 'darwin' }
+  setBridge({
+    net: { fetchText: vi.fn() },
+    opml: {
+      open: vi.fn(async () => ({ ok: true as const, name: 'feedly.opml', text: OPML })),
+      save: vi.fn(),
+      showSaved: vi.fn()
+    }
+  })
   await useSettingsStore().init(createMemoryBackend())
   await useLibraryStore().init(await sampleLibraryBackend())
   document.body.innerHTML = ''

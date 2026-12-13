@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { FeedCheckResult, LibraryBackend, RefreshStatus } from '@shared/types'
+import { setBridge } from './bridge/port'
 import { webDriver, type DriverLibrary } from './refreshDriver'
 
 const RSS = `<?xml version="1.0"?><rss version="2.0"><channel><title>T</title><link>https://a.example/</link>
@@ -46,6 +47,19 @@ describe('dev:web refresh driver', () => {
     expect(seen.at(-1)?.phase).toBe('idle')
     expect(last()).not.toBeNull()
     expect((await driver.status()).lastRunAt).toBe(last())
+  })
+
+  it('fetches through the bridge as it is when a run starts, not as it was at load', async () => {
+    const { library, recorded } = fakeLibrary()
+    const fetchText = vi.fn(okFetch)
+    const restore = setBridge({ net: { fetchText } })
+    try {
+      await webDriver(library).now()
+    } finally {
+      restore()
+    }
+    expect(fetchText).toHaveBeenCalledWith('https://a.example/feed', expect.anything())
+    expect(recorded).toHaveLength(1)
   })
 
   it('has no schedule: nothing runs until asked', async () => {

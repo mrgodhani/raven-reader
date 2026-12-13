@@ -2,7 +2,8 @@ import type { ApiOf } from '@shared/bridge/declare'
 import type { refresh } from '@shared/bridge/capabilities'
 import type { RefreshPrefs, RefreshStatus } from '@shared/types'
 import { createRefreshService } from '@shared/refreshService'
-import { fetchText as defaultFetch } from './backend'
+import { bridge } from './bridge/port'
+import type { Fetcher } from './discovery'
 import { parseFeed } from './feedparse'
 
 /** What the refresh store talks to: the main process under Electron, a small stand-in in dev:web. */
@@ -26,7 +27,8 @@ export interface DriverLibrary {
  */
 export function webDriver(
   library: DriverLibrary,
-  fetchText: typeof defaultFetch = defaultFetch
+  // Asked at call time, so a preview or test that swaps the bridge is heard.
+  fetchText: Fetcher = (url, options) => bridge().net.fetchText(url, options)
 ): RefreshDriver {
   const listeners = new Set<(status: RefreshStatus) => void>()
   const service = createRefreshService({

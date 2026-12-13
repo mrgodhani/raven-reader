@@ -8,7 +8,7 @@ import { hostnameOf } from '@shared/url'
 import FeedIcon from '@/components/shell/FeedIcon.vue'
 import { useI18n } from '@/composables/useI18n'
 import { resolveAsset } from '@/lib/assets'
-import { openExternal } from '@/lib/backend'
+import { bridge } from '@/lib/bridge/port'
 import { renderArticleBody } from '@/lib/articleBody'
 import { describeStoredError } from '@/lib/errorText'
 import { colourCodeBlocks } from '@/lib/highlight'
@@ -230,7 +230,7 @@ function onBodyClick(event: MouseEvent): void {
   if (!link) return
   event.preventDefault()
   const href = link.getAttribute('href')
-  if (href) void openExternal(new URL(href, props.article.url).toString())
+  if (href) void bridge().shell.openExternal(new URL(href, props.article.url).toString())
 }
 </script>
 
@@ -393,7 +393,7 @@ function onBodyClick(event: MouseEvent): void {
         <button
           type="button"
           class="ms-2 font-medium text-foreground underline underline-offset-2"
-          @click="openExternal(article.url)"
+          @click="bridge().shell.openExternal(article.url)"
         >
           {{ t('list.menu.openInBrowser') }}
         </button>
@@ -404,7 +404,7 @@ function onBodyClick(event: MouseEvent): void {
       <button
         type="button"
         class="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground"
-        @click="openExternal(article.url)"
+        @click="bridge().shell.openExternal(article.url)"
       >
         {{ t('reader.article.readOn', { host: hostnameOf(article.url) }) }}
         <ExternalLink class="size-3.5 rtl:-scale-x-100" />

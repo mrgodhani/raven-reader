@@ -15,10 +15,6 @@ import AiSettings from './AiSettings.vue'
 useI18nTestReset()
 
 const openExternal = vi.hoisted(() => vi.fn(async () => true))
-vi.mock('@/lib/backend', async (original) => ({
-  ...(await original<typeof import('@/lib/backend')>()),
-  openExternal
-}))
 
 type Bridge = RavenApi['ai']
 
@@ -92,7 +88,11 @@ async function setup(
   const bridge = fakeBridge()
   const ai = useAiStore()
   // Outside the desktop app there is no bridge to swap in: the store sees the web fallback.
-  if (options.desktop ?? true) setBridge({ ai: bridge })
+  if (options.desktop ?? true)
+    setBridge({
+      ai: bridge,
+      shell: { openExternal, share: vi.fn(async () => 'unsupported' as const) }
+    })
   await ai.init()
   wrapper = mount(AiSettings, { attachTo: document.body })
   await flushPromises()

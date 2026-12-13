@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Article, Feed } from '@shared/types'
 import { initI18n, resetI18nForTests } from '@/composables/useI18n'
+import { setBridge } from '@/lib/bridge/port'
 import type { FullArticleResult } from '@/lib/fullArticle'
 import { createMemoryBackend } from '@/lib/persist'
 import { useAiStore } from '@/stores/ai'
@@ -21,10 +22,6 @@ const { colour, fetchFullArticle, openExternalMock, toastError } = vi.hoisted(()
 vi.mock('@/lib/highlight', async (importActual) => ({
   ...(await importActual<typeof import('@/lib/highlight')>()),
   colourCodeBlocks: colour
-}))
-vi.mock('@/lib/backend', async (importActual) => ({
-  ...(await importActual<typeof import('@/lib/backend')>()),
-  openExternal: openExternalMock
 }))
 vi.mock('@/lib/fullArticle', () => ({ fetchFullArticle }))
 vi.mock('vue-sonner', () => ({ toast: { error: toastError, success: vi.fn() } }))
@@ -56,6 +53,9 @@ enableAutoUnmount(afterEach)
 
 beforeEach(async () => {
   setActivePinia(createPinia())
+  setBridge({
+    shell: { openExternal: openExternalMock, share: vi.fn(async () => 'unsupported' as const) }
+  })
   await useSettingsStore().init(createMemoryBackend())
 })
 

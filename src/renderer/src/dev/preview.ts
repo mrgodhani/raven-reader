@@ -43,8 +43,7 @@ import type { RefreshStatus, SyncAccount } from '@shared/types'
 import { isLocaleCode } from '@shared/i18n/locales'
 import { isPseudoCode, type UiLocale } from '@shared/i18n/pseudo'
 import { setSessionLanguage } from '@/composables/useI18n'
-import { fetchText } from '@/lib/backend'
-import { setBridge } from '@/lib/bridge/port'
+import { bridge, setBridge } from '@/lib/bridge/port'
 import { discoverFeeds } from '@/lib/discovery'
 import type { SettingsSection } from '@/stores/ui'
 import { useLibraryStore } from '@/stores/library'
@@ -422,7 +421,9 @@ export async function applyPreviewParams(pinia: Pinia, search: string): Promise<
   if (params.get('query')) ui.query = params.get('query')!
   const subscribe = params.get('subscribe')
   if (subscribe) {
-    const found = await discoverFeeds(subscribe, fetchText)
+    const found = await discoverFeeds(subscribe, (url, options) =>
+      bridge().net.fetchText(url, options)
+    )
     if (found.ok) {
       const { feedIds } = await library.subscribe(found.feeds.slice(0, 1), null)
       const feedId = feedIds[0] ?? library.lib.feeds.find((f) => f.url === found.feeds[0].url)?.id

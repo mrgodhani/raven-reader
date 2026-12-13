@@ -17,6 +17,7 @@ import {
 } from '@shared/i18n/translate'
 import type { Settings } from '@shared/types'
 import * as backend from '@/lib/backend'
+import { bridge } from '@/lib/bridge/port'
 import { useSettingsStore } from '@/stores/settings'
 
 type Direction = 'ltr' | 'rtl'
@@ -99,8 +100,8 @@ async function activate(language: Settings['language']): Promise<void> {
   active.value = next
   applyToDocument(next)
   // Fire and forget: the main process only needs to know, and a failure must not undo the switch.
-  backend
-    .setLanguage(isPseudoCode(uiLocale) ? 'en' : uiLocale)
+  bridge()
+    .language.set(isPseudoCode(uiLocale) ? 'en' : uiLocale)
     .catch((error) => console.error('Could not tell the main process the language', error))
 }
 
