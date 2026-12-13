@@ -99,6 +99,41 @@ describe('sync store', () => {
     expect(sync.setAccounts).toHaveBeenCalledTimes(2)
   })
 
+  it('rejects pushAccounts when the bridge fails, but logs and swallows an automatic push failure', async () => {
+    const { sync } = fakeBridge()
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const store = useSyncStore()
+    await store.init()
+    sync.setAccounts.mockRejectedValueOnce(new Error('gone'))
+    await expect(store.pushAccounts()).rejects.toThrow('gone')
+    sync.setAccounts.mockRejectedValueOnce(new Error('later'))
+    useSettingsStore().state.accounts.push(feedbin)
+    await nextTick()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(log).toHaveBeenCalledTimes(1)
+    expect(log).toHaveBeenCalledWith(
+      'Couldn’t send the sync accounts',
+      expect.objectContaining({ message: 'later' })
+    )
+  })
+
+  it('sends each change once when init runs again before the first one finishes', async () => {
+    const { sync } = fakeBridge()
+    let answer: (value: AccountSyncStatus[]) => void = () => {}
+    sync.status.mockImplementationOnce(
+      () => new Promise<AccountSyncStatus[]>((resolve) => (answer = resolve))
+    )
+    const store = useSyncStore()
+    const first = store.init()
+    const second = store.init()
+    answer([])
+    await Promise.all([first, second])
+    sync.setAccounts.mockClear()
+    useSettingsStore().state.accounts.push(feedbin)
+    await nextTick()
+    expect(sync.setAccounts).toHaveBeenCalledTimes(1)
+  })
+
   it('reloads the account when a sync finishes with a new time, and not otherwise', async () => {
     const { emit } = fakeBridge([status({ lastSyncAt: '2026-12-01T10:00:00Z' })])
     const reload = vi.spyOn(useLibraryStore(), 'reloadAccount').mockResolvedValue()

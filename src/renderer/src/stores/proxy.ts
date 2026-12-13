@@ -1,7 +1,9 @@
 import { defineStore } from 'pinia'
-import { watch } from 'vue'
 import { ravenApi } from '@/lib/backend'
+import { mirrorSetting, type MirroredSetting } from '@/lib/mirrorSetting'
 import { useSettingsStore } from './settings'
+
+const FAILED = 'Couldn’t send the proxy settings'
 
 /**
  * Tells the main process the reader's proxy choice, on load and on every change, the way the
@@ -10,28 +12,34 @@ import { useSettingsStore } from './settings'
  */
 export const useProxyStore = defineStore('proxy', () => {
   const settings = useSettingsStore()
-  let stopWatch: (() => void) | null = null
+  let mirror: MirroredSetting | null = null
 
   /** Whether a main process is there to apply the proxy (false under dev:web). */
   const isDesktop = (): boolean => ravenApi()?.proxy !== undefined
 
-  /** Sends the saved choice now. Also called after a password is saved or removed. */
+  /** Sends the saved choice now, even if nothing changed. A failure is logged, never thrown. */
   function push(): void {
     const api = ravenApi()?.proxy
     if (!api) return
     // Plain data: Pinia state is a Proxy, which Electron's IPC can't clone.
-    void api.setPrefs({ ...settings.state.proxy }).catch(() => {})
+    const sent = mirror ? mirror.push() : Promise.resolve(api.setPrefs({ ...settings.state.proxy }))
+    sent.catch((error) => console.error(FAILED, error))
   }
 
   function init(): void {
     dispose()
-    push()
-    stopWatch = watch(() => ({ ...settings.state.proxy }), push)
+    const api = ravenApi()?.proxy
+    if (!api) return
+    mirror = mirrorSetting({
+      label: 'proxy settings',
+      source: () => settings.state.proxy,
+      send: (prefs) => api.setPrefs(prefs)
+    })
   }
 
   function dispose(): void {
-    stopWatch?.()
-    stopWatch = null
+    mirror?.stop()
+    mirror = null
   }
 
   return {

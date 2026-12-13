@@ -38,6 +38,21 @@ afterEach(() => {
 })
 
 describe('update store', () => {
+  it('logs a rejected setPrefs once', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const { update } = fakeBridge()
+      const failure = new Error('bridge down')
+      update.setPrefs.mockRejectedValue(failure)
+      await useUpdateStore().init()
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      expect(error).toHaveBeenCalledTimes(1)
+      expect(error).toHaveBeenCalledWith('Couldn’t send the update settings', failure)
+    } finally {
+      error.mockRestore()
+    }
+  })
+
   it('holds the status from the bridge and follows broadcasts', async () => {
     const { emit } = fakeBridge(status({ phase: 'idle', lastCheckedAt: '2026-12-06T10:00:00Z' }))
     const store = useUpdateStore()
