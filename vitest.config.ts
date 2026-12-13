@@ -15,6 +15,8 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
+    // Clears bridge overrides after each test (src/renderer/src/test/bridgeSetup.ts).
+    setupFiles: ['src/renderer/src/test/bridgeSetup.ts'],
     // Database tests need Electron's Node for the native module: `npm run test:db`.
     exclude: [
       'src/main/db/**',

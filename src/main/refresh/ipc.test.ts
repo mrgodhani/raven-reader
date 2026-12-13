@@ -2,11 +2,13 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { RefreshService } from '../../shared/refreshService'
 
-vi.mock('electron', () => ({ ipcMain: { handle: vi.fn() } }))
+import { BRIDGE } from '../../shared/bridge/capabilities'
+import { registerCapability } from '../bridge/register'
+import { createSettingsMirror } from '../settings/mirror'
+import { defaultMainSettings } from '../settings/testing'
+import { createRefreshHandlers } from './ipc'
 
-const { createRefreshHandlers } = await import('./ipc')
-const { createSettingsMirror } = await import('../settings/mirror')
-const { defaultMainSettings } = await import('../settings/testing')
+const handle = vi.fn()
 
 // A real mirror stands in for main: a subscriber plays the service's setPrefs.
 function wired() {
@@ -57,5 +59,42 @@ describe('refresh handlers', () => {
     expect(() => h.setPrefs('every minute')).toThrow('Invalid refresh settings')
     expect(s.setPrefs).not.toHaveBeenCalled()
     expect(mirror.get('refresh')).toBe(before)
+  })
+
+  // Characterisation (spec-bridge-capabilities, rows 6 and 7): the calls as they are today.
+  it('hands setPrefs the value untouched, and lets a refusal reach the caller', () => {
+    const set = vi.fn()
+    const value = { mode: 'manual' }
+    createRefreshHandlers(service(), set).setPrefs(value)
+    expect(set).toHaveBeenCalledWith(value)
+    const refuse = createRefreshHandlers(service(), () => {
+      throw new Error('Invalid refresh settings')
+    })
+    expect(() => refuse.setPrefs(1)).toThrow('Invalid refresh settings')
+  })
+
+  it('returns the service’s status', () => {
+    const s = service()
+    expect(createRefreshHandlers(s, vi.fn()).status()).toEqual({
+      phase: 'idle',
+      done: 0,
+      total: 0,
+      failed: 0,
+      lastRunAt: null
+    })
+  })
+
+  it('registers now, status and setPrefs, ignoring arguments a caller adds', async () => {
+    handle.mockClear()
+    const s = service()
+    const set = vi.fn()
+    registerCapability({ handle }, BRIDGE.refresh, createRefreshHandlers(s, set))
+    const by = new Map(handle.mock.calls.map((c) => [c[0], c[1]]))
+    expect([...by.keys()].sort()).toEqual(['refresh:now', 'refresh:setPrefs', 'refresh:status'])
+    await by.get('refresh:now')({}, 'x')
+    expect(s.refreshNow).toHaveBeenCalledWith()
+    expect(by.get('refresh:status')({}, 'x')).toMatchObject({ phase: 'idle' })
+    by.get('refresh:setPrefs')({}, { mode: 'manual' })
+    expect(set).toHaveBeenCalledWith({ mode: 'manual' })
   })
 })

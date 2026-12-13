@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
-import { createProxyHandlers, registerProxyIpc } from './ipc'
+import { createProxyHandlers } from './ipc'
+import { registerCapability } from '../bridge/register'
+import { BRIDGE } from '../../shared/bridge/capabilities'
 import { createSettingsMirror } from '../settings/mirror'
 import { readSavedSettings } from '../settings/snapshot'
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
@@ -71,7 +73,31 @@ describe('proxy bridge', () => {
 
   it('registers one handler', () => {
     const handle = vi.fn()
-    registerProxyIpc({ handle } as never, { setPrefs: vi.fn() })
+    registerCapability({ handle }, BRIDGE.proxy, { setPrefs: vi.fn() })
     expect(handle.mock.calls.map((c) => c[0])).toEqual(['proxy:setPrefs'])
+  })
+
+  // Characterisation (spec-bridge-capabilities, rows 6 and 7): the call as it is today.
+  it('hands setPrefs the value untouched, and lets a refusal reach the caller', () => {
+    const set = vi.fn()
+    const value = { mode: 'none' }
+    createProxyHandlers(set).setPrefs(value)
+    expect(set).toHaveBeenCalledWith(value)
+    const refuse = createProxyHandlers(() => {
+      throw new Error('Invalid proxy settings')
+    })
+    expect(() => refuse.setPrefs(1)).toThrow('Invalid proxy settings')
+  })
+
+  it('passes the registered call’s value to the handler and its refusal to the caller', () => {
+    const handle = vi.fn()
+    const setPrefs = vi.fn(() => {
+      throw new Error('refused')
+    })
+    registerCapability({ handle }, BRIDGE.proxy, { setPrefs })
+    const fn = handle.mock.calls[0][1] as (e: unknown, v: unknown) => unknown
+    const value = { mode: 'none' }
+    expect(() => fn({}, value)).toThrow('refused')
+    expect(setPrefs).toHaveBeenCalledWith(value)
   })
 })

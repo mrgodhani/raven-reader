@@ -1,8 +1,9 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { nextTick } from 'vue'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RefreshPrefs, RefreshStatus } from '@shared/types'
 import type { RefreshDriver } from '@/lib/refreshDriver'
+import { resetBridge, setBridge } from '@/lib/bridge/port'
 import { createMemoryBackend } from '@/lib/persist'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
 import { useLibraryStore } from './library'
@@ -194,5 +195,40 @@ describe('refresh store', () => {
     await store.init(driver)
     store.dispose()
     expect(unlisten).toHaveBeenCalled()
+  })
+
+  // Characterisation (spec-bridge-capabilities, rows 6 to 8): through the real bridge driver.
+  describe('over window.api.refresh', () => {
+    afterEach(() => {
+      resetBridge()
+    })
+
+    it('sends the schedule as clonable data, and logs a rejection without throwing', async () => {
+      const sent: unknown[] = []
+      const failure = new Error('bridge down')
+      const setPrefs = vi.fn(async (p: unknown) => {
+        sent.push(structuredClone(p))
+        if (sent.length > 1) throw failure
+      })
+      setBridge({
+        refresh: {
+          now: vi.fn(async () => {}),
+          status: vi.fn(async () => idle()),
+          setPrefs,
+          onStatus: vi.fn(() => () => {})
+        }
+      })
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+      try {
+        await useRefreshStore().init()
+        useSettingsStore().state.refresh.mode = 'manual'
+        await nextTick()
+        await new Promise((resolve) => setTimeout(resolve, 0))
+        expect(sent.at(-1)).toMatchObject({ mode: 'manual' })
+        expect(error).toHaveBeenCalledWith('Couldn’t send the refresh settings', failure)
+      } finally {
+        error.mockRestore()
+      }
+    })
   })
 })

@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { RavenApi } from '@shared/types'
 import type { UpdateStatus } from '@shared/update'
+import { activeOverrides, bridge, resetBridge } from '@/lib/bridge/port'
 import { createMemoryBackend } from '@/lib/persist'
 import { useSettingsStore } from '@/stores/settings'
 import { useUpdateStore } from '@/stores/update'
@@ -16,6 +16,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers()
+  resetBridge()
   delete (window as unknown as { api?: unknown }).api
 })
 
@@ -118,17 +119,47 @@ describe('applyUpdatePreview', () => {
     expect(useUpdateStore().offer).toEqual({ kind: 'ready', version: '2.1.0' })
   })
 
-  it('keeps the rest of an existing bridge', () => {
+  it('leaves the rest of an existing bridge alone', async () => {
     const openExternal = vi.fn()
-    ;(window as unknown as { api: Partial<RavenApi> }).api = { openExternal }
+    ;(window as unknown as { api: unknown }).api = { openExternal }
     applyUpdatePreview('?update=checking')
-    const api = (window as unknown as { api: Partial<RavenApi> }).api
-    expect(api.openExternal).toBe(openExternal)
-    expect(api.update).toBeDefined()
+    expect((window as unknown as { api: { openExternal: unknown } }).api.openExternal).toBe(
+      openExternal
+    )
+    expect(await bridge().update.status()).toMatchObject({ phase: 'checking' })
   })
 
   it('does nothing without ?update=', () => {
     expect(applyUpdatePreview('?theme=dark')).toBe(false)
+    expect(activeOverrides()).toEqual([])
     expect((window as unknown as { api?: unknown }).api).toBeUndefined()
+  })
+
+  it('BC1: ?update=ready shows the fake even when window.api is frozen', async () => {
+    setActivePinia(createPinia())
+    await useSettingsStore().init(createMemoryBackend())
+    const real = {
+      status: async () => ({
+        phase: 'idle',
+        lastCheckedAt: null,
+        current: '9.9.9',
+        mode: 'auto',
+        kind: 'mac'
+      }),
+      check: async () => undefined,
+      install: async () => undefined,
+      setPrefs: async () => undefined,
+      openReleasePage: async () => undefined,
+      onStatus: () => () => undefined
+    }
+    // The real preload exposes a frozen object, so `w.api.update = bridge` is refused.
+    Object.defineProperty(window, 'api', {
+      value: Object.freeze({ update: real }),
+      configurable: true
+    })
+    expect(applyUpdatePreview('?update=ready')).toBe(true)
+    const store = useUpdateStore()
+    await store.init()
+    expect(store.status).toMatchObject({ phase: 'ready', version: '2.1.0' })
   })
 })

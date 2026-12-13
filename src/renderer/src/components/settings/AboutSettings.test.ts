@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import type { RavenApi } from '@shared/types'
 import type { UpdatePhase, UpdateStatus } from '@shared/update'
+import { resetBridge, setBridge } from '@/lib/bridge/port'
 import { createMemoryBackend } from '@/lib/persist'
 import { useOpmlImportStore } from '@/stores/opmlImport'
 import { useSettingsStore } from '@/stores/settings'
@@ -30,7 +31,7 @@ async function mountWith(initial: UpdateStatus): Promise<VueWrapper> {
       return () => undefined
     })
   } as never
-  ;(window as unknown as { api: Partial<RavenApi> }).api = { update: bridge }
+  setBridge({ update: bridge })
   await useUpdateStore().init()
   const wrapper = mount(AboutSettings, { attachTo: document.body })
   await flushPromises()
@@ -50,7 +51,7 @@ beforeEach(async () => {
 afterEach(() => {
   vi.useRealTimers()
   document.body.innerHTML = ''
-  delete (window as unknown as { api?: unknown }).api
+  resetBridge()
 })
 
 describe('AboutSettings', () => {

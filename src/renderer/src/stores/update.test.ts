@@ -1,11 +1,12 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { RavenApi } from '@shared/types'
 import type { UpdatePhase, UpdateStatus } from '@shared/update'
+import { resetBridge, setBridge } from '@/lib/bridge/port'
 import { createMemoryBackend } from '@/lib/persist'
 import { useOpmlImportStore } from './opmlImport'
 import { useSettingsStore } from './settings'
+import { WEB_UPDATE_STATUS } from '@/lib/bridge/web'
 import { useUpdateStore } from './update'
 
 const status = (phase: UpdatePhase, over: Partial<UpdateStatus> = {}): UpdateStatus =>
@@ -24,7 +25,7 @@ function fakeBridge(initial: UpdateStatus = status({ phase: 'idle', lastCheckedA
       return () => undefined
     })
   }
-  ;(window as unknown as { api: Partial<RavenApi> }).api = { update } as Partial<RavenApi>
+  setBridge({ update })
   return { update, emit: (s: UpdateStatus) => listener(s) }
 }
 
@@ -34,7 +35,7 @@ beforeEach(async () => {
 })
 
 afterEach(() => {
-  delete (window as unknown as { api?: unknown }).api
+  resetBridge()
 })
 
 describe('update store', () => {
@@ -133,5 +134,37 @@ describe('update store', () => {
     const store = useUpdateStore()
     await store.init()
     expect(store.status.phase).toBe('disabled')
+  })
+
+  // Characterisation (spec-bridge-capabilities, rows 7, 8 and 11): behaviour as it is today.
+  it('sends the update prefs as a copy structured clone accepts (main keeps only autoCheck)', async () => {
+    const { update } = fakeBridge()
+    await useUpdateStore().init()
+    const sent = update.setPrefs.mock.calls[0][0 as never] as unknown
+    expect(sent).toEqual({ autoCheck: true })
+    expect(() => structuredClone(sent)).not.toThrow()
+    useSettingsStore().state.updates.autoCheck = false
+    await nextTick()
+    expect(() => structuredClone(update.setPrefs.mock.calls.at(-1)?.[0 as never])).not.toThrow()
+  })
+
+  it('under dev:web shows the web status and its actions are harmless no-ops', async () => {
+    expect((window as unknown as { api?: unknown }).api).toBeUndefined()
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const store = useUpdateStore()
+      await store.init()
+      expect(store.status).toEqual(WEB_UPDATE_STATUS)
+      expect(store.offer).toBeNull()
+      await expect(store.check()).resolves.toBeUndefined()
+      await expect(store.install()).resolves.toBeUndefined()
+      await expect(store.openReleasePage()).resolves.toBeUndefined()
+      useSettingsStore().state.updates.autoCheck = false
+      await nextTick()
+      expect(store.status).toEqual(WEB_UPDATE_STATUS)
+      expect(error).not.toHaveBeenCalled()
+    } finally {
+      error.mockRestore()
+    }
   })
 })

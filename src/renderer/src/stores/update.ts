@@ -2,7 +2,8 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import type { UpdateStatus } from '@shared/update'
 import { mirrorSetting, type MirroredSetting } from '@/lib/mirrorSetting'
-import { WEB_UPDATE_STATUS, updateBridge } from '@/lib/backend'
+import { bridge as port } from '@/lib/bridge/port'
+import { WEB_UPDATE_STATUS } from '@/lib/bridge/web'
 import { useOpmlImportStore } from './opmlImport'
 import { useSettingsStore } from './settings'
 
@@ -18,7 +19,7 @@ export const useUpdateStore = defineStore('update', () => {
   const settings = useSettingsStore()
   const importer = useOpmlImportStore()
   const status = ref<UpdateStatus>({ ...WEB_UPDATE_STATUS })
-  let bridge = updateBridge()
+  let bridge = port().update
   let stopListening: (() => void) | null = null
   let mirror: MirroredSetting | null = null
 
@@ -33,7 +34,7 @@ export const useUpdateStore = defineStore('update', () => {
 
   async function init(): Promise<void> {
     dispose()
-    bridge = updateBridge()
+    bridge = port().update
     try {
       status.value = await bridge.status()
     } catch (error) {

@@ -15,7 +15,9 @@ import type { CodedError } from './errors'
 import type { LocaleCode } from './i18n/locales'
 import type { UiLocale } from './i18n/pseudo'
 import type { AccountSyncStatus, SyncAccountRef, VerifyInput } from './sync/types'
-import type { UpdatePrefs, UpdateStatus } from './update'
+import type { BRIDGE } from './bridge/capabilities'
+import type { ApiOfAll } from './bridge/expose'
+import type { UpdatePrefs } from './update'
 
 export type ThemeMode = 'system' | 'light' | 'dark'
 
@@ -373,8 +375,11 @@ export type SaveFileResult =
 
 export type SecretResult = { ok: true } | { ok: false; error: 'unavailable' | 'invalid-name' }
 
-/** Surface the preload script exposes on window.api. */
-export interface RavenApi {
+/**
+ * What the preload exposes. The capabilities declared in `bridge/capabilities.ts` (update,
+ * refresh, proxy so far) derive from their declarations; the rest is still written out here.
+ */
+export type RavenApi = ApiOfAll<typeof BRIDGE> & {
   platform: 'darwin' | 'linux' | 'win32' | 'web' | (string & {})
   store: {
     read(key: string): Promise<unknown>
@@ -389,21 +394,6 @@ export interface RavenApi {
   library: LibraryBackend
   /** Why the library opened empty or fresh, or null when it opened normally. */
   libraryProblem(): Promise<LibraryProblem | null>
-  /** Background refresh, owned by the main process. Absent under dev:web, which has none. */
-  refresh: {
-    /** Refreshes the Local library now, or joins the run already going. */
-    now(): Promise<void>
-    status(): Promise<RefreshStatus>
-    /** Calls back on every change of a run's progress; returns the way to stop listening. */
-    onStatus(listener: (status: RefreshStatus) => void): () => void
-    /** Tells the main process the schedule, at startup and whenever the reader changes it. */
-    setPrefs(prefs: RefreshPrefs): Promise<void>
-  }
-  /** The proxy, applied by the main process to every request. Absent under dev:web, which has none. */
-  proxy: {
-    /** Tells the main process the choice, at startup and whenever the reader changes it or its password. */
-    setPrefs(prefs: ProxyPrefs): Promise<void>
-  }
   /** Bring-your-own-key AI. The main process holds the keys; the renderer can write one only through saveKey. */
   ai: {
     status(): Promise<AiStatus>
@@ -423,23 +413,6 @@ export interface RavenApi {
     summaryFor(articleId: string): Promise<SummaryRecord | null>
     /** Calls back on every job event; returns the way to stop listening. */
     onJob(listener: (event: AiJobEvent) => void): () => void
-  }
-  /**
-   * Application updates, owned by the main process. Absent under dev:web, which has none. No
-   * call takes an address: the release page is built in main from the version it found.
-   */
-  update: {
-    status(): Promise<UpdateStatus>
-    /** Checks now, or joins the check already running. Works with automatic checks off. */
-    check(): Promise<void>
-    /** Restarts into a downloaded update; ignored unless one is ready. */
-    install(): Promise<void>
-    /** Tells the main process the update preferences, at startup and whenever they change. */
-    setPrefs(prefs: UpdatePrefs): Promise<void>
-    /** Opens the release page of the version on offer, or of the running version. */
-    openReleasePage(): Promise<void>
-    /** Calls back on every status change; returns the way to stop listening. */
-    onStatus(listener: (status: UpdateStatus) => void): () => void
   }
   /** Account sync, owned by the main process. The secret goes out through verifyAndSave once and never comes back. */
   sync: {

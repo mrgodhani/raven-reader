@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ravenApi } from '@/lib/backend'
+import { bridge, isDesktop as desktop } from '@/lib/bridge/port'
 import { mirrorSetting, type MirroredSetting } from '@/lib/mirrorSetting'
 import { useSettingsStore } from './settings'
 
@@ -15,11 +15,11 @@ export const useProxyStore = defineStore('proxy', () => {
   let mirror: MirroredSetting | null = null
 
   /** Whether a main process is there to apply the proxy (false under dev:web). */
-  const isDesktop = (): boolean => ravenApi()?.proxy !== undefined
+  const isDesktop = (): boolean => desktop('proxy')
 
   /** Sends the saved choice now, even if nothing changed. A failure is logged, never thrown. */
   function push(): void {
-    const api = ravenApi()?.proxy
+    const api = bridge().proxy
     if (!api) return
     // Plain data: Pinia state is a Proxy, which Electron's IPC can't clone.
     const sent = mirror ? mirror.push() : Promise.resolve(api.setPrefs({ ...settings.state.proxy }))
@@ -28,7 +28,7 @@ export const useProxyStore = defineStore('proxy', () => {
 
   function init(): void {
     dispose()
-    const api = ravenApi()?.proxy
+    const api = bridge().proxy
     if (!api) return
     mirror = mirrorSetting({
       label: 'proxy settings',

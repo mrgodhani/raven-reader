@@ -2,7 +2,6 @@
 // settings mirror, which rebuilds it from known fields. The release page is built here from the
 // version the service found, so the renderer never hands the main process an address to open.
 // Status reaches every window through the service's broadcast ('update:status').
-import type { IpcMain } from 'electron'
 import { releasePageUrl, type UpdateStatus } from '../../shared/update'
 import type { UpdateService } from './service'
 
@@ -31,12 +30,4 @@ export function createUpdateHandlers(
       await openExternal(releasePageUrl(version))
     }
   }
-}
-
-export function registerUpdateIpc(ipc: Pick<IpcMain, 'handle'>, handlers: UpdateHandlers): void {
-  ipc.handle('update:status', () => handlers.status())
-  ipc.handle('update:check', () => handlers.check())
-  ipc.handle('update:install', () => handlers.install())
-  ipc.handle('update:setPrefs', (_event, value: unknown) => handlers.setPrefs(value))
-  ipc.handle('update:openReleasePage', () => handlers.openReleasePage())
 }

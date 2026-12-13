@@ -1,5 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { RavenApi } from '../shared/types'
+import { BRIDGE } from '../shared/bridge/capabilities'
+import { exposeBridge } from '../shared/bridge/expose'
 
 // A narrow, typed bridge. The renderer never gets raw ipcRenderer or Node access.
 const api: RavenApi = {
@@ -30,37 +32,8 @@ const api: RavenApi = {
     setLastRefreshAt: (iso) => ipcRenderer.invoke('library:setLastRefreshAt', iso),
     removeAccountData: (accountId) => ipcRenderer.invoke('library:removeAccountData', accountId)
   },
-  refresh: {
-    now: () => ipcRenderer.invoke('refresh:now'),
-    status: () => ipcRenderer.invoke('refresh:status'),
-    onStatus: (listener) => {
-      const handler = (_event: unknown, status: Parameters<typeof listener>[0]): void =>
-        listener(status)
-      ipcRenderer.on('refresh:status', handler)
-      return () => {
-        ipcRenderer.removeListener('refresh:status', handler)
-      }
-    },
-    setPrefs: (prefs) => ipcRenderer.invoke('refresh:setPrefs', prefs)
-  },
-  proxy: {
-    setPrefs: (prefs) => ipcRenderer.invoke('proxy:setPrefs', prefs)
-  },
-  update: {
-    status: () => ipcRenderer.invoke('update:status'),
-    check: () => ipcRenderer.invoke('update:check'),
-    install: () => ipcRenderer.invoke('update:install'),
-    setPrefs: (prefs) => ipcRenderer.invoke('update:setPrefs', prefs),
-    openReleasePage: () => ipcRenderer.invoke('update:openReleasePage'),
-    onStatus: (listener) => {
-      const handler = (_event: unknown, status: Parameters<typeof listener>[0]): void =>
-        listener(status)
-      ipcRenderer.on('update:status', handler)
-      return () => {
-        ipcRenderer.removeListener('update:status', handler)
-      }
-    }
-  },
+  // Generated from the declarations; the rest move onto the form one capability at a time.
+  ...exposeBridge(ipcRenderer, BRIDGE),
   ai: {
     status: () => ipcRenderer.invoke('ai:status'),
     setPrefs: (prefs) => ipcRenderer.invoke('ai:setPrefs', prefs),
