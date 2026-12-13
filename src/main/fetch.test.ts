@@ -387,6 +387,59 @@ describe('fetchText', () => {
     expect(sneaky).toHaveBeenCalledTimes(1)
   })
 
+  it.each([
+    ['[::ffff:7f00:1]', 'loopback'],
+    ['[::ffff:a9fe:a9fe]', 'cloud metadata']
+  ])('refuses the hex IPv4-mapped IPv6 literal %s (%s) without fetching', async (host) => {
+    const fetchImpl = vi.fn().mockResolvedValue(stubResponse('<rss/>'))
+    const result = await fetchText(`http://${host}:8080/feed`, { fetchImpl })
+    expect(result).toMatchObject({ ok: false, error: { code: 'private-network' } })
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
+
+  it('refuses a redirect to a hex IPv4-mapped IPv6 literal at that hop', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(null, { status: 302, headers: { location: 'http://[::ffff:7f00:1]/' } })
+      )
+      .mockResolvedValue(stubResponse('<rss/>'))
+    expect(await fetchText('https://site.example/feed', { fetchImpl })).toMatchObject({
+      ok: false,
+      error: { code: 'private-network' }
+    })
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+  })
+
+  it('fetches a typed hex-mapped literal, but scopes it to that exact host on redirect', async () => {
+    const ok = vi.fn().mockResolvedValue(stubResponse('<rss/>'))
+    expect(
+      await fetchText('http://[::ffff:7f00:1]:8080/feed', { fetchImpl: ok, allowPrivate: true })
+    ).toMatchObject({ ok: true })
+    expect(ok).toHaveBeenCalledTimes(1)
+
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(null, { status: 302, headers: { location: 'http://[::ffff:a00:1]/' } })
+      )
+      .mockResolvedValue(stubResponse('<rss/>'))
+    expect(
+      await fetchText('http://[::ffff:7f00:1]:8080/feed', { fetchImpl, allowPrivate: true })
+    ).toMatchObject({ ok: false, error: { code: 'private-network' } })
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+  })
+
+  it('matches a bracketed IPv6 scoped host against the hop hostname', async () => {
+    // guardedLookup never runs for a literal IP, so the bracket form there does not matter; this
+    // pins that the typed host and each hop's URL.hostname compare equal.
+    const fetchImpl = vi.fn().mockResolvedValue(stubResponse('<rss/>'))
+    expect(
+      await fetchText('http://[fd00::1]/feed', { fetchImpl, allowPrivate: true })
+    ).toMatchObject({ ok: true })
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+  })
+
   it('gives up after too many redirects', async () => {
     const loop = vi.fn(
       async () =>
@@ -472,6 +525,29 @@ describe('private access stays with the address the reader gave', () => {
       lookup('other.example', {}, (e) => resolve(e))
     )
     expect(err?.code).toBe('RAVEN_PRIVATE')
+  })
+})
+
+describe('fetchText on a real connection', () => {
+  afterEach(() => {
+    useProxyRouter(null)
+  })
+
+  it('refuses an IPv4-mapped IPv6 loopback address without connecting', async () => {
+    let requests = 0
+    const server = createServer((_req, res) => {
+      requests += 1
+      res.end('<html></html>')
+    })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    try {
+      const { port } = server.address() as AddressInfo
+      const result = await fetchText(`http://[::ffff:7f00:1]:${port}/feed`)
+      expect(result).toMatchObject({ ok: false, error: { code: 'private-network' } })
+      expect(requests).toBe(0)
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()))
+    }
   })
 })
 

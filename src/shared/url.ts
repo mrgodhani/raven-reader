@@ -101,6 +101,12 @@ export function isPrivateHost(hostname: string): boolean {
     if (/^fe[89ab][0-9a-f]?:/.test(host)) return true
     const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(host)
     if (mapped) return isPrivateHost(mapped[1])
+    // URL rewrites the dotted form to hex (::ffff:7f00:1), so decode that to IPv4 too.
+    const hex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(host)
+    if (hex) {
+      const [hi, lo] = [parseInt(hex[1], 16), parseInt(hex[2], 16)]
+      return isPrivateHost(`${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`)
+    }
   }
   return false
 }

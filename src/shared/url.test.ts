@@ -87,6 +87,33 @@ describe('isPrivateHost', () => {
     }
   })
 
+  it('flags the hex form of an IPv4-mapped IPv6 address, which is what URL produces', () => {
+    for (const host of [
+      '[::ffff:7f00:1]',
+      '::ffff:7f00:1',
+      '[::ffff:a00:1]',
+      '[::ffff:c0a8:101]',
+      '[::ffff:a9fe:a9fe]',
+      '[::FFFF:7F00:1]',
+      '[::ffff:127.0.0.1]'
+    ]) {
+      expect(isPrivateHost(host), host).toBe(true)
+    }
+  })
+
+  it('leaves public IPv4-mapped IPv6 addresses alone', () => {
+    for (const host of ['[::ffff:808:808]', '[::ffff:5db8:d822]']) {
+      expect(isPrivateHost(host), host).toBe(false)
+    }
+  })
+
+  it('answers for a mapped address as it does for the dotted IPv4, as URL spells it', () => {
+    for (const dotted of ['127.0.0.1', '10.1.2.3', '192.168.0.9', '169.254.169.254', '8.8.8.8']) {
+      const { hostname } = new URL(`http://[::ffff:${dotted}]/`)
+      expect(isPrivateHost(hostname), hostname).toBe(isPrivateHost(dotted))
+    }
+  })
+
   it('leaves public hosts alone', () => {
     for (const host of [
       'vox.com',
