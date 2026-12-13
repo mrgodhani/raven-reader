@@ -1,9 +1,9 @@
-import { lookup as dnsLookup, type LookupAddress } from 'node:dns'
 import type { LookupFunction } from 'node:net'
 import { Agent, fetch as undiciFetch } from 'undici'
 import type { CodedError } from '../shared/errors'
 import type { FetchResult } from '../shared/types'
 import { isPrivateHost, isSafeExternalUrl } from '../shared/url'
+import { RAVEN_PRIVATE, guardedLookup } from './net/address'
 import { ProxyConfigError, proxyErrorCode } from './proxy/errors'
 import { proxyRouter } from './proxy/router'
 
@@ -48,42 +48,8 @@ export interface FetchOptions {
 }
 
 const MAX_REDIRECTS = 5
-const PRIVATE_REFUSED = 'RAVEN_PRIVATE'
-
-type LookupCallback = (
-  err: NodeJS.ErrnoException | null,
-  address?: string | LookupAddress[],
-  family?: number
-) => void
-type Resolver = (
-  hostname: string,
-  options: { all: true },
-  callback: (err: NodeJS.ErrnoException | null, addresses: LookupAddress[]) => void
-) => void
-
-/**
- * A DNS lookup for outgoing connections that refuses private and loopback addresses, except for
- * the one host the reader typed (allowedHost). It runs at connect time, so a name can't pass a
- * check and then resolve elsewhere.
- */
-export function guardedLookup(
-  allowedHost: string | null,
-  resolve: Resolver = dnsLookup as unknown as Resolver
-): (hostname: string, options: { all?: boolean }, callback: LookupCallback) => void {
-  return (hostname, options, callback) => {
-    resolve(hostname, { all: true }, (err, addresses) => {
-      if (err) return callback(err)
-      if (hostname !== allowedHost && addresses.some((a) => isPrivateHost(a.address))) {
-        const refused: NodeJS.ErrnoException = new Error('Refused a local-network address')
-        refused.code = PRIVATE_REFUSED
-        return callback(refused)
-      }
-      if (options.all) return callback(null, addresses)
-      const [first] = addresses
-      return callback(null, first.address, first.family)
-    })
-  }
-}
+// The guard lives in net/address.ts; it is re-exported so existing imports keep working.
+export { guardedLookup }
 
 const agents = new Map<string | null, Agent>()
 function agentFor(allowedHost: string | null): Agent {
@@ -291,7 +257,7 @@ export async function fetchText(url: string, options: FetchOptions = {}): Promis
     }
     return fail({ code: 'too-many-redirects' }, 0, current)
   } catch (error) {
-    if (causeCode(error) === PRIVATE_REFUSED) return fail({ code: 'private-network' })
+    if (causeCode(error) === RAVEN_PRIVATE) return fail({ code: 'private-network' })
     if (error instanceof ProxyConfigError) return fail({ code: 'proxy-config' })
     if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
       return fail({ code: 'timeout' })

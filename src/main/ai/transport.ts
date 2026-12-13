@@ -2,14 +2,12 @@
 // no redirects, hard limits and an AbortSignal. Request headers (which carry the key) are never
 // put in an error: everything thrown here is a TransportHttpError or a TransportFailure, built
 // from a status or a code and nothing else.
-import type { LookupFunction } from 'node:net'
-import { Agent, request, type Dispatcher } from 'undici'
+import { request, type Dispatcher } from 'undici'
 import { AI_PROVIDERS } from '../../shared/ai/types'
 import { PROVIDER_INFO } from '../../shared/ai/providers'
 import type { CodedError } from '../../shared/errors'
-import { guardedLookup } from '../fetch'
-import { ProxyConfigError, proxyErrorCode } from '../proxy/errors'
-import { proxyRouter } from '../proxy/router'
+import { BodyTooLarge, cappedChunks, readCapped as readCappedBytes } from '../net/body'
+import { openLease } from '../net/lease'
 import type { HttpRequest, SseEvent } from './adapters/types'
 import { parseSse } from './sse'
 
@@ -154,15 +152,10 @@ function createGuard(
   }
 }
 
+/** The body as text, or null when it is over the cap. */
 async function readCapped(body: AsyncIterable<Uint8Array>, max: number): Promise<string | null> {
-  const parts: Uint8Array[] = []
-  let size = 0
-  for await (const chunk of body) {
-    size += chunk.byteLength
-    if (size > max) return null
-    parts.push(chunk)
-  }
-  return new TextDecoder().decode(Buffer.concat(parts))
+  const bytes = await readCappedBytes(body, max, 'null')
+  return bytes === null ? null : new TextDecoder().decode(bytes)
 }
 
 function parseBody(text: string | null): unknown {
@@ -175,33 +168,27 @@ function parseBody(text: string | null): unknown {
 }
 
 /**
- * The real send. With a `dispatcher` (tests) it uses that; otherwise each request picks its own
+ * The real send. With a `dispatcher` (tests) it uses that; otherwise each request leases its own
  * connection: direct through the guarded lookup, or the reader's proxy. A proxy that is wanted and
  * can't be used is a coded failure, never a direct connection.
  */
 function defaultSend(dispatcher: Dispatcher | undefined, limits: TransportLimits): Send {
-  let direct: Agent | undefined
-  const directAgent = (): Agent =>
-    (direct ??= new Agent({
-      connect: {
-        lookup: guardedLookup(null) as unknown as LookupFunction,
-        timeout: limits.connectMs
-      }
-    }))
   return async (req, signal) => {
-    let proxied = false
+    // The guard owns the time limits, so the lease has no deadline of its own; its "caller" is the
+    // guard's signal, which also fires for a guard timeout or the real caller.
+    const lease = openLease(
+      new URL(req.url),
+      { privateHost: null, connectMs: limits.connectMs },
+      { caller: signal, dispatcher }
+    )
     try {
-      let use = dispatcher
-      if (!use) {
-        const choice = await proxyRouter().choose(req.url, directAgent)
-        use = choice.dispatcher
-        proxied = choice.proxied
-      }
+      const { dispatcher: use } = await lease.route()
       const res = await request(req.url, {
         method: req.method,
         headers: req.headers,
         body: req.body,
         dispatcher: use,
+        // The guard's signal, not the lease's, so the body stays tied to the guard after we return.
         signal,
         // undici's request() follows no redirects, so a 3xx comes back as a status. The guard owns the
         // time limits; undici's own are left wide.
@@ -219,10 +206,12 @@ function defaultSend(dispatcher: Dispatcher | undefined, limits: TransportLimits
         }
       }
     } catch (error) {
-      if (error instanceof ProxyConfigError) throw new TransportFailure({ code: 'proxy-config' })
-      const code = proxied && !signal.aborted ? proxyErrorCode(error) : null
-      if (code) throw new TransportFailure({ code })
-      throw error
+      const code = lease.classify(error)
+      // The guard's signal fired (a timeout or the caller): the guard decides which.
+      if (code === 'caller-abort') throw error
+      throw new TransportFailure({ code })
+    } finally {
+      lease.release()
     }
   }
 }
@@ -234,12 +223,14 @@ export function createTransport(
   const send = options.send ?? defaultSend(options.dispatcher, limits)
 
   async function* bytesOf(res: RawResponse, guard: Guard, max: number): AsyncGenerator<Uint8Array> {
-    let size = 0
-    for await (const chunk of res.body) {
-      guard.touch()
-      size += chunk.byteLength
-      if (size > max) throw new TransportFailure({ code: 'too-large' })
-      yield chunk
+    try {
+      for await (const chunk of cappedChunks(res.body, max)) {
+        guard.touch()
+        yield chunk
+      }
+    } catch (error) {
+      if (error instanceof BodyTooLarge) throw new TransportFailure({ code: 'too-large' })
+      throw error
     }
   }
 

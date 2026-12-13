@@ -30,7 +30,9 @@ function chain(error: unknown): { code?: string; message?: string }[] {
   const out: { code?: string; message?: string }[] = []
   let current: unknown = error
   for (let depth = 0; depth < 5 && current instanceof Error; depth++) {
-    out.push({ code: (current as { code?: string }).code, message: current.message })
+    // Only a string code is read: a DOMException (an abort reason) carries a numeric one.
+    const code = (current as { code?: unknown }).code
+    out.push({ code: typeof code === 'string' ? code : undefined, message: current.message })
     current = current.cause
   }
   return out

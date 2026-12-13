@@ -15,7 +15,7 @@ import {
   SYNC_TIMEOUT_MS
 } from '../../shared/sync/types'
 import { isPrivateHost } from '../../shared/url'
-import { guardedLookup } from '../fetch'
+import { RAVEN_PRIVATE, guardedLookup } from '../net/address'
 import { ProxyConfigError, proxyErrorCode } from '../proxy/errors'
 import { proxyRouter } from '../proxy/router'
 import type { AuthOption, AuthStrategy } from './auth/types'
@@ -55,8 +55,6 @@ export interface SyncTransportOptions {
 
 const USER_AGENT = 'RavenReader/1.0 (+https://ravenreader.app)'
 const ACCEPT = 'application/json, text/plain;q=0.9, */*;q=0.5'
-/** The code `guardedLookup` in fetch.ts gives a refused local-network address. */
-const PRIVATE_REFUSED = 'RAVEN_PRIVATE'
 const MAX_RETRY_AFTER_MS = 24 * 60 * 60_000
 const TIMEOUT_CODES = new Set([
   'UND_ERR_HEADERS_TIMEOUT',
@@ -384,7 +382,7 @@ export function createSyncTransport(options: SyncTransportOptions): SyncHttp {
       const proxyCode = viaProxy ? proxyErrorCode(error) : null
       if (proxyCode) throw fail({ code: proxyCode })
       if (codes.some((c) => TIMEOUT_CODES.has(c))) throw fail({ code: 'timeout' })
-      if (codes.includes(PRIVATE_REFUSED)) throw fail({ code: 'private-network' })
+      if (codes.includes(RAVEN_PRIVATE)) throw fail({ code: 'private-network' })
       throw fail({ code: 'network' })
     } finally {
       clearTimeout(timer)

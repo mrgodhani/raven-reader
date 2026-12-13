@@ -1,7 +1,7 @@
 // @vitest-environment node
 import type { LookupAddress } from 'node:dns'
 import { inspect } from 'node:util'
-import { MockAgent } from 'undici'
+import { MockAgent, errors } from 'undici'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   DEFAULT_RETRY_AFTER_MS,
@@ -16,6 +16,7 @@ import { basicAuth } from './auth/basic'
 import { tokenHeaderAuth } from './auth/tokenHeader'
 import type { AuthStrategy } from './auth/types'
 import type { SyncRequest } from './protocols/types'
+import { defaultTransportFor } from './service'
 import {
   SyncHttpError,
   createSyncTransport,
@@ -25,6 +26,19 @@ import {
 } from './transport'
 
 const ORIGIN = 'https://sync.example.test'
+
+// The one public user server a test connects to for real: its lookup never answers, so no DNS
+// query leaves the machine and the connect can only be ended by the test's own signal. Every
+// other name resolves for real (only localhost is used).
+const HANGING_NAME = 'miniflux.example.test'
+vi.mock('node:dns', async (importOriginal) => {
+  const real = await importOriginal<typeof import('node:dns')>()
+  const lookup = ((host: string, ...rest: unknown[]) => {
+    if (host === HANGING_NAME) return
+    return (real.lookup as (...args: unknown[]) => void)(host, ...rest)
+  }) as typeof real.lookup
+  return { ...real, default: { ...real, lookup }, lookup }
+})
 const USER = 'reader@example.com'
 const SECRET = 'hunter2-SECRET-ü-0123456789'
 const BASIC = Buffer.from(`${USER}:${SECRET}`, 'utf8').toString('base64')
@@ -1105,5 +1119,81 @@ describe('sync transport: strategies that sign in and write tokens', () => {
     agent.get(ORIGIN).intercept({ path: '/y', method: 'GET' }).reply(200, 'ok')
     await leaving.request(get('/y'))
     expect(codeOf(escaped)).toEqual({ code: 'not-web-address' })
+  })
+})
+
+describe('characterisation: sync transport', () => {
+  afterEach(() => {
+    useProxyRouter(null)
+  })
+
+  it('connects directly to a public user server and never asks the router', async () => {
+    const router = createProxyRouter({
+      getPassword: async () => undefined,
+      resolveSystem: async () => 'DIRECT'
+    })
+    router.setPrefs({
+      mode: 'manual',
+      protocol: 'http',
+      host: '127.0.0.1',
+      port: 9,
+      username: '',
+      hasPassword: false,
+      bypass: ''
+    })
+    const choose = vi.spyOn(router, 'choose')
+    useProxyRouter(router)
+    try {
+      // Frozen by spec contract 22; a delta spec will route public servers through the proxy.
+      // Built the way production builds it: the user's host is scoped, so it is always direct.
+      const stop = new AbortController()
+      const http = defaultTransportFor(
+        {
+          id: 'miniflux-c3',
+          service: 'miniflux',
+          serverUrl: `https://${HANGING_NAME}`,
+          username: ''
+        },
+        SECRET,
+        stop.signal
+      )
+      // The name's lookup never answers; stop the request ourselves. The router is asked, or not,
+      // before any connection is tried.
+      setTimeout(() => stop.abort(), 100)
+      await caught(http.request(get('/x')))
+      expect(choose).not.toHaveBeenCalled()
+    } finally {
+      await router.close()
+    }
+  })
+
+  it('restarts the deadline for the one retry after a 401', async () => {
+    vi.useFakeTimers()
+    const slow = SYNC_TIMEOUT_MS - 2_000
+    agent.get(ORIGIN).intercept({ path: '/x', method: 'GET' }).reply(401, 'no').delay(slow)
+    agent
+      .get(ORIGIN)
+      .intercept({ path: '/x', method: 'GET' })
+      .reply(200, { ok: 1 }, JSON_TYPE)
+      .delay(slow)
+    const auth: AuthStrategy = {
+      apply: (headers) => {
+        headers.authorization = 'Session token=t'
+      },
+      onUnauthorized: async () => true
+    }
+    const result = make({ auth }).request(get('/x'))
+    // Together the two exchanges take longer than one deadline; each is within its own.
+    await vi.advanceTimersByTimeAsync(slow * 2 + 100)
+    expect((await result).body).toEqual({ ok: 1 })
+  })
+
+  it('maps a direct connect timeout to timeout', async () => {
+    agent
+      .get(ORIGIN)
+      .intercept({ path: '/x', method: 'GET' })
+      .replyWithError(new errors.ConnectTimeoutError('Connect Timeout Error'))
+    const e = await caught(make().request(get('/x')))
+    expect(codeOf(e)).toEqual({ code: 'timeout' })
   })
 })

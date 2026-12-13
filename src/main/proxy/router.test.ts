@@ -184,4 +184,11 @@ describe('proxyErrorCode', () => {
     expect(proxyErrorCode(new Error('boom'))).toBeNull()
     expect(proxyErrorCode(Object.assign(new Error('x'), { name: 'TimeoutError' }))).toBeNull()
   })
+
+  it('reads only string codes, so an abort reason with a numeric code is not the proxy’s', () => {
+    // A DOMException's code is a number; an abort reason can sit anywhere in the cause chain.
+    const reason = new DOMException('The operation timed out', 'TimeoutError')
+    expect(proxyErrorCode(reason)).toBeNull()
+    expect(proxyErrorCode(new TypeError('fetch failed', { cause: reason }))).toBeNull()
+  })
 })

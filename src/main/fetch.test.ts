@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createServer } from 'node:http'
+import { errors } from 'undici'
 import type { AddressInfo } from 'node:net'
 import type { ProxyPrefs } from '../shared/types'
 import { fetchText, guardedLookup } from './fetch'
@@ -678,3 +679,86 @@ async function startRedirector(to: string): Promise<{ port: number; close(): Pro
     close: () => new Promise((resolve) => server.close(() => resolve()))
   }
 }
+
+describe('characterisation: fetchText', () => {
+  afterEach(() => {
+    useProxyRouter(null)
+  })
+
+  it('keeps one deadline across a redirect and a slow body', async () => {
+    const timers = new Set<NodeJS.Timeout>()
+    const server = createServer((req, res) => {
+      if (req.url === '/first') {
+        // No single phase is long, and the body is finite: a deadline per hop (500 ms each) would
+        // succeed. The redirect takes 350 ms, then the body 400 ms more: 750 ms in all.
+        timers.add(setTimeout(() => res.writeHead(302, { location: '/second' }).end(), 350))
+        return
+      }
+      res.writeHead(200, { 'content-type': 'text/plain' })
+      res.write('x')
+      let left = 3
+      const tick = setInterval(() => {
+        if (left-- > 0) res.write('x')
+        else {
+          clearInterval(tick)
+          res.end()
+        }
+      }, 100)
+      timers.add(tick as unknown as NodeJS.Timeout)
+      res.on('close', () => clearInterval(tick))
+    })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    try {
+      const { port } = server.address() as AddressInfo
+      const started = Date.now()
+      const result = await fetchText(`http://127.0.0.1:${port}/first`, {
+        allowPrivate: true,
+        timeoutMs: 500
+      })
+      expect(result).toMatchObject({ ok: false, status: 0, error: { code: 'timeout' } })
+      expect(Date.now() - started).toBeLessThan(2_000)
+    } finally {
+      for (const t of timers) clearTimeout(t)
+      server.closeAllConnections()
+      await new Promise<void>((resolve) => server.close(() => resolve()))
+    }
+  })
+
+  it('reads a 3xx with no Location as a response, not an error', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(new Response('moved', { status: 302 }))
+    const result = await fetchText('https://site.example/feed', { fetchImpl })
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+    expect(result).toMatchObject({ ok: false, status: 302, body: 'moved' })
+    expect(result).not.toHaveProperty('error')
+  })
+
+  it('sends the validators to a redirect hop on the same origin', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(null, { status: 302, headers: { location: '/moved/feed' } })
+      )
+      .mockResolvedValueOnce(stubResponse('<rss/>'))
+    await fetchText('https://site.example/feed', {
+      fetchImpl,
+      ifNoneMatch: '"abc"',
+      ifModifiedSince: 'Mon, 30 Nov 2026 10:00:00 GMT'
+    })
+    expect(fetchImpl.mock.calls[1][0]).toBe('https://site.example/moved/feed')
+    expect(fetchImpl.mock.calls[1][1].headers).toMatchObject({
+      'If-None-Match': '"abc"',
+      'If-Modified-Since': 'Mon, 30 Nov 2026 10:00:00 GMT'
+    })
+  })
+
+  it('reports a direct connect timeout as network', async () => {
+    quietWarnings()
+    const connectTimeout = Object.assign(new TypeError('fetch failed'), {
+      cause: new errors.ConnectTimeoutError('Connect Timeout Error')
+    })
+    const fetchImpl = vi.fn().mockRejectedValue(connectTimeout)
+    const result = await fetchText('https://site.example/', { fetchImpl })
+    // Today's value; behaviour change 2 makes this 'timeout'.
+    expect(result).toMatchObject({ ok: false, status: 0, error: { code: 'network' } })
+  })
+})
