@@ -279,6 +279,20 @@ describe('discoverFeeds: scheme', () => {
     expect(allowances(pub).every((a) => a === false)).toBe(true)
   })
 
+  it('skips a feed a public page advertises on an IPv4-mapped IPv6 loopback address', async () => {
+    const page = `<html><head><title>Mapped</title>
+      <link rel="alternate" type="application/rss+xml" href="http://[::ffff:7f00:1]/feed">
+      <link rel="alternate" type="application/rss+xml" href="/feed.xml"></head></html>`
+    const fetchText = fetcher({
+      'https://mapped.example/': respond(page),
+      'https://mapped.example/feed.xml': RSS
+    })
+    const result = await discoverFeeds('mapped.example', fetchText)
+    if (!result.ok) throw new Error(result.error)
+    expect(result.feeds.map((f) => f.url)).toEqual(['https://mapped.example/feed.xml'])
+    expect(fetchText.mock.calls.map((c) => c[0])).not.toContain('http://[::ffff:7f00:1]/feed')
+  })
+
   it('lists one feed once when its address differs only by scheme, www or a trailing slash', async () => {
     const page = `<html><head><title>Twins</title>
       <link rel="alternate" type="application/rss+xml" href="http://twins.example/feed">

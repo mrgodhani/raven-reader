@@ -252,6 +252,15 @@ describe('safety and validity', () => {
     expect(entries.find((e) => e.title === 'Web')?.localNetwork).toBe(false)
   })
 
+  it('refuses a literal IPv6 feed address as not a web address', () => {
+    const parsed = parseOpml(
+      '<opml version="2.0"><body><outline type="rss" text="Mapped" xmlUrl="http://[::ffff:7f00:1]/feed"/></body></opml>'
+    )
+    if (!parsed.ok) throw new Error(parsed.error)
+    expect(parsed.entries).toEqual([])
+    expect(parsed.invalid).toEqual([{ title: 'Mapped', reason: { code: 'not-web-address' } }])
+  })
+
   it('strips characters XML forbids, so one odd title cannot break the export', () => {
     const lib = library()
     lib.feeds[0] = { ...lib.feeds[0], title: 'Grid\u0000 Theory\u0007' }

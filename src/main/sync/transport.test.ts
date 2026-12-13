@@ -180,6 +180,35 @@ describe('sync transport: what it refuses before sending', () => {
     expect(codeOf(other)).toEqual({ code: 'private-network' })
   })
 
+  it('refuses a hex IPv4-mapped IPv6 origin unless it is the scoped host', async () => {
+    const seen = vi.fn()
+    agent
+      .get('https://[::ffff:7f00:1]')
+      .intercept({ path: /.*/, method: 'GET' })
+      .reply(200, () => {
+        seen()
+        return {}
+      })
+      .persist()
+    const e = await caught(make({ origin: 'https://[::ffff:7f00:1]' }).request(get('/api/x')))
+    expect(codeOf(e)).toEqual({ code: 'private-network' })
+    expect(seen).not.toHaveBeenCalled()
+  })
+
+  it.each(['[::ffff:7f00:1]', '::ffff:7f00:1'])(
+    'allows a hex-mapped IPv6 origin scoped as %s',
+    async (allowPrivateHost) => {
+      agent
+        .get('https://[::ffff:7f00:1]')
+        .intercept({ path: '/api/me', method: 'GET' })
+        .reply(200, { ok: true }, JSON_TYPE)
+      const res = await make({ origin: 'https://[::ffff:7f00:1]', allowPrivateHost }).request(
+        get('/api/me')
+      )
+      expect(res.body).toEqual({ ok: true })
+    }
+  )
+
   it.each([
     'v2/x',
     '',
