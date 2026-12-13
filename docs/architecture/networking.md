@@ -1,0 +1,28 @@
+# Networking: fetching, connections and the proxy
+
+Moved out of `CLAUDE.md`, which keeps the rules most tasks need. Sections named in bold (**Persistence**, **Connections**, …) are in the files listed there.
+
+**Fetching** (`src/main/fetch.ts`):
+
+- undici, with redirects followed hop by hop, re-validating each hop. The connection, the DNS guard, the size cap and the failure codes come from `src/main/net/` (see **Connections**): one lease per redirect hop, all under one deadline for the whole fetch.
+- The connect-time DNS guard (`guardedLookup`, in `src/main/net/address.ts` and re-exported by `fetch.ts`) refuses private and loopback addresses, except for the exact host the user typed (`allowPrivate` is scoped to that one host). It guards direct connections only: through a proxy the proxy resolves the name, so only the host-name check (`isPrivateHost`) applies (see **Proxy**).
+- Size caps and timeouts.
+- URL safety helpers live in `src/shared/url.ts`.
+- With `expect: 'page'` (full article) the `Accept` header asks for HTML first, and the body is decoded by the HTTP charset, else a `<meta charset>` or `http-equiv` label in the first bytes, else UTF-8. Feeds keep the header-or-UTF-8 rule.
+
+**Connections** (`src/main/net/`, `spec/SPEC-guarded-connection.md`). The one module every network client (`fetchText`, the sync transport, the AI transport) connects through. It has no Electron imports.
+
+- `address.ts`: `guardedLookup`, `RAVEN_PRIVATE` (the one code a refused local address carries) and `isPrivateAddress`. A new private range is a change in `src/shared/url.ts`.
+- `body.ts`: `readCapped`, the one capped body reader (`truncate` keeps the cap, `fail` throws `BodyTooLarge`, `null` gives up quietly), and `cappedChunks` for streams.
+- `classify.ts`: `classifyFailure` turns any failure into a Raven code in one fixed order: caller abort, `too-large`, `proxy-config`, the deadline (`timeout`), a proxy code (only on a proxied route), a timeout in the cause chain, `private-network`, then `network`. A new proxy failure code is a change in `src/main/proxy/errors.ts`.
+- `lease.ts`: `openLease(url, scope, timing)` returns `{ signal, route(), classify, release }`. It joins the deadline and the caller's signal into one signal and asks the router once per lease. The scoped host (`privateHost`) is always direct and never goes to the router. Node never calls `lookup` for an IP literal, so a private literal that isn't the scoped host is refused by the lease itself. When a proxy is wanted it never falls back to direct. Direct agents are cached per scope.
+- `contract.ts`: `runConnectionContract` is the suite every client's test file runs through a small harness; a client declares only what it doesn't do (for example no caller abort, no private scope).
+
+**Proxy** (`spec/SPEC-proxy.md`, plan in `tasks/plan-proxy.md`). Settings › Proxy (`Settings.proxy`: `mode` none | system | manual, `protocol`, `host`, `port`, `username`, `hasPassword`, `bypass`) is applied by the **main process** to every request, and to Chromium's session for renderer content.
+
+- Pure rules: `src/shared/proxy.ts` (`repairProxyPrefs`, the bypass grammar `parseBypass` / `matchesBypass`, `parseSystemAnswer`, `routeFor(url, prefs, system?)` returning `direct`, `proxy` or `blocked`). Localhost and loopback are always direct; the bypass field only matters in Manual.
+- `src/main/proxy/router.ts` (`createProxyRouter`, `proxyRouter()`, `useProxyRouter`): `choose(url, direct)` returns the caller's own direct dispatcher, or a cached undici `ProxyAgent` / `Socks5ProxyAgent` (credentials read from the secret `proxy.password` when an agent is built; the cache is dropped on every `setPrefs`), or throws `ProxyConfigError`. It is a singleton; the default is direct until `index.ts` installs the real one, so a request path that doesn't ask it ignores the proxy. `fetchText`, the sync transport and the AI transport each ask through their lease (`src/main/net/`), per request and per redirect hop for `fetchText`; a test that passes its own dispatcher or `fetchImpl` skips the router. The address the reader typed with `allowPrivate`, and a sync account's own server host, never go through the proxy. For a user's own server that is every host today, public or private (`defaultTransportFor` scopes it; frozen by contract 22 of `SPEC-guarded-connection`, a follow-up delta will decide how public servers are routed).
+- Failures: `errors.ts` (`proxyErrorCode`) maps undici's tunnel and SOCKS5 failures to `proxy-unreachable`, `proxy-auth` (407, SOCKS5 auth refused) or `proxy-config`, applied only when the route was a proxy. Never fall back to direct.
+- Chromium: `session.ts` (`sessionProxyConfig`, `applyProxyToSession`, `proxyCredentialsFor`) sets `direct`, `system` or fixed servers from the same parsed bypass list; SOCKS5 with a login, or an unusable manual proxy, points at an unresolvable proxy so content is blocked, not loaded directly. The app's `login` handler answers only the configured HTTP(S) proxy.
+- Prefs: the saved choice comes from the startup snapshot (before any window, so a scheduled refresh uses it), and `RavenApi.proxy.setPrefs` (`ipc.ts`) hands what the renderer sends to the settings mirror, which validates it; a mirror subscription applies it to the router and both sessions. The renderer's `stores/proxy.ts` pushes on load and every change. The password never crosses the bridge.
+- Testing: `src/main/proxy/testing/servers.ts` has a fake origin, an HTTP proxy (forwards and CONNECT, optional 407) and a SOCKS5 proxy, all on 127.0.0.1 and forwarding every name to the one origin; tests use made-up host names (not loopback) so the router doesn't send them direct. No test calls a real proxy.
