@@ -124,7 +124,12 @@ export type ArticleMedia =
   | { kind: 'audio'; src: string; type: string; durationSec: number }
   | { kind: 'video'; provider: 'youtube'; videoId: string; durationSec: number }
   | { kind: 'video'; provider: 'file'; src: string; type: string; durationSec: number }
+  /** `videoId` is 1–15 digits; `hash` (unlisted videos) is 6–32 lowercase hex. See `vimeoFrom`. */
+  | { kind: 'video'; provider: 'vimeo'; videoId: string; hash?: string; durationSec: number }
 // durationSec is 0 when the feed doesn't say how long the media runs.
+
+/** A video played in a provider's embedded player, built by Raven from a validated id. */
+export type EmbeddedVideo = Extract<ArticleMedia, { provider: 'youtube' | 'vimeo' }>
 
 export interface Article {
   id: string

@@ -37,6 +37,25 @@ const FEED_TYPE =
 const FEED_HREF = /\.(rss|atom|rdf)$|\.xml$|\/(feed|rss|atom)(\.(xml|json))?\/?$/i
 const FEED_WORDS = /^\s*(rss|atom|feed|rss feed|atom feed|subscribe)\s*$/i
 const YOUTUBE_HOSTS = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com'])
+const VIMEO_HOSTS = new Set(['vimeo.com', 'www.vimeo.com'])
+/** First path segments on vimeo.com that are site sections, not user names. */
+const VIMEO_RESERVED = new Set([
+  'channels',
+  'groups',
+  'showcase',
+  'ondemand',
+  'album',
+  'categories',
+  'watch',
+  'search',
+  'features',
+  'upload',
+  'settings',
+  'log_in',
+  'join'
+])
+/** A conservative Vimeo name; never placed in a URL unless it matches. */
+const VIMEO_NAME = /^[A-Za-z0-9_-]{1,64}$/
 const COMMON_PATHS = [
   '/feed',
   '/rss',
@@ -207,6 +226,24 @@ async function viaRule(
   }
 }
 
+/** The page and feed addresses for a Vimeo channel, group or user, or null when the path names none. */
+function vimeoRule(pathname: string): { site: string; feed: string } | null {
+  const parts = pathname.split('/').filter(Boolean)
+  const [first, name, rest] = parts
+  if (!first) return null
+  const lower = first.toLowerCase()
+  if (lower === 'channels' || lower === 'groups') {
+    if (!name || !VIMEO_NAME.test(name)) return null
+    if (parts.length > 3 || (rest !== undefined && rest !== 'videos')) return null
+    const site = `https://vimeo.com/${lower}/${name}`
+    return { site, feed: `${site}/videos/rss` }
+  }
+  if (VIMEO_RESERVED.has(lower) || !VIMEO_NAME.test(first) || /^\d+$/.test(first)) return null
+  if (parts.length > 2 || (name !== undefined && name !== 'videos')) return null
+  const site = `https://vimeo.com/${first}`
+  return { site, feed: `${site}/videos/rss` }
+}
+
 /** YouTube channel and Apple Podcasts addresses name their feed outright, or can be looked up. */
 async function bySiteRule(start: string, fetchText: Fetcher): Promise<DiscoveryResult | null> {
   const url = new URL(start)
@@ -217,6 +254,16 @@ async function bySiteRule(start: string, fetchText: Fetcher): Promise<DiscoveryR
       title: 'YouTube',
       iconUrl: 'https://www.youtube.com/favicon.ico'
     })
+  }
+  if (VIMEO_HOSTS.has(url.hostname)) {
+    const rule = vimeoRule(url.pathname)
+    if (rule) {
+      return viaRule(fetchText, rule.feed, {
+        url: rule.site,
+        title: 'Vimeo',
+        iconUrl: 'https://vimeo.com/favicon.ico'
+      })
+    }
   }
   const show = /\/id(\d+)(?:[/?#]|$)/.exec(url.pathname)?.[1]
   if (url.hostname === 'podcasts.apple.com' && show) {

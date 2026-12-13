@@ -128,6 +128,40 @@ describe('feeds', () => {
     expect(r.ok && r.state.feeds.find((f) => f.id === r.id)?.kind).toBe('video')
   })
 
+  it.each([
+    ['https://vimeo.com/channels/staffpicks/rss', 'vimeo.com'],
+    ['https://www.vimeo.com/user1234/videos/rss', 'www.vimeo.com']
+  ])('detects Vimeo feeds as video feeds by default (%s)', (url) => {
+    const r = addFeed(fixture(), { url, folderId: null })
+    expect(r.ok && r.state.feeds.find((f) => f.id === r.id)?.kind).toBe('video')
+  })
+
+  it('keeps a title passed in for a Vimeo feed', () => {
+    const r = addFeed(fixture(), {
+      url: 'https://vimeo.com/channels/staffpicks/rss',
+      folderId: null,
+      title: '  Staff Picks  '
+    })
+    expect(r.ok && r.state.feeds.find((f) => f.id === r.id)?.title).toBe('Staff Picks')
+  })
+
+  it.each(['https://notvimeo.com/feed', 'https://vimeo.com.example.org/feed'])(
+    'treats a look-alike host as an article feed (%s)',
+    (url) => {
+      const r = addFeed(fixture(), { url, folderId: null })
+      expect(r.ok && r.state.feeds.find((f) => f.id === r.id)?.kind).toBe('article')
+    }
+  )
+
+  it('keeps an explicit kind over the host default', () => {
+    const r = addFeed(fixture(), {
+      url: 'https://vimeo.com/channels/staffpicks/rss',
+      folderId: null,
+      kind: 'article'
+    })
+    expect(r.ok && r.state.feeds.find((f) => f.id === r.id)?.kind).toBe('article')
+  })
+
   it('refuses invalid and duplicate urls', () => {
     expect(addFeed(fixture(), { url: 'not a url', folderId: null })).toEqual({
       ok: false,

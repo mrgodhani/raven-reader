@@ -24,6 +24,9 @@ const inAccount =
   (item: { accountId?: string }): boolean =>
     (item.accountId ?? 'local') === accountId
 
+// Hosts whose feeds are video by default. Matches the domain itself or a subdomain, never a look-alike.
+const VIDEO_HOST = /(^|\.)(youtube|vimeo)\.com$/
+
 function nameTaken(lib: LibraryMeta, name: string, exceptId?: string): boolean {
   const key = foldName(name)
   const account = lib.folders.find((f) => f.id === exceptId)?.accountId ?? 'local'
@@ -103,7 +106,7 @@ export function addFeed(
       input.siteUrl && isSafeExternalUrl(input.siteUrl) ? input.siteUrl : new URL(url).origin,
     folderId: input.folderId,
     color: colorFor(host),
-    kind: input.kind ?? (/(^|\.)youtube\.com$/.test(host) ? 'video' : 'article'),
+    kind: input.kind ?? (VIDEO_HOST.test(host) ? 'video' : 'article'),
     status: 'ok',
     addedAt: new Date().toISOString(),
     ...(input.iconUrl && isSafeExternalUrl(input.iconUrl) ? { iconUrl: input.iconUrl } : {})
