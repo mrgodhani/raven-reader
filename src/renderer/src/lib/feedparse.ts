@@ -3,6 +3,7 @@
 import { feedKind, mediaFrom, vimeoFrom, type MediaCandidate } from '@shared/media'
 import { clipText } from '@shared/text'
 import type { ArticleMedia, MediaKind, ParsedItem } from '@shared/types'
+import { NS, parseXml } from './feedrepair'
 
 export type { ParsedItem }
 
@@ -12,27 +13,6 @@ export interface ParsedFeed {
   siteUrl: string
   kind: MediaKind
   items: ParsedItem[]
-}
-
-const NS: Record<string, string> = {
-  content: 'http://purl.org/rss/1.0/modules/content/',
-  dc: 'http://purl.org/dc/elements/1.1/',
-  media: 'http://search.yahoo.com/mrss/',
-  itunes: 'http://www.itunes.com/dtds/podcast-1.0.dtd',
-  yt: 'http://www.youtube.com/xml/schemas/2015'
-}
-
-/** Standard namespaces of prefixes the parser doesn't read, for declaring one a feed forgot. */
-const OTHER_NS: Record<string, string> = {
-  atom: 'http://www.w3.org/2005/Atom',
-  georss: 'http://www.georss.org/georss',
-  slash: 'http://purl.org/rss/1.0/modules/slash/',
-  wfw: 'http://wellformedweb.org/CommentAPI/',
-  sy: 'http://purl.org/rss/1.0/modules/syndication/',
-  dcterms: 'http://purl.org/dc/terms/',
-  googleplay: 'http://www.google.com/schemas/play-podcasts/1.0',
-  podcast: 'https://podcastindex.org/namespace/1.0',
-  feedburner: 'http://rssnamespace.org/feedburner/ext/1.0'
 }
 
 const SUMMARY_LENGTH = 280
@@ -175,92 +155,6 @@ function vimeoMedia(
 
 const isItunes = (el: Element | null | undefined): boolean =>
   !!el && Array.from(el.children).some((c) => c.namespaceURI === NS.itunes)
-
-const XML_ENTITIES = new Set(['amp', 'lt', 'gt', 'quot', 'apos'])
-
-/**
- * Makes sloppy feed XML parseable: drops control characters, escapes bare ampersands and
- * turns HTML entities XML doesn't define (&nbsp; &copy; ...) into numeric references.
- * CDATA sections are left alone.
- */
-function repairXml(input: string): string {
-  const decoder = document.createElement('textarea')
-  const fix = (part: string): string =>
-    part.replace(/&(#?[a-zA-Z0-9]+);|&/g, (match: string, name?: string) => {
-      if (!name) return '&amp;'
-      if (name.startsWith('#')) {
-        return /^#(\d+|x[0-9a-f]+)$/i.test(name) ? match : `&amp;${match.slice(1)}`
-      }
-      if (XML_ENTITIES.has(name)) return match
-      decoder.innerHTML = match
-      const text = decoder.value
-      return text === match
-        ? `&amp;${match.slice(1)}`
-        : Array.from(text, (c) => `&#${c.codePointAt(0)};`).join('')
-    })
-  return (
-    input
-      // eslint-disable-next-line no-control-regex -- stripping them is the point
-      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
-      .split(/(<!\[CDATA\[[\s\S]*?\]\]>)/)
-      .map((part) => (part.startsWith('<![CDATA[') ? part : fix(part)))
-      .join('')
-  )
-}
-
-const PREFIX = /^[\p{L}_][\p{L}\p{N}_.-]*$/u
-const START_TAG = /<([\p{L}_][^\s/>]*)((?:[^>"'<]|"[^"<]*"|'[^'<]*')*)>/gu
-const ATTRIBUTE = /([^\s=/>"']+)\s*=\s*(?:"[^"]*"|'[^']*')/g
-
-/** The namespace an undeclared prefix is bound to: its standard one if known, else a placeholder. */
-function namespaceFor(prefix: string): string {
-  if (Object.hasOwn(NS, prefix)) return NS[prefix]
-  if (Object.hasOwn(OTHER_NS, prefix)) return OTHER_NS[prefix]
-  return `urn:raven:undeclared:${prefix}`
-}
-
-/**
- * Declares, on the root element, every prefix the document uses on an element or attribute name
- * but never declares anywhere (`media:content` with no `xmlns:media`), or returns null when there
- * is none. A prefix the document declares anywhere is left alone, whatever it's bound to, and
- * `xml` and `xmlns` are never declared. CDATA, comments and processing instructions are skipped.
- */
-function declarePrefixes(input: string): string | null {
-  const blank = (match: string): string => ' '.repeat(match.length)
-  const markup = input.replace(/<!\[CDATA\[[\s\S]*?\]\]>|<!--[\s\S]*?-->|<\?[\s\S]*?\?>/g, blank)
-  const declared = new Set<string>()
-  const used = new Set<string>()
-  let rootEnd = -1
-  for (const tag of markup.matchAll(START_TAG)) {
-    if (rootEnd < 0) rootEnd = tag.index + 1 + tag[1].length
-    const names = [tag[1], ...Array.from(tag[2].matchAll(ATTRIBUTE), (a) => a[1])]
-    for (const name of names) {
-      const colon = name.indexOf(':')
-      if (colon < 0) continue
-      const prefix = name.slice(0, colon)
-      if (prefix === 'xmlns') declared.add(name.slice(colon + 1))
-      else used.add(prefix)
-    }
-  }
-  const missing = [...used].filter(
-    (p) => p !== 'xml' && p !== 'xmlns' && !declared.has(p) && PREFIX.test(p)
-  )
-  if (rootEnd < 0 || !missing.length) return null
-  const declarations = missing.map((p) => ` xmlns:${p}="${namespaceFor(p)}"`).join('')
-  return input.slice(0, rootEnd) + declarations + input.slice(rootEnd)
-}
-
-function parseXml(input: string): Document | null {
-  const parse = (text: string | null): Document | null => {
-    if (text === null) return null
-    const doc = new DOMParser().parseFromString(text, 'application/xml')
-    return doc.getElementsByTagName('parsererror').length ? null : doc
-  }
-  const parsed = parse(input)
-  if (parsed) return parsed
-  const repaired = repairXml(input)
-  return parse(repaired) ?? parse(declarePrefixes(repaired))
-}
 
 const escapeHtml = (s: string): string =>
   s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
@@ -487,7 +381,6 @@ function parseJson(raw: string, baseUrl: string): ParsedFeed | null {
 export function parseFeed(raw: string, baseUrl = ''): ParsedFeed | null {
   const input = raw.replace(/^\uFEFF/, '').trimStart()
   if (input.startsWith('{')) return parseJson(input, baseUrl)
-  if (!input.startsWith('<')) return null
   const doc = parseXml(input)
   if (!doc) return null
   const root = doc.documentElement

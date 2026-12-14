@@ -844,3 +844,168 @@ describe('parseFeed: undeclared namespace prefixes', () => {
     expect(parseFeed('<foo:root><foo:item><title>x</title></foo:item></foo:root>')).toBeNull()
   })
 })
+
+describe('parseFeed: cleaning (R2)', () => {
+  const FEED = rss('<item><title>One</title><link>https://s.example/1</link></item>')
+  const titles = (raw: string): string[] | undefined => parseFeed(raw)?.items.map((i) => i.title)
+
+  it('drops a PHP warning, HTML or blank lines before the document', () => {
+    const php =
+      '<br />\n<b>Warning</b>:  Undefined variable $x in <b>/var/www/feed.php</b> on line <b>3</b><br />\n'
+    expect(titles(php + FEED)).toEqual(['One'])
+    expect(titles('<html><body>oops</body></html>\n' + FEED)).toEqual(['One'])
+    expect(titles('\n\n\n' + FEED)).toEqual(['One'])
+    expect(titles('Deprecated: something\n' + FEED.replace('<?xml version="1.0"?>', ''))).toEqual([
+      'One'
+    ])
+  })
+
+  it('drops a second XML declaration that is not at the start', () => {
+    expect(titles(`<?xml version="1.0" encoding="UTF-8"?>\n${FEED}`)).toEqual(['One'])
+  })
+
+  it('drops text, a script or comments after the closing root tag', () => {
+    expect(titles(FEED + '\nsome trailing text')).toEqual(['One'])
+    expect(titles(FEED + '<script>alert(1)</script>')).toEqual(['One'])
+    expect(titles(FEED + '<!-- cached 0.1s --><script src="/x.js"></script>')).toEqual(['One'])
+  })
+
+  it('drops a UTF-8 byte-order mark that was decoded as Latin-1 (ï»¿)', () => {
+    expect(titles('ï»¿' + FEED)).toEqual(['One'])
+  })
+
+  it('reads HTML entities in an RSS 0.91 feed with the Netscape DOCTYPE', () => {
+    const feed = parseFeed(`<?xml version="1.0" encoding="ISO-8859-1"?>
+<!DOCTYPE rss PUBLIC "-//Netscape Communications//DTD RSS 0.91//EN" "http://my.netscape.com/publish/formats/rss-0.91.dtd">
+<rss version="0.91"><channel><title>Caf&eacute; &copy; 2026</title><link>https://s.example/</link>
+<item><title>Cr&egrave;me &mdash; br&ucirc;l&eacute;e</title><link>https://s.example/1</link></item>
+</channel></rss>`)!
+    expect(feed.title).toBe('Café © 2026')
+    expect(feed.items[0].title).toBe('Crème — brûlée')
+  })
+
+  it('drops character references XML forbids and raw U+FFFE / U+FFFF, also in CDATA', () => {
+    const feed = parseFeed(
+      rss(
+        `<item><title>a&#0;b&#xD800;c&#x110000;d&#1;e&#x1F;f￾g￿h</title>
+         <description><![CDATA[<p>x￾y￿z</p>]]></description></item>`
+      )
+    )!
+    expect(feed.items[0].title).toBe('abcdefgh')
+    expect(feed.items[0].contentHtml).toBe('<p>xyz</p>')
+  })
+
+  it('reads &#128;–&#159; as the Windows-1252 characters they were meant to be', () => {
+    const feed = parseFeed(
+      rss(
+        `<item><title>It&#146;s &#147;new&#148; &#150; &#151; &#128;5 &#x92;</title></item>
+         <item><title>a&#129;b&#141;c&#143;d&#144;e&#157;f</title></item>`
+      )
+    )!
+    expect(feed.items.map((i) => i.title)).toEqual(['It’s “new” – — €5 ’', 'abcdef'])
+  })
+
+  it('keeps the first of a duplicated attribute, including a repeated xmlns:*', () => {
+    const feed = parseFeed(
+      `<?xml version="1.0"?><rss version="2.0" version="2.0" xmlns:media="http://search.yahoo.com/mrss/" xmlns:media="http://search.yahoo.com/mrss/"><channel><title>T</title>
+       <item><title>a</title><enclosure url="https://cdn.example/a.mp3" url="https://cdn.example/b.mp3" type="audio/mpeg"/>
+       <media:thumbnail url="https://cdn.example/a.jpg"/></item></channel></rss>`
+    )!
+    expect(feed.items[0].media).toMatchObject({ kind: 'audio', src: 'https://cdn.example/a.mp3' })
+    expect(feed.items[0].thumbnail).toBe('https://cdn.example/a.jpg')
+  })
+})
+
+describe('parseFeed: salvage (R2, R7)', () => {
+  const titles = (raw: string): string[] | undefined => parseFeed(raw)?.items.map((i) => i.title)
+  const ITEMS = ['First', 'Second', 'Third']
+  const THREE = rss(
+    ITEMS.map(
+      (t, i) =>
+        `<item><title>${t} &amp; co</title><link>https://s.example/${i}</link><description><![CDATA[<p>${t} </item> body</p>]]></description></item>`
+    ).join('\n')
+  )
+
+  it('reads the complete items of a feed cut at any position, and never throws', () => {
+    let previous = 0
+    for (let cut = 0; cut <= THREE.length; cut++) {
+      const feed = parseFeed(THREE.slice(0, cut))
+      const count = feed?.items.length ?? 0
+      expect(count, `cut at ${cut}`).toBeGreaterThanOrEqual(previous)
+      expect(feed?.items.map((i) => i.title) ?? [], `cut at ${cut}`).toEqual(
+        ITEMS.slice(0, count).map((t) => `${t} & co`)
+      )
+      if (feed) expect(feed.title).toBe('T')
+      previous = count
+    }
+    expect(previous).toBe(3)
+    expect(parseFeed(THREE.slice(0, THREE.lastIndexOf('</channel>')))?.items).toHaveLength(3)
+  })
+
+  it('stays null when no item is complete', () => {
+    expect(parseFeed(THREE.slice(0, THREE.indexOf('</item>')))).toBeNull()
+    expect(parseFeed('<rss version="2.0"><channel><title>T</title>')).toBeNull()
+  })
+
+  it('reads the complete entries of a cut Atom feed and RSS 1.0 items', () => {
+    const cutAtom = atom(
+      '<entry><id>1</id><title>A</title></entry><entry><id>2</id><title>B</title></entry><entry><id>3</id><ti'
+    )
+    expect(titles(cutAtom)).toEqual(['A', 'B'])
+    const rdf = `<?xml version="1.0"?><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns="http://purl.org/rss/1.0/">
+      <channel rdf:about="https://s.example/"><title>R</title><link>https://s.example/</link></channel>
+      <item rdf:about="https://s.example/1"><title>One</title><link>https://s.example/1</link></item>
+      <item rdf:about="https://s.example/2"><title>Two</title>`
+    expect(parseFeed(rdf)).toMatchObject({ title: 'R', items: [{ title: 'One' }] })
+  })
+
+  it('keeps the complete items around mismatched or overlapping tags and a missing </item>', () => {
+    expect(
+      titles(
+        rss('<item><title>A</title></item><item><title>B</bad></item><item><title>C</title></item>')
+      )
+    ).toEqual(['A', 'C'])
+    expect(
+      titles(
+        rss(
+          '<item><title>A</title></item><item><title><b>B</title></b></item><item><title>C</title></item>'
+        )
+      )
+    ).toEqual(['A', 'C'])
+    expect(
+      titles(
+        rss('<item><title>A</title><item><title>B</title></item><item><title>C</title></item>')
+      )
+    ).toEqual(['B', 'C'])
+  })
+
+  it('reads a feed with no </channel>', () => {
+    expect(
+      titles(
+        '<rss version="2.0"><channel><title>T</title><item><title>A</title></item><item><title>B</title></item></rss>'
+      )
+    ).toEqual(['A', 'B'])
+  })
+
+  it('reads a feed cut off by the 5 MiB size cap quickly', () => {
+    // The bulk is in an element the parser doesn't read, so the time measured is the repair and
+    // salvage, not the reading of item bodies (jsdom's HTML parser is slow).
+    const item = (i: number): string =>
+      `<item><title>Item ${i}</title><link>https://s.example/${i}</link><description>Body ${i}</description><extra>${'x &amp; y '.repeat(1000)}</extra></item>\n`
+    const body = rss(Array.from({ length: 600 }, (_, i) => item(i)).join(''))
+    const cut = body.slice(0, 5 * 1024 * 1024)
+    const started = performance.now()
+    const feed = parseFeed(cut)!
+    expect(performance.now() - started).toBeLessThan(2000)
+    const complete = cut.split('</item>').length - 1
+    expect(feed.items).toHaveLength(complete)
+    expect(feed.items.at(-1)?.title).toBe(`Item ${complete - 1}`)
+  })
+
+  it('still returns null for pages, empty text and XML that is not a feed', () => {
+    expect(parseFeed('')).toBeNull()
+    expect(parseFeed('<!doctype html><html><body><item>x</item></body></html>')).toBeNull()
+    expect(parseFeed('<root><item><title>x</title></item></root')).toBeNull()
+    expect(parseFeed('Warning: no feed here')).toBeNull()
+  })
+})
