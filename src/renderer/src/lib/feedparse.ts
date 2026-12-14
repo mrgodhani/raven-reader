@@ -17,15 +17,52 @@ export interface ParsedFeed {
 
 const SUMMARY_LENGTH = 280
 
-/** Child elements matching any of the names; prefixed names also match by namespace. */
+const ATOM_NS = ['http://www.w3.org/2005/Atom', 'http://purl.org/atom/ns#']
+const RSS_11_NS = 'http://purl.org/net/rss1.1#'
+const RSS_NS = [
+  'http://purl.org/rss/1.0/',
+  'http://my.netscape.com/rdf/simple/0.9/',
+  RSS_11_NS,
+  'http://backend.userland.com/rss2',
+  'http://backend.userland.com/rss',
+  'http://blogs.law.harvard.edu/tech/rss'
+]
+
+const coreCache = new WeakMap<Document, ReadonlySet<string | null>>()
+
+/**
+ * The namespaces whose elements are the document's own core elements: no namespace, the root's
+ * namespace, and the known namespaces of its format (Atom for a `<feed>`, else RSS). Atom inside
+ * RSS (`atom:link`) is an extension there, not the core `link`.
+ */
+function coreNamespaces(doc: Document): ReadonlySet<string | null> {
+  let core = coreCache.get(doc)
+  if (!core) {
+    const root = doc.documentElement
+    const known = root.localName.toLowerCase() === 'feed' ? ATOM_NS : RSS_NS
+    core = new Set([null, root.namespaceURI, ...known])
+    coreCache.set(doc, core)
+  }
+  return core
+}
+
+/**
+ * Child elements matching any of the names. A prefixed name (`dc:creator`) matches by its
+ * namespace; an unprefixed one (`title`) matches a core element of the feed whatever its prefix
+ * or case (`<atom:title>`, `<rss:title>`, `<TITLE>`), never a look-alike from another namespace
+ * (`<media:title>`).
+ */
 function kids(el: Element | null | undefined, ...names: string[]): Element[] {
   if (!el) return []
+  const core = coreNamespaces(el.ownerDocument)
   return Array.from(el.children).filter((c) =>
     names.some((name) => {
+      const colon = name.indexOf(':')
+      if (colon < 0) {
+        return c.localName.toLowerCase() === name.toLowerCase() && core.has(c.namespaceURI)
+      }
       if (c.nodeName === name) return true
-      const [prefix, local] = name.includes(':') ? name.split(':') : [null, name]
-      if (!prefix) return c.localName === local && !c.prefix
-      return c.localName === local && c.namespaceURI === NS[prefix]
+      return c.localName === name.slice(colon + 1) && c.namespaceURI === NS[name.slice(0, colon)]
     })
   )
 }
@@ -166,10 +203,20 @@ function textToHtml(s: string): string {
     .join('')
 }
 
+/** Whether an element is RSS 1.1's root, `<Channel xmlns="http://purl.org/net/rss1.1#">`. */
+const isRss11 = (el: Element): boolean =>
+  el.localName.toLowerCase() === 'channel' && el.namespaceURI === RSS_11_NS
+
+/** RSS items: in the channel (2.0), beside it (1.0), or in the channel's `<items>` (1.1). */
+function rssItems(root: Element, channel: Element | undefined): Element[] {
+  for (const items of [kids(channel, 'item'), kids(root, 'item')]) if (items.length) return items
+  return kids(kid(channel, 'items'), 'item')
+}
+
 function parseRss(root: Element, baseUrl: string): ParsedFeed {
-  const channel = kid(root, 'channel')
+  const channel = isRss11(root) ? root : kid(root, 'channel')
   const channelBase = baseOf(channel ?? root, baseUrl)
-  const items = kids(channel, 'item').length ? kids(channel, 'item') : kids(root, 'item')
+  const items = rssItems(root, channel)
   const channelImage =
     resolveUrl(
       attr(kid(channel, 'itunes:image'), 'href') || text(kid(kid(channel, 'image'), 'url')),
@@ -385,7 +432,7 @@ export function parseFeed(raw: string, baseUrl = ''): ParsedFeed | null {
   if (!doc) return null
   const root = doc.documentElement
   const name = root.localName.toLowerCase()
-  if (name === 'rss' || name === 'rdf') return parseRss(root, baseUrl)
+  if (name === 'rss' || name === 'rdf' || isRss11(root)) return parseRss(root, baseUrl)
   if (name === 'feed') return parseAtom(root, baseUrl)
   return null
 }

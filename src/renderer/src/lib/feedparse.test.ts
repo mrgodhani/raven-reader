@@ -1009,3 +1009,180 @@ describe('parseFeed: salvage (R2, R7)', () => {
     expect(parseFeed('Warning: no feed here')).toBeNull()
   })
 })
+
+describe('parseFeed: core elements by namespace, not prefix (R3)', () => {
+  const RDF_NS = 'xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"'
+  const DC_NS = 'xmlns:dc="http://purl.org/dc/elements/1.1/"'
+
+  it('reads Atom written with an atom: prefix', () => {
+    const feed = parseFeed(
+      `<?xml version="1.0"?><atom:feed xmlns:atom="http://www.w3.org/2005/Atom">
+        <atom:title>Prefixed Atom</atom:title><atom:link rel="alternate" href="https://pa.example/"/>
+        <atom:entry><atom:id>tag:pa,1</atom:id><atom:title>Entry one</atom:title>
+          <atom:link rel="alternate" href="https://pa.example/1"/>
+          <atom:published>2026-12-01T10:00:00Z</atom:published>
+          <atom:author><atom:name>Kim</atom:name></atom:author>
+          <atom:content type="html">&lt;p&gt;Body one&lt;/p&gt;</atom:content></atom:entry>
+      </atom:feed>`
+    )!
+    expect(feed).toMatchObject({
+      format: 'atom',
+      title: 'Prefixed Atom',
+      siteUrl: 'https://pa.example/'
+    })
+    expect(feed.items).toHaveLength(1)
+    expect(feed.items[0]).toMatchObject({
+      guid: 'tag:pa,1',
+      title: 'Entry one',
+      url: 'https://pa.example/1',
+      publishedAt: '2026-12-01T10:00:00.000Z',
+      author: 'Kim',
+      contentHtml: '<p>Body one</p>'
+    })
+  })
+
+  it('reads RSS 1.0 written with an rss: prefix', () => {
+    const feed = parseFeed(
+      `<?xml version="1.0"?><rdf:RDF ${RDF_NS} ${DC_NS} xmlns:rss="http://purl.org/rss/1.0/">
+        <rss:channel rdf:about="https://pr.example/"><rss:title>Prefixed RDF</rss:title>
+          <rss:link>https://pr.example/</rss:link></rss:channel>
+        <rss:item rdf:about="https://pr.example/1"><rss:title>Uno</rss:title>
+          <rss:link>https://pr.example/1</rss:link><rss:description>First body</rss:description>
+          <dc:date>2026-01-02T03:04:05Z</dc:date></rss:item>
+      </rdf:RDF>`
+    )!
+    expect(feed).toMatchObject({
+      format: 'rss',
+      title: 'Prefixed RDF',
+      siteUrl: 'https://pr.example/'
+    })
+    expect(feed.items).toHaveLength(1)
+    expect(feed.items[0]).toMatchObject({
+      title: 'Uno',
+      url: 'https://pr.example/1',
+      publishedAt: '2026-01-02T03:04:05.000Z',
+      contentHtml: 'First body'
+    })
+  })
+
+  it('reads RSS 1.1, whose items sit in the channel’s <items>', () => {
+    const feed = parseFeed(
+      `<?xml version="1.0"?><Channel xmlns="http://purl.org/net/rss1.1#" xmlns:p="http://www.w3.org/1999/02/22-rdf-syntax-ns#" ${DC_NS} p:about="https://r11.example/">
+        <title>RSS 1.1</title><link>https://r11.example/</link><description>Eleven</description>
+        <items p:parseType="Collection">
+          <item p:about="https://r11.example/1"><title>One</title><link>https://r11.example/1</link>
+            <description>One body</description><dc:date>2026-03-04T05:06:07Z</dc:date></item>
+          <item p:about="https://r11.example/2"><title>Two</title><link>https://r11.example/2</link>
+            <description>Two body</description></item>
+        </items>
+      </Channel>`
+    )!
+    expect(feed).toMatchObject({ format: 'rss', title: 'RSS 1.1', siteUrl: 'https://r11.example/' })
+    expect(feed.items).toHaveLength(2)
+    expect(feed.items[0]).toMatchObject({
+      title: 'One',
+      url: 'https://r11.example/1',
+      publishedAt: '2026-03-04T05:06:07.000Z',
+      contentHtml: 'One body'
+    })
+    expect(feed.items[1].title).toBe('Two')
+  })
+
+  it('reads upper-case element names', () => {
+    const feed = parseFeed(
+      `<RSS VERSION="2.0"><CHANNEL><TITLE>Loud</TITLE><LINK>https://loud.example/</LINK>
+        <ITEM><TITLE>Shout</TITLE><LINK>https://loud.example/1</LINK><GUID>loud-1</GUID>
+          <PUBDATE>Mon, 02 Mar 2026 10:00:00 GMT</PUBDATE><DESCRIPTION>Loud body</DESCRIPTION></ITEM>
+      </CHANNEL></RSS>`
+    )!
+    expect(feed).toMatchObject({ format: 'rss', title: 'Loud', siteUrl: 'https://loud.example/' })
+    expect(feed.items).toHaveLength(1)
+    expect(feed.items[0]).toMatchObject({
+      guid: 'loud-1',
+      title: 'Shout',
+      url: 'https://loud.example/1',
+      publishedAt: '2026-03-02T10:00:00.000Z',
+      contentHtml: 'Loud body'
+    })
+  })
+
+  it('reads mixed-case element names inside a lower-case document', () => {
+    const feed = parseFeed(
+      rss(
+        `<Item><Title>Mixed</Title><Link>https://s.example/m</Link>
+          <PubDate>Tue, 03 Mar 2026 11:30:00 GMT</PubDate><Description>Mixed body</Description></Item>`
+      )
+    )!
+    expect(feed.items).toHaveLength(1)
+    expect(feed.items[0]).toMatchObject({
+      title: 'Mixed',
+      url: 'https://s.example/m',
+      publishedAt: '2026-03-03T11:30:00.000Z',
+      contentHtml: 'Mixed body'
+    })
+  })
+
+  it('still reads RSS 2.0 in a default namespace', () => {
+    const feed = parseFeed(
+      `<rss version="2.0" xmlns="http://backend.userland.com/rss2"><channel><title>Userland</title>
+        <link>https://u.example/</link><item><title>U</title><link>https://u.example/1</link></item>
+      </channel></rss>`
+    )!
+    expect(feed).toMatchObject({ title: 'Userland', siteUrl: 'https://u.example/' })
+    expect(feed.items[0]).toMatchObject({ title: 'U', url: 'https://u.example/1' })
+  })
+
+  it('does not take a foreign-namespace look-alike for a core element', () => {
+    const feed = parseFeed(
+      rss(
+        `<item><media:title>Caption</media:title><dc:title>Dublin</dc:title>
+          <title xmlns="http://search.yahoo.com/mrss/">Default foreign</title>
+          <link>https://s.example/1</link></item>`,
+        '',
+        `${MEDIA_NS} ${DC_NS}`
+      )
+    )!
+    expect(feed.items[0].title).not.toMatch(/Caption|Dublin|Default foreign/)
+  })
+
+  it('does not take an atom:link for the channel link of an RSS 2.0 feed', () => {
+    const feed = parseFeed(
+      `<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>T</title>
+        <atom:link href="https://s.example/feed.xml" rel="self"/>
+        <link xmlns="http://www.w3.org/2005/Atom" href="https://s.example/feed.xml" rel="hub"/>
+        <link>https://s.example/</link>
+        <item><atom:title>Not this</atom:title><title>This</title><link>https://s.example/1</link></item>
+      </channel></rss>`
+    )!
+    expect(feed.siteUrl).toBe('https://s.example/')
+    expect(feed.items[0].title).toBe('This')
+  })
+
+  it('does not take a media:title for an Atom entry’s title, with or without a prefix', () => {
+    const plain = parseFeed(
+      atom(
+        '<entry><media:title>Caption</media:title><link href="https://s.example/1"/></entry>',
+        MEDIA_NS
+      )
+    )!
+    expect(plain.items[0].title).not.toBe('Caption')
+    const prefixed = parseFeed(
+      `<atom:feed xmlns:atom="http://www.w3.org/2005/Atom" ${MEDIA_NS}><atom:title>T</atom:title>
+        <atom:entry><media:title>Caption</media:title><atom:link href="https://s.example/1"/></atom:entry>
+      </atom:feed>`
+    )!
+    expect(prefixed.items).toHaveLength(1)
+    expect(prefixed.items[0].title).not.toBe('Caption')
+    expect(prefixed.items[0].url).toBe('https://s.example/1')
+  })
+
+  it('still returns null for pages and XML that is not a feed, including a bare <channel>', () => {
+    expect(parseFeed('<!doctype html><html><head><title>Hi</title></head></html>')).toBeNull()
+    expect(parseFeed('<root><item><title>x</title></item></root>')).toBeNull()
+    expect(parseFeed('<channel><item><title>x</title></item></channel>')).toBeNull()
+    expect(
+      parseFeed('<Channel xmlns="http://example.com/other#"><items><item/></items></Channel>')
+    ).toBeNull()
+    expect(parseFeed('<CHANNEL><ITEM><TITLE>x</TITLE></ITEM></CHANNEL>')).toBeNull()
+  })
+})
