@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createServer } from 'node:http'
 import { errors } from 'undici'
 import type { AddressInfo } from 'node:net'
@@ -847,3 +847,229 @@ runConnectionContract((): ConnectionHarness => {
     dispose: () => warn.mockRestore()
   }
 }, 'fetchText')
+
+/** ASCII text and raw byte values, joined into one buffer. */
+function bytesOf(...parts: (string | number[])[]): Uint8Array {
+  const out: number[] = []
+  for (const part of parts) {
+    if (typeof part === 'string') for (const char of part) out.push(char.charCodeAt(0))
+    else out.push(...part)
+  }
+  return Uint8Array.from(out)
+}
+
+const utf8Bytes = (text: string): number[] => [...new TextEncoder().encode(text)]
+
+/** A string as UTF-16 code units, with its BOM. */
+function utf16Bytes(text: string, order: 'le' | 'be'): number[] {
+  const out = order === 'le' ? [0xff, 0xfe] : [0xfe, 0xff]
+  for (let i = 0; i < text.length; i++) {
+    const unit = text.charCodeAt(i)
+    const pair = [unit & 0xff, unit >> 8]
+    out.push(...(order === 'le' ? pair : pair.reverse()))
+  }
+  return out
+}
+
+describe('fetchText on a real connection: character encodings', () => {
+  const xml = (encoding: string): string =>
+    `<?xml version="1.0" encoding="${encoding}"?><rss><channel><title>`
+  // é ü “ ” € in windows-1252, which is also how ISO-8859-1 is read.
+  const LATIN = [0xe9, 0xfc, 0x93, 0x94, 0x80]
+  const RSS = 'application/rss+xml'
+
+  interface Served {
+    name: string
+    bytes: Uint8Array
+    contentType?: string
+    expect?: 'feed' | 'page'
+    text: string
+  }
+
+  const served: Served[] = [
+    {
+      name: 'UTF-8 without a BOM',
+      bytes: bytesOf('<?xml version="1.0"?><rss>', utf8Bytes('café 日本語')),
+      contentType: RSS,
+      text: 'café 日本語'
+    },
+    {
+      name: 'UTF-8 with a BOM',
+      bytes: bytesOf([0xef, 0xbb, 0xbf], '<?xml version="1.0"?><rss>', utf8Bytes('café')),
+      contentType: RSS,
+      text: 'café'
+    },
+    {
+      name: 'windows-1252 in the prolog only',
+      bytes: bytesOf(xml('windows-1252'), LATIN),
+      contentType: RSS,
+      text: 'éü“”€'
+    },
+    {
+      name: 'windows-1252 in the header only',
+      bytes: bytesOf('<?xml version="1.0"?><rss>', LATIN),
+      contentType: `${RSS}; charset=windows-1252`,
+      text: 'éü“”€'
+    },
+    {
+      name: 'ISO-8859-1 in the prolog only',
+      bytes: bytesOf(xml('ISO-8859-1'), LATIN),
+      contentType: RSS,
+      text: 'éü“”€'
+    },
+    {
+      name: 'ISO-8859-1 in the header only',
+      bytes: bytesOf('<?xml version="1.0"?><rss>', LATIN),
+      contentType: `${RSS}; charset=ISO-8859-1`,
+      text: 'éü“”€'
+    },
+    {
+      name: 'Shift_JIS in the prolog only',
+      bytes: bytesOf(xml('Shift_JIS'), [0x93, 0xfa, 0x96, 0x7b, 0x8c, 0xea]),
+      contentType: RSS,
+      text: '日本語'
+    },
+    {
+      name: 'EUC-JP in the prolog only',
+      bytes: bytesOf(xml('EUC-JP'), [0xc6, 0xfc, 0xcb, 0xdc, 0xb8, 0xec]),
+      contentType: RSS,
+      text: '日本語'
+    },
+    {
+      name: 'GBK in the prolog only',
+      bytes: bytesOf(xml('GBK'), [0xd6, 0xd0, 0xce, 0xc4]),
+      contentType: RSS,
+      text: '中文'
+    },
+    {
+      name: 'Big5 in the prolog only',
+      bytes: bytesOf(xml('Big5'), [0xa4, 0xa4, 0xa4, 0xe5]),
+      contentType: RSS,
+      text: '中文'
+    },
+    {
+      name: 'windows-1251 in the prolog only',
+      bytes: bytesOf(xml('windows-1251'), [0xcf, 0xf0, 0xe8, 0xe2, 0xe5, 0xf2]),
+      contentType: RSS,
+      text: 'Привет'
+    },
+    {
+      name: 'KOI8-R in the prolog only',
+      bytes: bytesOf(xml('KOI8-R'), [0xf0, 0xd2, 0xc9, 0xd7, 0xc5, 0xd4]),
+      contentType: RSS,
+      text: 'Привет'
+    },
+    {
+      name: 'UTF-16LE with a BOM and no header',
+      bytes: bytesOf(utf16Bytes(`${xml('UTF-16')}café 日本語`, 'le')),
+      text: 'café 日本語'
+    },
+    {
+      name: 'UTF-16BE with a BOM and no header',
+      bytes: bytesOf(utf16Bytes(`${xml('UTF-16')}café 日本語`, 'be')),
+      text: 'café 日本語'
+    },
+    {
+      name: 'a UTF-8 BOM under a windows-1252 header',
+      bytes: bytesOf([0xef, 0xbb, 0xbf], '<?xml version="1.0"?><rss>', utf8Bytes('café')),
+      contentType: `${RSS}; charset=windows-1252`,
+      text: 'café'
+    },
+    {
+      name: 'a UTF-16LE BOM under a UTF-8 header',
+      bytes: bytesOf(utf16Bytes(`${xml('UTF-16')}café`, 'le')),
+      contentType: `${RSS}; charset=utf-8`,
+      text: 'café'
+    },
+    {
+      name: 'a bogus header label, then the prolog',
+      bytes: bytesOf(xml('windows-1252'), LATIN),
+      contentType: `${RSS}; charset=bogus-thing`,
+      text: 'éü“”€'
+    },
+    {
+      name: 'a UTF-16 header over UTF-8 bytes with no BOM',
+      bytes: bytesOf('<?xml version="1.0"?><rss>', utf8Bytes('café')),
+      contentType: `${RSS}; charset=utf-16`,
+      text: 'café'
+    },
+    {
+      name: 'mislabelled UTF-8 under an ISO-8859-1 header',
+      bytes: bytesOf('<?xml version="1.0"?><rss>', utf8Bytes('café 日本語 “q”')),
+      contentType: `${RSS}; charset=ISO-8859-1`,
+      text: 'café 日本語 “q”'
+    },
+    {
+      name: 'mislabelled UTF-8 under a windows-1252 prolog',
+      bytes: bytesOf(xml('windows-1252'), utf8Bytes('café 日本語 “q”')),
+      contentType: RSS,
+      text: 'café 日本語 “q”'
+    },
+    {
+      name: 'a header with spaces around =',
+      bytes: bytesOf('<?xml version="1.0"?><rss>', LATIN),
+      contentType: `${RSS}; charset = ISO-8859-1`,
+      text: 'éü“”€'
+    },
+    {
+      name: 'an XML page with an encoding in its prolog',
+      bytes: bytesOf(xml('windows-1252'), LATIN),
+      contentType: 'application/xml',
+      expect: 'page',
+      text: 'éü“”€'
+    },
+    {
+      name: 'an HTML homepage with <meta charset>, fetched as a feed',
+      bytes: bytesOf(
+        '<!doctype html><html><head><meta charset=windows-1252><title>',
+        LATIN,
+        '</title></head></html>'
+      ),
+      contentType: 'text/html',
+      text: 'éü“”€'
+    }
+  ]
+
+  let server: ReturnType<typeof createServer>
+  let port = 0
+
+  beforeAll(async () => {
+    server = createServer((req, res) => {
+      const item = served[Number(req.url?.slice(1))]
+      if (!item) {
+        res.writeHead(404).end()
+        return
+      }
+      res.writeHead(200, item.contentType ? { 'content-type': item.contentType } : {})
+      res.end(item.bytes)
+    })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    port = (server.address() as AddressInfo).port
+  })
+
+  afterAll(async () => {
+    server.closeAllConnections()
+    await new Promise<void>((resolve) => server.close(() => resolve()))
+  })
+
+  afterEach(() => {
+    useProxyRouter(null)
+  })
+
+  it.each(served.map((item, index) => ({ ...item, index })))(
+    '$name',
+    async ({ index, expect: kind, text }) => {
+      const result = await fetchText(`http://127.0.0.1:${port}/${index}`, {
+        allowPrivate: true,
+        timeoutMs: 3000,
+        ...(kind ? { expect: kind } : {})
+      })
+      expect(result.ok).toBe(true)
+      expect(result.body).toContain(text)
+      expect(result.body).not.toContain('\ufffd')
+      expect(result.body).not.toContain('ï»¿')
+      // The decoder drops a BOM: the text starts at the markup.
+      expect(result.body.startsWith('<')).toBe(true)
+    }
+  )
+})
