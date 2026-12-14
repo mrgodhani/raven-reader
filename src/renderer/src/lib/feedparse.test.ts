@@ -1186,3 +1186,103 @@ describe('parseFeed: core elements by namespace, not prefix (R3)', () => {
     expect(parseFeed('<CHANNEL><ITEM><TITLE>x</TITLE></ITEM></CHANNEL>')).toBeNull()
   })
 })
+
+describe('parseFeed: dates', () => {
+  const DC = 'xmlns:dc="http://purl.org/dc/elements/1.1/"'
+  const rss = (item: string, ns = ''): string =>
+    `<rss version="2.0" ${ns}><channel><title>T</title><link>https://d.example/</link><item><title>One</title><link>https://d.example/1</link>${item}</item></channel></rss>`
+  const when = (xml: string): string => parseFeed(xml)!.items[0].publishedAt
+
+  it('falls through a garbage pubDate to a valid dc:date', () => {
+    expect(when(rss('<pubDate>soon</pubDate><dc:date>2026-01-02T03:04:05Z</dc:date>', DC))).toBe(
+      '2026-01-02T03:04:05.000Z'
+    )
+  })
+
+  it('reads a pubDate with a zone abbreviation and a non-English month', () => {
+    expect(when(rss('<pubDate>Di, 10 Okt. 2017 10:00:00 MESZ</pubDate>'))).toBe(
+      '2017-10-10T08:00:00.000Z'
+    )
+  })
+
+  it('reads a zone-less pubDate as UTC', () => {
+    expect(when(rss('<pubDate>Mon, 02 Jan 2006 15:04:05</pubDate>'))).toBe(
+      '2006-01-02T15:04:05.000Z'
+    )
+  })
+
+  it('gives an empty date for a far-future pubDate when nothing else reads', () => {
+    expect(when(rss('<pubDate>Mon, 02 Jan 2090 15:04:05 GMT</pubDate>'))).toBe('')
+  })
+
+  it('reads atom:published and atom:updated inside RSS, in order', () => {
+    const ns = 'xmlns:atom="http://www.w3.org/2005/Atom"'
+    expect(when(rss('<atom:updated>2026-02-03T04:05:06Z</atom:updated>', ns))).toBe(
+      '2026-02-03T04:05:06.000Z'
+    )
+    expect(
+      when(
+        rss(
+          '<atom:updated>2026-02-03T04:05:06Z</atom:updated><atom:published>2026-02-01T00:00:00Z</atom:published>',
+          ns
+        )
+      )
+    ).toBe('2026-02-01T00:00:00.000Z')
+  })
+
+  it('reads a10:updated, declared or not', () => {
+    expect(
+      when(
+        rss(
+          '<a10:updated>2026-03-04T05:06:07Z</a10:updated>',
+          'xmlns:a10="http://www.w3.org/2005/Atom"'
+        )
+      )
+    ).toBe('2026-03-04T05:06:07.000Z')
+    expect(when(rss('<a10:updated>2026-03-04T05:06:07Z</a10:updated>'))).toBe(
+      '2026-03-04T05:06:07.000Z'
+    )
+  })
+
+  it('tries every Atom date element until one reads', () => {
+    const entry = (dates: string): string =>
+      atom(`<entry><title>E</title><link href="https://s.example/1"/>${dates}</entry>`)
+    expect(when(entry('<published>never</published><updated>2026-04-05T06:07:08Z</updated>'))).toBe(
+      '2026-04-05T06:07:08.000Z'
+    )
+    expect(when(entry('<updated>x</updated><issued>2026-04-05T06:07:08Z</issued>'))).toBe(
+      '2026-04-05T06:07:08.000Z'
+    )
+    expect(when(entry('<modified>2026-04-05T06:07:08Z</modified>'))).toBe(
+      '2026-04-05T06:07:08.000Z'
+    )
+    expect(when(entry('<created>2026-04-05T06:07:08Z</created>'))).toBe('2026-04-05T06:07:08.000Z')
+  })
+
+  it('reads a dc:date in an Atom entry as a last resort', () => {
+    expect(
+      when(
+        atom(
+          '<entry><title>E</title><link href="https://s.example/1"/><dc:date>2026-05-06T07:08:09Z</dc:date></entry>',
+          DC
+        )
+      )
+    ).toBe('2026-05-06T07:08:09.000Z')
+  })
+
+  it('tries JSON Feed date_published, date_modified, then date', () => {
+    const json = (item: Record<string, unknown>): string =>
+      JSON.stringify({
+        version: 'https://jsonfeed.org/version/1.1',
+        title: 'T',
+        items: [{ id: '1', url: 'https://j.example/1', ...item }]
+      })
+    expect(when(json({ date_published: 'bogus', date_modified: '2026-06-07T08:09:10Z' }))).toBe(
+      '2026-06-07T08:09:10.000Z'
+    )
+    expect(when(json({ date: '2026-06-07T08:09:10Z' }))).toBe('2026-06-07T08:09:10.000Z')
+    expect(when(json({ date_published: 'Mon, 02 Jan 2006 15:04:05 EST' }))).toBe(
+      '2006-01-02T20:04:05.000Z'
+    )
+  })
+})

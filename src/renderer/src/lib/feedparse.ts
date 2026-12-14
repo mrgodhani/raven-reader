@@ -3,6 +3,7 @@
 import { feedKind, mediaFrom, vimeoFrom, type MediaCandidate } from '@shared/media'
 import { clipText } from '@shared/text'
 import type { ArticleMedia, MediaKind, ParsedItem } from '@shared/types'
+import { parseFeedDate } from './feeddate'
 import { NS, parseXml } from './feedrepair'
 
 export type { ParsedItem }
@@ -72,10 +73,34 @@ const kid = (el: Element | null | undefined, ...names: string[]): Element | unde
 const text = (el: Element | undefined): string => el?.textContent?.trim() ?? ''
 const attr = (el: Element | undefined, name: string): string => el?.getAttribute(name)?.trim() ?? ''
 
-function isoDate(value: string): string {
-  if (!value) return ''
-  const time = Date.parse(value)
-  return Number.isNaN(time) ? '' : new Date(time).toISOString()
+const ATOM_URI = 'http://www.w3.org/2005/Atom'
+
+/**
+ * The first date that reads, trying each named element in order, so an unreadable first
+ * candidate doesn't hide a valid second. `atom:` and `a10:` (the .NET Atom prefix) match the Atom
+ * namespace whatever the prefix, including a prefix the feed never declared.
+ */
+function firstDate(el: Element, ...names: string[]): string {
+  for (const name of names) {
+    const colon = name.indexOf(':')
+    const local = name.slice(colon + 1)
+    const prefix = colon < 0 ? '' : name.slice(0, colon)
+    const found =
+      prefix === 'atom' || prefix === 'a10'
+        ? Array.from(el.children).filter(
+            (c) =>
+              c.localName === local &&
+              (c.namespaceURI === ATOM_URI ||
+                c.namespaceURI === `urn:raven:undeclared:${prefix}` ||
+                c.nodeName === name)
+          )
+        : kids(el, name)
+    for (const candidate of found) {
+      const date = parseFeedDate(text(candidate))
+      if (date) return date
+    }
+  }
+  return ''
 }
 
 /** Plain text from an HTML fragment, collapsed and cut on a word boundary. */
@@ -262,7 +287,14 @@ function parseRss(root: Element, baseUrl: string): ParsedFeed {
       guid: text(kid(item, 'guid')) || link || text(kid(item, 'title')),
       title: plainText(text(kid(item, 'title')), 400),
       url: link,
-      publishedAt: isoDate(text(kid(item, 'pubDate')) || text(kid(item, 'dc:date'))),
+      publishedAt: firstDate(
+        item,
+        'pubDate',
+        'dc:date',
+        'atom:published',
+        'atom:updated',
+        'a10:updated'
+      ),
       summary: plainText(description || encoded),
       contentHtml,
       author: text(kid(item, 'dc:creator')) || text(kid(item, 'author')) || undefined,
@@ -326,12 +358,14 @@ function parseAtom(root: Element, baseUrl: string): ParsedFeed {
       guid: text(kid(entry, 'id')) || url,
       title: plainText(text(kid(entry, 'title')), 400),
       url,
-      publishedAt: isoDate(
-        text(kid(entry, 'published')) ||
-          text(kid(entry, 'issued')) ||
-          text(kid(entry, 'updated')) ||
-          text(kid(entry, 'modified')) ||
-          text(kid(entry, 'created'))
+      publishedAt: firstDate(
+        entry,
+        'published',
+        'updated',
+        'issued',
+        'modified',
+        'created',
+        'dc:date'
       ),
       summary: plainText(text(summaryEl) || description || contentHtml),
       contentHtml,
@@ -372,6 +406,18 @@ interface JsonFeedItem {
   attachments?: { url?: string; mime_type?: string; duration_in_seconds?: number }[]
 }
 
+function jsonDate(item: {
+  date_published?: unknown
+  date_modified?: unknown
+  date?: unknown
+}): string {
+  for (const value of [item.date_published, item.date_modified, item.date]) {
+    const date = typeof value === 'string' ? parseFeedDate(value) : ''
+    if (date) return date
+  }
+  return ''
+}
+
 function parseJson(raw: string, baseUrl: string): ParsedFeed | null {
   let data: { version?: string; title?: string; home_page_url?: string; items?: JsonFeedItem[] }
   try {
@@ -403,7 +449,7 @@ function parseJson(raw: string, baseUrl: string): ParsedFeed | null {
       guid: String(item.id ?? item.url ?? item.title ?? ''),
       title: plainText(item.title ?? '', 400),
       url,
-      publishedAt: isoDate(item.date_published ?? item.date_modified ?? ''),
+      publishedAt: jsonDate(item),
       summary: plainText(item.summary || contentHtml),
       contentHtml,
       author: item.authors?.[0]?.name || item.author?.name || undefined,
