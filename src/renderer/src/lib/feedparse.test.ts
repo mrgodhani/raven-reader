@@ -1591,3 +1591,307 @@ describe('parseFeed: authors (R4)', () => {
     expect(author(item(''))).toBeUndefined()
   })
 })
+
+describe('parseFeed: bodies (R5)', () => {
+  const CONTENT_NS = 'xmlns:content="http://purl.org/rss/1.0/modules/content/"'
+  const XHTML = 'xmlns="http://www.w3.org/1999/xhtml"'
+  const first = (xml: string, base?: string) => parseFeed(xml, base)!.items[0]
+  const body = (xml: string, base?: string): string => first(xml, base).contentHtml
+  const item = (inner: string, ns = ''): string =>
+    rss(`<item><title>t</title><link>https://t.example/posts/1</link>${inner}</item>`, '', ns)
+  const entry = (inner: string, ns = ''): string =>
+    atom(
+      `<entry><id>e1</id><title>t</title><link href="https://t.example/posts/1"/>${inner}</entry>`,
+      ns
+    )
+  /** What a reader sees of a body: its text once parsed as HTML. */
+  const shown = (html: string): string =>
+    new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html').body.textContent ?? ''
+
+  describe('markup inlined unescaped', () => {
+    it('keeps markup inside an RSS description as markup', () => {
+      const found = first(
+        item(
+          '<description>Hello <b>world</b> and <a href="https://x.example/">a link</a></description>'
+        )
+      )
+      expect(found.contentHtml).toBe(
+        'Hello <b>world</b> and <a href="https://x.example/">a link</a>'
+      )
+      expect(found.summary).toBe('Hello world and a link')
+    })
+
+    it('keeps markup inside content:encoded as markup, void elements included', () => {
+      expect(
+        body(
+          item(
+            '<content:encoded><p>One</p><p>Two <img src="https://x.example/i.png"/><br/>end</p></content:encoded>',
+            CONTENT_NS
+          )
+        )
+      ).toBe('<p>One</p><p>Two <img src="https://x.example/i.png"><br>end</p>')
+    })
+
+    it('keeps several top-level XHTML elements and leading text, with no wrapping div', () => {
+      expect(
+        body(
+          entry(`<content type="xhtml"><p ${XHTML}>One</p><p ${XHTML}>Two<br/>more</p></content>`)
+        )
+      ).toBe('<p>One</p><p>Two<br>more</p>')
+      expect(
+        body(entry(`<content type="xhtml">Lead text <em ${XHTML}>here</em> &amp; after</content>`))
+      ).toBe('Lead text <em>here</em> &amp; after')
+    })
+
+    it('reads application/xhtml+xml content and an xhtml summary the same way', () => {
+      expect(
+        body(
+          entry(
+            `<content type="application/xhtml+xml"><p ${XHTML}>A</p><p ${XHTML}>B</p></content>`
+          )
+        )
+      ).toBe('<p>A</p><p>B</p>')
+      expect(
+        body(entry(`<summary type="xhtml"><p ${XHTML}>S1</p><p ${XHTML}>S2</p></summary>`))
+      ).toBe('<p>S1</p><p>S2</p>')
+    })
+
+    it('reads XHTML written with a prefix as plain HTML elements', () => {
+      expect(
+        body(
+          entry(
+            '<content type="xhtml"><x:div xmlns:x="http://www.w3.org/1999/xhtml"><x:p>Hi <x:b>there</x:b></x:p></x:div></content>'
+          )
+        )
+      ).toBe('<p>Hi <b>there</b></p>')
+    })
+
+    it('still gives the inner markup of a single wrapping div, as before', () => {
+      expect(body(entry(`<content type="xhtml"><div ${XHTML}><p>Kept</p></div></content>`))).toBe(
+        `<p ${XHTML}>Kept</p>`
+      )
+    })
+  })
+
+  describe('Atom content types', () => {
+    it('treats content with no type that holds escaped HTML as HTML', () => {
+      expect(body(entry('<content>&lt;p&gt;Hi &lt;b&gt;there&lt;/b&gt;&lt;/p&gt;</content>'))).toBe(
+        '<p>Hi <b>there</b></p>'
+      )
+    })
+
+    it('reads type="HTML" and "TEXT/HTML" in any case as HTML', () => {
+      expect(body(entry('<content type="HTML">&lt;p&gt;Big&lt;/p&gt;</content>'))).toBe(
+        '<p>Big</p>'
+      )
+      expect(body(entry('<content type="Text/HTML">&lt;p&gt;Mixed&lt;/p&gt;</content>'))).toBe(
+        '<p>Mixed</p>'
+      )
+    })
+
+    it('reads text and text/plain content, and untyped plain text, as text', () => {
+      expect(body(entry('<content type="text">A &lt;b&gt; tag</content>'))).toBe(
+        '<p>A &lt;b&gt; tag</p>'
+      )
+      expect(body(entry('<content type="text/plain">Plain &lt;i&gt;</content>'))).toBe(
+        '<p>Plain &lt;i&gt;</p>'
+      )
+      expect(body(entry('<content>Just words</content>'))).toBe('<p>Just words</p>')
+    })
+
+    it('ignores base64 and other non-text content instead of showing it as text', () => {
+      expect(body(entry('<content type="image/png">iVBORw0KGgoAAAANSUhEUg==</content>'))).toBe('')
+      expect(
+        body(
+          entry('<content type="application/octet-stream">AAECAwQ=</content><summary>S</summary>')
+        )
+      ).toBe('<p>S</p>')
+    })
+
+    it('reads Atom 0.3 modes: base64 ignored, escaped as HTML, xml as markup', () => {
+      const old = (inner: string): string =>
+        `<feed version="0.3" xmlns="http://purl.org/atom/ns#"><title>T</title><entry><id>1</id><title>t</title>${inner}</entry></feed>`
+      expect(body(old('<content type="text/html" mode="base64">PHA+SGk8L3A+</content>'))).toBe('')
+      expect(body(old('<content mode="escaped">&lt;p&gt;Esc&lt;/p&gt;</content>'))).toBe(
+        '<p>Esc</p>'
+      )
+      expect(
+        body(
+          old(
+            `<content type="application/xhtml+xml" mode="xml"><p ${XHTML}>X1</p><p ${XHTML}>X2</p></content>`
+          )
+        )
+      ).toBe('<p>X1</p><p>X2</p>')
+    })
+  })
+
+  describe('plain-text descriptions', () => {
+    it('keeps paragraph breaks and line breaks', () => {
+      const found = first(
+        item('<description>First paragraph.\n\nSecond, line one\nline two</description>')
+      )
+      expect(found.contentHtml).toBe(
+        '<p>First paragraph.</p>\n<p>Second, line one<br>\nline two</p>'
+      )
+      expect(found.summary).toBe('First paragraph. Second, line one line two')
+    })
+
+    it('shows a bare < before a space or a digit as text', () => {
+      const found = first(item('<description>So 3 &lt; 5, and &lt;3 to all</description>'))
+      expect(shown(found.contentHtml)).toBe('So 3 < 5, and <3 to all')
+      expect(found.summary).toBe('So 3 < 5, and <3 to all')
+    })
+
+    it('shows a bare < before a letter that opens no HTML tag as text', () => {
+      const found = first(item('<description>Use x &lt;y when &lt;z is set</description>'))
+      expect(shown(found.contentHtml)).toBe('Use x <y when <z is set')
+      expect(found.summary).toBe('Use x <y when <z is set')
+    })
+
+    it('leaves a description that holds HTML as HTML', () => {
+      expect(
+        body(item('<description>&lt;p&gt;Hi&lt;/p&gt;\n&lt;p&gt;There&lt;/p&gt;</description>'))
+      ).toBe('<p>Hi</p>\n<p>There</p>')
+      expect(body(item('<description>Caf&amp;eacute;\n\nnews</description>'))).toBe(
+        'Caf&eacute;\n\nnews'
+      )
+      expect(body(item('<description>Short note.</description>'))).toBe('Short note.')
+    })
+  })
+
+  describe('missing bodies', () => {
+    it('falls back to itunes:summary, then itunes:subtitle, then media:description', () => {
+      const ns = `${ITUNES_NS} ${MEDIA_NS}`
+      const all =
+        '<itunes:summary>From summary</itunes:summary><itunes:subtitle>From subtitle</itunes:subtitle><media:description>From media</media:description>'
+      const found = first(item(`<description></description>${all}`, ns))
+      expect(found.contentHtml).toBe('<p>From summary</p>')
+      expect(found.summary).toBe('From summary')
+      expect(
+        body(
+          item(
+            '<itunes:subtitle>From subtitle</itunes:subtitle><media:description>From media</media:description>',
+            ns
+          )
+        )
+      ).toBe('<p>From subtitle</p>')
+      expect(body(item('<media:description>From media</media:description>', ns))).toBe(
+        '<p>From media</p>'
+      )
+      const grouped = first(
+        item('<media:group><media:description>In a group</media:description></media:group>', ns)
+      )
+      expect(grouped.contentHtml).toBe('<p>In a group</p>')
+      expect(grouped.summary).toBe('In a group')
+    })
+
+    it('reads a media:description of type html as HTML', () => {
+      expect(
+        body(
+          item(
+            '<media:description type="html">&lt;p&gt;Rich&lt;/p&gt;</media:description>',
+            MEDIA_NS
+          )
+        )
+      ).toBe('<p>Rich</p>')
+    })
+
+    it('does the same for an Atom entry with no content or summary', () => {
+      const found = first(entry('<itunes:summary>Episode notes</itunes:summary>', ITUNES_NS))
+      expect(found.contentHtml).toBe('<p>Episode notes</p>')
+      expect(found.summary).toBe('Episode notes')
+    })
+
+    it('falls back to a JSON Feed summary', () => {
+      const json = JSON.stringify({
+        version: 'https://jsonfeed.org/version/1.1',
+        title: 'J',
+        items: [{ id: '1', url: 'https://j.example/1', summary: 'Only a summary' }]
+      })
+      expect(first(json)).toMatchObject({
+        contentHtml: '<p>Only a summary</p>',
+        summary: 'Only a summary'
+      })
+    })
+  })
+
+  describe('relative addresses in a body', () => {
+    const MIXED =
+      '<p><img src="img/a.png"> <a href="/about">About</a> <a href="#fn1">1</a> <img src="//cdn.example/b.png"> <video poster="p.jpg" src="v.mp4"></video> <img srcset="s1.png 1x, https://o.example/s2.png 2x"> <a href="javascript:alert(1)">x</a> <img src="data:image/png;base64,AAA"></p>'
+    const attrs = (html: string, selector: string, name: string): (string | null)[] =>
+      Array.from(
+        new DOMParser()
+          .parseFromString(`<body>${html}</body>`, 'text/html')
+          .querySelectorAll(selector)
+      ).map((el) => el.getAttribute(name))
+
+    it('resolves src, href, poster and srcset against the item address', () => {
+      const html = body(item(`<description><![CDATA[${MIXED}]]></description>`))
+      expect(attrs(html, 'img', 'src')).toEqual([
+        'https://t.example/posts/img/a.png',
+        'https://cdn.example/b.png',
+        null,
+        'data:image/png;base64,AAA'
+      ])
+      expect(attrs(html, 'a', 'href')).toEqual([
+        'https://t.example/about',
+        '#fn1',
+        'javascript:alert(1)'
+      ])
+      expect(attrs(html, 'video', 'poster')).toEqual(['https://t.example/posts/p.jpg'])
+      expect(attrs(html, 'video', 'src')).toEqual(['https://t.example/posts/v.mp4'])
+      expect(attrs(html, 'img[srcset]', 'srcset')).toEqual([
+        'https://t.example/posts/s1.png 1x, https://o.example/s2.png 2x'
+      ])
+    })
+
+    it('makes a protocol-relative address http when the item is http', () => {
+      const xml = rss(
+        '<item><title>t</title><link>http://h.example/1</link><description><![CDATA[<img src="//cdn.example/b.png">]]></description></item>'
+      )
+      expect(attrs(body(xml), 'img', 'src')).toEqual(['http://cdn.example/b.png'])
+    })
+
+    it('falls back to the feed address when the item has none', () => {
+      const xml = rss(
+        '<item><title>t</title><description><![CDATA[<img src="a.png">]]></description></item>'
+      )
+      expect(attrs(body(xml, 'https://s.example/feeds/main.xml'), 'img', 'src')).toEqual([
+        'https://s.example/feeds/a.png'
+      ])
+      expect(attrs(body(xml), 'img', 'src')).toEqual(['a.png'])
+    })
+
+    it('uses xml:base when the feed declares one', () => {
+      const xml = `<feed xmlns="http://www.w3.org/2005/Atom" xml:base="https://b.example/blog/"><title>B</title>
+        <entry><id>1</id><title>E</title><link href="https://other.example/post"/>
+        <content type="html">&lt;img src="a.png"&gt;</content></entry></feed>`
+      expect(attrs(body(xml), 'img', 'src')).toEqual(['https://b.example/blog/a.png'])
+    })
+
+    it('resolves inline XHTML, JSON Feed bodies and the thumbnail taken from the body', () => {
+      expect(
+        body(
+          entry(
+            `<content type="xhtml"><p ${XHTML}><a href="next">n</a></p><p ${XHTML}>2</p></content>`
+          )
+        )
+      ).toBe('<p><a href="https://t.example/posts/next">n</a></p><p>2</p>')
+      const json = JSON.stringify({
+        version: 'https://jsonfeed.org/version/1.1',
+        title: 'J',
+        items: [{ id: '1', url: 'https://j.example/a/1', content_html: '<img src="i.png">' }]
+      })
+      expect(first(json)).toMatchObject({
+        contentHtml: '<img src="https://j.example/a/i.png">',
+        thumbnail: 'https://j.example/a/i.png'
+      })
+    })
+
+    it('leaves a body with no relative address exactly as written', () => {
+      const raw =
+        '<p>Hi<br/>there &amp; <img src="https://x.example/a.png"/> <a href="#top">top</a></p>'
+      expect(body(item(`<description><![CDATA[${raw}]]></description>`))).toBe(raw)
+    })
+  })
+})

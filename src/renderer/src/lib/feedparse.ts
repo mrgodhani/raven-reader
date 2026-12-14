@@ -4,6 +4,17 @@ import { articleHash } from '@shared/articles'
 import { feedKind, mediaFrom, vimeoFrom, type MediaCandidate } from '@shared/media'
 import { clipText } from '@shared/text'
 import type { ArticleMedia, MediaKind, ParsedItem } from '@shared/types'
+import {
+  absoluteBody,
+  atomBody,
+  baseOf,
+  bodyBase,
+  looseBody,
+  mediaDescriptionBody,
+  resolveUrl,
+  rssBody,
+  textToHtml
+} from './feedbody'
 import { parseFeedDate } from './feeddate'
 import { NS, parseXml } from './feedrepair'
 
@@ -181,28 +192,6 @@ function seconds(duration: string): number {
   return Math.round(parts.reduce((total, n) => total * 60 + n, 0))
 }
 
-const hasScheme = (href: string): boolean => /^[a-z][a-z0-9+.-]*:/i.test(href)
-
-/** An address made absolute against `base`; left as written when there's nothing to resolve against. */
-function resolveUrl(href: string, base: string): string {
-  if (!href || hasScheme(href)) return href
-  try {
-    return new URL(href, base).toString()
-  } catch {
-    return href
-  }
-}
-
-/** The xml:base in force at an element: its own and its ancestors', outermost first. */
-function baseOf(el: Element, fallback: string): string {
-  const chain: string[] = []
-  for (let node: Element | null = el; node; node = node.parentElement) {
-    const value = node.getAttribute('xml:base')
-    if (value) chain.unshift(value)
-  }
-  return chain.reduce((base, value) => resolveUrl(value, base) || base, fallback)
-}
-
 /** media:content elements of an item or entry, in or outside a media:group. */
 const contentEls = (el: Element): Element[] => [
   ...kids(el, 'media:content'),
@@ -276,14 +265,24 @@ function vimeoMedia(
 const isItunes = (el: Element | null | undefined): boolean =>
   !!el && Array.from(el.children).some((c) => c.namespaceURI === NS.itunes)
 
-const escapeHtml = (s: string): string =>
-  s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
-
-function textToHtml(s: string): string {
-  return s
-    .split(/\n{2,}/)
-    .map((para) => `<p>${escapeHtml(para.trim()).replace(/\n/g, '<br>')}</p>`)
-    .join('')
+/**
+ * Where an item or entry with no body of its own takes one from, in order (V11): `itunes:summary`,
+ * `itunes:subtitle`, then a `media:description` on the item or in its `media:group`.
+ */
+function fallbackBody(el: Element): { el?: Element; html: string } {
+  for (const name of ['itunes:summary', 'itunes:subtitle']) {
+    const found = kid(el, name)
+    const html = looseBody(found)
+    if (html) return { el: found, html }
+  }
+  for (const found of [
+    kid(el, 'media:description'),
+    kid(kid(el, 'media:group'), 'media:description')
+  ]) {
+    const html = mediaDescriptionBody(found)
+    if (html) return { el: found, html }
+  }
+  return { html: '' }
 }
 
 /** Whether an element is RSS 1.1's root, `<Channel xmlns="http://purl.org/net/rss1.1#">`. */
@@ -330,9 +329,15 @@ function parseRss(root: Element, baseUrl: string): ParsedFeed {
     const guid = text(kid(item, 'guid'))
     const link = ownLink || permalink(item, guid) || rssAtomLink(item, base)
     const rawTitle = rssTitle(text(kid(item, 'title')))
-    const description = text(kid(item, 'description'))
-    const encoded = text(kid(item, 'content:encoded'))
-    const contentHtml = encoded || description
+    const descriptionEl = kid(item, 'description')
+    const encodedEl = kid(item, 'content:encoded')
+    const description = rssBody(descriptionEl)
+    const encoded = rssBody(encodedEl)
+    const fallback = description || encoded ? { html: '' } : fallbackBody(item)
+    const contentHtml = absoluteBody(
+      encoded || description || fallback.html,
+      bodyBase(encoded ? encodedEl : description ? descriptionEl : fallback.el, link, baseUrl)
+    )
     const enclosures = kids(item, 'enclosure')
     const duration = seconds(text(kid(item, 'itunes:duration')))
     const media =
@@ -368,7 +373,8 @@ function parseRss(root: Element, baseUrl: string): ParsedFeed {
       'atom:updated',
       'a10:updated'
     )
-    const summary = plainText(description || encoded)
+    const bodySource = description || encoded || fallback.html
+    const summary = plainText(bodySource)
     return {
       // Today's ids are kept: the guid, the item's own <link>, then its title.
       guid: stableGuid(guid || ownLink || text(kid(item, 'title')), {
@@ -378,7 +384,7 @@ function parseRss(root: Element, baseUrl: string): ParsedFeed {
         publishedAt,
         media
       }),
-      title: titleOr(rawTitle, description || encoded),
+      title: titleOr(rawTitle, bodySource),
       url: link,
       publishedAt,
       summary,
@@ -401,14 +407,6 @@ function parseRss(root: Element, baseUrl: string): ParsedFeed {
     kind: feedKind(parsed, isItunes(channel) || isItunes(root)),
     items: parsed
   }
-}
-
-function atomContent(el: Element | undefined): string {
-  if (!el) return ''
-  const type = attr(el, 'type')
-  if (type === 'xhtml') return el.firstElementChild?.innerHTML ?? el.innerHTML
-  if (type === 'html' || type === 'text/html') return text(el)
-  return textToHtml(text(el))
 }
 
 const IANA_REL = 'http://www.iana.org/assignments/relation/'
@@ -464,14 +462,17 @@ function parseAtom(root: Element, baseUrl: string): ParsedFeed {
     const base = baseOf(entry, baseUrl)
     const group = kid(entry, 'media:group')
     const videoId = text(kid(entry, 'yt:videoId'))
-    const description = text(kid(group, 'media:description'))
+    const contentEl = kid(entry, 'content')
     const summaryEl = kid(entry, 'summary')
-    const contentHtml =
-      atomContent(kid(entry, 'content')) ||
-      atomContent(summaryEl) ||
-      (description ? textToHtml(description) : '')
+    const content = atomBody(contentEl)
+    const summaryBody = content ? '' : atomBody(summaryEl)
+    const fallback = content || summaryBody ? { html: '' } : fallbackBody(entry)
     const duration = seconds(text(kid(entry, 'itunes:duration')))
     const url = atomLink(entry, baseUrl)
+    const contentHtml = absoluteBody(
+      content || summaryBody || fallback.html,
+      bodyBase(content ? contentEl : summaryBody ? summaryEl : fallback.el, url, baseUrl)
+    )
     const rawTitle = atomTitle(kid(entry, 'title'))
     const media: ArticleMedia | undefined = videoId
       ? { kind: 'video', provider: 'youtube', videoId, durationSec: 0 }
@@ -495,7 +496,7 @@ function parseAtom(root: Element, baseUrl: string): ParsedFeed {
       'created',
       'dc:date'
     )
-    const bodySource = text(summaryEl) || description || contentHtml
+    const bodySource = text(summaryEl) || fallback.html || contentHtml
     const summary = plainText(bodySource)
     return {
       guid: stableGuid(text(kid(entry, 'id')) || url, {
@@ -595,9 +596,13 @@ function parseJson(raw: string, baseUrl: string): ParsedFeed | null {
   }
   const feedAuthor = jsonAuthor(data)
   const items = data.items.map((item): ParsedItem => {
-    const contentHtml =
-      item.content_html || (item.content_text ? textToHtml(item.content_text) : '')
     const url = resolveUrl(item.url ?? item.external_url ?? '', baseUrl)
+    const contentHtml = absoluteBody(
+      item.content_html ||
+        (item.content_text ? textToHtml(item.content_text) : '') ||
+        (typeof item.summary === 'string' ? textToHtml(item.summary) : ''),
+      bodyBase(undefined, url, baseUrl)
+    )
     const media = mediaFrom(
       (item.attachments ?? []).map((a) => ({
         url: resolveUrl(a.url ?? '', baseUrl),
