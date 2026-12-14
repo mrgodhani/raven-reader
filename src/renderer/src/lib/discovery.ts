@@ -30,6 +30,7 @@ export type DiscoveryResult =
   | { ok: false; error: 'invalid-url' | 'no-feeds' | 'timeout' }
   | { ok: false; error: 'unreachable'; cause: CodedError }
   | { ok: false; error: 'refused' | 'site-error'; detail: string }
+  | { ok: false; error: 'unreadable'; url: string }
 
 const FEED_TYPE =
   /^application\/(rss|atom|rdf|feed)\+(xml|json)$|^application\/(x-)?rss(\+xml)?$|^application\/json$|^(text|application)\/xml$/i
@@ -112,6 +113,12 @@ const MEDIUM_RESERVED = new Set([
 ])
 const MEDIUM_SUBDOMAIN = /^[A-Za-z0-9_-]{1,100}$/
 const MEDIUM_NAME = /^[A-Za-z0-9._-]{1,100}$/
+/** A content type that names a feed outright; plain `application/xml` and `application/json` don't. */
+const FEED_ONLY_TYPE =
+  /^application\/(rss|atom|rdf|feed)\+(xml|json)$|^application\/(x-)?rss(\+xml)?$/i
+/** A document root that makes XML a feed (not an oEmbed or sitemap), or a JSON Feed's own marker. */
+const FEED_ROOT = /^<(?:\?xml[^>]*\?>\s*(?:<!--[\s\S]*?-->\s*)*)?<(?:rss|feed|rdf:RDF)[\s>]/i
+const JSON_FEED_START = /^\{[\s\S]{0,2048}jsonfeed\.org/
 const COMMON_PATHS = [
   '/feed',
   '/rss',
@@ -167,6 +174,17 @@ async function mapLimited<T, R>(
   }
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
   return results
+}
+
+/**
+ * A successful response that is a feed in all but being readable: a feed-only content type, or a
+ * body that opens with a feed's root. A bare `<?xml` or `application/xml` isn't enough, because
+ * oEmbed answers and sitemaps look the same, and "has a feed" would then be untrue.
+ */
+function looksLikeFeed(res: FetchResult): boolean {
+  if (FEED_ONLY_TYPE.test(res.contentType.split(';')[0].trim())) return true
+  const head = res.body.slice(0, 4096).replace(/^[\uFEFF\s]+/, '')
+  return FEED_ROOT.test(head) || JSON_FEED_START.test(head)
 }
 
 function latest(feed: ParsedFeed): string | undefined {
@@ -452,6 +470,9 @@ async function discover(input: string, fetchText: Fetcher): Promise<DiscoveryRes
   }
 
   const direct = page.ok ? parseFeed(page.body, page.url) : null
+  if (page.ok && !direct && looksLikeFeed(page)) {
+    return { ok: false, error: 'unreadable', url: page.url }
+  }
   if (direct) {
     const siteUrl = direct.siteUrl || new URL(page.url).origin + '/'
     const iconUrl = new URL('/favicon.ico', absolute(siteUrl, page.url) ?? page.url).toString()
@@ -503,6 +524,7 @@ async function discover(input: string, fetchText: Fetcher): Promise<DiscoveryRes
   const usedCommonPaths = !candidates.length
   if (usedCommonPaths) candidates = commonPaths()
 
+  let unreadableUrl: string | undefined
   const check = async (
     list: { url: string; title: string }[]
   ): Promise<{ feed: DiscoveredFeed; linkTitle: string }[]> => {
@@ -512,11 +534,26 @@ async function discover(input: string, fetchText: Fetcher): Promise<DiscoveryRes
         allowPrivate
       })
       const parsed = res.ok ? parseFeed(res.body, res.url || candidate.url) : null
-      return parsed
-        ? describe(res.url || candidate.url, parsed, candidate.title || site.title, site.iconUrl)
-        : null
+      if (parsed) {
+        return {
+          feed: describe(
+            res.url || candidate.url,
+            parsed,
+            candidate.title || site.title,
+            site.iconUrl
+          ),
+          unreadable: undefined
+        }
+      }
+      return {
+        feed: null,
+        unreadable: res.ok && looksLikeFeed(res) ? res.url || candidate.url : undefined
+      }
     })
-    return checked.flatMap((feed, index) => (feed ? [{ feed, linkTitle: list[index].title }] : []))
+    unreadableUrl ??= checked.find((c) => c.unreadable)?.unreadable
+    return checked.flatMap(({ feed }, index) =>
+      feed ? [{ feed, linkTitle: list[index].title }] : []
+    )
   }
 
   let checkedFeeds = await check(candidates)
@@ -539,6 +576,7 @@ async function discover(input: string, fetchText: Fetcher): Promise<DiscoveryRes
     }
   }
   if (!found.length) {
+    if (page.ok && unreadableUrl) return { ok: false, error: 'unreadable', url: unreadableUrl }
     return page.ok
       ? { ok: false, error: 'no-feeds' }
       : {

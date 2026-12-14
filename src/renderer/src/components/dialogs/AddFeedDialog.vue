@@ -179,6 +179,11 @@ function errorFor(result: Exclude<DiscoveryResult, { ok: true }>): {
         message: t('dialogs.addFeed.errors.timeout', { host: host.value }),
         detail: t('dialogs.addFeed.errors.timeoutHint')
       }
+    case 'unreadable':
+      return {
+        message: t('dialogs.addFeed.errors.unreadable', { host: host.value }),
+        detail: t('dialogs.addFeed.errors.unreadableHint')
+      }
     case 'no-feeds':
       return {
         message: t('dialogs.addFeed.errors.noFeeds', { host: host.value }),

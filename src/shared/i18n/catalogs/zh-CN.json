@@ -721,6 +721,8 @@
         "timeoutHint": "网站可能暂时较慢。请重试，或粘贴订阅源本身的地址。",
         "noFeeds": "在 {host} 上没有找到订阅源。",
         "noFeedsHint": "如果你知道订阅源本身的地址，请改为粘贴它。它通常以 /feed 或 /rss 结尾。",
+        "unreadable": "{host} 上有订阅源，但 Raven 无法读取。",
+        "unreadableHint": "订阅源可能已损坏。请稍后重试，或告知该网站。",
         "pasteFeed": "请改为粘贴订阅源本身的地址。它通常以 /feed 或 /rss 结尾。"
       },
       "kind": {

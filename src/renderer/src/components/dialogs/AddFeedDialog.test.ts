@@ -116,6 +116,19 @@ describe('AddFeedDialog discovery', () => {
     )
     w.unmount()
   })
+
+  it('explains when a site has a feed that cannot be read', async () => {
+    routes['https://broken.example/'] = {
+      body: '<html><head><title>Broken</title><link rel="alternate" type="application/rss+xml" href="/feed.xml"></head></html>',
+      type: 'text/html'
+    }
+    routes['https://broken.example/feed.xml'] = { body: 'garbage', type: 'application/rss+xml' }
+    const w = await search('broken.example')
+    const alert = document.querySelector('[role="alert"]')?.textContent
+    expect(alert).toContain('broken.example has a feed, but Raven couldn’t read it.')
+    expect(alert).toContain('The feed may be broken. Try again later, or tell the site.')
+    w.unmount()
+  })
 })
 
 describe('AddFeedDialog layout', () => {

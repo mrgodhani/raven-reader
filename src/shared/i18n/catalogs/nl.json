@@ -756,6 +756,8 @@
         "timeoutHint": "De site is misschien even traag. Probeer het opnieuw of plak het adres van de feed zelf.",
         "noFeeds": "Geen feeds gevonden op {host}.",
         "noFeedsHint": "Als je het adres van de feed zelf kent, plak dat dan. Het eindigt vaak op /feed of /rss.",
+        "unreadable": "{host} heeft een feed, maar Raven kon die niet lezen.",
+        "unreadableHint": "De feed is misschien defect. Probeer het later opnieuw of laat het de site weten.",
         "pasteFeed": "Plak in plaats daarvan het adres van de feed zelf. Het eindigt vaak op /feed of /rss."
       },
       "kind": {

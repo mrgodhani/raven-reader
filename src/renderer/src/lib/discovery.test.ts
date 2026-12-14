@@ -796,4 +796,123 @@ describe('discoverFeeds: page expectation (D1)', () => {
     expect(result.feeds.map((f) => f.url)).toEqual(['https://site.example/feed.xml'])
     expect(expectations(fetchText)[0]).toEqual(['https://site.example/feed.xml', 'page'])
   })
+
+  describe('a feed that cannot be read', () => {
+    const GARBAGE = '<?xml version="1.0"?><rss><channel><title>Oops'
+    const page = (href: string): string =>
+      `<html><head><title>Site</title><link rel="alternate" type="application/rss+xml" href="${href}"></head></html>`
+
+    it('is unreadable when an advertised candidate looks like a feed but will not parse', async () => {
+      const fetchText = fetcher({
+        'https://site.example/': respond(page('/broken.xml')),
+        'https://site.example/broken.xml': respond('garbage', 'application/rss+xml')
+      })
+      expect(await discoverFeeds('site.example', fetchText)).toEqual({
+        ok: false,
+        error: 'unreadable',
+        url: 'https://site.example/broken.xml'
+      })
+    })
+
+    it('is unreadable when the body starts like a feed under a plain content type', async () => {
+      const fetchText = fetcher({
+        'https://site.example/': respond(page('/broken')),
+        'https://site.example/broken': respond(`\uFEFF \n${GARBAGE}`, 'text/plain')
+      })
+      expect(await discoverFeeds('site.example', fetchText)).toMatchObject({
+        error: 'unreadable',
+        url: 'https://site.example/broken'
+      })
+    })
+
+    it('stays no-feeds when a candidate is generic XML that is not a feed (an oEmbed answer)', async () => {
+      const fetchText = fetcher({
+        'https://site.example/': respond(page('/oembed')),
+        'https://site.example/oembed': respond(
+          '<?xml version="1.0" encoding="UTF-8"?>\n<oembed><version>1.0</version></oembed>',
+          'application/xml'
+        )
+      })
+      expect(await discoverFeeds('site.example', fetchText)).toEqual({
+        ok: false,
+        error: 'no-feeds'
+      })
+    })
+
+    it('stays no-feeds when a candidate is a sitemap or generic JSON', async () => {
+      const fetchText = fetcher({
+        'https://site.example/': respond(page('/sitemap.xml')),
+        'https://site.example/sitemap.xml': respond(
+          '<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>',
+          'text/xml'
+        )
+      })
+      expect(await discoverFeeds('site.example', fetchText)).toEqual({
+        ok: false,
+        error: 'no-feeds'
+      })
+    })
+
+    it('stays no-feeds when the candidate answers with HTML', async () => {
+      const fetchText = fetcher({
+        'https://site.example/': respond(page('/broken')),
+        'https://site.example/broken': respond('<html><body>Not a feed</body></html>')
+      })
+      expect(await discoverFeeds('site.example', fetchText)).toEqual({
+        ok: false,
+        error: 'no-feeds'
+      })
+    })
+
+    it('is unreadable when the typed address is itself a broken feed', async () => {
+      const fetchText = fetcher({
+        'https://news.example/feed': respond(GARBAGE, 'application/rss+xml')
+      })
+      expect(await discoverFeeds('https://news.example/feed', fetchText)).toEqual({
+        ok: false,
+        error: 'unreadable',
+        url: 'https://news.example/feed'
+      })
+    })
+
+    it('lets a good feed elsewhere win over an unreadable one', async () => {
+      const fetchText = fetcher({
+        'https://site.example/': respond(
+          `<html><head><link rel="alternate" type="application/rss+xml" href="/broken.xml"><link rel="alternate" type="application/rss+xml" href="/good.xml"></head></html>`
+        ),
+        'https://site.example/broken.xml': respond(GARBAGE, 'application/rss+xml'),
+        'https://site.example/good.xml': RSS
+      })
+      const result = await discoverFeeds('site.example', fetchText)
+      if (!result.ok) throw new Error(result.error)
+      expect(result.feeds.map((f) => f.url)).toEqual(['https://site.example/good.xml'])
+    })
+
+    it('is unreadable when a usual path holds a broken feed', async () => {
+      const fetchText = fetcher({
+        'https://site.example/': respond('<html><head><title>Site</title></head></html>'),
+        'https://site.example/feed': respond(GARBAGE, 'application/xml')
+      })
+      expect(await discoverFeeds('site.example', fetchText)).toEqual({
+        ok: false,
+        error: 'unreadable',
+        url: 'https://site.example/feed'
+      })
+    })
+
+    it('keeps refused when the page answers 403 and nothing looks like a feed', async () => {
+      const fetchText = vi.fn(async (url: string): Promise<FetchResult> => ({
+        ok: false,
+        status: 403,
+        url,
+        contentType: '',
+        body: ''
+      }))
+      expect(await discoverFeeds('site.example', fetchText)).toEqual({
+        ok: false,
+        error: 'refused',
+        detail: 'HTTP 403'
+      })
+    })
+  })
 })
