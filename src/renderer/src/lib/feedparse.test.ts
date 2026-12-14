@@ -720,3 +720,127 @@ describe('parseFeed: nested media:thumbnail', () => {
     expect(rssFeed.items[0].thumbnail).toBe('https://cdn.example/n.jpg')
   })
 })
+
+describe('parseFeed: undeclared namespace prefixes', () => {
+  // Shaped like blogTO's feed: RSS 2.0 that declares atom, dc and xlink but uses media: anyway.
+  const CITY_GUIDE = `<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:xlink="http://www.w3.org/1999/xlink"><channel>
+<title>City Guide</title><link>https://city.example</link><description></description>
+<atom:link href="https://city.example/rss/articles.xml" rel="self"></atom:link>
+<item><title>A bakery opens on Queen Street</title><link>https://city.example/2026/12/bakery/</link>
+<description>&lt;img src="https://cdn.city.example/body-a.jpg?w=1200&amp;amp;h=630"&gt;&lt;p&gt;Fresh bread &amp;amp; pastries.&lt;/p&gt;</description>
+<guid>https://city.example/2026/12/bakery/</guid><pubDate>Sat, 12 Dec 2026 15:00:00 -0500</pubDate><dc:creator>Sam Lee</dc:creator>
+<media:content medium="image" type="image/jpeg" url="https://cdn.city.example/a.jpg?w=1200&amp;h=630" width="1200"><media:title>Bakery front</media:title></media:content></item>
+<item><title>Where to skate this winter</title><link>https://city.example/2026/12/skating/</link>
+<description>&lt;p&gt;Rinks across the city.&lt;/p&gt;</description>
+<guid>https://city.example/2026/12/skating/</guid><pubDate>Fri, 11 Dec 2026 09:30:00 -0500</pubDate>
+<media:content medium="image" type="image/jpeg" url="https://cdn.city.example/b.jpg" width="1200"><media:title>Rink</media:title></media:content></item>
+</channel></rss>`
+
+  it('reads a feed shaped like blogTO’s, with an image on each item', () => {
+    const feed = parseFeed(CITY_GUIDE, 'https://city.example/rss/articles.xml')!
+    expect(feed).toMatchObject({ format: 'rss', title: 'City Guide', kind: 'article' })
+    expect(feed.items).toHaveLength(2)
+    expect(feed.items[0]).toMatchObject({
+      title: 'A bakery opens on Queen Street',
+      url: 'https://city.example/2026/12/bakery/',
+      author: 'Sam Lee',
+      summary: 'Fresh bread & pastries.',
+      publishedAt: '2026-12-12T20:00:00.000Z',
+      thumbnail: 'https://cdn.city.example/a.jpg?w=1200&h=630'
+    })
+    expect(feed.items[0].contentHtml).toContain('<p>Fresh bread &amp; pastries.</p>')
+    expect(feed.items[1].thumbnail).toBe('https://cdn.city.example/b.jpg')
+    expect(feed.items.every((item) => !item.media)).toBe(true)
+  })
+
+  it('binds an undeclared media: prefix to Media RSS, so its images are kept', () => {
+    const feed = parseFeed(
+      rss(
+        `<item><title>a</title><media:content url="https://cdn.example/a.jpg" medium="image"/></item>
+         <item><title>b</title><media:thumbnail url="https://cdn.example/b-thumb.jpg"/></item>
+         <item><title>c</title><media:content url="https://cdn.example/c.mp4" type="video/mp4" duration="61"/></item>`
+      )
+    )!
+    expect(feed.items.map((i) => i.thumbnail)).toEqual([
+      'https://cdn.example/a.jpg',
+      'https://cdn.example/b-thumb.jpg',
+      undefined
+    ])
+    expect(feed.items[2].media).toMatchObject({ kind: 'video', src: 'https://cdn.example/c.mp4' })
+  })
+
+  it('binds other known prefixes to their namespaces (content:, dc:, itunes:)', () => {
+    const feed = parseFeed(
+      rss(
+        `<item><title>a</title><dc:creator>Ana</dc:creator><content:encoded>&lt;p&gt;Body&lt;/p&gt;</content:encoded>
+           <enclosure url="https://cdn.example/a.mp3" type="audio/mpeg"/><itunes:duration>1:01</itunes:duration></item>`,
+        '<itunes:author>Show</itunes:author>'
+      )
+    )!
+    expect(feed.kind).toBe('podcast')
+    expect(feed.items[0]).toMatchObject({ author: 'Ana', contentHtml: '<p>Body</p>' })
+    expect(feed.items[0].media).toMatchObject({ kind: 'audio', durationSec: 61 })
+  })
+
+  it('parses past an unknown prefix and ignores its elements', () => {
+    const feed = parseFeed(
+      rss(
+        `<item><foo:title>Wrong</foo:title><title>Right</title><foo:link>https://wrong.example/</foo:link><foo:bar>x</foo:bar></item>
+         <item><constructor:title>Odd</constructor:title><title>Two</title></item>`
+      )
+    )!
+    expect(feed.items.map((i) => [i.title, i.url])).toEqual([
+      ['Right', ''],
+      ['Two', '']
+    ])
+  })
+
+  it('declares a prefix used only on an attribute', () => {
+    const feed = parseFeed(
+      rss(
+        `<item xml:lang="en"><title>a</title><enclosure url="https://cdn.example/a.mp3" type="audio/mpeg" foo:size="3"/></item>`
+      )
+    )!
+    expect(feed.items[0].media).toMatchObject({ kind: 'audio', src: 'https://cdn.example/a.mp3' })
+  })
+
+  it('leaves a prefix the feed declares alone, even bound to another namespace', () => {
+    // One audio and one video item: the tie goes to podcast only if itunes: is Apple's namespace.
+    const tie = `<item><title>a</title><enclosure url="https://cdn.example/a.mp3" type="audio/mpeg"/></item>
+      <item><title>v</title><enclosure url="https://cdn.example/v.mp4" type="video/mp4"/><foo:bar/></item>`
+    const otherItunes = parseFeed(
+      rss(tie, '<itunes:author>Show</itunes:author>', 'xmlns:itunes="https://other.example/ns"')
+    )!
+    expect(otherItunes.items).toHaveLength(2)
+    expect(otherItunes.kind).toBe('video')
+    expect(parseFeed(rss(tie, '<itunes:author>Show</itunes:author>'))!.kind).toBe('podcast')
+
+    const onChild = parseFeed(
+      rss(
+        `<item xmlns:media="https://other.example/ns"><title>a</title><media:thumbnail url="https://cdn.example/a.jpg"/></item>
+         <item><title>b</title><foo:bar/></item>`
+      )
+    )!
+    expect(onChild.items.map((i) => i.title)).toEqual(['a', 'b'])
+  })
+
+  it('never throws on odd markup, and still rejects pages and XML that are not feeds', () => {
+    const odd = [
+      rss(`<item><media:thumbnail url="https://cdn.example/a.jpg"/></item>
+           <item xmlns:media="http://search.yahoo.com/mrss/"><media:thumbnail url="https://cdn.example/b.jpg"/></item>`),
+      `<rss><channel><a:b c:d='x' "e><![CDATA[<z:y>]]><!-- <q:r> --></channel>`,
+      `<rss><channel><:x/><a::b/><1a:b/><item a:="1"/></channel></rss>`,
+      `<rss xmlns:a="x" a:b="1"><channel><a:b/></channel></rss>`,
+      `<rss><channel>${'<p:q x:y="1">'.repeat(2000)}</channel></rss>`
+    ]
+    for (const doc of odd) expect(() => parseFeed(doc)).not.toThrow()
+
+    expect(
+      parseFeed(
+        '<html xmlns="http://www.w3.org/1999/xhtml"><body><fb:like href="x"/><og:p>hi</og:p></body></html>'
+      )
+    ).toBeNull()
+    expect(parseFeed('<foo:root><foo:item><title>x</title></foo:item></foo:root>')).toBeNull()
+  })
+})

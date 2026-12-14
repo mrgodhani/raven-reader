@@ -22,6 +22,19 @@ const NS: Record<string, string> = {
   yt: 'http://www.youtube.com/xml/schemas/2015'
 }
 
+/** Standard namespaces of prefixes the parser doesn't read, for declaring one a feed forgot. */
+const OTHER_NS: Record<string, string> = {
+  atom: 'http://www.w3.org/2005/Atom',
+  georss: 'http://www.georss.org/georss',
+  slash: 'http://purl.org/rss/1.0/modules/slash/',
+  wfw: 'http://wellformedweb.org/CommentAPI/',
+  sy: 'http://purl.org/rss/1.0/modules/syndication/',
+  dcterms: 'http://purl.org/dc/terms/',
+  googleplay: 'http://www.google.com/schemas/play-podcasts/1.0',
+  podcast: 'https://podcastindex.org/namespace/1.0',
+  feedburner: 'http://rssnamespace.org/feedburner/ext/1.0'
+}
+
 const SUMMARY_LENGTH = 280
 
 /** Child elements matching any of the names; prefixed names also match by namespace. */
@@ -195,12 +208,58 @@ function repairXml(input: string): string {
   )
 }
 
+const PREFIX = /^[\p{L}_][\p{L}\p{N}_.-]*$/u
+const START_TAG = /<([\p{L}_][^\s/>]*)((?:[^>"'<]|"[^"<]*"|'[^'<]*')*)>/gu
+const ATTRIBUTE = /([^\s=/>"']+)\s*=\s*(?:"[^"]*"|'[^']*')/g
+
+/** The namespace an undeclared prefix is bound to: its standard one if known, else a placeholder. */
+function namespaceFor(prefix: string): string {
+  if (Object.hasOwn(NS, prefix)) return NS[prefix]
+  if (Object.hasOwn(OTHER_NS, prefix)) return OTHER_NS[prefix]
+  return `urn:raven:undeclared:${prefix}`
+}
+
+/**
+ * Declares, on the root element, every prefix the document uses on an element or attribute name
+ * but never declares anywhere (`media:content` with no `xmlns:media`), or returns null when there
+ * is none. A prefix the document declares anywhere is left alone, whatever it's bound to, and
+ * `xml` and `xmlns` are never declared. CDATA, comments and processing instructions are skipped.
+ */
+function declarePrefixes(input: string): string | null {
+  const blank = (match: string): string => ' '.repeat(match.length)
+  const markup = input.replace(/<!\[CDATA\[[\s\S]*?\]\]>|<!--[\s\S]*?-->|<\?[\s\S]*?\?>/g, blank)
+  const declared = new Set<string>()
+  const used = new Set<string>()
+  let rootEnd = -1
+  for (const tag of markup.matchAll(START_TAG)) {
+    if (rootEnd < 0) rootEnd = tag.index + 1 + tag[1].length
+    const names = [tag[1], ...Array.from(tag[2].matchAll(ATTRIBUTE), (a) => a[1])]
+    for (const name of names) {
+      const colon = name.indexOf(':')
+      if (colon < 0) continue
+      const prefix = name.slice(0, colon)
+      if (prefix === 'xmlns') declared.add(name.slice(colon + 1))
+      else used.add(prefix)
+    }
+  }
+  const missing = [...used].filter(
+    (p) => p !== 'xml' && p !== 'xmlns' && !declared.has(p) && PREFIX.test(p)
+  )
+  if (rootEnd < 0 || !missing.length) return null
+  const declarations = missing.map((p) => ` xmlns:${p}="${namespaceFor(p)}"`).join('')
+  return input.slice(0, rootEnd) + declarations + input.slice(rootEnd)
+}
+
 function parseXml(input: string): Document | null {
-  const parse = (text: string): Document | null => {
+  const parse = (text: string | null): Document | null => {
+    if (text === null) return null
     const doc = new DOMParser().parseFromString(text, 'application/xml')
     return doc.getElementsByTagName('parsererror').length ? null : doc
   }
-  return parse(input) ?? parse(repairXml(input))
+  const parsed = parse(input)
+  if (parsed) return parsed
+  const repaired = repairXml(input)
+  return parse(repaired) ?? parse(declarePrefixes(repaired))
 }
 
 const escapeHtml = (s: string): string =>

@@ -11,6 +11,15 @@ const ok = (url: string, body = RSS): FetchResult => ({
   body
 })
 
+// Shaped like blogTO's feed: declares atom, dc and xlink, but uses media: without declaring it.
+const UNDECLARED_MEDIA = `<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:xlink="http://www.w3.org/1999/xlink"><channel>
+<title>City Guide</title><link>https://city.example</link>
+<item><title>A bakery opens</title><link>https://city.example/bakery/</link><guid>bakery</guid>
+<description>&lt;p&gt;Fresh bread &amp;amp; pastries.&lt;/p&gt;</description><dc:creator>Sam Lee</dc:creator>
+<media:content medium="image" type="image/jpeg" url="https://cdn.city.example/a.jpg" width="1200"><media:title>Bakery</media:title></media:content></item>
+</channel></rss>`
+
 afterEach(() => {
   vi.restoreAllMocks()
 })
@@ -47,6 +56,22 @@ describe('checkFeeds', () => {
     expect(results[0].ok && results[0].feed.items).toHaveLength(2)
     expect(results[1]).toMatchObject({ ok: false, error: { code: 'http', status: 404 } })
     expect(progress).toHaveBeenLastCalledWith({ done: 3, total: 3, failed: 1 })
+  })
+
+  it('parses a feed that uses a namespace prefix it never declares', async () => {
+    const fetchText = vi.fn(async (url: string) => ok(url, UNDECLARED_MEDIA))
+    const [result] = await checkFeeds(
+      [{ feedId: 'a', url: 'https://city.example/rss/articles.xml' }],
+      fetchText
+    )
+    expect(result.ok).toBe(true)
+    expect(result.ok && result.feed.items).toEqual([
+      expect.objectContaining({
+        title: 'A bakery opens',
+        author: 'Sam Lee',
+        thumbnail: 'https://cdn.city.example/a.jpg'
+      })
+    ])
   })
 
   it('treats a page that is not a feed as a failure with a reason', async () => {
