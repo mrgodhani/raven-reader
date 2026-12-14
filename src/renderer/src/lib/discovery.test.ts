@@ -604,6 +604,141 @@ describe('discoverFeeds: Vimeo', () => {
   })
 })
 
+describe('discoverFeeds: GitHub and Medium rules (D2)', () => {
+  const atom = (title: string) => `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom">
+<title>${title}</title><id>x</id><updated>2026-01-01T00:00:00Z</updated>
+<entry><title>An entry</title><id>e1</id><link href="https://example.com/e1"/><updated>2026-01-01T00:00:00Z</updated></entry></feed>`
+  const feedsOf = (r: Awaited<ReturnType<typeof discoverFeeds>>): string[] => {
+    if (!r.ok) throw new Error(r.error)
+    return r.feeds.map((f) => f.url)
+  }
+  const REL = 'https://github.com/vuejs/core/releases.atom'
+  const COM = 'https://github.com/vuejs/core/commits.atom'
+
+  it.each([
+    'https://github.com/vuejs/core',
+    'https://www.github.com/vuejs/core/',
+    'https://github.com/vuejs/core?tab=readme#top',
+    'https://github.com/vuejs/core/issues',
+    'https://github.com/vuejs/core/tree/main/src',
+    'https://github.com/vuejs/core/releases/tag/v1',
+    'https://github.com/vuejs/core.git'
+  ])('lists Releases then Commits for %s without loading a page', async (input) => {
+    const fetchText = fetcher({ [REL]: atom('Releases'), [COM]: atom('Commits') })
+    const result = await discoverFeeds(input, fetchText)
+    expect(feedsOf(result)).toEqual([REL, COM])
+    if (result.ok) expect(result.site.url).toBe('https://github.com/vuejs/core')
+    expect(asked(fetchText).sort()).toEqual([COM, REL].sort())
+  })
+
+  it('lists only the feed that parses', async () => {
+    const result = await discoverFeeds(
+      'https://github.com/vuejs/core',
+      fetcher({ [COM]: atom('Commits') })
+    )
+    expect(feedsOf(result)).toEqual([COM])
+  })
+
+  it('sends a user address to its .atom feed', async () => {
+    const feed = 'https://github.com/yyx990803.atom'
+    const fetchText = fetcher({ [feed]: atom('Activity') })
+    const result = await discoverFeeds('https://github.com/yyx990803', fetchText)
+    expect(feedsOf(result)).toEqual([feed])
+    if (result.ok) expect(result.site.url).toBe('https://github.com/yyx990803')
+    expect(asked(fetchText)).toEqual([feed])
+  })
+
+  const MEDIUM_CASES: [string, string][] = [
+    ['https://medium.com/@someone', 'https://medium.com/feed/@someone'],
+    ['https://www.medium.com/@someone/', 'https://medium.com/feed/@someone'],
+    ['https://medium.com/@someone/a-post-abc123', 'https://medium.com/feed/@someone'],
+    ['https://medium.com/tag/javascript', 'https://medium.com/feed/tag/javascript'],
+    ['https://medium.com/airbnb-engineering', 'https://medium.com/feed/airbnb-engineering'],
+    [
+      'https://medium.com/airbnb-engineering/a-post-abc123',
+      'https://medium.com/feed/airbnb-engineering'
+    ],
+    ['https://airbnb-engineering.medium.com/', 'https://airbnb-engineering.medium.com/feed'],
+    ['https://someone.medium.com/a-post-123', 'https://someone.medium.com/feed']
+  ]
+  it.each(MEDIUM_CASES)('sends %s straight to %s', async (input, feed) => {
+    const fetchText = fetcher({ [feed]: atom('Medium feed') })
+    const result = await discoverFeeds(input, fetchText)
+    expect(feedsOf(result)).toEqual([feed])
+    expect(asked(fetchText)).toEqual([feed])
+  })
+
+  const NO_RULE = [
+    'https://github.com/orgs/vuejs/people',
+    ...['settings', 'marketplace', 'topics', 'explore', 'features', 'about', 'login', 'join'].map(
+      (s) => `https://github.com/${s}/thing`
+    ),
+    ...['sponsors', 'notifications', 'pulls', 'issues', 'search', 'trending', 'collections'].map(
+      (s) => `https://github.com/${s}`
+    ),
+    ...['events', 'enterprise', 'pricing', 'apps', 'new', 'codespaces', 'copilot'].map(
+      (s) => `https://github.com/${s}/x`
+    ),
+    ...['security', 'site', 'customer-stories', 'readme', 'Marketplace'].map(
+      (s) => `https://github.com/${s}/x`
+    ),
+    'https://github.com/vuejs/bad%20name',
+    'https://github.com/vuejs/..',
+    `https://github.com/vuejs/${'a'.repeat(101)}`,
+    `https://github.com/${'a'.repeat(40)}`,
+    'https://github.com/-bad',
+    'https://github.com/bad%20user',
+    'https://github.com/',
+    'https://github.com.evil.example/vuejs/core',
+    'https://notgithub.com/vuejs/core',
+    'https://gist.github.com/vuejs/abc',
+    'https://raw.githubusercontent.com/vuejs/core/main/x',
+    'https://medium.com/m/signin',
+    ...['me', 'plans', 'about', 'membership', 'search', 'topics', 'creators', 'policy'].map(
+      (s) => `https://medium.com/${s}`
+    ),
+    ...['jobs-at-medium', 'new-story', 'settings', 'signin', 'login', 'feed', 'p', '_'].map(
+      (s) => `https://medium.com/${s}/x`
+    ),
+    'https://medium.com/tag',
+    'https://medium.com/tag/',
+    'https://medium.com/@bad%20name',
+    'https://medium.com/@',
+    'https://medium.com/tag/bad%20tag',
+    `https://medium.com/${'a'.repeat(101)}`,
+    'https://medium.com.evil.example/@someone',
+    'https://notmedium.com/@someone',
+    'https://a.b.medium.com/',
+    'https://www.medium.com.evil.example/foo',
+    'https://other.example/vuejs/core'
+  ]
+  it.each(NO_RULE)('does not apply a rule to %s', async (input) => {
+    const fetchText = fetcher({})
+    await discoverFeeds(input, fetchText)
+    // A rule asks for its feed outright; without one the typed address is loaded as a page first.
+    const first = fetchText.mock.calls[0] as unknown as [string, FetchOptions?]
+    expect(first[1]?.expect).toBe('page')
+    expect(asked(fetchText).filter((u) => /\.atom$|\/feed\/(@|tag\/)/.test(u))).toEqual([])
+  })
+
+  it.each([
+    ['https://github.com/vuejs/core', 'https://github.com/vuejs/core/releases.atom'],
+    ['https://medium.com/@someone', 'https://medium.com/feed/@someone']
+  ])('falls through to the page when no guessed feed parses (%s)', async (input, guessed) => {
+    const page = `<html><head><title>P</title>
+<link rel="alternate" type="application/rss+xml" title="Feed" href="https://site.example/other.rss"></head></html>`
+    const fetchText = fetcher({
+      [input]: respond(page),
+      'https://site.example/other.rss': atom('Other')
+    })
+    const result = await discoverFeeds(input, fetchText)
+    expect(feedsOf(result)).toEqual(['https://site.example/other.rss'])
+    const calls = asked(fetchText)
+    expect(calls).toContain(guessed)
+    expect(calls.indexOf(guessed)).toBeLessThan(calls.indexOf(input))
+  })
+})
+
 describe('discoverFeeds: page expectation (D1)', () => {
   const rss = (title: string) => `<?xml version="1.0"?><rss version="2.0"><channel>
 <title>${title}</title><link>https://vimeo.com/newyorktimes</link><description>d</description>

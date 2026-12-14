@@ -56,6 +56,62 @@ const VIMEO_RESERVED = new Set([
 ])
 /** A conservative Vimeo name; never placed in a URL unless it matches. */
 const VIMEO_NAME = /^[A-Za-z0-9_-]{1,64}$/
+const GITHUB_HOSTS = new Set(['github.com', 'www.github.com'])
+/** First path segments on github.com that are site sections, not owners. */
+const GITHUB_RESERVED = new Set([
+  'orgs',
+  'settings',
+  'marketplace',
+  'topics',
+  'explore',
+  'features',
+  'about',
+  'login',
+  'join',
+  'sponsors',
+  'notifications',
+  'pulls',
+  'issues',
+  'search',
+  'trending',
+  'collections',
+  'events',
+  'enterprise',
+  'pricing',
+  'apps',
+  'new',
+  'codespaces',
+  'copilot',
+  'security',
+  'site',
+  'customer-stories',
+  'readme'
+])
+const GITHUB_OWNER = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/
+const GITHUB_REPO = /^[A-Za-z0-9._-]{1,100}$/
+const MEDIUM_HOSTS = new Set(['medium.com', 'www.medium.com'])
+/** First path segments on medium.com that are site sections, not publications. */
+const MEDIUM_RESERVED = new Set([
+  'm',
+  'me',
+  'plans',
+  'about',
+  'membership',
+  'search',
+  'topics',
+  'creators',
+  'policy',
+  'jobs-at-medium',
+  'new-story',
+  'settings',
+  'signin',
+  'login',
+  'feed',
+  'p',
+  '_'
+])
+const MEDIUM_SUBDOMAIN = /^[A-Za-z0-9_-]{1,100}$/
+const MEDIUM_NAME = /^[A-Za-z0-9._-]{1,100}$/
 const COMMON_PATHS = [
   '/feed',
   '/rss',
@@ -210,20 +266,31 @@ export async function discoverFeeds(
   }
 }
 
-/** A feed found by a site rule: the address is known, so no page is loaded. */
+/** Feeds found by a site rule: the addresses are known, so no page is loaded. Lists each that parses, in the given order. */
 async function viaRule(
   fetchText: Fetcher,
-  feedUrl: string,
+  feedUrls: string | string[],
   site: DiscoveredSite
 ): Promise<DiscoveryResult | null> {
-  const res = await safeFetch(fetchText, feedUrl, { timeoutMs: FEED_TIMEOUT })
-  const parsed = res.ok ? parseFeed(res.body, res.url || feedUrl) : null
-  if (!parsed) return null
-  const url = res.url || feedUrl
+  const addresses = Array.isArray(feedUrls) ? feedUrls : [feedUrls]
+  const checked = await mapLimited(addresses, CONCURRENCY, async (feedUrl) => {
+    const res = await safeFetch(fetchText, feedUrl, { timeoutMs: FEED_TIMEOUT })
+    const parsed = res.ok ? parseFeed(res.body, res.url || feedUrl) : null
+    return parsed ? { url: res.url || feedUrl, parsed } : null
+  })
+  const seen = new Set<string>()
+  const found = checked.filter((entry): entry is NonNullable<typeof entry> => {
+    if (!entry) return false
+    const key = canonicalFeedKey(entry.url) || entry.url
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+  if (found.length === 0) return null
   return {
     ok: true,
-    site: { ...site, title: parsed.title || site.title },
-    feeds: [describe(url, parsed, site.title, site.iconUrl)]
+    site: { ...site, title: found[0].parsed.title || site.title },
+    feeds: found.map((e) => describe(e.url, e.parsed, site.title, site.iconUrl))
   }
 }
 
@@ -243,6 +310,45 @@ function vimeoRule(pathname: string): { site: string; feed: string } | null {
   if (parts.length > 2 || (name !== undefined && name !== 'videos')) return null
   const site = `https://vimeo.com/${first}`
   return { site, feed: `${site}/videos/rss` }
+}
+
+/** The page and feed addresses for a GitHub repository or user, or null when the path names none. */
+function githubRule(pathname: string): { site: string; feeds: string[] } | null {
+  const parts = pathname.split('/').filter(Boolean)
+  const [owner, repoPart] = parts
+  if (!owner || GITHUB_RESERVED.has(owner.toLowerCase()) || !GITHUB_OWNER.test(owner)) return null
+  if (repoPart === undefined) {
+    return { site: `https://github.com/${owner}`, feeds: [`https://github.com/${owner}.atom`] }
+  }
+  const repo = repoPart.endsWith('.git') ? repoPart.slice(0, -4) : repoPart
+  if (repo === '.' || repo === '..' || !GITHUB_REPO.test(repo)) return null
+  const site = `https://github.com/${owner}/${repo}`
+  return { site, feeds: [`${site}/releases.atom`, `${site}/commits.atom`] }
+}
+
+/** The page and feed addresses on medium.com or one of its subdomains, or null when the address names none. */
+function mediumRule(hostname: string, pathname: string): { site: string; feed: string } | null {
+  if (!MEDIUM_HOSTS.has(hostname) && hostname.endsWith('.medium.com')) {
+    const name = hostname.slice(0, -'.medium.com'.length)
+    if (!MEDIUM_SUBDOMAIN.test(name)) return null
+    return { site: `https://${name}.medium.com`, feed: `https://${name}.medium.com/feed` }
+  }
+  if (!MEDIUM_HOSTS.has(hostname)) return null
+  const [first, second] = pathname.split('/').filter(Boolean)
+  if (!first) return null
+  if (first.startsWith('@')) {
+    if (!MEDIUM_NAME.test(first.slice(1))) return null
+    return { site: `https://medium.com/${first}`, feed: `https://medium.com/feed/${first}` }
+  }
+  if (first === 'tag') {
+    if (!second || !MEDIUM_NAME.test(second)) return null
+    return {
+      site: `https://medium.com/tag/${second}`,
+      feed: `https://medium.com/feed/tag/${second}`
+    }
+  }
+  if (MEDIUM_RESERVED.has(first) || !MEDIUM_NAME.test(first)) return null
+  return { site: `https://medium.com/${first}`, feed: `https://medium.com/feed/${first}` }
 }
 
 /** YouTube channel and Apple Podcasts addresses name their feed outright, or can be looked up. */
@@ -265,6 +371,24 @@ async function bySiteRule(start: string, fetchText: Fetcher): Promise<DiscoveryR
         iconUrl: 'https://vimeo.com/favicon.ico'
       })
     }
+  }
+  if (GITHUB_HOSTS.has(url.hostname)) {
+    const rule = githubRule(url.pathname)
+    if (rule) {
+      return viaRule(fetchText, rule.feeds, {
+        url: rule.site,
+        title: 'GitHub',
+        iconUrl: 'https://github.com/favicon.ico'
+      })
+    }
+  }
+  const medium = mediumRule(url.hostname, url.pathname)
+  if (medium) {
+    return viaRule(fetchText, medium.feed, {
+      url: medium.site,
+      title: 'Medium',
+      iconUrl: 'https://medium.com/favicon.ico'
+    })
   }
   const show = /\/id(\d+)(?:[/?#]|$)/.exec(url.pathname)?.[1]
   if (url.hostname === 'podcasts.apple.com' && show) {
