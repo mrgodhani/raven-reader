@@ -179,9 +179,86 @@ function personName(value: string): string {
   )
 }
 
-function firstImage(html: string): string | undefined {
-  const src = /<img[^>]+src=["']([^"']+)["']/i.exec(html)?.[1]
-  return src && /^https?:\/\//i.test(src) ? src : undefined
+const IMAGE_FILE = /\.(?:jpe?g|png|gif|webp|avif|svg|bmp)(?:[?#]|$)/i
+const LAZY_ATTRS = ['data-src', 'data-lazy-src', 'data-original'] as const
+
+/** An address as a web address: relative ones resolve against `base`, `//host` takes its scheme (https by default). */
+function webAddress(value: string, base: string): string {
+  const href = value.trim()
+  if (!href) return ''
+  const full = href.startsWith('//') ? `${/^http:/i.test(base) ? 'http' : 'https'}:${href}` : href
+  const resolved = resolveUrl(full, base)
+  return /^https?:\/\//i.test(resolved) ? resolved : ''
+}
+
+/** A declared size of 1 (`1`, `1px`): a tracking pixel, not a picture. */
+const isPixel = (el: Element): boolean =>
+  ['width', 'height'].some((name) => /^\s*1(?:px)?\s*$/i.test(el.getAttribute(name) ?? ''))
+
+/** The largest candidate of a `srcset` (by `w` or `x`), else its first. */
+function srcsetPick(srcset: string): string {
+  let best = ''
+  let bestSize = -1
+  for (const entry of srcset.split(',')) {
+    const [url = '', size = ''] = entry.trim().split(/\s+/)
+    if (!url) continue
+    const n = Number.parseFloat(size) || 1
+    if (n > bestSize) {
+      best = url
+      bestSize = n
+    }
+  }
+  return best
+}
+
+/**
+ * The first usable image of a body: its `src`, or, when that is empty or a `data:` placeholder, a
+ * lazy attribute, then the `srcset`. Tracking pixels and non-web addresses are skipped. The body is
+ * parsed (inertly) only when it has an `<img>`.
+ */
+function firstImage(html: string, base = ''): string | undefined {
+  if (!/<img[\s/>]/i.test(html)) return undefined
+  const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html')
+  for (const img of doc.body.querySelectorAll('img')) {
+    if (isPixel(img)) continue
+    const src = img.getAttribute('src')?.trim() ?? ''
+    const candidates =
+      /^data:/i.test(src) || !src
+        ? [
+            ...LAZY_ATTRS.map((name) => img.getAttribute(name) ?? ''),
+            srcsetPick(img.getAttribute('srcset') ?? '')
+          ]
+        : [src]
+    const found = candidates.map((c) => webAddress(c, base)).find(Boolean)
+    if (found) return found
+  }
+  return undefined
+}
+
+/**
+ * Thumbnails taken after every other source: `media:group > media:thumbnail`, an image
+ * `media:content` in a group (by medium, type or file extension), then a `media:content` with no
+ * medium whose address is an image file. Web addresses only, never an explicit 1x1 pixel.
+ */
+function lateThumbnail(el: Element, base: string): string {
+  const group = kid(el, 'media:group')
+  const web = (e: Element, name: string): string =>
+    isPixel(e) ? '' : webAddress(attr(e, name), base)
+  const isImage = (m: Element): boolean =>
+    attr(m, 'medium').toLowerCase() === 'image' ||
+    attr(m, 'type').toLowerCase().startsWith('image/') ||
+    (!attr(m, 'medium') && IMAGE_FILE.test(attr(m, 'url')))
+  const plain = (m: Element): boolean =>
+    !attr(m, 'medium') &&
+    !attr(m, 'type').toLowerCase().startsWith('video') &&
+    IMAGE_FILE.test(attr(m, 'url'))
+  const pick = (els: Element[], name: string): string =>
+    els.map((e) => web(e, name)).find(Boolean) ?? ''
+  return (
+    pick(kids(group, 'media:thumbnail'), 'url') ||
+    pick(kids(group, 'media:content').filter(isImage), 'url') ||
+    pick(contentEls(el).filter(plain), 'url')
+  )
 }
 
 function seconds(duration: string): number {
@@ -334,10 +411,12 @@ function parseRss(root: Element, baseUrl: string): ParsedFeed {
     const description = rssBody(descriptionEl)
     const encoded = rssBody(encodedEl)
     const fallback = description || encoded ? { html: '' } : fallbackBody(item)
-    const contentHtml = absoluteBody(
-      encoded || description || fallback.html,
-      bodyBase(encoded ? encodedEl : description ? descriptionEl : fallback.el, link, baseUrl)
+    const bodyAt = bodyBase(
+      encoded ? encodedEl : description ? descriptionEl : fallback.el,
+      link,
+      baseUrl
     )
+    const contentHtml = absoluteBody(encoded || description || fallback.html, bodyAt)
     const enclosures = kids(item, 'enclosure')
     const duration = seconds(text(kid(item, 'itunes:duration')))
     const media =
@@ -362,8 +441,9 @@ function parseRss(root: Element, baseUrl: string): ParsedFeed {
           attr(kid(item, 'itunes:image'), 'href'),
         base
       ) ||
-      firstImage(contentHtml) ||
+      firstImage(contentHtml, bodyAt) ||
       resolveUrl(nestedThumbnail(item), base) ||
+      lateThumbnail(item, base) ||
       (media ? channelImage : undefined)
     const publishedAt = firstDate(
       item,
@@ -469,10 +549,12 @@ function parseAtom(root: Element, baseUrl: string): ParsedFeed {
     const fallback = content || summaryBody ? { html: '' } : fallbackBody(entry)
     const duration = seconds(text(kid(entry, 'itunes:duration')))
     const url = atomLink(entry, baseUrl)
-    const contentHtml = absoluteBody(
-      content || summaryBody || fallback.html,
-      bodyBase(content ? contentEl : summaryBody ? summaryEl : fallback.el, url, baseUrl)
+    const bodyAt = bodyBase(
+      content ? contentEl : summaryBody ? summaryEl : fallback.el,
+      url,
+      baseUrl
     )
+    const contentHtml = absoluteBody(content || summaryBody || fallback.html, bodyAt)
     const rawTitle = atomTitle(kid(entry, 'title'))
     const media: ArticleMedia | undefined = videoId
       ? { kind: 'video', provider: 'youtube', videoId, durationSec: 0 }
@@ -518,8 +600,9 @@ function parseAtom(root: Element, baseUrl: string): ParsedFeed {
           attr(kid(group, 'media:thumbnail'), 'url') || attr(kid(entry, 'media:thumbnail'), 'url'),
           base
         ) ||
-        firstImage(contentHtml) ||
-        resolveUrl(nestedThumbnail(entry), base),
+        firstImage(contentHtml, bodyAt) ||
+        resolveUrl(nestedThumbnail(entry), base) ||
+        lateThumbnail(entry, base),
       media
     }
   })
@@ -537,28 +620,22 @@ interface JsonAuthor {
 }
 
 /** The first named author of a JSON Feed item or feed: `authors` (1.1), then `author` (1.0). */
-function jsonAuthor(from: { author?: JsonAuthor; authors?: JsonAuthor[] }): string {
+function jsonAuthor(from: { author?: unknown; authors?: unknown }): string {
   const people = [...(Array.isArray(from.authors) ? from.authors : []), from.author]
-  const name = people.map((p) => p?.name).find((n) => typeof n === 'string' && n.trim())
+  const name = people
+    .map((p) => (isObject(p) ? (p as JsonAuthor).name : undefined))
+    .find((n) => typeof n === 'string' && n.trim())
   return typeof name === 'string' ? name.trim() : ''
 }
 
-interface JsonFeedItem {
-  id?: string | number
-  url?: string
-  external_url?: string
-  title?: string
-  content_html?: string
-  content_text?: string
-  summary?: string
-  image?: string
-  banner_image?: string
-  date_published?: string
-  date_modified?: string
-  author?: JsonAuthor
-  authors?: JsonAuthor[]
-  attachments?: { url?: string; mime_type?: string; duration_in_seconds?: number }[]
-}
+/** A JSON Feed item as read from the wire: every member may be of the wrong type. */
+type JsonFeedItem = Record<string, unknown>
+
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v)
+
+/** A member's value when it is a string, else ''. */
+const str = (v: unknown): string => (typeof v === 'string' ? v : '')
 
 function jsonDate(item: {
   date_published?: unknown
@@ -572,71 +649,81 @@ function jsonDate(item: {
   return ''
 }
 
+/** Whether an item carries something a feed item has (an id, an address or a body). */
+const hasItemContent = (item: JsonFeedItem): boolean =>
+  ['id', 'url', 'external_url', 'content_html', 'content_text', 'summary'].some(
+    (k) => (typeof item[k] === 'string' && item[k] !== '') || typeof item[k] === 'number'
+  )
+
 function parseJson(raw: string, baseUrl: string): ParsedFeed | null {
-  let data: {
-    version?: string
-    title?: string
-    home_page_url?: string
-    author?: JsonAuthor
-    authors?: JsonAuthor[]
-    items?: JsonFeedItem[]
-  }
+  let data: unknown
   try {
     data = JSON.parse(raw)
   } catch {
     return null
   }
-  if (
-    !data ||
-    typeof data.version !== 'string' ||
-    !data.version.includes('jsonfeed.org') ||
-    !Array.isArray(data.items)
-  ) {
-    return null
-  }
+  // A feed is an object with an `items` array. A `version` naming jsonfeed.org vouches for it; a
+  // missing or odd one doesn't, so then at least one item must look like an item. A title alone is
+  // not enough: plain JSON APIs ({"title": "Results", "items": [...]}) have one too.
+  if (!isObject(data) || !Array.isArray(data.items)) return null
+  const entries = data.items.filter(isObject)
+  const title = str(data.title)
+  const declared = typeof data.version === 'string' && /jsonfeed\.org/i.test(data.version)
+  if (!declared && !entries.some(hasItemContent)) return null
   const feedAuthor = jsonAuthor(data)
-  const items = data.items.map((item): ParsedItem => {
-    const url = resolveUrl(item.url ?? item.external_url ?? '', baseUrl)
+  const items = entries.map((item): ParsedItem => {
+    const url = resolveUrl(str(item.url) || str(item.external_url), baseUrl)
+    const contentText = str(item.content_text)
     const contentHtml = absoluteBody(
-      item.content_html ||
-        (item.content_text ? textToHtml(item.content_text) : '') ||
-        (typeof item.summary === 'string' ? textToHtml(item.summary) : ''),
+      str(item.content_html) ||
+        (contentText ? textToHtml(contentText) : '') ||
+        (str(item.summary) ? textToHtml(str(item.summary)) : ''),
       bodyBase(undefined, url, baseUrl)
     )
     const media = mediaFrom(
-      (item.attachments ?? []).map((a) => ({
-        url: resolveUrl(a.url ?? '', baseUrl),
-        type: a.mime_type ?? '',
-        medium: '',
-        durationSec: Number.isFinite(a.duration_in_seconds) ? Math.round(a.duration_in_seconds!) : 0
-      }))
+      (Array.isArray(item.attachments) ? item.attachments : [])
+        .filter(isObject)
+        .filter((a) => str(a.url))
+        .map((a) => ({
+          url: resolveUrl(str(a.url), baseUrl),
+          type: str(a.mime_type),
+          medium: '',
+          durationSec:
+            typeof a.duration_in_seconds === 'number' && Number.isFinite(a.duration_in_seconds)
+              ? Math.round(a.duration_in_seconds)
+              : 0
+        }))
     )
-    const title = plainText(item.title ?? '', TITLE_LENGTH)
+    const itemTitle = plainText(str(item.title), TITLE_LENGTH)
+    const itemSummary = str(item.summary)
     const publishedAt = jsonDate(item)
-    const summary = plainText(item.summary || contentHtml)
+    const summary = plainText(itemSummary || contentHtml)
+    const rawId =
+      typeof item.id === 'string' || typeof item.id === 'number' ? String(item.id) : null
     return {
-      guid: stableGuid(String(item.id ?? item.url ?? item.title ?? ''), {
+      guid: stableGuid(rawId ?? (str(item.url) || str(item.title)), {
         url,
-        title,
+        title: itemTitle,
         summary,
         publishedAt,
         media
       }),
-      title: titleOr(title, item.summary || contentHtml),
+      title: titleOr(itemTitle, itemSummary || contentHtml),
       url,
       publishedAt,
       summary,
       contentHtml,
       author: jsonAuthor(item) || feedAuthor || undefined,
       thumbnail:
-        resolveUrl(item.image || item.banner_image || '', baseUrl) || firstImage(contentHtml),
+        resolveUrl(str(item.image) || str(item.banner_image), baseUrl) ||
+        firstImage(contentHtml, bodyBase(undefined, url, baseUrl)),
       media
     }
   })
   return {
     format: 'json',
-    title: data.title ?? '',
-    siteUrl: resolveUrl(data.home_page_url ?? '', baseUrl),
+    title,
+    siteUrl: resolveUrl(str(data.home_page_url), baseUrl),
     kind: feedKind(items, false),
     items
   }

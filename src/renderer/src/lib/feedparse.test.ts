@@ -1895,3 +1895,256 @@ describe('parseFeed: bodies (R5)', () => {
     })
   })
 })
+
+describe('parseFeed: thumbnails from media:group and image media:content (R5)', () => {
+  const thumbs = (items: string, channel = ''): (string | undefined)[] =>
+    parseFeed(rss(items, channel, MEDIA_NS), 'https://t.example/feed.xml')!.items.map(
+      (i) => i.thumbnail
+    )
+
+  it('reads media:group > media:thumbnail', () => {
+    expect(
+      thumbs(
+        `<item><title>1</title><media:group><media:thumbnail url="https://t.example/g.jpg"/></media:group></item>`
+      )
+    ).toEqual(['https://t.example/g.jpg'])
+  })
+
+  it('reads an image media:content inside a media:group, by medium, type or extension', () => {
+    expect(
+      thumbs(
+        `<item><title>1</title><media:group><media:content medium="image" url="https://t.example/a"/></media:group></item>
+         <item><title>2</title><media:group><media:content type="image/png" url="https://t.example/b"/></media:group></item>
+         <item><title>3</title><media:group><media:content url="/c.webp?w=1"/></media:group></item>`
+      )
+    ).toEqual(['https://t.example/a', 'https://t.example/b', 'https://t.example/c.webp?w=1'])
+  })
+
+  it('reads a media:content with no medium whose address is an image file', () => {
+    expect(
+      thumbs(
+        `<item><title>1</title><media:content url="https://t.example/d.JPG"/></item>
+         <item><title>2</title><media:content url="https://t.example/clip.mp4"/></item>`
+      )
+    ).toEqual(['https://t.example/d.JPG', undefined])
+  })
+
+  it('comes after every existing source and before the channel image', () => {
+    const group = `<media:group><media:content medium="image" url="https://t.example/g.jpg"/></media:group>`
+    expect(
+      thumbs(
+        `<item><title>1</title>${group}<media:thumbnail url="https://t.example/direct.jpg"/></item>
+         <item><title>2</title>${group}<description>&lt;img src="https://t.example/body.jpg"&gt;</description></item>
+         <item><title>3</title><media:content url="https://t.example/plain.jpg"/>${group}</item>
+         <item><title>4</title><link>https://vimeo.com/1</link>${group}</item>`,
+        '<image><url>https://t.example/channel.jpg</url></image>'
+      )
+    ).toEqual([
+      'https://t.example/direct.jpg',
+      'https://t.example/body.jpg',
+      'https://t.example/g.jpg',
+      'https://t.example/g.jpg'
+    ])
+  })
+
+  it('takes only http(s) addresses and skips an explicit 1x1 pixel', () => {
+    expect(
+      thumbs(
+        `<item><title>1</title><media:group><media:thumbnail url="data:image/gif;base64,AAAA"/></media:group></item>
+         <item><title>2</title><media:group><media:thumbnail url="https://t.example/px.gif" width="1" height="1"/><media:thumbnail url="https://t.example/real.jpg"/></media:group></item>
+         <item><title>3</title><media:content url="https://t.example/pixel.gif" width="1"/></item>
+         <item><title>4</title><media:content url="https://t.example/pixel.gif"/></item>`
+      )
+    ).toEqual([undefined, 'https://t.example/real.jpg', undefined, 'https://t.example/pixel.gif'])
+  })
+
+  it('does the same in Atom', () => {
+    const feed = parseFeed(
+      atom(
+        `<entry><title>a</title><id>1</id><media:group><media:content medium="image" url="https://t.example/a.jpg"/></media:group></entry>
+         <entry><title>b</title><id>2</id><media:content url="https://t.example/b.png"/></entry>`,
+        MEDIA_NS
+      )
+    )!
+    expect(feed.items.map((i) => i.thumbnail)).toEqual([
+      'https://t.example/a.jpg',
+      'https://t.example/b.png'
+    ])
+  })
+})
+
+describe('parseFeed: body images (R5)', () => {
+  const thumb = (html: string, base = 'https://t.example/feed.xml'): string | undefined =>
+    parseFeed(
+      rss(
+        `<item><title>1</title><link>https://t.example/post/1</link><description><![CDATA[${html}]]></description></item>`
+      ),
+      base
+    )!.items[0].thumbnail
+
+  it('reads a lazy image when src is missing, empty or a data: placeholder', () => {
+    expect(thumb('<img data-src="https://c.example/a.jpg">')).toBe('https://c.example/a.jpg')
+    expect(thumb('<img src="" data-lazy-src="https://c.example/b.jpg">')).toBe(
+      'https://c.example/b.jpg'
+    )
+    expect(thumb('<img src="data:image/gif;base64,R0lGOD" data-original="/c.jpg">')).toBe(
+      'https://t.example/c.jpg'
+    )
+  })
+
+  it('prefers a real src over a lazy attribute', () => {
+    expect(thumb('<img src="https://c.example/s.jpg" data-src="https://c.example/l.jpg">')).toBe(
+      'https://c.example/s.jpg'
+    )
+  })
+
+  it('reads a srcset-only image, taking the largest candidate', () => {
+    expect(thumb('<img srcset="https://c.example/s.jpg 320w, https://c.example/l.jpg 960w">')).toBe(
+      'https://c.example/l.jpg'
+    )
+    expect(thumb('<img srcset="/one.jpg, /two.jpg 2x">')).toBe('https://t.example/two.jpg')
+    expect(thumb('<img srcset="/one.jpg">')).toBe('https://t.example/one.jpg')
+  })
+
+  it('resolves a protocol-relative address, https by default', () => {
+    expect(thumb('<img src="//cdn.example/x.jpg">')).toBe('https://cdn.example/x.jpg')
+    expect(thumb('<img src="//cdn.example/x.jpg">', '')).toBe('https://cdn.example/x.jpg')
+    expect(thumb('<img data-src="//cdn.example/y.jpg">')).toBe('https://cdn.example/y.jpg')
+  })
+
+  it('reads unquoted attributes', () => {
+    expect(thumb('<img src=https://c.example/u.jpg alt=x>')).toBe('https://c.example/u.jpg')
+    expect(thumb('<img class=a data-src=/u2.jpg>')).toBe('https://t.example/u2.jpg')
+  })
+
+  it('skips data: images, empty sources and 1x1 tracking pixels, taking the next image', () => {
+    expect(
+      thumb(
+        '<img src="data:image/png;base64,AAAA"><img src=""><img src="https://c.example/p.gif" width="1" height="1"><img src="https://c.example/p2.gif" height=1><img src="https://c.example/ok.jpg">'
+      )
+    ).toBe('https://c.example/ok.jpg')
+    expect(thumb('<img src="data:image/png;base64,AAAA">')).toBeUndefined()
+  })
+
+  it('does not rewrite lazy attributes in the body', () => {
+    const feed = parseFeed(
+      rss(
+        `<item><title>1</title><description><![CDATA[<img data-src="/l.jpg">]]></description></item>`
+      ),
+      'https://t.example/feed.xml'
+    )!
+    expect(feed.items[0].contentHtml).toBe('<img data-src="/l.jpg">')
+  })
+})
+
+describe('parseFeed: JSON Feed robustness (R5)', () => {
+  const item = { id: '1', url: 'https://j.example/1', title: 'One', content_html: '<p>x</p>' }
+  const parse = (value: unknown) => parseFeed(JSON.stringify(value), 'https://j.example/feed.json')
+
+  it('parses with a missing, numeric or non-URL version', () => {
+    for (const version of [undefined, 1.1, '1.1', 'https://example.org/v/1', 'one', null]) {
+      const feed = parse({ version, title: 'J', items: [item] })
+      expect(feed?.format).toBe('json')
+      expect(feed?.items).toHaveLength(1)
+    }
+  })
+
+  it('parses a feed with only items that carry an id, url or content', () => {
+    expect(parse({ items: [item] })?.items).toHaveLength(1)
+  })
+
+  it('does not take unrelated JSON for a feed', () => {
+    expect(parse({ items: [] })).toBeNull()
+    expect(parse({ version: '1.0.0', name: 'pkg', dependencies: {} })).toBeNull()
+    expect(parse({ version: 'https://jsonfeed.org/version/1' })).toBeNull()
+    expect(parse({ type: 'FeatureCollection', features: [] })).toBeNull()
+    expect(parse({ type: 'rich', html: '<b>x</b>', version: '1.0' })).toBeNull()
+    expect(parse([item])).toBeNull()
+    expect(parse(null)).toBeNull()
+    expect(parse({ items: [null, 5, 'x'] })).toBeNull()
+  })
+
+  it('keeps an empty feed that declares a jsonfeed.org version', () => {
+    expect(
+      parse({ version: 'https://jsonfeed.org/version/1.1', title: 'Empty', items: [] })
+    ).toMatchObject({ title: 'Empty', items: [] })
+  })
+
+  it('does not take a plain JSON API answer with a title and items for a feed', () => {
+    expect(parse({ title: 'Search results', items: [] })).toBeNull()
+    expect(parse({ title: 'Search results', items: [{ kind: 'book', rank: 3 }] })).toBeNull()
+  })
+
+  it('skips a null or non-object entry in items', () => {
+    const feed = parse({ title: 'J', items: [null, item, 7, 'x', [], { ...item, id: '2' }] })!
+    expect(feed.items.map((i) => i.title)).toEqual(['One', 'One'])
+  })
+
+  it('ignores non-string fields for that field only', () => {
+    const feed = parse({
+      title: 5,
+      home_page_url: {},
+      items: [
+        {
+          id: '1',
+          url: {},
+          external_url: 'https://j.example/ext',
+          title: null,
+          content_html: 5,
+          content_text: 'plain text',
+          summary: ['x'],
+          image: 3,
+          banner_image: {},
+          date_published: 4
+        }
+      ]
+    })!
+    expect(feed.title).toBe('')
+    expect(feed.siteUrl).toBe('')
+    expect(feed.items[0]).toMatchObject({
+      url: 'https://j.example/ext',
+      contentHtml: expect.stringContaining('plain text'),
+      thumbnail: undefined
+    })
+  })
+
+  it('ignores authors of the wrong shape and attachments without a url', () => {
+    const feed = parse({
+      title: 'J',
+      authors: 'Ana',
+      author: 5,
+      items: [
+        {
+          ...item,
+          authors: [null, 'x', { name: 4 }, { name: 'Bo' }],
+          attachments: [
+            null,
+            {},
+            { url: 7 },
+            { url: 'https://j.example/a.mp3', mime_type: 'audio/mpeg' }
+          ]
+        },
+        { ...item, id: '2', authors: {}, author: [], attachments: 'nope' }
+      ]
+    })!
+    expect(feed.items[0].author).toBe('Bo')
+    expect(feed.items[0].media).toMatchObject({ kind: 'audio', src: 'https://j.example/a.mp3' })
+    expect(feed.items[1].author).toBeUndefined()
+    expect(feed.items[1].media).toBeUndefined()
+  })
+
+  it('ignores unknown extra fields and never throws', () => {
+    expect(
+      parse({ ...{ title: 'J' }, _x: { deep: 1 }, items: [{ ...item, _ext: [1, 2] }] })
+    ).not.toBeNull()
+    expect(() =>
+      parseFeed('{"items":[{"attachments":[{"url":"x","duration_in_seconds":"9"}]}]', '')
+    ).not.toThrow()
+    expect(() =>
+      parse({
+        title: 'J',
+        items: [{ id: {}, attachments: [{ url: 'u', duration_in_seconds: 'z' }] }]
+      })
+    ).not.toThrow()
+  })
+})
