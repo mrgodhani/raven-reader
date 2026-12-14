@@ -94,6 +94,73 @@ describe('discoverFeeds', () => {
     expect(result.feeds[0]).toMatchObject({ title: 'Blender', kind: 'video' })
   })
 
+  describe('path-relative feed paths', () => {
+    const quiet = '<html><head><title>Quiet</title></head></html>'
+    const tried = (fetchText: ReturnType<typeof fetcher>) =>
+      fetchText.mock.calls.map((c) => c[0]).filter((u) => !u.endsWith('/favicon.ico'))
+
+    it('tries the paths under the typed path before the root', async () => {
+      const fetchText = fetcher({ 'https://a.example/dave': respond(quiet) })
+      await discoverFeeds('https://a.example/dave', fetchText)
+      const urls = tried(fetchText).slice(1)
+      expect(urls.slice(0, 3)).toEqual([
+        'https://a.example/dave/feed',
+        'https://a.example/dave/rss',
+        'https://a.example/dave/feed.xml'
+      ])
+      expect(urls.indexOf('https://a.example/feed')).toBe(8)
+      expect(urls).toHaveLength(16)
+    })
+
+    it('drops a trailing file name and keeps a trailing slash', async () => {
+      const a = fetcher({ 'https://a.example/blog/post.html': respond(quiet) })
+      await discoverFeeds('https://a.example/blog/post.html?x=1#top', a)
+      expect(tried(a)).toContain('https://a.example/blog/feed')
+      expect(tried(a)).not.toContain('https://a.example/blog/post.html/feed')
+      const b = fetcher({ 'https://a.example/blog/': respond(quiet) })
+      await discoverFeeds('https://a.example/blog/', b)
+      expect(tried(b)[1]).toBe('https://a.example/blog/feed')
+    })
+
+    it('keeps the root list as it was, without duplicates', async () => {
+      const fetchText = fetcher({ 'https://a.example/': respond(quiet) })
+      await discoverFeeds('https://a.example/', fetchText)
+      const urls = tried(fetchText).slice(1)
+      expect(urls).toHaveLength(8)
+      expect(new Set(urls).size).toBe(8)
+      expect(urls[0]).toBe('https://a.example/feed')
+    })
+
+    it('still tries the path-relative addresses first when the page answers 403', async () => {
+      const fetchText = fetcher({
+        'https://a.example/dave': () => ({
+          ok: false,
+          status: 403,
+          url: 'https://a.example/dave',
+          contentType: '',
+          body: ''
+        }),
+        'https://a.example/dave/rss/': RSS
+      })
+      const result = await discoverFeeds('https://a.example/dave', fetchText)
+      if (!result.ok) throw new Error(result.error)
+      expect(result.feeds.map((f) => f.url)).toEqual(['https://a.example/dave/rss/'])
+      expect(tried(fetchText)[1]).toBe('https://a.example/dave/feed')
+    })
+
+    it('tries them after advertised candidates fail', async () => {
+      const page =
+        '<html><head><link rel="alternate" type="application/rss+xml" href="/dead.xml"></head></html>'
+      const fetchText = fetcher({
+        'https://a.example/blog': respond(page),
+        'https://a.example/blog/feed': ATOM
+      })
+      const result = await discoverFeeds('https://a.example/blog', fetchText)
+      if (!result.ok) throw new Error(result.error)
+      expect(result.feeds.map((f) => f.url)).toEqual(['https://a.example/blog/feed'])
+    })
+  })
+
   it('reports an unreachable site with its status', async () => {
     const down = vi.fn(async (url: string): Promise<FetchResult> => ({
       ok: false,

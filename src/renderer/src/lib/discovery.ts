@@ -67,6 +67,7 @@ const COMMON_PATHS = [
   '/rss/'
 ]
 const MAX_CANDIDATES = 12
+const MAX_PATH_TRIES = 16
 const CONCURRENCY = 6
 const PAGE_TIMEOUT = 10_000
 const FEED_TIMEOUT = 8_000
@@ -353,8 +354,28 @@ async function discover(input: string, fetchText: Fetcher): Promise<DiscoveryRes
       .filter((c) => allowed(c.url))
       .slice(0, MAX_CANDIDATES)
   }
-  const commonPaths = (): { url: string; title: string }[] =>
-    COMMON_PATHS.map((path) => ({ url: new URL(path, base).toString(), title: '' }))
+  // The usual paths go under the address's own directory first (letterboxd.com/dave/feed), then
+  // at the root. A trailing file name is dropped; the query and fragment are ignored.
+  const commonPaths = (): { url: string; title: string }[] => {
+    const origin = new URL(base).origin
+    const segments = new URL(base).pathname.split('/')
+    const last = segments.pop() ?? ''
+    if (last && !last.includes('.')) segments.push(last)
+    const dir = segments.join('/') + '/'
+    // Vimeo has its own rules; its section names are not directories that hold feeds.
+    const dirs = dir === '/' || VIMEO_HOSTS.has(new URL(base).hostname) ? ['/'] : [dir, '/']
+    const seenUrls = new Set<string>()
+    const out: { url: string; title: string }[] = []
+    for (const d of dirs) {
+      for (const path of COMMON_PATHS) {
+        const url = new URL(path.slice(1), origin + d).toString()
+        if (seenUrls.has(url)) continue
+        seenUrls.add(url)
+        out.push({ url, title: '' })
+      }
+    }
+    return out.slice(0, MAX_PATH_TRIES)
+  }
   const usedCommonPaths = !candidates.length
   if (usedCommonPaths) candidates = commonPaths()
 
