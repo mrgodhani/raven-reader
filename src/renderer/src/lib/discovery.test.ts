@@ -536,3 +536,62 @@ describe('discoverFeeds: Vimeo', () => {
     expect(result.feeds.map((f) => f.url)).toEqual(['https://vimeo.com/feeds/other.rss'])
   })
 })
+
+describe('discoverFeeds: page expectation (D1)', () => {
+  const rss = (title: string) => `<?xml version="1.0"?><rss version="2.0"><channel>
+<title>${title}</title><link>https://vimeo.com/newyorktimes</link><description>d</description>
+<item><title>A video</title><link>https://vimeo.com/1</link><guid>g1</guid></item></channel></rss>`
+  const TITLE = 'Vimeo videos'
+  const expectations = (f: ReturnType<typeof fetcher>): [string, string | undefined][] =>
+    f.mock.calls.map((c) => {
+      const call = c as unknown as [string, FetchOptions?]
+      return [call[0], call[1]?.expect]
+    })
+
+  it('fetches the typed address as a page, and its candidates and usual paths as feeds', async () => {
+    const page = `<html><head><title>S</title>
+<link rel="alternate" type="application/rss+xml" href="https://site.example/rss.xml"></head></html>`
+    const fetchText = fetcher({
+      'https://site.example/': respond(page),
+      'https://site.example/rss.xml': rss(TITLE)
+    })
+    const result = await discoverFeeds('https://site.example/', fetchText)
+    expect(result.ok).toBe(true)
+    const seen = expectations(fetchText)
+    expect(seen[0]).toEqual(['https://site.example/', 'page'])
+    expect(seen.slice(1).length).toBeGreaterThan(0)
+    for (const [, expect_] of seen.slice(1)) expect(expect_).not.toBe('page')
+  })
+
+  it('sends the http fallback as a page too, and common paths as feeds', async () => {
+    const fetchText = fetcher({
+      'https://site.example/': () => refused('https://site.example/'),
+      'http://site.example/': respond('<html><title>S</title></html>')
+    })
+    await discoverFeeds('site.example', fetchText)
+    const seen = expectations(fetchText)
+    expect(seen.slice(0, 2)).toEqual([
+      ['https://site.example/', 'page'],
+      ['http://site.example/', 'page']
+    ])
+    const rest = seen.slice(2).filter(([u]) => u !== 'http://site.example/')
+    expect(rest.length).toBeGreaterThan(0)
+    for (const [, expect_] of rest) expect(expect_).not.toBe('page')
+  })
+
+  it('does not ask for a page on a site-rule feed', async () => {
+    const fetchText = fetcher({
+      'https://vimeo.com/newyorktimes/videos/rss': rss(TITLE)
+    })
+    await discoverFeeds('https://vimeo.com/newyorktimes', fetchText)
+    for (const [, expect_] of expectations(fetchText)) expect(expect_).not.toBe('page')
+  })
+
+  it('still accepts a feed answered directly under page headers', async () => {
+    const fetchText = fetcher({ 'https://site.example/feed.xml': RSS })
+    const result = await discoverFeeds('https://site.example/feed.xml', fetchText)
+    if (!result.ok) throw new Error(result.error)
+    expect(result.feeds.map((f) => f.url)).toEqual(['https://site.example/feed.xml'])
+    expect(expectations(fetchText)[0]).toEqual(['https://site.example/feed.xml', 'page'])
+  })
+})

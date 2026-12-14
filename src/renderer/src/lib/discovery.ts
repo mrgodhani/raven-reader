@@ -319,7 +319,8 @@ async function discover(input: string, fetchText: Fetcher): Promise<DiscoveryRes
 
   const page = await fetchWithFallback(fetchText, addresses, {
     timeoutMs: PAGE_TIMEOUT,
-    allowPrivate
+    allowPrivate,
+    expect: 'page'
   })
   if (!page.ok && page.status === 0) {
     return { ok: false, error: 'unreachable', cause: page.error ?? { code: 'network' } }
