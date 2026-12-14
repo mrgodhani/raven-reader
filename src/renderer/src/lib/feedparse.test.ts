@@ -1286,3 +1286,308 @@ describe('parseFeed: dates', () => {
     )
   })
 })
+
+describe('parseFeed: titles (R4)', () => {
+  const first = (xml: string) => parseFeed(xml)!.items[0]
+  const item = (inner: string): string =>
+    rss(`<item><link>https://t.example/1</link>${inner}</item>`)
+  const entry = (inner: string): string =>
+    atom(`<entry><id>e1</id><link href="https://t.example/1"/>${inner}</entry>`)
+
+  it('keeps an escaped tag name in an RSS title as text', () => {
+    expect(first(item('<title>Using the &lt;template&gt; element</title>')).title).toBe(
+      'Using the <template> element'
+    )
+  })
+
+  it('keeps a tag name in an Atom text title as text, with or without type="text"', () => {
+    expect(first(entry('<title>Using the &lt;dialog&gt; element</title>')).title).toBe(
+      'Using the <dialog> element'
+    )
+    expect(first(entry('<title type="text">A &lt;b&gt; &amp;amp; tag</title>')).title).toBe(
+      'A <b> &amp; tag'
+    )
+  })
+
+  it('reads an Atom html title as HTML and an xhtml title as its text', () => {
+    expect(
+      first(entry('<title type="html">Bold &lt;b&gt;move&lt;/b&gt; &amp;amp; more</title>')).title
+    ).toBe('Bold move & more')
+    expect(
+      first(
+        entry(
+          '<title type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml">Using the <code>&lt;dialog&gt;</code> element</div></title>'
+        )
+      ).title
+    ).toBe('Using the <dialog> element')
+  })
+
+  it('still strips known inline markup from an RSS title', () => {
+    expect(first(item('<title><![CDATA[<b>Bold</b> text]]></title>')).title).toBe('Bold text')
+    expect(first(item('<title>&lt;em&gt;Big&lt;/em&gt; news &amp;amp; more</title>')).title).toBe(
+      'Big news & more'
+    )
+  })
+
+  it('titles an untitled item with the start of its text, cut on a word', () => {
+    const body =
+      '<p>Just shipped a tiny change to the feed reader that fixes a long-standing annoyance with titles in microblog feeds.</p>'
+    const title = first(item(`<description><![CDATA[${body}]]></description>`)).title
+    expect(title).toBe('Just shipped a tiny change to the feed reader that fixes a long-standing…')
+    expect(title.length).toBeLessThanOrEqual(81)
+    expect(first(item('<title>  </title><description>Short note.</description>')).title).toBe(
+      'Short note.'
+    )
+    expect(
+      first(entry('<content type="html">&lt;p&gt;An Atom note.&lt;/p&gt;</content>')).title
+    ).toBe('An Atom note.')
+    const json = JSON.stringify({
+      version: 'https://jsonfeed.org/version/1.1',
+      title: 'J',
+      items: [{ id: '1', content_text: 'A JSON note.' }]
+    })
+    expect(first(json).title).toBe('A JSON note.')
+  })
+
+  it('leaves the title empty when an untitled item has no text either', () => {
+    expect(first(item('<description></description>')).title).toBe('')
+  })
+})
+
+describe('parseFeed: links (R4)', () => {
+  const ATOM_NS = 'xmlns:atom="http://www.w3.org/2005/Atom"'
+  const url = (xml: string): string => parseFeed(xml)!.items[0].url
+  const item = (inner: string, ns = ''): string =>
+    rss(`<item><title>One</title>${inner}</item>`, '', ns)
+
+  it('trims an RSS link and removes whitespace inside it', () => {
+    expect(url(item('<link>\n  https://l.example/a\n  /b  </link>'))).toBe('https://l.example/a/b')
+  })
+
+  it('falls back to a permalink guid', () => {
+    expect(url(item('<guid>https://l.example/g</guid>'))).toBe('https://l.example/g')
+    expect(url(item('<guid isPermaLink="true">https://l.example/g</guid>'))).toBe(
+      'https://l.example/g'
+    )
+    expect(url(item('<guid isPermaLink="false">https://l.example/g</guid>'))).toBe('')
+    expect(url(item('<guid>tag:l.example,2026:1</guid>'))).toBe('')
+  })
+
+  it('falls back to an atom:link rel="alternate" in an RSS item, declared or not', () => {
+    expect(url(item('<atom:link rel="alternate" href="https://l.example/alt"/>', ATOM_NS))).toBe(
+      'https://l.example/alt'
+    )
+    expect(url(item('<atom:link rel="alternate" href="https://l.example/alt"/>'))).toBe(
+      'https://l.example/alt'
+    )
+    expect(url(item('<atom:link rel="self" href="https://l.example/self"/>', ATOM_NS))).toBe('')
+  })
+
+  it('prefers <link> over a guid and a guid over an atom:link', () => {
+    expect(
+      url(
+        item(
+          '<atom:link rel="alternate" href="https://l.example/alt"/><guid>https://l.example/g</guid><link>https://l.example/l</link>',
+          ATOM_NS
+        )
+      )
+    ).toBe('https://l.example/l')
+    expect(
+      url(
+        item(
+          '<atom:link rel="alternate" href="https://l.example/alt"/><guid>https://l.example/g</guid>',
+          ATOM_NS
+        )
+      )
+    ).toBe('https://l.example/g')
+  })
+
+  it('never takes an enclosure or media:content for the link', () => {
+    expect(
+      url(
+        item(
+          '<enclosure url="https://l.example/a.mp3" type="audio/mpeg"/><media:content url="https://l.example/v.mp4" type="video/mp4"/>',
+          MEDIA_NS
+        )
+      )
+    ).toBe('')
+  })
+
+  const entry = (links: string): string =>
+    atom(`<entry><id>e1</id><title>E</title>${links}</entry>`)
+
+  it('prefers an Atom text/html alternate over other alternates', () => {
+    expect(
+      url(
+        entry(
+          '<link rel="alternate" type="application/pdf" href="https://l.example/e.pdf"/><link rel="alternate" type="text/html" href="https://l.example/e"/>'
+        )
+      )
+    ).toBe('https://l.example/e')
+    expect(
+      url(
+        entry(
+          '<link rel="alternate" type="application/pdf" href="https://l.example/e.pdf"/><link rel="alternate" type="application/xhtml+xml" href="https://l.example/x"/>'
+        )
+      )
+    ).toBe('https://l.example/x')
+  })
+
+  it('understands a full-IRI rel and a missing rel', () => {
+    expect(
+      url(
+        entry(
+          '<link rel="self" href="https://l.example/self"/><link rel="http://www.iana.org/assignments/relation/alternate" href="https://l.example/iri"/>'
+        )
+      )
+    ).toBe('https://l.example/iri')
+    expect(
+      url(
+        entry('<link rel="replies" href="https://l.example/c"/><link href="https://l.example/n"/>')
+      )
+    ).toBe('https://l.example/n')
+  })
+
+  it('falls back to the first Atom link that is not self, edit, enclosure, replies or related', () => {
+    expect(
+      url(
+        entry(
+          '<link rel="self" href="https://l.example/self"/><link rel="edit" href="https://l.example/edit"/><link rel="enclosure" href="https://l.example/a.mp3"/><link rel="replies" href="https://l.example/c"/><link rel="related" href="https://l.example/r"/><link rel="via" href="https://l.example/via"/>'
+        )
+      )
+    ).toBe('https://l.example/via')
+    expect(url(entry('<link rel="self" href="https://l.example/self"/>'))).toBe('')
+  })
+})
+
+describe('parseFeed: ids (R4)', () => {
+  const items = (xml: string) => parseFeed(xml)!.items
+
+  it('gives items with no guid, link or title a stable id from their content', () => {
+    const xml = rss(
+      '<item><description>First note.</description><pubDate>Mon, 02 Mar 2026 10:00:00 GMT</pubDate></item>' +
+        '<item><description>Second note.</description><pubDate>Mon, 02 Mar 2026 11:00:00 GMT</pubDate></item>'
+    )
+    const [a, b] = items(xml)
+    expect(a.guid).not.toBe('')
+    expect(b.guid).not.toBe('')
+    expect(a.guid).not.toBe(b.guid)
+    expect(items(xml).map((i) => i.guid)).toEqual([a.guid, b.guid])
+  })
+
+  it('tells apart untitled media items by their media address', () => {
+    const [a, b] = items(
+      rss(
+        '<item><enclosure url="https://i.example/1.mp3" type="audio/mpeg"/></item><item><enclosure url="https://i.example/2.mp3" type="audio/mpeg"/></item>'
+      )
+    )
+    expect(a.guid).not.toBe('')
+    expect(a.guid).not.toBe(b.guid)
+  })
+
+  it('does the same for Atom entries and JSON Feed items', () => {
+    const [a, b] = items(
+      atom('<entry><summary>One.</summary></entry><entry><summary>Two.</summary></entry>')
+    )
+    expect(a.guid).not.toBe('')
+    expect(a.guid).not.toBe(b.guid)
+    const [c, d] = items(
+      JSON.stringify({
+        version: 'https://jsonfeed.org/version/1.1',
+        title: 'J',
+        items: [{ content_text: 'One.' }, { content_text: 'Two.' }]
+      })
+    )
+    expect(c.guid).not.toBe('')
+    expect(c.guid).not.toBe(d.guid)
+  })
+
+  it('keeps the id of an item with a guid, link or title as it was', () => {
+    const [g, l, t] = items(
+      rss(
+        '<item><guid>g-1</guid><link>https://i.example/1</link></item>' +
+          '<item><link>https://i.example/2</link><title>Two</title></item>' +
+          '<item><title>Three</title><description>Body.</description></item>'
+      )
+    )
+    expect(g.guid).toBe('g-1')
+    expect(l.guid).toBe('https://i.example/2')
+    expect(t.guid).toBe('Three')
+  })
+})
+
+describe('parseFeed: authors (R4)', () => {
+  const DC = 'xmlns:dc="http://purl.org/dc/elements/1.1/"'
+  const author = (xml: string): string | undefined => parseFeed(xml)!.items[0].author
+  const item = (inner: string, channel = '', ns = ''): string =>
+    rss(`<item><title>One</title><link>https://a.example/1</link>${inner}</item>`, channel, ns)
+
+  it('reads RSS author as "email (Name)", "Name <email>" or a bare email', () => {
+    expect(author(item('<author>ana@a.example (Ana Ruiz)</author>'))).toBe('Ana Ruiz')
+    expect(author(item('<author>Ana Ruiz &lt;ana@a.example&gt;</author>'))).toBe('Ana Ruiz')
+    expect(author(item('<author>ana@a.example</author>'))).toBe('ana@a.example')
+  })
+
+  it('reads dc:creator first, then author', () => {
+    expect(
+      author(item('<author>x@a.example (X)</author><dc:creator>Dee</dc:creator>', '', DC))
+    ).toBe('Dee')
+  })
+
+  it('reads itunes:author on the item, then on the channel', () => {
+    expect(author(item('<itunes:author>Host</itunes:author>', '', ITUNES_NS))).toBe('Host')
+    expect(author(item('', '<itunes:author>Show Host</itunes:author>', ITUNES_NS))).toBe(
+      'Show Host'
+    )
+    expect(
+      author(
+        item(
+          '<itunes:author>Guest</itunes:author>',
+          '<itunes:author>Show</itunes:author>',
+          ITUNES_NS
+        )
+      )
+    ).toBe('Guest')
+  })
+
+  it('lets an Atom entry inherit its source’s, then the feed’s author', () => {
+    const feed = (entries: string): string =>
+      `<feed xmlns="http://www.w3.org/2005/Atom"><title>T</title><author><name>Feed Author</name></author>${entries}</feed>`
+    expect(author(feed('<entry><id>1</id><title>E</title></entry>'))).toBe('Feed Author')
+    expect(
+      author(feed('<entry><id>1</id><title>E</title><author><name>Own</name></author></entry>'))
+    ).toBe('Own')
+    expect(
+      author(
+        feed(
+          '<entry><id>1</id><title>E</title><source><author><name>Source Author</name></author></source></entry>'
+        )
+      )
+    ).toBe('Source Author')
+    expect(
+      author(
+        atom(
+          '<entry><id>1</id><title>E</title><source><author><name>Source Author</name></author></source></entry>'
+        )
+      )
+    ).toBe('Source Author')
+  })
+
+  it('lets a JSON Feed item inherit the feed’s author or authors', () => {
+    const json = (feed: Record<string, unknown>, item: Record<string, unknown>): string =>
+      JSON.stringify({
+        version: 'https://jsonfeed.org/version/1.1',
+        title: 'J',
+        ...feed,
+        items: [{ id: '1', ...item }]
+      })
+    expect(author(json({ authors: [{ name: 'Feed A' }] }, {}))).toBe('Feed A')
+    expect(author(json({ author: { name: 'Feed B' } }, {}))).toBe('Feed B')
+    expect(author(json({ authors: [{ name: 'Feed A' }] }, { author: { name: 'Own' } }))).toBe('Own')
+    expect(author(json({}, { authors: [{ name: 'Own' }] }))).toBe('Own')
+  })
+
+  it('leaves the author undefined when nothing names one', () => {
+    expect(author(item(''))).toBeUndefined()
+  })
+})

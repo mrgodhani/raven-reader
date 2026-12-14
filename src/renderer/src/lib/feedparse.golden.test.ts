@@ -333,7 +333,7 @@ describe('parseFeed golden output', () => {
         "format": "rss",
         "items": [
           {
-            "author": undefined,
+            "author": "Host",
             "contentHtml": "Notes for episode two.",
             "guid": "ep-2",
             "media": {
@@ -349,7 +349,7 @@ describe('parseFeed golden output', () => {
             "url": "https://podcast.example.test/ep2",
           },
           {
-            "author": undefined,
+            "author": "Host",
             "contentHtml": "Notes for episode one.",
             "guid": "ep-1",
             "media": {
@@ -558,7 +558,7 @@ describe('parseFeed golden output', () => {
             "url": "https://json11.example.test/one",
           },
           {
-            "author": undefined,
+            "author": "Barbara",
             "contentHtml": "<p>JSON 1.1 two plain body.</p>",
             "guid": "k2",
             "media": undefined,
@@ -597,7 +597,7 @@ describe('parseFeed golden output', () => {
             "url": "https://www.youtube.com/watch?v=vid00000001",
           },
           {
-            "author": undefined,
+            "author": "Golden Channel",
             "contentHtml": "<p>Description of video two.</p>",
             "guid": "yt:video:vid00000002",
             "media": {

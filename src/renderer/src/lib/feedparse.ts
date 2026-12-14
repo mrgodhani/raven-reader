@@ -1,5 +1,6 @@
 // Reads RSS 2.0, RSS 1.0 (RDF), Atom and JSON Feed documents into one shape.
 // Item HTML stays untrusted: it is sanitised at render time, never here.
+import { articleHash } from '@shared/articles'
 import { feedKind, mediaFrom, vimeoFrom, type MediaCandidate } from '@shared/media'
 import { clipText } from '@shared/text'
 import type { ArticleMedia, MediaKind, ParsedItem } from '@shared/types'
@@ -17,6 +18,9 @@ export interface ParsedFeed {
 }
 
 const SUMMARY_LENGTH = 280
+const TITLE_LENGTH = 400
+/** How much of an untitled item's text becomes its title. */
+const EXCERPT_TITLE_LENGTH = 80
 
 const ATOM_NS = ['http://www.w3.org/2005/Atom', 'http://purl.org/atom/ns#']
 const RSS_11_NS = 'http://purl.org/net/rss1.1#'
@@ -76,25 +80,30 @@ const attr = (el: Element | undefined, name: string): string => el?.getAttribute
 const ATOM_URI = 'http://www.w3.org/2005/Atom'
 
 /**
+ * Atom elements inside another format, named `atom:<local>` or `a10:<local>` (the .NET prefix):
+ * they match the Atom namespace whatever the prefix, including a prefix the feed never declared.
+ */
+function atomKids(el: Element, name: string): Element[] {
+  const colon = name.indexOf(':')
+  const local = name.slice(colon + 1)
+  const prefix = name.slice(0, colon)
+  return Array.from(el.children).filter(
+    (c) =>
+      c.localName === local &&
+      (c.namespaceURI === ATOM_URI ||
+        c.namespaceURI === `urn:raven:undeclared:${prefix}` ||
+        c.nodeName === name)
+  )
+}
+
+/**
  * The first date that reads, trying each named element in order, so an unreadable first
- * candidate doesn't hide a valid second. `atom:` and `a10:` (the .NET Atom prefix) match the Atom
- * namespace whatever the prefix, including a prefix the feed never declared.
+ * candidate doesn't hide a valid second. `atom:` and `a10:` names are read with `atomKids`.
  */
 function firstDate(el: Element, ...names: string[]): string {
   for (const name of names) {
-    const colon = name.indexOf(':')
-    const local = name.slice(colon + 1)
-    const prefix = colon < 0 ? '' : name.slice(0, colon)
-    const found =
-      prefix === 'atom' || prefix === 'a10'
-        ? Array.from(el.children).filter(
-            (c) =>
-              c.localName === local &&
-              (c.namespaceURI === ATOM_URI ||
-                c.namespaceURI === `urn:raven:undeclared:${prefix}` ||
-                c.nodeName === name)
-          )
-        : kids(el, name)
+    const prefix = name.slice(0, Math.max(0, name.indexOf(':')))
+    const found = prefix === 'atom' || prefix === 'a10' ? atomKids(el, name) : kids(el, name)
     for (const candidate of found) {
       const date = parseFeedDate(text(candidate))
       if (date) return date
@@ -108,6 +117,55 @@ export function plainText(html: string, max = SUMMARY_LENGTH): string {
   if (!html) return ''
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html')
   return clipText(doc.body.textContent ?? '', max)
+}
+
+/**
+ * Tags an RSS title may carry as markup. RSS doesn't say whether a title is text or HTML, so a
+ * `<` (after XML decoding) that opens or closes one of these is read as HTML and stripped, as it
+ * always was ("<b>Bold</b> text" reads "Bold text"); any other `<` is text, so a title that names
+ * a tag ("Using the <dialog> element") keeps it. Entities are still decoded either way.
+ */
+const INLINE_TAG_START = /<(?!\/?(?:a|b|br|code|em|font|i|img|small|span|strong|sub|sup|u)[\s/>])/gi
+
+function rssTitle(raw: string): string {
+  return plainText(raw.replace(INLINE_TAG_START, '&lt;'), TITLE_LENGTH)
+}
+
+/** An Atom text construct's text: `html` is HTML, `xhtml` its text content, else plain text. */
+function atomTitle(el: Element | undefined): string {
+  if (!el) return ''
+  const type = attr(el, 'type').toLowerCase()
+  if (type === 'html' || type === 'text/html') return plainText(text(el), TITLE_LENGTH)
+  return clipText(el.textContent ?? '', TITLE_LENGTH)
+}
+
+/** The title, or for an untitled item (a microblog post) the start of its text; '' if it has none. */
+const titleOr = (title: string, body: string): string =>
+  title || plainText(body, EXCERPT_TITLE_LENGTH)
+
+/**
+ * The guid as found, or for an item with no guid, link or title a stable one from a hash of its
+ * content, so each refresh gives it the same article id instead of adding it again.
+ */
+function stableGuid(
+  found: string,
+  item: { url: string; title: string; summary: string; publishedAt: string; media?: ArticleMedia }
+): string {
+  if (found || item.url || item.title) return found
+  const media = item.media ? ('src' in item.media ? item.media.src : item.media.videoId) : ''
+  return `hash:${articleHash([item.summary, item.publishedAt, media].join('\n'))}`
+}
+
+/**
+ * A person as RSS writes one: `email (Name)` and `Name <email>` give the name; anything else,
+ * a bare email included, is kept as written.
+ */
+function personName(value: string): string {
+  return (
+    /^\S+@\S+\s*\((.+)\)$/.exec(value)?.[1]?.trim() ||
+    /^(.+?)\s*<[^<>\s]+@[^<>\s]+>$/.exec(value)?.[1]?.trim() ||
+    value
+  )
 }
 
 function firstImage(html: string): string | undefined {
@@ -238,6 +296,20 @@ function rssItems(root: Element, channel: Element | undefined): Element[] {
   return kids(kid(channel, 'items'), 'item')
 }
 
+/** An RSS guid that is also the item's address: `isPermaLink` absent or true, and an http(s) URL. */
+function permalink(item: Element, guid: string): string {
+  const isPermaLink = attr(kid(item, 'guid'), 'isPermaLink').toLowerCase()
+  return (!isPermaLink || isPermaLink === 'true') && /^https?:\/\/\S+$/i.test(guid) ? guid : ''
+}
+
+/** An `atom:link rel="alternate"` (or with no rel) in an RSS item, under any prefix. */
+function rssAtomLink(item: Element, base: string): string {
+  const alternate = atomKids(item, 'atom:link').find(
+    (l) => relOf(l) === 'alternate' && attr(l, 'href')
+  )
+  return resolveUrl(attr(alternate, 'href'), base)
+}
+
 function parseRss(root: Element, baseUrl: string): ParsedFeed {
   const channel = isRss11(root) ? root : kid(root, 'channel')
   const channelBase = baseOf(channel ?? root, baseUrl)
@@ -249,10 +321,15 @@ function parseRss(root: Element, baseUrl: string): ParsedFeed {
     ) || undefined
 
   const vimeoFeed = onVimeo(resolveUrl(text(kid(channel, 'link')), channelBase)) || onVimeo(baseUrl)
+  // Read once: the channel's children include every item.
+  const channelAuthor = personName(text(kid(channel, 'itunes:author')))
 
   const parsed = items.map((item): ParsedItem => {
     const base = baseOf(item, baseUrl)
-    const link = resolveUrl(text(kid(item, 'link')), base)
+    const ownLink = resolveUrl(text(kid(item, 'link')).replace(/\s+/g, ''), base)
+    const guid = text(kid(item, 'guid'))
+    const link = ownLink || permalink(item, guid) || rssAtomLink(item, base)
+    const rawTitle = rssTitle(text(kid(item, 'title')))
     const description = text(kid(item, 'description'))
     const encoded = text(kid(item, 'content:encoded'))
     const contentHtml = encoded || description
@@ -283,21 +360,35 @@ function parseRss(root: Element, baseUrl: string): ParsedFeed {
       firstImage(contentHtml) ||
       resolveUrl(nestedThumbnail(item), base) ||
       (media ? channelImage : undefined)
+    const publishedAt = firstDate(
+      item,
+      'pubDate',
+      'dc:date',
+      'atom:published',
+      'atom:updated',
+      'a10:updated'
+    )
+    const summary = plainText(description || encoded)
     return {
-      guid: text(kid(item, 'guid')) || link || text(kid(item, 'title')),
-      title: plainText(text(kid(item, 'title')), 400),
+      // Today's ids are kept: the guid, the item's own <link>, then its title.
+      guid: stableGuid(guid || ownLink || text(kid(item, 'title')), {
+        url: link,
+        title: rawTitle,
+        summary,
+        publishedAt,
+        media
+      }),
+      title: titleOr(rawTitle, description || encoded),
       url: link,
-      publishedAt: firstDate(
-        item,
-        'pubDate',
-        'dc:date',
-        'atom:published',
-        'atom:updated',
-        'a10:updated'
-      ),
-      summary: plainText(description || encoded),
+      publishedAt,
+      summary,
       contentHtml,
-      author: text(kid(item, 'dc:creator')) || text(kid(item, 'author')) || undefined,
+      author:
+        [kid(item, 'dc:creator'), kid(item, 'author'), kid(item, 'itunes:author')]
+          .map((el) => personName(text(el)))
+          .find(Boolean) ||
+        channelAuthor ||
+        undefined,
       thumbnail: thumbnail || undefined,
       media
     }
@@ -320,15 +411,55 @@ function atomContent(el: Element | undefined): string {
   return textToHtml(text(el))
 }
 
-function atomLink(el: Element | undefined, base: string): string {
-  const links = kids(el, 'link')
-  const alternate = links.find((l) => !attr(l, 'rel') || attr(l, 'rel') === 'alternate')
-  return resolveUrl(attr(alternate, 'href'), el ? baseOf(el, base) : base)
+const IANA_REL = 'http://www.iana.org/assignments/relation/'
+
+/** A link's relation, with a full IRI rel shortened to its name and a missing rel read as alternate. */
+function relOf(link: Element): string {
+  const rel = attr(link, 'rel').toLowerCase()
+  return (rel.startsWith(IANA_REL) ? rel.slice(IANA_REL.length) : rel) || 'alternate'
 }
+
+/** Relations that never name the page an entry or feed is about. */
+const NOT_THE_PAGE = new Set([
+  'self',
+  'edit',
+  'edit-media',
+  'enclosure',
+  'replies',
+  'related',
+  'hub',
+  'next',
+  'previous',
+  'prev',
+  'first',
+  'last'
+])
+
+const isPageType = (link: Element): boolean =>
+  /^(text\/html|application\/xhtml\+xml)\s*(;|$)/i.test(attr(link, 'type'))
+
+/**
+ * The page an Atom entry or feed links to: an alternate in HTML or XHTML, then any alternate,
+ * then the first link whose relation could still be the page (not self, edit, enclosure, …).
+ */
+function atomLink(el: Element | undefined, base: string): string {
+  const links = kids(el, 'link').filter((l) => attr(l, 'href'))
+  const alternates = links.filter((l) => relOf(l) === 'alternate')
+  const chosen =
+    alternates.find(isPageType) ?? alternates[0] ?? links.find((l) => !NOT_THE_PAGE.has(relOf(l)))
+  return resolveUrl(attr(chosen, 'href'), el ? baseOf(el, base) : base)
+}
+
+/** The first named author of a feed, entry or source. */
+const atomAuthor = (el: Element | undefined): string =>
+  kids(el, 'author')
+    .map((a) => text(kid(a, 'name')))
+    .find(Boolean) ?? ''
 
 function parseAtom(root: Element, baseUrl: string): ParsedFeed {
   const entries = kids(root, 'entry')
   const vimeoFeed = onVimeo(atomLink(root, baseUrl)) || onVimeo(baseUrl)
+  const feedAuthor = atomAuthor(root)
   const parsed = entries.map((entry): ParsedItem => {
     const base = baseOf(entry, baseUrl)
     const group = kid(entry, 'media:group')
@@ -341,6 +472,7 @@ function parseAtom(root: Element, baseUrl: string): ParsedFeed {
       (description ? textToHtml(description) : '')
     const duration = seconds(text(kid(entry, 'itunes:duration')))
     const url = atomLink(entry, baseUrl)
+    const rawTitle = atomTitle(kid(entry, 'title'))
     const media: ArticleMedia | undefined = videoId
       ? { kind: 'video', provider: 'youtube', videoId, durationSec: 0 }
       : (mediaFrom([
@@ -354,22 +486,32 @@ function parseAtom(root: Element, baseUrl: string): ParsedFeed {
             })),
           ...mediaContents(entry, base, duration)
         ]) ?? vimeoMedia(entry, url, base, duration, vimeoFeed))
+    const publishedAt = firstDate(
+      entry,
+      'published',
+      'updated',
+      'issued',
+      'modified',
+      'created',
+      'dc:date'
+    )
+    const bodySource = text(summaryEl) || description || contentHtml
+    const summary = plainText(bodySource)
     return {
-      guid: text(kid(entry, 'id')) || url,
-      title: plainText(text(kid(entry, 'title')), 400),
+      guid: stableGuid(text(kid(entry, 'id')) || url, {
+        url,
+        title: rawTitle,
+        summary,
+        publishedAt,
+        media
+      }),
+      title: titleOr(rawTitle, bodySource),
       url,
-      publishedAt: firstDate(
-        entry,
-        'published',
-        'updated',
-        'issued',
-        'modified',
-        'created',
-        'dc:date'
-      ),
-      summary: plainText(text(summaryEl) || description || contentHtml),
+      publishedAt,
+      summary,
       contentHtml,
-      author: text(kid(kid(entry, 'author'), 'name')) || undefined,
+      // An entry without an author takes its source's, then the feed's (RFC 4287 4.2.1).
+      author: atomAuthor(entry) || atomAuthor(kid(entry, 'source')) || feedAuthor || undefined,
       thumbnail:
         resolveUrl(
           attr(kid(group, 'media:thumbnail'), 'url') || attr(kid(entry, 'media:thumbnail'), 'url'),
@@ -389,6 +531,17 @@ function parseAtom(root: Element, baseUrl: string): ParsedFeed {
   }
 }
 
+interface JsonAuthor {
+  name?: unknown
+}
+
+/** The first named author of a JSON Feed item or feed: `authors` (1.1), then `author` (1.0). */
+function jsonAuthor(from: { author?: JsonAuthor; authors?: JsonAuthor[] }): string {
+  const people = [...(Array.isArray(from.authors) ? from.authors : []), from.author]
+  const name = people.map((p) => p?.name).find((n) => typeof n === 'string' && n.trim())
+  return typeof name === 'string' ? name.trim() : ''
+}
+
 interface JsonFeedItem {
   id?: string | number
   url?: string
@@ -401,8 +554,8 @@ interface JsonFeedItem {
   banner_image?: string
   date_published?: string
   date_modified?: string
-  author?: { name?: string }
-  authors?: { name?: string }[]
+  author?: JsonAuthor
+  authors?: JsonAuthor[]
   attachments?: { url?: string; mime_type?: string; duration_in_seconds?: number }[]
 }
 
@@ -419,7 +572,14 @@ function jsonDate(item: {
 }
 
 function parseJson(raw: string, baseUrl: string): ParsedFeed | null {
-  let data: { version?: string; title?: string; home_page_url?: string; items?: JsonFeedItem[] }
+  let data: {
+    version?: string
+    title?: string
+    home_page_url?: string
+    author?: JsonAuthor
+    authors?: JsonAuthor[]
+    items?: JsonFeedItem[]
+  }
   try {
     data = JSON.parse(raw)
   } catch {
@@ -433,6 +593,7 @@ function parseJson(raw: string, baseUrl: string): ParsedFeed | null {
   ) {
     return null
   }
+  const feedAuthor = jsonAuthor(data)
   const items = data.items.map((item): ParsedItem => {
     const contentHtml =
       item.content_html || (item.content_text ? textToHtml(item.content_text) : '')
@@ -445,14 +606,23 @@ function parseJson(raw: string, baseUrl: string): ParsedFeed | null {
         durationSec: Number.isFinite(a.duration_in_seconds) ? Math.round(a.duration_in_seconds!) : 0
       }))
     )
+    const title = plainText(item.title ?? '', TITLE_LENGTH)
+    const publishedAt = jsonDate(item)
+    const summary = plainText(item.summary || contentHtml)
     return {
-      guid: String(item.id ?? item.url ?? item.title ?? ''),
-      title: plainText(item.title ?? '', 400),
+      guid: stableGuid(String(item.id ?? item.url ?? item.title ?? ''), {
+        url,
+        title,
+        summary,
+        publishedAt,
+        media
+      }),
+      title: titleOr(title, item.summary || contentHtml),
       url,
-      publishedAt: jsonDate(item),
-      summary: plainText(item.summary || contentHtml),
+      publishedAt,
+      summary,
       contentHtml,
-      author: item.authors?.[0]?.name || item.author?.name || undefined,
+      author: jsonAuthor(item) || feedAuthor || undefined,
       thumbnail:
         resolveUrl(item.image || item.banner_image || '', baseUrl) || firstImage(contentHtml),
       media
