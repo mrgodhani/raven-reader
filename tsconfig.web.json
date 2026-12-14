@@ -7,6 +7,7 @@
     "src/preload/*.d.ts",
     "src/shared/**/*"
   ],
+  "exclude": ["src/renderer/src/**/*.live.test.ts"],
   "compilerOptions": {
     "composite": true,
     "baseUrl": ".",

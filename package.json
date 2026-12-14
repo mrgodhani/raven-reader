@@ -27,6 +27,7 @@
     "build:mac": "npm run build && electron-builder --mac -c.mac.notarize=false",
     "build:linux": "npm run build && electron-builder --linux",
     "test": "vitest run",
+    "test:live-discovery": "RAVEN_LIVE=1 vitest run src/renderer/src/lib/discovery.live.test.ts",
     "test:db": "ELECTRON_RUN_AS_NODE=1 electron node_modules/vitest/vitest.mjs run --config vitest.db.config.mts",
     "test:watch": "vitest",
     "dev:web": "vite --config vite.web.config.ts",
