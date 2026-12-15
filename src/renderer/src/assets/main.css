@@ -189,6 +189,11 @@
   .app-drag {
     -webkit-app-region: drag;
   }
+  /* Every pane header is a drag region, and each one moves on every frame of a pane resize, which
+     makes the window recompute them natively. They rest while a handle is being dragged. */
+  [data-resizing] .app-drag {
+    -webkit-app-region: no-drag;
+  }
   .app-no-drag {
     -webkit-app-region: no-drag;
   }
