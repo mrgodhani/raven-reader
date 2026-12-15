@@ -996,7 +996,8 @@ describe('parseFeed: salvage (R2, R7)', () => {
     const cut = body.slice(0, 5 * 1024 * 1024)
     const started = performance.now()
     const feed = parseFeed(cut)!
-    expect(performance.now() - started).toBeLessThan(2000)
+    // ~0.7 s on a laptop, 2+ s on a loaded CI runner; quadratic repair would take far longer.
+    expect(performance.now() - started).toBeLessThan(8000)
     const complete = cut.split('</item>').length - 1
     expect(feed.items).toHaveLength(complete)
     expect(feed.items.at(-1)?.title).toBe(`Item ${complete - 1}`)
