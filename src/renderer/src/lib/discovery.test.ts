@@ -94,6 +94,73 @@ describe('discoverFeeds', () => {
     expect(result.feeds[0]).toMatchObject({ title: 'Blender', kind: 'video' })
   })
 
+  describe('path-relative feed paths', () => {
+    const quiet = '<html><head><title>Quiet</title></head></html>'
+    const tried = (fetchText: ReturnType<typeof fetcher>) =>
+      fetchText.mock.calls.map((c) => c[0]).filter((u) => !u.endsWith('/favicon.ico'))
+
+    it('tries the paths under the typed path before the root', async () => {
+      const fetchText = fetcher({ 'https://a.example/dave': respond(quiet) })
+      await discoverFeeds('https://a.example/dave', fetchText)
+      const urls = tried(fetchText).slice(1)
+      expect(urls.slice(0, 3)).toEqual([
+        'https://a.example/dave/feed',
+        'https://a.example/dave/rss',
+        'https://a.example/dave/feed.xml'
+      ])
+      expect(urls.indexOf('https://a.example/feed')).toBe(8)
+      expect(urls).toHaveLength(16)
+    })
+
+    it('drops a trailing file name and keeps a trailing slash', async () => {
+      const a = fetcher({ 'https://a.example/blog/post.html': respond(quiet) })
+      await discoverFeeds('https://a.example/blog/post.html?x=1#top', a)
+      expect(tried(a)).toContain('https://a.example/blog/feed')
+      expect(tried(a)).not.toContain('https://a.example/blog/post.html/feed')
+      const b = fetcher({ 'https://a.example/blog/': respond(quiet) })
+      await discoverFeeds('https://a.example/blog/', b)
+      expect(tried(b)[1]).toBe('https://a.example/blog/feed')
+    })
+
+    it('keeps the root list as it was, without duplicates', async () => {
+      const fetchText = fetcher({ 'https://a.example/': respond(quiet) })
+      await discoverFeeds('https://a.example/', fetchText)
+      const urls = tried(fetchText).slice(1)
+      expect(urls).toHaveLength(8)
+      expect(new Set(urls).size).toBe(8)
+      expect(urls[0]).toBe('https://a.example/feed')
+    })
+
+    it('still tries the path-relative addresses first when the page answers 403', async () => {
+      const fetchText = fetcher({
+        'https://a.example/dave': () => ({
+          ok: false,
+          status: 403,
+          url: 'https://a.example/dave',
+          contentType: '',
+          body: ''
+        }),
+        'https://a.example/dave/rss/': RSS
+      })
+      const result = await discoverFeeds('https://a.example/dave', fetchText)
+      if (!result.ok) throw new Error(result.error)
+      expect(result.feeds.map((f) => f.url)).toEqual(['https://a.example/dave/rss/'])
+      expect(tried(fetchText)[1]).toBe('https://a.example/dave/feed')
+    })
+
+    it('tries them after advertised candidates fail', async () => {
+      const page =
+        '<html><head><link rel="alternate" type="application/rss+xml" href="/dead.xml"></head></html>'
+      const fetchText = fetcher({
+        'https://a.example/blog': respond(page),
+        'https://a.example/blog/feed': ATOM
+      })
+      const result = await discoverFeeds('https://a.example/blog', fetchText)
+      if (!result.ok) throw new Error(result.error)
+      expect(result.feeds.map((f) => f.url)).toEqual(['https://a.example/blog/feed'])
+    })
+  })
+
   it('reports an unreachable site with its status', async () => {
     const down = vi.fn(async (url: string): Promise<FetchResult> => ({
       ok: false,
@@ -534,5 +601,318 @@ describe('discoverFeeds: Vimeo', () => {
     if (!result.ok) throw new Error(result.error)
     expect(asked(fetchText)).toContain('https://vimeo.com/newyorktimes/videos/rss')
     expect(result.feeds.map((f) => f.url)).toEqual(['https://vimeo.com/feeds/other.rss'])
+  })
+})
+
+describe('discoverFeeds: GitHub and Medium rules (D2)', () => {
+  const atom = (title: string) => `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom">
+<title>${title}</title><id>x</id><updated>2026-01-01T00:00:00Z</updated>
+<entry><title>An entry</title><id>e1</id><link href="https://example.com/e1"/><updated>2026-01-01T00:00:00Z</updated></entry></feed>`
+  const feedsOf = (r: Awaited<ReturnType<typeof discoverFeeds>>): string[] => {
+    if (!r.ok) throw new Error(r.error)
+    return r.feeds.map((f) => f.url)
+  }
+  const REL = 'https://github.com/vuejs/core/releases.atom'
+  const COM = 'https://github.com/vuejs/core/commits.atom'
+
+  it.each([
+    'https://github.com/vuejs/core',
+    'https://www.github.com/vuejs/core/',
+    'https://github.com/vuejs/core?tab=readme#top',
+    'https://github.com/vuejs/core/issues',
+    'https://github.com/vuejs/core/tree/main/src',
+    'https://github.com/vuejs/core/releases/tag/v1',
+    'https://github.com/vuejs/core.git'
+  ])('lists Releases then Commits for %s without loading a page', async (input) => {
+    const fetchText = fetcher({ [REL]: atom('Releases'), [COM]: atom('Commits') })
+    const result = await discoverFeeds(input, fetchText)
+    expect(feedsOf(result)).toEqual([REL, COM])
+    if (result.ok) expect(result.site.url).toBe('https://github.com/vuejs/core')
+    expect(asked(fetchText).sort()).toEqual([COM, REL].sort())
+  })
+
+  it('lists only the feed that parses', async () => {
+    const result = await discoverFeeds(
+      'https://github.com/vuejs/core',
+      fetcher({ [COM]: atom('Commits') })
+    )
+    expect(feedsOf(result)).toEqual([COM])
+  })
+
+  it('sends a user address to its .atom feed', async () => {
+    const feed = 'https://github.com/yyx990803.atom'
+    const fetchText = fetcher({ [feed]: atom('Activity') })
+    const result = await discoverFeeds('https://github.com/yyx990803', fetchText)
+    expect(feedsOf(result)).toEqual([feed])
+    if (result.ok) expect(result.site.url).toBe('https://github.com/yyx990803')
+    expect(asked(fetchText)).toEqual([feed])
+  })
+
+  const MEDIUM_CASES: [string, string][] = [
+    ['https://medium.com/@someone', 'https://medium.com/feed/@someone'],
+    ['https://www.medium.com/@someone/', 'https://medium.com/feed/@someone'],
+    ['https://medium.com/@someone/a-post-abc123', 'https://medium.com/feed/@someone'],
+    ['https://medium.com/tag/javascript', 'https://medium.com/feed/tag/javascript'],
+    ['https://medium.com/airbnb-engineering', 'https://medium.com/feed/airbnb-engineering'],
+    [
+      'https://medium.com/airbnb-engineering/a-post-abc123',
+      'https://medium.com/feed/airbnb-engineering'
+    ],
+    ['https://airbnb-engineering.medium.com/', 'https://airbnb-engineering.medium.com/feed'],
+    ['https://someone.medium.com/a-post-123', 'https://someone.medium.com/feed']
+  ]
+  it.each(MEDIUM_CASES)('sends %s straight to %s', async (input, feed) => {
+    const fetchText = fetcher({ [feed]: atom('Medium feed') })
+    const result = await discoverFeeds(input, fetchText)
+    expect(feedsOf(result)).toEqual([feed])
+    expect(asked(fetchText)).toEqual([feed])
+  })
+
+  const NO_RULE = [
+    'https://github.com/orgs/vuejs/people',
+    ...['settings', 'marketplace', 'topics', 'explore', 'features', 'about', 'login', 'join'].map(
+      (s) => `https://github.com/${s}/thing`
+    ),
+    ...['sponsors', 'notifications', 'pulls', 'issues', 'search', 'trending', 'collections'].map(
+      (s) => `https://github.com/${s}`
+    ),
+    ...['events', 'enterprise', 'pricing', 'apps', 'new', 'codespaces', 'copilot'].map(
+      (s) => `https://github.com/${s}/x`
+    ),
+    ...['security', 'site', 'customer-stories', 'readme', 'Marketplace'].map(
+      (s) => `https://github.com/${s}/x`
+    ),
+    'https://github.com/vuejs/bad%20name',
+    'https://github.com/vuejs/..',
+    `https://github.com/vuejs/${'a'.repeat(101)}`,
+    `https://github.com/${'a'.repeat(40)}`,
+    'https://github.com/-bad',
+    'https://github.com/bad%20user',
+    'https://github.com/',
+    'https://github.com.evil.example/vuejs/core',
+    'https://notgithub.com/vuejs/core',
+    'https://gist.github.com/vuejs/abc',
+    'https://raw.githubusercontent.com/vuejs/core/main/x',
+    'https://medium.com/m/signin',
+    ...['me', 'plans', 'about', 'membership', 'search', 'topics', 'creators', 'policy'].map(
+      (s) => `https://medium.com/${s}`
+    ),
+    ...['jobs-at-medium', 'new-story', 'settings', 'signin', 'login', 'feed', 'p', '_'].map(
+      (s) => `https://medium.com/${s}/x`
+    ),
+    'https://medium.com/tag',
+    'https://medium.com/tag/',
+    'https://medium.com/@bad%20name',
+    'https://medium.com/@',
+    'https://medium.com/tag/bad%20tag',
+    `https://medium.com/${'a'.repeat(101)}`,
+    'https://medium.com.evil.example/@someone',
+    'https://notmedium.com/@someone',
+    'https://a.b.medium.com/',
+    'https://www.medium.com.evil.example/foo',
+    'https://other.example/vuejs/core'
+  ]
+  it.each(NO_RULE)('does not apply a rule to %s', async (input) => {
+    const fetchText = fetcher({})
+    await discoverFeeds(input, fetchText)
+    // A rule asks for its feed outright; without one the typed address is loaded as a page first.
+    const first = fetchText.mock.calls[0] as unknown as [string, FetchOptions?]
+    expect(first[1]?.expect).toBe('page')
+    expect(asked(fetchText).filter((u) => /\.atom$|\/feed\/(@|tag\/)/.test(u))).toEqual([])
+  })
+
+  it.each([
+    ['https://github.com/vuejs/core', 'https://github.com/vuejs/core/releases.atom'],
+    ['https://medium.com/@someone', 'https://medium.com/feed/@someone']
+  ])('falls through to the page when no guessed feed parses (%s)', async (input, guessed) => {
+    const page = `<html><head><title>P</title>
+<link rel="alternate" type="application/rss+xml" title="Feed" href="https://site.example/other.rss"></head></html>`
+    const fetchText = fetcher({
+      [input]: respond(page),
+      'https://site.example/other.rss': atom('Other')
+    })
+    const result = await discoverFeeds(input, fetchText)
+    expect(feedsOf(result)).toEqual(['https://site.example/other.rss'])
+    const calls = asked(fetchText)
+    expect(calls).toContain(guessed)
+    expect(calls.indexOf(guessed)).toBeLessThan(calls.indexOf(input))
+  })
+})
+
+describe('discoverFeeds: page expectation (D1)', () => {
+  const rss = (title: string) => `<?xml version="1.0"?><rss version="2.0"><channel>
+<title>${title}</title><link>https://vimeo.com/newyorktimes</link><description>d</description>
+<item><title>A video</title><link>https://vimeo.com/1</link><guid>g1</guid></item></channel></rss>`
+  const TITLE = 'Vimeo videos'
+  const expectations = (f: ReturnType<typeof fetcher>): [string, string | undefined][] =>
+    f.mock.calls.map((c) => {
+      const call = c as unknown as [string, FetchOptions?]
+      return [call[0], call[1]?.expect]
+    })
+
+  it('fetches the typed address as a page, and its candidates and usual paths as feeds', async () => {
+    const page = `<html><head><title>S</title>
+<link rel="alternate" type="application/rss+xml" href="https://site.example/rss.xml"></head></html>`
+    const fetchText = fetcher({
+      'https://site.example/': respond(page),
+      'https://site.example/rss.xml': rss(TITLE)
+    })
+    const result = await discoverFeeds('https://site.example/', fetchText)
+    expect(result.ok).toBe(true)
+    const seen = expectations(fetchText)
+    expect(seen[0]).toEqual(['https://site.example/', 'page'])
+    expect(seen.slice(1).length).toBeGreaterThan(0)
+    for (const [, expect_] of seen.slice(1)) expect(expect_).not.toBe('page')
+  })
+
+  it('sends the http fallback as a page too, and common paths as feeds', async () => {
+    const fetchText = fetcher({
+      'https://site.example/': () => refused('https://site.example/'),
+      'http://site.example/': respond('<html><title>S</title></html>')
+    })
+    await discoverFeeds('site.example', fetchText)
+    const seen = expectations(fetchText)
+    expect(seen.slice(0, 2)).toEqual([
+      ['https://site.example/', 'page'],
+      ['http://site.example/', 'page']
+    ])
+    const rest = seen.slice(2).filter(([u]) => u !== 'http://site.example/')
+    expect(rest.length).toBeGreaterThan(0)
+    for (const [, expect_] of rest) expect(expect_).not.toBe('page')
+  })
+
+  it('does not ask for a page on a site-rule feed', async () => {
+    const fetchText = fetcher({
+      'https://vimeo.com/newyorktimes/videos/rss': rss(TITLE)
+    })
+    await discoverFeeds('https://vimeo.com/newyorktimes', fetchText)
+    for (const [, expect_] of expectations(fetchText)) expect(expect_).not.toBe('page')
+  })
+
+  it('still accepts a feed answered directly under page headers', async () => {
+    const fetchText = fetcher({ 'https://site.example/feed.xml': RSS })
+    const result = await discoverFeeds('https://site.example/feed.xml', fetchText)
+    if (!result.ok) throw new Error(result.error)
+    expect(result.feeds.map((f) => f.url)).toEqual(['https://site.example/feed.xml'])
+    expect(expectations(fetchText)[0]).toEqual(['https://site.example/feed.xml', 'page'])
+  })
+
+  describe('a feed that cannot be read', () => {
+    const GARBAGE = '<?xml version="1.0"?><rss><channel><title>Oops'
+    const page = (href: string): string =>
+      `<html><head><title>Site</title><link rel="alternate" type="application/rss+xml" href="${href}"></head></html>`
+
+    it('is unreadable when an advertised candidate looks like a feed but will not parse', async () => {
+      const fetchText = fetcher({
+        'https://site.example/': respond(page('/broken.xml')),
+        'https://site.example/broken.xml': respond('garbage', 'application/rss+xml')
+      })
+      expect(await discoverFeeds('site.example', fetchText)).toEqual({
+        ok: false,
+        error: 'unreadable',
+        url: 'https://site.example/broken.xml'
+      })
+    })
+
+    it('is unreadable when the body starts like a feed under a plain content type', async () => {
+      const fetchText = fetcher({
+        'https://site.example/': respond(page('/broken')),
+        'https://site.example/broken': respond(`\uFEFF \n${GARBAGE}`, 'text/plain')
+      })
+      expect(await discoverFeeds('site.example', fetchText)).toMatchObject({
+        error: 'unreadable',
+        url: 'https://site.example/broken'
+      })
+    })
+
+    it('stays no-feeds when a candidate is generic XML that is not a feed (an oEmbed answer)', async () => {
+      const fetchText = fetcher({
+        'https://site.example/': respond(page('/oembed')),
+        'https://site.example/oembed': respond(
+          '<?xml version="1.0" encoding="UTF-8"?>\n<oembed><version>1.0</version></oembed>',
+          'application/xml'
+        )
+      })
+      expect(await discoverFeeds('site.example', fetchText)).toEqual({
+        ok: false,
+        error: 'no-feeds'
+      })
+    })
+
+    it('stays no-feeds when a candidate is a sitemap or generic JSON', async () => {
+      const fetchText = fetcher({
+        'https://site.example/': respond(page('/sitemap.xml')),
+        'https://site.example/sitemap.xml': respond(
+          '<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>',
+          'text/xml'
+        )
+      })
+      expect(await discoverFeeds('site.example', fetchText)).toEqual({
+        ok: false,
+        error: 'no-feeds'
+      })
+    })
+
+    it('stays no-feeds when the candidate answers with HTML', async () => {
+      const fetchText = fetcher({
+        'https://site.example/': respond(page('/broken')),
+        'https://site.example/broken': respond('<html><body>Not a feed</body></html>')
+      })
+      expect(await discoverFeeds('site.example', fetchText)).toEqual({
+        ok: false,
+        error: 'no-feeds'
+      })
+    })
+
+    it('is unreadable when the typed address is itself a broken feed', async () => {
+      const fetchText = fetcher({
+        'https://news.example/feed': respond(GARBAGE, 'application/rss+xml')
+      })
+      expect(await discoverFeeds('https://news.example/feed', fetchText)).toEqual({
+        ok: false,
+        error: 'unreadable',
+        url: 'https://news.example/feed'
+      })
+    })
+
+    it('lets a good feed elsewhere win over an unreadable one', async () => {
+      const fetchText = fetcher({
+        'https://site.example/': respond(
+          `<html><head><link rel="alternate" type="application/rss+xml" href="/broken.xml"><link rel="alternate" type="application/rss+xml" href="/good.xml"></head></html>`
+        ),
+        'https://site.example/broken.xml': respond(GARBAGE, 'application/rss+xml'),
+        'https://site.example/good.xml': RSS
+      })
+      const result = await discoverFeeds('site.example', fetchText)
+      if (!result.ok) throw new Error(result.error)
+      expect(result.feeds.map((f) => f.url)).toEqual(['https://site.example/good.xml'])
+    })
+
+    it('is unreadable when a usual path holds a broken feed', async () => {
+      const fetchText = fetcher({
+        'https://site.example/': respond('<html><head><title>Site</title></head></html>'),
+        'https://site.example/feed': respond(GARBAGE, 'application/xml')
+      })
+      expect(await discoverFeeds('site.example', fetchText)).toEqual({
+        ok: false,
+        error: 'unreadable',
+        url: 'https://site.example/feed'
+      })
+    })
+
+    it('keeps refused when the page answers 403 and nothing looks like a feed', async () => {
+      const fetchText = vi.fn(async (url: string): Promise<FetchResult> => ({
+        ok: false,
+        status: 403,
+        url,
+        contentType: '',
+        body: ''
+      }))
+      expect(await discoverFeeds('site.example', fetchText)).toEqual({
+        ok: false,
+        error: 'refused',
+        detail: 'HTTP 403'
+      })
+    })
   })
 })

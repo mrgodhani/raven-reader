@@ -756,6 +756,8 @@
         "timeoutHint": "Site şu anda yavaş olabilir. Yeniden deneyin ya da beslemenin kendi adresini yapıştırın.",
         "noFeeds": "{host} üzerinde besleme bulunamadı.",
         "noFeedsHint": "Beslemenin kendi adresini biliyorsanız onu yapıştırın. Genellikle /feed ya da /rss ile biter.",
+        "unreadable": "{host} üzerinde bir besleme var ama Raven onu okuyamadı.",
+        "unreadableHint": "Besleme bozuk olabilir. Daha sonra yeniden deneyin ya da siteye haber verin.",
         "pasteFeed": "Bunun yerine beslemenin kendi adresini yapıştırın. Genellikle /feed ya da /rss ile biter."
       },
       "kind": {

@@ -756,6 +756,8 @@
         "timeoutHint": "The site may be slow right now. Try again, or paste the feed’s own address.",
         "noFeeds": "No feeds found on {host}.",
         "noFeedsHint": "If you know the feed’s own address, paste that instead. It often ends in /feed or /rss.",
+        "unreadable": "{host} has a feed, but Raven couldn’t read it.",
+        "unreadableHint": "The feed may be broken. Try again later, or tell the site.",
         "pasteFeed": "Paste the feed’s own address instead. It often ends in /feed or /rss."
       },
       "kind": {

@@ -791,6 +791,8 @@
         "timeoutHint": "Le site est peut-être lent en ce moment. Réessayez, ou collez l’adresse du flux lui-même.",
         "noFeeds": "Aucun flux trouvé sur {host}.",
         "noFeedsHint": "Si vous connaissez l’adresse du flux lui-même, collez-la à la place. Elle se termine souvent par /feed ou /rss.",
+        "unreadable": "{host} a un flux, mais Raven n’a pas pu le lire.",
+        "unreadableHint": "Le flux est peut-être défectueux. Réessayez plus tard, ou prévenez le site.",
         "pasteFeed": "Collez plutôt l’adresse du flux lui-même. Elle se termine souvent par /feed ou /rss."
       },
       "kind": {

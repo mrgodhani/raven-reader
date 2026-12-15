@@ -756,6 +756,8 @@
         "timeoutHint": "Die Website ist vielleicht gerade langsam. Versuchen Sie es noch einmal oder fügen Sie die Adresse des Feeds selbst ein.",
         "noFeeds": "Auf {host} wurden keine Feeds gefunden.",
         "noFeedsHint": "Wenn Sie die Adresse des Feeds kennen, fügen Sie stattdessen diese ein. Sie endet oft auf /feed oder /rss.",
+        "unreadable": "{host} hat einen Feed, aber Raven konnte ihn nicht lesen.",
+        "unreadableHint": "Der Feed ist möglicherweise defekt. Versuchen Sie es später noch einmal oder sagen Sie der Website Bescheid.",
         "pasteFeed": "Fügen Sie stattdessen die Adresse des Feeds selbst ein. Sie endet oft auf /feed oder /rss."
       },
       "kind": {

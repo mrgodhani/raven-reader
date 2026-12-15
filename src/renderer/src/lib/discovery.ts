@@ -30,6 +30,7 @@ export type DiscoveryResult =
   | { ok: false; error: 'invalid-url' | 'no-feeds' | 'timeout' }
   | { ok: false; error: 'unreachable'; cause: CodedError }
   | { ok: false; error: 'refused' | 'site-error'; detail: string }
+  | { ok: false; error: 'unreadable'; url: string }
 
 const FEED_TYPE =
   /^application\/(rss|atom|rdf|feed)\+(xml|json)$|^application\/(x-)?rss(\+xml)?$|^application\/json$|^(text|application)\/xml$/i
@@ -56,6 +57,68 @@ const VIMEO_RESERVED = new Set([
 ])
 /** A conservative Vimeo name; never placed in a URL unless it matches. */
 const VIMEO_NAME = /^[A-Za-z0-9_-]{1,64}$/
+const GITHUB_HOSTS = new Set(['github.com', 'www.github.com'])
+/** First path segments on github.com that are site sections, not owners. */
+const GITHUB_RESERVED = new Set([
+  'orgs',
+  'settings',
+  'marketplace',
+  'topics',
+  'explore',
+  'features',
+  'about',
+  'login',
+  'join',
+  'sponsors',
+  'notifications',
+  'pulls',
+  'issues',
+  'search',
+  'trending',
+  'collections',
+  'events',
+  'enterprise',
+  'pricing',
+  'apps',
+  'new',
+  'codespaces',
+  'copilot',
+  'security',
+  'site',
+  'customer-stories',
+  'readme'
+])
+const GITHUB_OWNER = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/
+const GITHUB_REPO = /^[A-Za-z0-9._-]{1,100}$/
+const MEDIUM_HOSTS = new Set(['medium.com', 'www.medium.com'])
+/** First path segments on medium.com that are site sections, not publications. */
+const MEDIUM_RESERVED = new Set([
+  'm',
+  'me',
+  'plans',
+  'about',
+  'membership',
+  'search',
+  'topics',
+  'creators',
+  'policy',
+  'jobs-at-medium',
+  'new-story',
+  'settings',
+  'signin',
+  'login',
+  'feed',
+  'p',
+  '_'
+])
+const MEDIUM_SUBDOMAIN = /^[A-Za-z0-9_-]{1,100}$/
+const MEDIUM_NAME = /^[A-Za-z0-9._-]{1,100}$/
+/** A content type that names a feed outright; plain `application/xml` and `application/json` don't. */
+const FEED_ONLY_TYPE =
+  /^application\/(rss|atom|rdf|feed)\+(xml|json)$|^application\/(x-)?rss(\+xml)?$/i
+/** A document root that makes XML a feed (not an oEmbed or sitemap), or a JSON Feed's own marker. */
+const FEED_ROOT = /^<(?:\?xml[^>]*\?>\s*(?:<!--[\s\S]*?-->\s*)*)?<(?:rss|feed|rdf:RDF)[\s>]/i
+const JSON_FEED_START = /^\{[\s\S]{0,2048}jsonfeed\.org/
 const COMMON_PATHS = [
   '/feed',
   '/rss',
@@ -67,6 +130,7 @@ const COMMON_PATHS = [
   '/rss/'
 ]
 const MAX_CANDIDATES = 12
+const MAX_PATH_TRIES = 16
 const CONCURRENCY = 6
 const PAGE_TIMEOUT = 10_000
 const FEED_TIMEOUT = 8_000
@@ -110,6 +174,17 @@ async function mapLimited<T, R>(
   }
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
   return results
+}
+
+/**
+ * A successful response that is a feed in all but being readable: a feed-only content type, or a
+ * body that opens with a feed's root. A bare `<?xml` or `application/xml` isn't enough, because
+ * oEmbed answers and sitemaps look the same, and "has a feed" would then be untrue.
+ */
+function looksLikeFeed(res: FetchResult): boolean {
+  if (FEED_ONLY_TYPE.test(res.contentType.split(';')[0].trim())) return true
+  const head = res.body.slice(0, 4096).replace(/^[\uFEFF\s]+/, '')
+  return FEED_ROOT.test(head) || JSON_FEED_START.test(head)
 }
 
 function latest(feed: ParsedFeed): string | undefined {
@@ -209,20 +284,31 @@ export async function discoverFeeds(
   }
 }
 
-/** A feed found by a site rule: the address is known, so no page is loaded. */
+/** Feeds found by a site rule: the addresses are known, so no page is loaded. Lists each that parses, in the given order. */
 async function viaRule(
   fetchText: Fetcher,
-  feedUrl: string,
+  feedUrls: string | string[],
   site: DiscoveredSite
 ): Promise<DiscoveryResult | null> {
-  const res = await safeFetch(fetchText, feedUrl, { timeoutMs: FEED_TIMEOUT })
-  const parsed = res.ok ? parseFeed(res.body, res.url || feedUrl) : null
-  if (!parsed) return null
-  const url = res.url || feedUrl
+  const addresses = Array.isArray(feedUrls) ? feedUrls : [feedUrls]
+  const checked = await mapLimited(addresses, CONCURRENCY, async (feedUrl) => {
+    const res = await safeFetch(fetchText, feedUrl, { timeoutMs: FEED_TIMEOUT })
+    const parsed = res.ok ? parseFeed(res.body, res.url || feedUrl) : null
+    return parsed ? { url: res.url || feedUrl, parsed } : null
+  })
+  const seen = new Set<string>()
+  const found = checked.filter((entry): entry is NonNullable<typeof entry> => {
+    if (!entry) return false
+    const key = canonicalFeedKey(entry.url) || entry.url
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+  if (found.length === 0) return null
   return {
     ok: true,
-    site: { ...site, title: parsed.title || site.title },
-    feeds: [describe(url, parsed, site.title, site.iconUrl)]
+    site: { ...site, title: found[0].parsed.title || site.title },
+    feeds: found.map((e) => describe(e.url, e.parsed, site.title, site.iconUrl))
   }
 }
 
@@ -242,6 +328,45 @@ function vimeoRule(pathname: string): { site: string; feed: string } | null {
   if (parts.length > 2 || (name !== undefined && name !== 'videos')) return null
   const site = `https://vimeo.com/${first}`
   return { site, feed: `${site}/videos/rss` }
+}
+
+/** The page and feed addresses for a GitHub repository or user, or null when the path names none. */
+function githubRule(pathname: string): { site: string; feeds: string[] } | null {
+  const parts = pathname.split('/').filter(Boolean)
+  const [owner, repoPart] = parts
+  if (!owner || GITHUB_RESERVED.has(owner.toLowerCase()) || !GITHUB_OWNER.test(owner)) return null
+  if (repoPart === undefined) {
+    return { site: `https://github.com/${owner}`, feeds: [`https://github.com/${owner}.atom`] }
+  }
+  const repo = repoPart.endsWith('.git') ? repoPart.slice(0, -4) : repoPart
+  if (repo === '.' || repo === '..' || !GITHUB_REPO.test(repo)) return null
+  const site = `https://github.com/${owner}/${repo}`
+  return { site, feeds: [`${site}/releases.atom`, `${site}/commits.atom`] }
+}
+
+/** The page and feed addresses on medium.com or one of its subdomains, or null when the address names none. */
+function mediumRule(hostname: string, pathname: string): { site: string; feed: string } | null {
+  if (!MEDIUM_HOSTS.has(hostname) && hostname.endsWith('.medium.com')) {
+    const name = hostname.slice(0, -'.medium.com'.length)
+    if (!MEDIUM_SUBDOMAIN.test(name)) return null
+    return { site: `https://${name}.medium.com`, feed: `https://${name}.medium.com/feed` }
+  }
+  if (!MEDIUM_HOSTS.has(hostname)) return null
+  const [first, second] = pathname.split('/').filter(Boolean)
+  if (!first) return null
+  if (first.startsWith('@')) {
+    if (!MEDIUM_NAME.test(first.slice(1))) return null
+    return { site: `https://medium.com/${first}`, feed: `https://medium.com/feed/${first}` }
+  }
+  if (first === 'tag') {
+    if (!second || !MEDIUM_NAME.test(second)) return null
+    return {
+      site: `https://medium.com/tag/${second}`,
+      feed: `https://medium.com/feed/tag/${second}`
+    }
+  }
+  if (MEDIUM_RESERVED.has(first) || !MEDIUM_NAME.test(first)) return null
+  return { site: `https://medium.com/${first}`, feed: `https://medium.com/feed/${first}` }
 }
 
 /** YouTube channel and Apple Podcasts addresses name their feed outright, or can be looked up. */
@@ -264,6 +389,24 @@ async function bySiteRule(start: string, fetchText: Fetcher): Promise<DiscoveryR
         iconUrl: 'https://vimeo.com/favicon.ico'
       })
     }
+  }
+  if (GITHUB_HOSTS.has(url.hostname)) {
+    const rule = githubRule(url.pathname)
+    if (rule) {
+      return viaRule(fetchText, rule.feeds, {
+        url: rule.site,
+        title: 'GitHub',
+        iconUrl: 'https://github.com/favicon.ico'
+      })
+    }
+  }
+  const medium = mediumRule(url.hostname, url.pathname)
+  if (medium) {
+    return viaRule(fetchText, medium.feed, {
+      url: medium.site,
+      title: 'Medium',
+      iconUrl: 'https://medium.com/favicon.ico'
+    })
   }
   const show = /\/id(\d+)(?:[/?#]|$)/.exec(url.pathname)?.[1]
   if (url.hostname === 'podcasts.apple.com' && show) {
@@ -319,13 +462,17 @@ async function discover(input: string, fetchText: Fetcher): Promise<DiscoveryRes
 
   const page = await fetchWithFallback(fetchText, addresses, {
     timeoutMs: PAGE_TIMEOUT,
-    allowPrivate
+    allowPrivate,
+    expect: 'page'
   })
   if (!page.ok && page.status === 0) {
     return { ok: false, error: 'unreachable', cause: page.error ?? { code: 'network' } }
   }
 
   const direct = page.ok ? parseFeed(page.body, page.url) : null
+  if (page.ok && !direct && looksLikeFeed(page)) {
+    return { ok: false, error: 'unreadable', url: page.url }
+  }
   if (direct) {
     const siteUrl = direct.siteUrl || new URL(page.url).origin + '/'
     const iconUrl = new URL('/favicon.ico', absolute(siteUrl, page.url) ?? page.url).toString()
@@ -352,11 +499,32 @@ async function discover(input: string, fetchText: Fetcher): Promise<DiscoveryRes
       .filter((c) => allowed(c.url))
       .slice(0, MAX_CANDIDATES)
   }
-  const commonPaths = (): { url: string; title: string }[] =>
-    COMMON_PATHS.map((path) => ({ url: new URL(path, base).toString(), title: '' }))
+  // The usual paths go under the address's own directory first (letterboxd.com/dave/feed), then
+  // at the root. A trailing file name is dropped; the query and fragment are ignored.
+  const commonPaths = (): { url: string; title: string }[] => {
+    const origin = new URL(base).origin
+    const segments = new URL(base).pathname.split('/')
+    const last = segments.pop() ?? ''
+    if (last && !last.includes('.')) segments.push(last)
+    const dir = segments.join('/') + '/'
+    // Vimeo has its own rules; its section names are not directories that hold feeds.
+    const dirs = dir === '/' || VIMEO_HOSTS.has(new URL(base).hostname) ? ['/'] : [dir, '/']
+    const seenUrls = new Set<string>()
+    const out: { url: string; title: string }[] = []
+    for (const d of dirs) {
+      for (const path of COMMON_PATHS) {
+        const url = new URL(path.slice(1), origin + d).toString()
+        if (seenUrls.has(url)) continue
+        seenUrls.add(url)
+        out.push({ url, title: '' })
+      }
+    }
+    return out.slice(0, MAX_PATH_TRIES)
+  }
   const usedCommonPaths = !candidates.length
   if (usedCommonPaths) candidates = commonPaths()
 
+  let unreadableUrl: string | undefined
   const check = async (
     list: { url: string; title: string }[]
   ): Promise<{ feed: DiscoveredFeed; linkTitle: string }[]> => {
@@ -366,11 +534,26 @@ async function discover(input: string, fetchText: Fetcher): Promise<DiscoveryRes
         allowPrivate
       })
       const parsed = res.ok ? parseFeed(res.body, res.url || candidate.url) : null
-      return parsed
-        ? describe(res.url || candidate.url, parsed, candidate.title || site.title, site.iconUrl)
-        : null
+      if (parsed) {
+        return {
+          feed: describe(
+            res.url || candidate.url,
+            parsed,
+            candidate.title || site.title,
+            site.iconUrl
+          ),
+          unreadable: undefined
+        }
+      }
+      return {
+        feed: null,
+        unreadable: res.ok && looksLikeFeed(res) ? res.url || candidate.url : undefined
+      }
     })
-    return checked.flatMap((feed, index) => (feed ? [{ feed, linkTitle: list[index].title }] : []))
+    unreadableUrl ??= checked.find((c) => c.unreadable)?.unreadable
+    return checked.flatMap(({ feed }, index) =>
+      feed ? [{ feed, linkTitle: list[index].title }] : []
+    )
   }
 
   let checkedFeeds = await check(candidates)
@@ -393,6 +576,7 @@ async function discover(input: string, fetchText: Fetcher): Promise<DiscoveryRes
     }
   }
   if (!found.length) {
+    if (page.ok && unreadableUrl) return { ok: false, error: 'unreadable', url: unreadableUrl }
     return page.ok
       ? { ok: false, error: 'no-feeds' }
       : {

@@ -826,6 +826,8 @@
         "timeoutHint": "Witryna może teraz działać wolno. Spróbuj ponownie albo wklej adres samego kanału.",
         "noFeeds": "Nie znaleziono kanałów w {host}.",
         "noFeedsHint": "Jeśli znasz adres samego kanału, wklej go zamiast tego. Często kończy się na /feed lub /rss.",
+        "unreadable": "{host} ma kanał, ale Raven nie mógł go odczytać.",
+        "unreadableHint": "Kanał może być uszkodzony. Spróbuj ponownie później albo daj znać witrynie.",
         "pasteFeed": "Wklej zamiast tego adres samego kanału. Często kończy się na /feed lub /rss."
       },
       "kind": {

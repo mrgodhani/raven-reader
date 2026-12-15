@@ -791,6 +791,8 @@
         "timeoutHint": "Potser el lloc va lent ara mateix. Torneu-ho a provar o enganxeu l’adreça del mateix canal.",
         "noFeeds": "No s’ha trobat cap canal a {host}.",
         "noFeedsHint": "Si coneixeu l’adreça del mateix canal, enganxeu-la en lloc d’aquesta. Sovint acaba en /feed o /rss.",
+        "unreadable": "{host} té un canal, però Raven no l’ha pogut llegir.",
+        "unreadableHint": "Potser el canal està trencat. Torneu-ho a provar més tard o aviseu el lloc.",
         "pasteFeed": "Enganxeu l’adreça del mateix canal. Sovint acaba en /feed o /rss."
       },
       "kind": {

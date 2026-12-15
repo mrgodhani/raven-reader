@@ -4,6 +4,7 @@ import type { FetchResult } from '../shared/types'
 import { isPrivateHost, isSafeExternalUrl } from '../shared/url'
 import { guardedLookup } from './net/address'
 import { readCapped } from './net/body'
+import { chooseCharset } from './net/charset'
 import { openLease, type Lease } from './net/lease'
 
 const USER_AGENT = 'RavenReader/1.0 (+https://ravenreader.app)'
@@ -50,21 +51,10 @@ const MAX_REDIRECTS = 5
 // The guard lives in net/address.ts; it is re-exported so existing imports keep working.
 export { guardedLookup }
 
-function charsetOf(contentType: string): string | null {
-  return /charset=["']?([\w-]+)/i.exec(contentType)?.[1] ?? null
-}
-
-const SNIFF_BYTES = 2048
-
-/** A `<meta charset>` or `http-equiv` label in the first bytes of a page (ASCII-compatible read). */
-function metaCharset(bytes: Uint8Array): string | null {
-  const head = new TextDecoder('latin1').decode(bytes.subarray(0, SNIFF_BYTES))
-  return /<meta\s[^>]*?charset\s*=\s*["']?\s*([\w:.-]+)/i.exec(head)?.[1] ?? null
-}
-
-function decoderFor(label: string | null): TextDecoder {
+/** A decoder for a label from `chooseCharset`; UTF-8 if the label is ever one it can't use. */
+function decoderFor(label: string): TextDecoder {
   try {
-    return new TextDecoder(label ?? 'utf-8')
+    return new TextDecoder(label)
   } catch {
     return new TextDecoder('utf-8')
   }
@@ -190,10 +180,10 @@ export async function fetchText(url: string, options: FetchOptions = {}): Promis
       }
       const rawType = res.headers.get('content-type') ?? ''
       const { bytes, truncated } = await readCapped(res.body, maxBytes, 'truncate')
-      // A page declares its encoding in the header or its first bytes; a feed in its XML prolog,
-      // which the parser handles, so feeds keep the header-or-UTF-8 rule.
-      const label = charsetOf(rawType) ?? (expect === 'page' ? metaCharset(bytes) : null)
-      const decoder = decoderFor(label)
+      // The body is decoded here, once: by its BOM, else the header, else the XML prolog, else a
+      // `<meta charset>`, else UTF-8, with valid UTF-8 beating a legacy label (net/charset.ts).
+      // The parser only ever sees text, so the prolog's encoding is read here or nowhere.
+      const decoder = decoderFor(chooseCharset({ bytes, contentType: rawType, expect }))
       const result: FetchResult = {
         ok: res.ok,
         status: res.status,

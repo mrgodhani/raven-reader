@@ -721,6 +721,8 @@
         "timeoutHint": "網站可能暫時較慢。請再試一次，或貼上訂閱源本身的網址。",
         "noFeeds": "在 {host} 上找不到訂閱源。",
         "noFeedsHint": "如果你知道訂閱源本身的網址，請改為貼上它。它通常以 /feed 或 /rss 結尾。",
+        "unreadable": "{host} 上有訂閱源，但 Raven 無法讀取。",
+        "unreadableHint": "訂閱源可能已損壞。請稍後再試，或告知該網站。",
         "pasteFeed": "請改為貼上訂閱源本身的網址。它通常以 /feed 或 /rss 結尾。"
       },
       "kind": {
