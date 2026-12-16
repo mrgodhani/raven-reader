@@ -4,7 +4,14 @@ import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
-  main: {},
+  main: {
+    build: {
+      // Pure-JavaScript dependencies are bundled into the main file: one read instead of hundreds
+      // of small ones (which are slow out of app.asar), and the bundler drops what is unused.
+      // better-sqlite3 stays external: a native module can't be bundled or loaded from the asar.
+      externalizeDeps: { exclude: ['undici', 'drizzle-orm', 'electron-updater'] }
+    }
+  },
   preload: {
     build: {
       rollupOptions: {
