@@ -36,6 +36,8 @@ Work is test-first: write the failing Vitest / Vue Test Utils test, then the cod
 
 **Startup.** `src/renderer/src/lib/startup.ts` (`runStartup`) orders the renderer's start: settings, then the language and the library together, then mount; the refresh, proxy, AI, sync and update stores start after the mount (before it in a dev preview). Settings and the Add feed dialog are async components in `App.vue` (`bundle.arch.test.ts` keeps them out of the launch bundle). Keep first-paint work to what the reader needs to draw.
 
+Main bundles its pure-JavaScript dependencies (`undici`, `drizzle-orm`, `electron-updater`; see `electron.vite.config.ts`), because reading hundreds of small files out of `app.asar` before the window opens cost about 50 ms of a ~250 ms import phase. `better-sqlite3` stays external (native). A new pure-JS dependency of main goes in that `exclude` list; `RAVEN_STARTUP_TRACE=1` shows the stages after the imports.
+
 **Process split.** All network, file and keychain access happens in the main process. The renderer is sandboxed (CSP, `sandbox: true`) and reaches the main process only through the typed `RavenApi` bridge:
 
 - the type is in `src/shared/types.ts`
