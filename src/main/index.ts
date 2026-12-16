@@ -26,6 +26,7 @@ import { openProfileSafely } from './db/recovery'
 import { createLibraryRepository } from './db/repository'
 import { moveToApplicationsOptions, replaceCopyOptions, startupErrorMessage } from './dialogOptions'
 import { offerMoveToApplications } from './moveToApplications'
+import { claimSingleInstance } from './singleInstance'
 import {
   applyChromiumLanguage,
   createMainLanguage,
@@ -193,6 +194,21 @@ app.whenReady().then(async () => {
   if (moved === 'relaunching') return
   trace.mark('move-to-applications check')
 
+  // After the move check, whose relaunch starts a new copy while this one is still alive. A second
+  // launch quits here; the running copy shows its window (or opens one, from the tray).
+  const profile = chooseProfile({ dev: is.dev, env: process.env })
+  let revealWindow = (): void => {}
+  const goesOn = claimSingleInstance(
+    {
+      profile,
+      requestLock: () => app.requestSingleInstanceLock(),
+      onSecondInstance: (listener) => app.on('second-instance', listener),
+      quit: () => app.quit()
+    },
+    () => revealWindow()
+  )
+  if (!goesOn) return
+
   // YouTube's privacy-enhanced player refuses embeds without a referrer; file:// pages send none.
   session.defaultSession.webRequest.onBeforeSendHeaders(
     { urls: ['https://www.youtube-nocookie.com/*'] },
@@ -215,7 +231,6 @@ app.whenReady().then(async () => {
   })
   menu.install()
   trace.mark('menu')
-  const profile = chooseProfile({ dev: is.dev, env: process.env })
   let opened: ReturnType<typeof openProfileSafely>
   try {
     opened = openProfileSafely(join(userData, 'raven'), profile, {
@@ -302,6 +317,7 @@ app.whenReady().then(async () => {
     refresh.setWindowOpen(true)
     syncTray()
   }
+  revealWindow = openMainWindow
   const tray = createTrayController({
     create: () => {
       const image = nativeImage.createFromPath(icon).resize({ width: 18, height: 18 })
