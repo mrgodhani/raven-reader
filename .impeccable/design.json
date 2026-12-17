@@ -955,6 +955,14 @@
       "css": ".ds-sum{max-width:68ch;padding:16px;border:1px solid var(--border,#e6e6e9);border-radius:8px;font:400 18px/1.6 'Inter Variable',system-ui,sans-serif;color:var(--foreground,#1b1b1f)}.ds-sum-label{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0;font:400 12px/1.6 'Inter Variable',system-ui,sans-serif;color:var(--muted-foreground,#63666d);font-variant-numeric:tabular-nums}.ds-sum-label button{height:24px;padding:0 8px;border:0;border-radius:6px;background:transparent;font:inherit;color:inherit}.ds-sum-lead{margin:12px 0 0;font-weight:500}.ds-sum-points{margin:12px 0 0;padding-inline-start:1.25em}"
     },
     {
+      "name": "Listen Player",
+      "kind": "custom",
+      "refersTo": "listen-player",
+      "description": "The transport that Listen opens at the bottom of the reading pane: a 52px bar under the article scroller, so the article sits between two hairline bars and the controls stay reachable while the reader scrolls. It is the reader's own ground, not a new surface.",
+      "html": "<div class=\"ds-listen\" role=\"region\" aria-label=\"Listen\"><span class=\"ds-listen-track\"><span style=\"width:35%\"></span></span><button type=\"button\" class=\"ds-listen-g\" aria-label=\"Back 15 seconds\">−15</button><button type=\"button\" class=\"ds-listen-play\" aria-label=\"Pause\">❚❚</button><button type=\"button\" class=\"ds-listen-g\" aria-label=\"Forward 15 seconds\">+15</button><span class=\"ds-listen-label\">Voiced by <bdi dir=\"ltr\">Google Gemini · gemini-3.8-flash-tts</bdi></span><span class=\"ds-listen-time\">0:42</span><button type=\"button\" class=\"ds-listen-g\" aria-label=\"Speed\">1×</button><button type=\"button\" class=\"ds-listen-g\" aria-label=\"Close\">×</button></div>",
+      "css": ".ds-listen{position:relative;display:flex;align-items:center;gap:8px;height:52px;padding:0 40px;border-top:1px solid var(--border,#e6e6e9);font:400 12px/1.6 'Inter Variable',system-ui,sans-serif;color:var(--muted-foreground,#63666d);font-variant-numeric:tabular-nums}.ds-listen-track{position:absolute;inset:-1px 0 auto;height:2px;background:var(--active,#e8e8ec)}.ds-listen-track span{display:block;height:100%;background:var(--foreground,#1b1b1f)}.ds-listen-g{height:28px;min-width:28px;padding:0 6px;border:0;border-radius:6px;background:transparent;font:inherit;color:inherit}.ds-listen-play{width:36px;height:36px;border:0;border-radius:999px;background:var(--primary,#2563eb);color:#fff;font:500 12px 'Inter Variable',system-ui,sans-serif}.ds-listen-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"
+    },
+    {
       "name": "Update Line",
       "kind": "status",
       "refersTo": "text",

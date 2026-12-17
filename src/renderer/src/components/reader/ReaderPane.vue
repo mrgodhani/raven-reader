@@ -10,9 +10,11 @@ import { accountLabel, localize } from '@/lib/accounts'
 import { useAiStore } from '@/stores/ai'
 import { useAiDigestStore } from '@/stores/aiDigest'
 import { useLibraryStore } from '@/stores/library'
+import { useNarrationStore } from '@/stores/narration'
 import { useUiStore } from '@/stores/ui'
 import ArticleView from './ArticleView.vue'
 import CatchUpView from './CatchUpView.vue'
+import NarrationPlayer from './NarrationPlayer.vue'
 import ReaderToolbar from './ReaderToolbar.vue'
 
 const { t } = useI18n()
@@ -20,6 +22,7 @@ const ui = useUiStore()
 const library = useLibraryStore()
 const ai = useAiStore()
 const aiDigest = useAiDigestStore()
+const narration = useNarrationStore()
 const scroller = ref<HTMLElement | null>(null)
 
 // The list holds light rows; the open article's body is fetched when it is picked.
@@ -127,6 +130,7 @@ function catchUp(): void {
       <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto">
         <ArticleView :key="article.id" :article="article" :feed="feed" />
       </div>
+      <NarrationPlayer v-if="narration.open" :title="article.title" />
     </template>
     <!-- An article is on its way: a quiet pane, not a flash of the empty state. -->
     <div v-else-if="ui.selectedId && !article && !loadFailed" class="app-drag h-[52px] shrink-0" />

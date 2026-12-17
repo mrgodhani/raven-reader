@@ -41,6 +41,7 @@ import { activeModel, aiPrefsListener, createAiHandlers } from './ai/ipc'
 import { createAiJobs } from './ai/jobs'
 import { keychainUsable } from './ai/keychain'
 import { createAiService } from './ai/service'
+import { createNarration, narrationPrefsListener } from './ai/narrationWiring'
 import { createTransport } from './ai/transport'
 import { fetchText } from './fetch'
 import { BRIDGE } from '../shared/bridge/capabilities'
@@ -258,6 +259,8 @@ app.whenReady().then(async () => {
   // window; parsing runs in a hidden window that reuses the reader's own parser.
   const mainWindows = new Set<BrowserWindow>()
   const emit = broadcaster(() => mainWindows)
+  // Set once narration is wired (below); closing the last window stops it.
+  let stopNarration = (): void => {}
   const staticTray =
     process.platform === 'darwin' ||
     (process.platform === 'linux' && linuxTraySupported(process.env))
@@ -311,6 +314,8 @@ app.whenReady().then(async () => {
     const window = createWindow(() => {
       mainWindows.delete(window)
       refresh.setWindowOpen(mainWindows.size > 0)
+      // No window left to play it: stop reading aloud.
+      if (mainWindows.size === 0) stopNarration()
       syncTray()
     })
     mainWindows.add(window)
@@ -510,6 +515,19 @@ app.whenReady().then(async () => {
     )
   )
   app.on('will-quit', () => aiJobs.cancelAll())
+  // Listen: reads an article aloud with the active provider's speech model. The audio is kept
+  // under userData; the article text is read here, so the renderer never sends it.
+  const narration = createNarration({
+    userData,
+    ai: aiService,
+    prefs: () => mirror.get('ai'),
+    read: (id) => articleForSummary(db, id),
+    emit: (event) => emit(BRIDGE.narration, 'onEvent', event)
+  })
+  mirror.subscribe('ai', narrationPrefsListener(narration.service))
+  registerCapability(ipcMain, BRIDGE.narration, narration.handlers)
+  stopNarration = () => narration.service.cancelAll()
+  app.on('will-quit', () => narration.service.cancelAll())
   // Application updates from GitHub Releases. macOS and the AppImage download quietly and install
   // on restart or quit; a .deb or snap only learns of a new version. Development builds never
   // check unless started with RAVEN_UPDATE_DEV=1.

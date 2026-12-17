@@ -51,7 +51,9 @@ describe('ERROR_CODES', () => {
       'proxy-config',
       'update-signature',
       'update-disk',
-      'update-failed'
+      'update-failed',
+      'speech-unsupported',
+      'no-text'
     ])
   })
 

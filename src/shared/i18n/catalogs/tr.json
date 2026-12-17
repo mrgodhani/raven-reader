@@ -125,7 +125,9 @@
     "proxy-config": "Proxy ayarlarınız eksik veya desteklenmiyor. Kontrol edip yeniden deneyin.",
     "update-signature": "Güncelleme güvenlik denetiminden geçemedi, bu yüzden Raven onu yüklemedi.",
     "update-disk": "Raven güncellemeyi kaydedemedi. Diskte boş alan olduğunu ve Raven’ın yüklü olduğu klasöre yazabildiğini kontrol edin.",
-    "update-failed": "Güncellemede bir sorun oluştu. Daha sonra yeniden deneyin."
+    "update-failed": "Güncellemede bir sorun oluştu. Daha sonra yeniden deneyin.",
+    "speech-unsupported": "Bu sağlayıcı sesli okuyamıyor. Dinle özelliğini kullanmak için ayarlarda Gemini’yi seçin.",
+    "no-text": "Sesli okunacak metin yok."
   },
   "shell": {
     "sidebar": {
@@ -546,7 +548,18 @@
         "interface": "Arayüz diliniz ({language})",
         "article": "Her makalenin kendi dili"
       },
-      "desktopOnly": "Yapay zekâ için masaüstü uygulaması gerekir, çünkü anahtarlar sistem anahtarlığında tutulur."
+      "desktopOnly": "Yapay zekâ için masaüstü uygulaması gerekir, çünkü anahtarlar sistem anahtarlığında tutulur.",
+      "narration": {
+        "title": "Dinle",
+        "description": "Dinle, makalenin metnini {provider} sağlayıcısına gönderir ve anahtarınızı kullanır.",
+        "voice": "Ses",
+        "speed": "Varsayılan hız",
+        "cache": "Seslendirme sesi",
+        "cacheSize": "{size} bu bilgisayarda tutuluyor",
+        "clearCache": "Seslendirme sesini temizle",
+        "cleared": "Seslendirme sesi temizlendi",
+        "unsupported": "Dinle, Gemini ile çalışır. Kullanmak için yukarıdan Gemini’yi seçin."
+      }
     },
     "about": {
       "description": "Raven Reader sürümünüz ve nasıl güncel kaldığı.",
@@ -609,6 +622,8 @@
       "bionicTip": "Bu makale için biyonik okuma",
       "fullArticle": "Tam makale",
       "summarise": "Özetle",
+      "listen": "Dinle",
+      "listenUnavailable": "Dinle için Gemini gerekir. Ayarlarda seçin.",
       "share": "Paylaş",
       "emailLink": "Bağlantıyı e-postayla gönder",
       "more": "Daha fazla…",
@@ -643,6 +658,17 @@
       "position": "Oynatma konumu",
       "audioError": "Bu bölüm oynatılamadı. Bağlantıyı denetleyip yeniden deneyin.",
       "videoError": "Bu video oynatılamadı. Sitede izlemek için makaleyi açın."
+    },
+    "listen": {
+      "region": "Dinle",
+      "preparing": "Ses hazırlanıyor…",
+      "voicedBy": "Seslendiren: {provider} · {model}",
+      "firstPartOnly": "yalnızca ilk bölüm",
+      "stoppedAtLimit": "Raven bu makalenin ilk bölümünü okudu ve orada durdu.",
+      "ready": "Ses hazır",
+      "retry": "Tekrar dene",
+      "openAiSettings": "Yapay zekâ ayarlarını aç",
+      "close": "Oynatıcıyı kapat"
     }
   },
   "catchUp": {

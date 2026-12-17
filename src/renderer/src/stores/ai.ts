@@ -10,6 +10,7 @@ import {
   type AiResult,
   type AiStatus
 } from '@shared/ai/types'
+import type { NARRATION_SPEEDS } from '@shared/ai/narration'
 import type { DigestRecord, DigestRequest } from '@shared/ai/digest'
 import type { CodedError } from '@shared/errors'
 import { bridge, isDesktop } from '@/lib/bridge/port'
@@ -66,6 +67,7 @@ export const useAiStore = defineStore('ai', () => {
 
   const prefs = computed(() => settings.state.ai)
   const enabled = computed(() => prefs.value.enabled)
+  const narration = computed(() => prefs.value.narration)
   const outputLanguage = computed(() => prefs.value.outputLanguage)
   const provider = computed(() => prefs.value.provider)
   const model = computed(() =>
@@ -245,6 +247,14 @@ export const useAiStore = defineStore('ai', () => {
     settings.state.ai.outputLanguage = next
   }
 
+  function setNarrationVoice(p: AiProvider, voice: string): void {
+    settings.state.ai.narration.voice[p] = voice
+  }
+
+  function setNarrationSpeed(speed: (typeof NARRATION_SPEEDS)[number]): void {
+    settings.state.ai.narration.speed = speed
+  }
+
   // For features that start jobs: the bridge's events, fanned out.
   function start(job: AiJob): Promise<AiResult<{ jobId: string }>> {
     return bridge().ai.start(job)
@@ -265,6 +275,7 @@ export const useAiStore = defineStore('ai', () => {
     desktop,
     enabled,
     outputLanguage,
+    narration,
     lists,
     keyAction,
     testAction,
@@ -287,6 +298,8 @@ export const useAiStore = defineStore('ai', () => {
     chooseProvider,
     chooseModel,
     setOutputLanguage,
+    setNarrationVoice,
+    setNarrationSpeed,
     start,
     cancel,
     digestLatest,

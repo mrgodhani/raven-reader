@@ -16,7 +16,13 @@ const valid: Record<MirroredKey, unknown> = {
     bypass: 'a.example'
   },
   updates: { autoCheck: false },
-  ai: { enabled: true, provider: 'openai', models: { openai: 'm' }, outputLanguage: 'article' }
+  ai: {
+    enabled: true,
+    provider: 'openai',
+    models: { openai: 'm' },
+    outputLanguage: 'article',
+    narration: { voice: { gemini: 'Puck' }, speed: 1.5 }
+  }
 }
 const messages: Record<MirroredKey, string> = {
   refresh: 'Invalid refresh settings',
@@ -77,7 +83,8 @@ describe('literal defaults', () => {
       enabled: false,
       provider: null,
       models: {},
-      outputLanguage: 'interface'
+      outputLanguage: 'interface',
+      narration: { voice: {}, speed: 1 }
     })
   })
 })
@@ -124,14 +131,32 @@ describe('ai repair', () => {
         enabled: true,
         provider: 'nope',
         models: { openai: 'gpt-x', evil: 'x' },
-        outputLanguage: 'article'
+        outputLanguage: 'article',
+        narration: { voice: {}, speed: 1 }
       })
     ).toEqual({
       enabled: true,
       provider: null,
       models: { openai: 'gpt-x' },
-      outputLanguage: 'article'
+      outputLanguage: 'article',
+      narration: { voice: {}, speed: 1 }
     })
+  })
+  it('round-trips narration through JSON, as the settings file and the bridge carry it', () => {
+    const prefs = {
+      ...ai.defaults(),
+      narration: { voice: { gemini: 'Fenrir' }, speed: 1.25 }
+    }
+    const wire = JSON.parse(JSON.stringify(prefs))
+    expect(ai.parse(wire)).toEqual(prefs)
+    expect(ai.repair(ai.repair(wire))).toEqual(prefs)
+  })
+  it('repairs narration on its own when the rest is fine', () => {
+    const parsed = ai.parse({
+      ...ai.defaults(),
+      narration: { voice: { gemini: 'Nobody' }, speed: 9 }
+    })
+    expect(parsed.narration).toEqual({ voice: {}, speed: 1 })
   })
   it('refuses anything that is not an object', () => {
     for (const bad of [null, undefined, 'x', 3, ['a']]) {
@@ -149,7 +174,8 @@ describe('ai repair', () => {
       enabled: true,
       provider: 'gemini',
       models: { gemini: 'g' },
-      outputLanguage: 'interface'
+      outputLanguage: 'interface',
+      narration: { voice: {}, speed: 1 }
     })
     expect('extra' in parsed).toBe(false)
   })

@@ -132,7 +132,9 @@
     "proxy-config": "Els paràmetres del proxy són incomplets o no es poden fer servir. Comproveu-los i torneu-ho a provar.",
     "update-signature": "L’actualització no ha superat la comprovació de seguretat, així que Raven no l’ha instal·lat.",
     "update-disk": "Raven no ha pogut desar l’actualització. Comproveu que hi hagi espai lliure al disc i que Raven pugui escriure a la carpeta on està instal·lat.",
-    "update-failed": "Alguna cosa ha fallat amb l’actualització. Torneu-ho a provar més tard."
+    "update-failed": "Alguna cosa ha fallat amb l’actualització. Torneu-ho a provar més tard.",
+    "speech-unsupported": "Aquest proveïdor no pot llegir en veu alta. Trieu Gemini a Configuració per fer servir Escolta.",
+    "no-text": "No hi ha text per llegir en veu alta."
   },
   "shell": {
     "sidebar": {
@@ -571,7 +573,18 @@
         "interface": "La llengua de la interfície ({language})",
         "article": "La llengua de cada article"
       },
-      "desktopOnly": "La IA necessita l’aplicació d’escriptori, perquè les claus es guarden al clauer del sistema."
+      "desktopOnly": "La IA necessita l’aplicació d’escriptori, perquè les claus es guarden al clauer del sistema.",
+      "narration": {
+        "title": "Escolta",
+        "description": "Escolta envia el text de l’article a {provider} i fa servir la vostra clau.",
+        "voice": "Veu",
+        "speed": "Velocitat predeterminada",
+        "cache": "Àudio de lectura",
+        "cacheSize": "{size} desats en aquest ordinador",
+        "clearCache": "Esborra l’àudio de lectura",
+        "cleared": "S’ha esborrat l’àudio de lectura",
+        "unsupported": "Escolta funciona amb Gemini. Trieu Gemini a dalt per fer-lo servir."
+      }
     },
     "about": {
       "description": "La vostra versió de Raven Reader i com es manté al dia.",
@@ -637,6 +650,8 @@
       "bionicTip": "Lectura biònica per a aquest article",
       "fullArticle": "Article complet",
       "summarise": "Resumeix",
+      "listen": "Escolta",
+      "listenUnavailable": "Escolta necessita Gemini. Trieu-lo a Configuració.",
       "share": "Compartir",
       "emailLink": "Enllaç per correu",
       "more": "Més…",
@@ -672,6 +687,17 @@
       "position": "Posició de reproducció",
       "audioError": "No s’ha pogut reproduir aquest episodi. Comprova la connexió i torna-ho a provar.",
       "videoError": "No s’ha pogut reproduir aquest vídeo. Obre l’article per veure’l al lloc."
+    },
+    "listen": {
+      "region": "Escolta",
+      "preparing": "S’està preparant l’àudio…",
+      "voicedBy": "Veu de {provider} · {model}",
+      "firstPartOnly": "només la primera part",
+      "stoppedAtLimit": "Raven ha llegit la primera part d’aquest article i s’ha aturat aquí.",
+      "ready": "Àudio a punt",
+      "retry": "Torna-ho a provar",
+      "openAiSettings": "Obre la configuració d’IA",
+      "close": "Tanca el reproductor"
     }
   },
   "catchUp": {

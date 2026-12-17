@@ -118,7 +118,9 @@
     "proxy-config": "代理伺服器設定不完整或不受支援。請檢查後再試一次。",
     "update-signature": "更新未通過安全性檢查，因此 Raven 沒有安裝它。",
     "update-disk": "Raven 無法儲存更新。請檢查磁碟是否有可用空間，以及 Raven 能否寫入其安裝所在的資料夾。",
-    "update-failed": "更新時發生問題。請稍後再試一次。"
+    "update-failed": "更新時發生問題。請稍後再試一次。",
+    "speech-unsupported": "此供應商無法朗讀。請在設定中選擇 Gemini 以使用「聆聽」。",
+    "no-text": "沒有可朗讀的文字。"
   },
   "shell": {
     "sidebar": {
@@ -521,7 +523,18 @@
         "interface": "你的介面語言（{language}）",
         "article": "每篇文章本身的語言"
       },
-      "desktopOnly": "AI 需要桌面版應用程式，因為金鑰儲存在系統鑰匙圈中。"
+      "desktopOnly": "AI 需要桌面版應用程式，因為金鑰儲存在系統鑰匙圈中。",
+      "narration": {
+        "title": "聆聽",
+        "description": "「聆聽」會將文章文字傳送給 {provider}，並使用你的金鑰。",
+        "voice": "聲音",
+        "speed": "預設速度",
+        "cache": "朗讀音訊",
+        "cacheSize": "已在這台電腦上儲存 {size}",
+        "clearCache": "清除朗讀音訊",
+        "cleared": "已清除朗讀音訊",
+        "unsupported": "「聆聽」適用於 Gemini。請在上方選擇 Gemini 來使用。"
+      }
     },
     "about": {
       "description": "你的 Raven Reader 版本，以及它如何保持最新。",
@@ -581,6 +594,8 @@
       "bionicTip": "以仿生閱讀模式閱讀本文",
       "fullArticle": "全文",
       "summarise": "摘要",
+      "listen": "聆聽",
+      "listenUnavailable": "「聆聽」需要 Gemini。請在設定中選擇它。",
       "share": "分享",
       "emailLink": "以電子郵件傳送連結",
       "more": "更多…",
@@ -614,6 +629,17 @@
       "position": "播放位置",
       "audioError": "無法播放此單集。請檢查網路連線後再試一次。",
       "videoError": "無法播放此影片。請開啟文章，在網站上觀看。"
+    },
+    "listen": {
+      "region": "聆聽",
+      "preparing": "正在準備音訊…",
+      "voicedBy": "由 {provider} · {model} 朗讀",
+      "firstPartOnly": "僅前半部分",
+      "stoppedAtLimit": "Raven 朗讀了這篇文章的第一部分，到此為止。",
+      "ready": "音訊已就緒",
+      "retry": "重試",
+      "openAiSettings": "開啟 AI 設定",
+      "close": "關閉播放器"
     }
   },
   "catchUp": {

@@ -4,13 +4,15 @@ import { join } from 'node:path'
 import { inspect } from 'node:util'
 import { describe, expect, it, vi } from 'vitest'
 import { AI_PROVIDERS, defaultAiPrefs, type AiPrefs, type AiProvider } from '../../shared/ai/types'
+import { SPEECH_FACTS } from '../../shared/ai/narration'
+import { wavSeconds } from '../../shared/ai/wav'
 import { PROVIDER_INFO } from '../../shared/ai/providers'
 import type { SecretResult } from '../../shared/types'
 import { adapters } from './adapters'
-import type { HttpRequest, SseEvent } from './adapters/types'
+import type { HttpRequest, ProviderAdapter, SseEvent } from './adapters/types'
 import { AiFailure } from './failure'
 import { createAiService } from './service'
-import { TransportFailure, TransportHttpError, type Transport } from './transport'
+import { TransportFailure, TransportHttpError, type JsonOptions, type Transport } from './transport'
 
 async function* none(): AsyncGenerator<never> {
   yield* []
@@ -56,18 +58,24 @@ interface Fake {
   transport: Transport
   requests: HttpRequest[]
   signals: AbortSignal[]
+  /** What each getJson call was given besides the request. */
+  jsonCalls: { signal?: AbortSignal; options?: JsonOptions }[]
 }
 
+type JsonOut = { status: number; json: unknown } | Error
+
 function fakeTransport(options: {
-  json?: (req: HttpRequest) => { status: number; json: unknown } | Error
+  json?: (req: HttpRequest, signal?: AbortSignal) => JsonOut | Promise<JsonOut>
   stream?: (req: HttpRequest, signal: AbortSignal) => AsyncIterable<SseEvent>
 }): Fake {
   const requests: HttpRequest[] = []
   const signals: AbortSignal[] = []
+  const jsonCalls: Fake['jsonCalls'] = []
   const transport: Transport = {
-    async getJson(req) {
+    async getJson(req, signal, jsonOptions) {
       requests.push(req)
-      const out = options.json?.(req) ?? { status: 200, json: {} }
+      jsonCalls.push({ signal, options: jsonOptions })
+      const out = (await options.json?.(req, signal)) ?? { status: 200, json: {} }
       if (out instanceof Error) throw out
       return out
     },
@@ -77,7 +85,7 @@ function fakeTransport(options: {
       return options.stream?.(req, signal) ?? none()
     }
   }
-  return { transport, requests, signals }
+  return { transport, requests, signals, jsonCalls }
 }
 
 const on = (provider: AiProvider | null, models: AiPrefs['models'] = {}): AiPrefs => ({
@@ -92,10 +100,14 @@ function service(
   fake: Fake,
   prefs: AiPrefs | (() => AiPrefs),
   secrets = memorySecrets(),
-  extra: { keychainUsable?: () => boolean; now?: () => number } = {}
+  extra: {
+    keychainUsable?: () => boolean
+    now?: () => number
+    adapters?: Record<AiProvider, ProviderAdapter>
+  } = {}
 ) {
   return createAiService({
-    adapters,
+    adapters: extra.adapters ?? adapters,
     transport: fake.transport,
     secrets,
     prefs: typeof prefs === 'function' ? prefs : () => prefs,
@@ -626,5 +638,370 @@ describe('the key never leaks', () => {
     await service(fake, on('openai'), memorySecrets()).saveKey('openai', KEY)
     for (const spy of spies) expect(spy).not.toHaveBeenCalled()
     spies.forEach((s) => s.mockRestore())
+  })
+})
+
+describe('synthesize', () => {
+  const SPEECH = SPEECH_FACTS.gemini!
+  const SENTINEL_KEY = 'AIzaSy-SENTINEL-KEY-do-not-leak-0001'
+  const SENTINEL_TEXT = 'SENTINEL-ARTICLE-TEXT the quick brown fox'
+
+  /** A 24 kHz mono 16-bit PCM WAV of `seconds` seconds. */
+  function makeWav(seconds: number, fill = 0): Uint8Array {
+    const dataBytes = Math.round(seconds * 24000) * 2
+    const out = new Uint8Array(44 + dataBytes)
+    const view = new DataView(out.buffer)
+    const text = (at: number, s: string): void => {
+      for (let i = 0; i < s.length; i++) out[at + i] = s.charCodeAt(i)
+    }
+    text(0, 'RIFF')
+    view.setUint32(4, 36 + dataBytes, true)
+    text(8, 'WAVE')
+    text(12, 'fmt ')
+    view.setUint32(16, 16, true)
+    view.setUint16(20, 1, true)
+    view.setUint16(22, 1, true)
+    view.setUint32(24, 24000, true)
+    view.setUint32(28, 48000, true)
+    view.setUint16(32, 2, true)
+    view.setUint16(34, 16, true)
+    text(36, 'data')
+    view.setUint32(40, dataBytes, true)
+    out.fill(fill, 44)
+    return out
+  }
+
+  const speechFixture = (name: string): unknown => JSON.parse(fixtures('gemini-speech', name))
+
+  /** The documented reply carrying `wav`. */
+  function reply(wav: Uint8Array): unknown {
+    const json = speechFixture('reply-audio.json') as { steps: { content: { data: unknown }[] }[] }
+    json.steps[0].content[0].data = Buffer.from(wav).toString('base64')
+    return json
+  }
+
+  const ok = (wav = makeWav(1.5)) => ({ status: 200, json: reply(wav) })
+  const keyed = () => memorySecrets({ 'ai.gemini': SENTINEL_KEY })
+  const gemini = (models: AiPrefs['models'] = {}): AiPrefs => on('gemini', models)
+  const args = (over: Partial<{ text: string; voice: string; signal: AbortSignal }> = {}) => ({
+    text: SENTINEL_TEXT,
+    voice: 'Puck',
+    signal: new AbortController().signal,
+    ...over
+  })
+  const bodyOf = (
+    req: HttpRequest
+  ): { model: string; input: unknown; generation_config: unknown } => JSON.parse(req.body as string)
+
+  /** A getJson that waits for its signal and then fails the way the transport does. */
+  const hangingJson = (): Parameters<typeof fakeTransport>[0] => ({
+    json: (_req, signal) =>
+      new Promise((_resolve, reject) => {
+        signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')))
+      })
+  })
+
+  const tick = (): Promise<void> => new Promise((r) => setTimeout(r, 0))
+
+  it('speaks with the table’s model, never the chat model, and returns the WAV', async () => {
+    const wav = makeWav(1.5)
+    const fake = fakeTransport({ json: () => ok(wav) })
+    const svc = service(fake, gemini({ gemini: 'gemini-3-pro-chat' }), keyed())
+    const result = await svc.synthesize(args())
+    expect(result).toEqual({ ok: true, wav, provider: 'gemini', model: SPEECH.model })
+    if (!result.ok) throw new Error('expected ok')
+    expect(result.wav).toBeInstanceOf(Uint8Array)
+    expect(wavSeconds(result.wav)).toBeCloseTo(1.5)
+    expect(fake.requests).toHaveLength(1)
+    const body = bodyOf(fake.requests[0])
+    expect(body.model).toBe(SPEECH.model)
+    expect(JSON.stringify(body)).not.toContain('gemini-3-pro-chat')
+    expect(JSON.stringify(body.input)).toContain(SENTINEL_TEXT)
+    expect(JSON.stringify(body.generation_config)).toContain('Puck')
+    // The key goes in a header only.
+    expect(fake.requests[0].url).not.toContain(SENTINEL_KEY)
+    expect(JSON.stringify(fake.requests[0].headers)).toContain(SENTINEL_KEY)
+  })
+
+  it('sends one request with a 16 MB cap, a 90 s timeout and a signal', async () => {
+    const fake = fakeTransport({ json: () => ok() })
+    await service(fake, gemini(), keyed()).synthesize(args())
+    expect(fake.jsonCalls).toHaveLength(1)
+    expect(fake.jsonCalls[0].options).toEqual({ maxBytes: 16 * 1024 * 1024, timeoutMs: 90_000 })
+    expect(fake.jsonCalls[0].signal).toBeInstanceOf(AbortSignal)
+  })
+
+  it('reads the key on every call', async () => {
+    const fake = fakeTransport({ json: () => ok() })
+    const secrets = memorySecrets({ 'ai.gemini': 'first-key-0001' })
+    const svc = service(fake, gemini(), secrets)
+    await svc.synthesize(args())
+    secrets.map.set('ai.gemini', 'second-key-0002')
+    await svc.synthesize(args())
+    expect(JSON.stringify(fake.requests[0].headers)).toContain('first-key-0001')
+    expect(JSON.stringify(fake.requests[1].headers)).toContain('second-key-0002')
+  })
+
+  it('falls back to the default voice for one the provider does not have', async () => {
+    const fake = fakeTransport({ json: () => ok() })
+    const svc = service(fake, gemini(), keyed())
+    for (const voice of ['NotAVoice', '', 'kore', '__proto__']) {
+      expect((await svc.synthesize(args({ voice }))).ok).toBe(true)
+    }
+    for (const req of fake.requests) {
+      const config = JSON.stringify(bodyOf(req).generation_config)
+      expect(config).toContain(`"${SPEECH.defaultVoice}"`)
+    }
+  })
+
+  describe('refuses before any request', () => {
+    type Make = (fake: Fake) => ReturnType<typeof service>
+    const muteGemini = (): ProviderAdapter => {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { speechRequest, parseSpeech, ...mute } = adapters.gemini
+      return mute
+    }
+    const refusals: [string, string, Make][] = [
+      ['AI off', 'ai-off', (f) => service(f, { ...gemini(), enabled: false }, keyed())],
+      ['no provider', 'ai-no-key', (f) => service(f, on(null), keyed())],
+      [
+        'a provider with no speech row',
+        'speech-unsupported',
+        (f) =>
+          service(f, on('openai', { openai: 'gpt-5-mini' }), memorySecrets({ 'ai.openai': KEY }))
+      ],
+      [
+        'an adapter with no speech methods',
+        'speech-unsupported',
+        (f) => service(f, gemini(), keyed(), { adapters: { ...adapters, gemini: muteGemini() } })
+      ],
+      [
+        'an unusable keychain',
+        'keychain-unavailable',
+        (f) => service(f, gemini(), keyed(), { keychainUsable: () => false })
+      ],
+      ['no stored key', 'ai-no-key', (f) => service(f, gemini(), memorySecrets())]
+    ]
+
+    it.each(refusals)('%s: %s', async (_name, code, make) => {
+      const fake = fakeTransport({ json: () => ok() })
+      expect(await make(fake).synthesize(args())).toEqual({ ok: false, error: { code } })
+      expect(fake.requests).toHaveLength(0)
+    })
+
+    it.each(['', '   ', '\n\t '])('no text (%j): no-text', async (text) => {
+      const fake = fakeTransport({ json: () => ok() })
+      expect(await service(fake, gemini(), keyed()).synthesize(args({ text }))).toEqual({
+        ok: false,
+        error: { code: 'no-text' }
+      })
+      expect(fake.requests).toHaveLength(0)
+    })
+
+    it('checks in order: off before an unsupported provider before the keychain', async () => {
+      const fake = fakeTransport({})
+      const off = { ...on('openai'), enabled: false }
+      expect(
+        await service(fake, off, memorySecrets(), { keychainUsable: () => false }).synthesize(
+          args({ text: '' })
+        )
+      ).toEqual({ ok: false, error: { code: 'ai-off' } })
+      expect(
+        await service(fake, on('openai'), memorySecrets(), {
+          keychainUsable: () => false
+        }).synthesize(args({ text: '' }))
+      ).toEqual({ ok: false, error: { code: 'speech-unsupported' } })
+      expect(
+        await service(fake, gemini(), memorySecrets(), { keychainUsable: () => false }).synthesize(
+          args({ text: '' })
+        )
+      ).toEqual({ ok: false, error: { code: 'keychain-unavailable' } })
+      expect(await service(fake, gemini(), memorySecrets()).synthesize(args({ text: '' }))).toEqual(
+        { ok: false, error: { code: 'ai-no-key' } }
+      )
+      expect(fake.requests).toHaveLength(0)
+    })
+  })
+
+  describe('failures are codes', () => {
+    it.each([
+      ['error-401.json', 401, 'ai-auth'],
+      ['error-429-minute.json', 429, 'ai-rate-limit'],
+      ['error-500-internal.json', 500, 'ai-overloaded']
+    ])('%s maps through the adapter', async (name, status) => {
+      const body = speechFixture(name)
+      const fake = fakeTransport({ json: () => new TransportHttpError(status, body) })
+      const result = await service(fake, gemini(), keyed()).synthesize(args())
+      expect(result).toEqual({ ok: false, error: adapters.gemini.mapError(status, body) })
+    })
+
+    it.each(['timeout', 'network', 'too-large'] as const)(
+      'a transport failure (%s) keeps its code',
+      async (code) => {
+        const fake = fakeTransport({ json: () => new TransportFailure({ code }) })
+        expect(await service(fake, gemini(), keyed()).synthesize(args())).toEqual({
+          ok: false,
+          error: { code }
+        })
+      }
+    )
+
+    it('a reply with no usable audio is ai-empty', async () => {
+      for (const json of [
+        speechFixture('reply-text-only.json'),
+        speechFixture('reply-no-steps.json'),
+        reply(new TextEncoder().encode('not a wav')),
+        reply(makeWav(0.2))
+      ]) {
+        const fake = fakeTransport({ json: () => ({ status: 200, json }) })
+        expect(await service(fake, gemini(), keyed()).synthesize(args())).toEqual({
+          ok: false,
+          error: { code: 'ai-empty' }
+        })
+      }
+    })
+
+    it('an unknown thrown error is network', async () => {
+      const fake = fakeTransport({ json: () => new Error('socket hang up') })
+      expect(await service(fake, gemini(), keyed()).synthesize(args())).toEqual({
+        ok: false,
+        error: { code: 'network' }
+      })
+    })
+  })
+
+  describe('stopping', () => {
+    it('a caller abort returns check-failed quietly, and the transport saw it', async () => {
+      const spies = (['log', 'warn', 'error', 'info', 'debug'] as const).map((m) =>
+        vi.spyOn(console, m)
+      )
+      const controller = new AbortController()
+      const fake = fakeTransport(hangingJson())
+      const pending = service(fake, gemini(), keyed()).synthesize(
+        args({ signal: controller.signal })
+      )
+      await tick()
+      controller.abort()
+      expect(await pending).toEqual({ ok: false, error: { code: 'check-failed' } })
+      expect(fake.jsonCalls[0].signal?.aborted).toBe(true)
+      for (const spy of spies) expect(spy).not.toHaveBeenCalled()
+      spies.forEach((s) => s.mockRestore())
+    })
+
+    it('a signal already aborted sends nothing', async () => {
+      const controller = new AbortController()
+      controller.abort()
+      const fake = fakeTransport({ json: () => ok() })
+      expect(
+        await service(fake, gemini(), keyed()).synthesize(args({ signal: controller.signal }))
+      ).toEqual({ ok: false, error: { code: 'check-failed' } })
+      expect(fake.requests).toHaveLength(0)
+    })
+
+    it('turning AI off aborts calls in flight, and later calls refuse with ai-off', async () => {
+      let current = gemini()
+      const fake = fakeTransport(hangingJson())
+      const svc = service(fake, () => current, keyed())
+      const first = svc.synthesize(args())
+      const second = svc.synthesize(args())
+      await tick()
+      current = { ...current, enabled: false }
+      svc.setPrefs(current)
+      expect(await first).toEqual({ ok: false, error: { code: 'ai-off' } })
+      expect(await second).toEqual({ ok: false, error: { code: 'ai-off' } })
+      expect(fake.jsonCalls.every((c) => c.signal?.aborted)).toBe(true)
+      expect(await svc.synthesize(args())).toEqual({ ok: false, error: { code: 'ai-off' } })
+      expect(fake.requests).toHaveLength(2)
+    })
+
+    it('a change that keeps AI on does not stop it', async () => {
+      let current = gemini()
+      let release: (value: JsonOut) => void = () => {}
+      const fake = fakeTransport({ json: () => new Promise<JsonOut>((r) => (release = r)) })
+      const svc = service(fake, () => current, keyed())
+      const pending = svc.synthesize(args())
+      await tick()
+      current = { ...current, outputLanguage: 'article' }
+      svc.setPrefs(current)
+      expect(fake.jsonCalls[0].signal?.aborted).toBe(false)
+      release(ok())
+      expect((await pending).ok).toBe(true)
+    })
+  })
+
+  it('two concurrent calls keep their own text, voice, signal and audio', async () => {
+    const releases: ((value: JsonOut) => void)[] = []
+    const fake = fakeTransport({ json: () => new Promise<JsonOut>((r) => releases.push(r)) })
+    const svc = service(fake, gemini(), keyed())
+    const a = new AbortController()
+    const b = new AbortController()
+    const first = svc.synthesize({ text: 'First text', voice: 'Puck', signal: a.signal })
+    const second = svc.synthesize({ text: 'Second text', voice: 'Charon', signal: b.signal })
+    await tick()
+    expect(releases).toHaveLength(2)
+    const wavA = makeWav(1.2, 1)
+    const wavB = makeWav(2, 2)
+    // Answered in reverse order; aborting one leaves the other alone.
+    releases[1](ok(wavB))
+    a.abort()
+    expect(fake.jsonCalls[1].signal?.aborted).toBe(false)
+    releases[0](ok(wavA))
+    const [ra, rb] = await Promise.all([first, second])
+    expect(rb).toEqual({ ok: true, wav: wavB, provider: 'gemini', model: SPEECH.model })
+    // The first was aborted by its caller, so it carries no data even though audio arrived.
+    expect(ra).toEqual({ ok: false, error: { code: 'check-failed' } })
+    expect(JSON.stringify(bodyOf(fake.requests[0]))).toContain('First text')
+    expect(JSON.stringify(bodyOf(fake.requests[0]))).toContain('Puck')
+    expect(JSON.stringify(bodyOf(fake.requests[1]))).toContain('Second text')
+    expect(JSON.stringify(bodyOf(fake.requests[1]))).toContain('Charon')
+  })
+
+  describe('the key and the text never leak', () => {
+    const echo = { error: { message: `bad key ${SENTINEL_KEY} for "${SENTINEL_TEXT}"` } }
+    const failures: [string, Parameters<typeof fakeTransport>[0]][] = [
+      ['success', { json: () => ok() }],
+      ['401', { json: () => new TransportHttpError(401, echo) }],
+      ['429', { json: () => new TransportHttpError(429, echo) }],
+      ['500', { json: () => new TransportHttpError(500, echo) }],
+      ['timeout', { json: () => new TransportFailure({ code: 'timeout' }) }],
+      ['network', { json: () => new Error(`ECONNRESET ${SENTINEL_KEY} ${SENTINEL_TEXT}`) }],
+      [
+        'bad audio',
+        { json: () => ({ status: 200, json: { steps: [{ content: [{ text: SENTINEL_TEXT }] }] } }) }
+      ]
+    ]
+
+    it.each(failures)('%s: not in the result, a throw or the console', async (_name, fake) => {
+      const spies = (['log', 'warn', 'error', 'info', 'debug', 'trace'] as const).map((m) =>
+        vi.spyOn(console, m)
+      )
+      try {
+        let out: unknown
+        try {
+          out = await service(fakeTransport(fake), gemini(), keyed()).synthesize(args())
+        } catch (error) {
+          out = error
+          expect.fail('synthesize threw')
+        }
+        const text = everything(out)
+        expect(text).not.toContain(SENTINEL_KEY)
+        expect(text).not.toContain('SENTINEL-ARTICLE-TEXT')
+        for (const spy of spies) expect(spy).not.toHaveBeenCalled()
+      } finally {
+        spies.forEach((s) => s.mockRestore())
+      }
+    })
+
+    it('a caller abort leaks nothing either', async () => {
+      const controller = new AbortController()
+      const pending = service(fakeTransport(hangingJson()), gemini(), keyed()).synthesize(
+        args({ signal: controller.signal })
+      )
+      await tick()
+      controller.abort()
+      const text = everything(await pending)
+      expect(text).not.toContain(SENTINEL_KEY)
+      expect(text).not.toContain('SENTINEL-ARTICLE-TEXT')
+    })
   })
 })

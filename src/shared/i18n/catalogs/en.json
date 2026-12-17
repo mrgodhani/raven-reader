@@ -125,7 +125,9 @@
     "proxy-config": "Your proxy settings are incomplete or not supported. Check them and try again.",
     "update-signature": "The update didn’t pass its security check, so Raven didn’t install it.",
     "update-disk": "Raven couldn’t save the update. Check that there’s free disk space and that Raven can write to the folder it’s installed in.",
-    "update-failed": "Something went wrong with the update. Try again later."
+    "update-failed": "Something went wrong with the update. Try again later.",
+    "speech-unsupported": "This provider can’t read aloud. Choose Gemini in Settings to use Listen.",
+    "no-text": "There’s no text to read aloud."
   },
   "shell": {
     "sidebar": {
@@ -546,7 +548,18 @@
         "interface": "Your interface language ({language})",
         "article": "Each article’s own language"
       },
-      "desktopOnly": "AI needs the desktop app, because keys are kept in your system keychain."
+      "desktopOnly": "AI needs the desktop app, because keys are kept in your system keychain.",
+      "narration": {
+        "title": "Listen",
+        "description": "Listen sends the article’s text to {provider} and uses your key.",
+        "voice": "Voice",
+        "speed": "Default speed",
+        "cache": "Narration audio",
+        "cacheSize": "{size} kept on this computer",
+        "clearCache": "Clear narration audio",
+        "cleared": "Narration audio cleared",
+        "unsupported": "Listen works with Gemini. Choose Gemini above to use it."
+      }
     },
     "about": {
       "description": "Your version of Raven Reader, and how it stays up to date.",
@@ -609,6 +622,8 @@
       "bionicTip": "Bionic reading for this article",
       "fullArticle": "Full article",
       "summarise": "Summarise",
+      "listen": "Listen",
+      "listenUnavailable": "Listen needs Gemini. Choose it in Settings.",
       "share": "Share",
       "emailLink": "Email link",
       "more": "More…",
@@ -643,6 +658,17 @@
       "position": "Playback position",
       "audioError": "This episode couldn’t be played. Check the connection and try again.",
       "videoError": "This video couldn’t be played. Open the article to watch it on the site."
+    },
+    "listen": {
+      "region": "Listen",
+      "preparing": "Preparing audio…",
+      "voicedBy": "Voiced by {provider} · {model}",
+      "firstPartOnly": "first part only",
+      "stoppedAtLimit": "Raven read the first part of this article and stopped there.",
+      "ready": "Audio ready",
+      "retry": "Try again",
+      "openAiSettings": "Open AI settings",
+      "close": "Close player"
     }
   },
   "catchUp": {

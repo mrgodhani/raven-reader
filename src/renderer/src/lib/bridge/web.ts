@@ -117,6 +117,14 @@ export const WEB = {
     summaryFor: async () => null,
     onJob: () => () => undefined
   },
+  // Reading aloud needs a key and the main process: every start says so, and no event comes.
+  narration: {
+    start: async () => NEEDS_DESKTOP,
+    cancel: async () => undefined,
+    cacheInfo: async () => ({ bytes: 0 }),
+    clearCache: async () => ({ freed: 0 }),
+    onEvent: () => () => undefined
+  },
   // No keychain or server access outside the desktop app: nothing syncs, and signing in needs it.
   sync: {
     verifyAndSave: async () => NEEDS_DESKTOP,

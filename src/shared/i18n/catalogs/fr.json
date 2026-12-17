@@ -132,7 +132,9 @@
     "proxy-config": "Vos réglages de proxy sont incomplets ou non pris en charge. Vérifiez-les puis réessayez.",
     "update-signature": "La mise à jour n’a pas passé sa vérification de sécurité, Raven ne l’a donc pas installée.",
     "update-disk": "Raven n’a pas pu enregistrer la mise à jour. Vérifiez qu’il reste de l’espace disque et que Raven peut écrire dans le dossier où il est installé.",
-    "update-failed": "La mise à jour a rencontré un problème. Réessayez plus tard."
+    "update-failed": "La mise à jour a rencontré un problème. Réessayez plus tard.",
+    "speech-unsupported": "Ce fournisseur ne peut pas lire à voix haute. Choisissez Gemini dans les réglages pour utiliser Écouter.",
+    "no-text": "Il n’y a pas de texte à lire à voix haute."
   },
   "shell": {
     "sidebar": {
@@ -571,7 +573,18 @@
         "interface": "La langue de votre interface ({language})",
         "article": "La langue de chaque article"
       },
-      "desktopOnly": "L’IA nécessite l’application de bureau, car les clés sont conservées dans le trousseau du système."
+      "desktopOnly": "L’IA nécessite l’application de bureau, car les clés sont conservées dans le trousseau du système.",
+      "narration": {
+        "title": "Écouter",
+        "description": "Écouter envoie le texte de l’article à {provider} et utilise votre clé.",
+        "voice": "Voix",
+        "speed": "Vitesse par défaut",
+        "cache": "Audio de lecture",
+        "cacheSize": "{size} conservés sur cet ordinateur",
+        "clearCache": "Effacer l’audio de lecture",
+        "cleared": "Audio de lecture effacé",
+        "unsupported": "Écouter fonctionne avec Gemini. Choisissez Gemini ci-dessus pour l’utiliser."
+      }
     },
     "about": {
       "description": "Votre version de Raven Reader, et comment elle reste à jour.",
@@ -637,6 +650,8 @@
       "bionicTip": "Lecture bionique pour cet article",
       "fullArticle": "Article complet",
       "summarise": "Résumer",
+      "listen": "Écouter",
+      "listenUnavailable": "Écouter nécessite Gemini. Choisissez-le dans les réglages.",
       "share": "Partager",
       "emailLink": "Lien par e-mail",
       "more": "Plus…",
@@ -672,6 +687,17 @@
       "position": "Position de lecture",
       "audioError": "Impossible de lire cet épisode. Vérifiez la connexion et réessayez.",
       "videoError": "Impossible de lire cette vidéo. Ouvrez l’article pour la regarder sur le site."
+    },
+    "listen": {
+      "region": "Écouter",
+      "preparing": "Préparation de l’audio…",
+      "voicedBy": "Voix de {provider} · {model}",
+      "firstPartOnly": "première partie seulement",
+      "stoppedAtLimit": "Raven a lu la première partie de cet article et s’est arrêté là.",
+      "ready": "Audio prêt",
+      "retry": "Réessayer",
+      "openAiSettings": "Ouvrir les réglages IA",
+      "close": "Fermer le lecteur"
     }
   },
   "catchUp": {

@@ -125,7 +125,9 @@
     "proxy-config": "Je proxy-instellingen zijn onvolledig of worden niet ondersteund. Controleer ze en probeer het opnieuw.",
     "update-signature": "De update heeft de beveiligingscontrole niet doorstaan, dus Raven heeft hem niet geïnstalleerd.",
     "update-disk": "Raven kon de update niet opslaan. Controleer of er schijfruimte vrij is en of Raven mag schrijven in de map waarin het geïnstalleerd is.",
-    "update-failed": "Er ging iets mis met de update. Probeer het later opnieuw."
+    "update-failed": "Er ging iets mis met de update. Probeer het later opnieuw.",
+    "speech-unsupported": "Deze aanbieder kan niet voorlezen. Kies Gemini in de instellingen om Luisteren te gebruiken.",
+    "no-text": "Er is geen tekst om voor te lezen."
   },
   "shell": {
     "sidebar": {
@@ -546,7 +548,18 @@
         "interface": "De taal van je interface ({language})",
         "article": "De eigen taal van elk artikel"
       },
-      "desktopOnly": "AI heeft de desktop-app nodig, omdat sleutels in de sleutelhanger van je systeem worden bewaard."
+      "desktopOnly": "AI heeft de desktop-app nodig, omdat sleutels in de sleutelhanger van je systeem worden bewaard.",
+      "narration": {
+        "title": "Luisteren",
+        "description": "Luisteren stuurt de tekst van het artikel naar {provider} en gebruikt je sleutel.",
+        "voice": "Stem",
+        "speed": "Standaardsnelheid",
+        "cache": "Voorleesaudio",
+        "cacheSize": "{size} bewaard op deze computer",
+        "clearCache": "Voorleesaudio wissen",
+        "cleared": "Voorleesaudio gewist",
+        "unsupported": "Luisteren werkt met Gemini. Kies hierboven Gemini om het te gebruiken."
+      }
     },
     "about": {
       "description": "Je versie van Raven Reader, en hoe die up-to-date blijft.",
@@ -609,6 +622,8 @@
       "bionicTip": "Bionisch lezen voor dit artikel",
       "fullArticle": "Volledig artikel",
       "summarise": "Samenvatten",
+      "listen": "Luisteren",
+      "listenUnavailable": "Luisteren heeft Gemini nodig. Kies het in de instellingen.",
       "share": "Delen",
       "emailLink": "Link mailen",
       "more": "Meer…",
@@ -643,6 +658,17 @@
       "position": "Afspeelpositie",
       "audioError": "Deze aflevering kon niet worden afgespeeld. Controleer de verbinding en probeer het opnieuw.",
       "videoError": "Deze video kon niet worden afgespeeld. Open het artikel om de video op de site te bekijken."
+    },
+    "listen": {
+      "region": "Luisteren",
+      "preparing": "Audio voorbereiden…",
+      "voicedBy": "Ingesproken door {provider} · {model}",
+      "firstPartOnly": "alleen het eerste deel",
+      "stoppedAtLimit": "Raven las het eerste deel van dit artikel voor en stopte daar.",
+      "ready": "Audio klaar",
+      "retry": "Opnieuw proberen",
+      "openAiSettings": "AI-instellingen openen",
+      "close": "Speler sluiten"
     }
   },
   "catchUp": {

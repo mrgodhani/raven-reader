@@ -25,8 +25,11 @@ export interface SummaryWriter {
   save(record: SummaryRecord): void
 }
 
-/** The HTML to summarise and the column it came from: full text only when asked and saved. */
-function chooseHtml(
+/**
+ * The HTML to use and the column it came from: full text only when asked and saved. Narration
+ * reads the same column through it.
+ */
+export function chooseHtml(
   article: SummarySource,
   wanted: SummaryText
 ): { html: string; used: SummaryText } {

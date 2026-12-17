@@ -1,6 +1,7 @@
-// The AI service: keys, models, the connection test and `generate`. It joins preferences, the
-// keychain, one adapter and the transport. It never caches a key, and nothing it returns or
-// throws carries one: results are models, numbers and codes.
+// The AI service: keys, models, the connection test, `generate` and `synthesize`. It joins
+// preferences, the keychain, one adapter and the transport. It never caches a key, and nothing it
+// returns or throws carries one (nor the text it speaks): results are models, numbers, audio and
+// codes.
 import {
   AI_PROVIDERS,
   type AiModel,
@@ -10,6 +11,7 @@ import {
   type AiStatus
 } from '../../shared/ai/types'
 import { normalizeKey } from '../../shared/ai/key'
+import { canSpeak, SPEECH_FACTS } from '../../shared/ai/narration'
 import type { CodedError } from '../../shared/errors'
 import type { SecretStore } from '../secrets'
 import { AiFailure } from './failure'
@@ -26,6 +28,15 @@ export interface AiService {
   test(): Promise<AiResult<{ ms: number }>>
   /** Streams text from the active provider and model. Throws AiFailure before it starts; after, errors are steps. */
   generate(req: GenerateRequest & { signal: AbortSignal }): AsyncIterable<StreamStep>
+  /**
+   * Speaks one piece of text with the active provider's speech model (never the chat model).
+   * Never throws. After the caller aborts it answers `check-failed` with no data.
+   */
+  synthesize(req: {
+    text: string
+    voice: string
+    signal: AbortSignal
+  }): Promise<AiResult<{ wav: Uint8Array; provider: AiProvider; model: string }>>
 }
 
 export interface AiServiceDeps {
@@ -40,6 +51,8 @@ export interface AiServiceDeps {
 }
 
 const MAX_MODEL_PAGES = 20
+/** A base64 WAV reply runs to several megabytes; a speech model can take a while to answer. */
+const SPEECH_LIMITS = { maxBytes: 16 * 1024 * 1024, timeoutMs: 90_000 } as const
 const TEST_REQUEST: GenerateRequest = {
   system: 'Reply with one short word.',
   input: 'Hello',
@@ -54,12 +67,15 @@ export function createAiService(deps: AiServiceDeps): AiService {
   const now = deps.now ?? Date.now
   const prefs = (): AiPrefs => deps.prefs()
 
-  // Connection tests in flight, so turning AI off or removing the key can stop them.
+  // Connection tests and speech requests in flight, so turning AI off or removing the key can stop
+  // them.
   const tests = new Set<AbortController>()
-  function abortTests(): void {
+  const syntheses = new Set<AbortController>()
+  function abortInFlight(): void {
     for (const controller of tests) controller.abort()
+    for (const controller of syntheses) controller.abort()
   }
-  /** What a stopped test reports: AI was turned off, or its key went. */
+  /** What a stopped call reports: AI was turned off, or its key went. */
   function stopped(): { ok: false; error: CodedError } {
     return { ok: false, error: { code: prefs().enabled ? 'ai-no-key' : 'ai-off' } }
   }
@@ -160,7 +176,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
     },
 
     setPrefs(next) {
-      if (!next.enabled) abortTests()
+      if (!next.enabled) abortInFlight()
     },
 
     async saveKey(provider, rawKey) {
@@ -177,8 +193,8 @@ export function createAiService(deps: AiServiceDeps): AiService {
     },
 
     async removeKey(provider) {
-      // A connection test is using the key being removed: stop it.
-      if (provider === prefs().provider) abortTests()
+      // A connection test or a speech request is using the key being removed: stop it.
+      if (provider === prefs().provider) abortInFlight()
       await secrets.delete(secretName(provider))
     },
 
@@ -219,6 +235,54 @@ export function createAiService(deps: AiServiceDeps): AiService {
           return
         }
         yield step
+      }
+    },
+
+    async synthesize({ text, voice, signal }) {
+      const p = prefs()
+      if (!p.enabled) return { ok: false, error: { code: 'ai-off' } }
+      if (!p.provider) return { ok: false, error: { code: 'ai-no-key' } }
+      const provider = p.provider
+      const adapter = adapters[provider]
+      const facts = canSpeak(provider) ? SPEECH_FACTS[provider] : undefined
+      if (!facts || !adapter.speechRequest || !adapter.parseSpeech)
+        return { ok: false, error: { code: 'speech-unsupported' } }
+      if (!keychainUsable()) return { ok: false, error: { code: 'keychain-unavailable' } }
+
+      // The caller's signal joined with ours, so turning AI off or removing the key stops it too.
+      const controller = new AbortController()
+      const onCaller = (): void => controller.abort()
+      if (signal.aborted) controller.abort()
+      else signal.addEventListener('abort', onCaller, { once: true })
+      syntheses.add(controller)
+      // Callers ignore a result after aborting: theirs is a quiet code with no data; ours says why.
+      const stoppedResult = (): { ok: false; error: CodedError } =>
+        signal.aborted ? { ok: false, error: { code: 'check-failed' } } : stopped()
+      try {
+        // Read at call time, held only for this request.
+        const key = await secrets.get(secretName(provider))
+        if (!key) return { ok: false, error: { code: 'ai-no-key' } }
+        if (typeof text !== 'string' || text.trim() === '')
+          return { ok: false, error: { code: 'no-text' } }
+        if (controller.signal.aborted) return stoppedResult()
+
+        const model = facts.model
+        const spoken = facts.voices.includes(voice) ? voice : facts.defaultVoice
+        const res = await transport.getJson(
+          adapter.speechRequest(key, model, { text, voice: spoken }),
+          controller.signal,
+          SPEECH_LIMITS
+        )
+        if (controller.signal.aborted) return stoppedResult()
+        const parsed = adapter.parseSpeech(res.json)
+        if (!parsed.ok) return { ok: false, error: parsed.error }
+        return { ok: true, wav: parsed.wav, provider, model }
+      } catch (error) {
+        if (controller.signal.aborted) return stoppedResult()
+        return { ok: false, error: toCode(adapter, error) }
+      } finally {
+        syntheses.delete(controller)
+        signal.removeEventListener('abort', onCaller)
       }
     }
   }

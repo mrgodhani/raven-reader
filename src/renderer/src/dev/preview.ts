@@ -37,6 +37,14 @@
 // updates itself (a Mac) except for available, which is a .deb install; &updatekind=deb|snap picks
 // a .deb or snap install for any state, and &updateerror=<code> the error (any error code except
 // http; default network). Add &view=settings&section=about.
+// &narrate=preparing|playing|paused|buffering|error|truncated|done|unsupported (with &select=<articleId>,
+// which is required, and an article that has text) opens that article with the Listen dock in that
+// state, on a fake in-memory bridge with Gemini as the provider (nothing is sent, fetched or played:
+// the dock shows seeded numbers and its buttons do nothing), and makes AI ready so the toolbar's
+// Listen button shows. &narrateerror=<code> picks the error for narrate=error (any ai-* code,
+// check-failed, timeout or network; default ai-rate-limit). unsupported sets the provider to
+// Anthropic, which can't speak, so the toolbar's Listen button shows disabled with no dock.
+// Unknown values are ignored.
 // Loaded only when import.meta.env.DEV, so it never ships in a production build.
 import type { Pinia } from 'pinia'
 import type { RefreshStatus, SyncAccount } from '@shared/types'
@@ -53,11 +61,12 @@ import { useOpmlImportStore } from '@/stores/opmlImport'
 import { useFullArticleStore } from '@/stores/fullArticle'
 import { useRefreshStore } from '@/stores/refresh'
 import { isErrorCode, type CodedError, type ErrorCode } from '@shared/errors'
-import type { AiModel } from '@shared/ai/types'
+import type { AiModel, AiProvider } from '@shared/ai/types'
 import type { RavenApi } from '@shared/types'
 import { SERVICES } from '@shared/sync/services'
 import type { AccountSyncStatus } from '@shared/sync/types'
 import { useAiStore } from '@/stores/ai'
+import { useNarrationStore, type NarrationPreviewState } from '@/stores/narration'
 import { useAiSummaryStore } from '@/stores/aiSummary'
 import { applyCatchUpPreview } from './catchUpPreview'
 import { applyUpdatePreview } from './updatePreview'
@@ -235,26 +244,71 @@ const DEMO_MODELS: AiModel[] = [
   { id: 'claude-opus-demo', name: 'Claude Opus (demo)', contextTokens: 1000000 }
 ]
 
-/** A bridge that keeps everything in memory, so the AI screens can be shown without a key. */
-export function previewAiBridge(state: AiPreview): RavenApi['ai'] {
+const DEMO_GEMINI_MODELS: AiModel[] = [
+  { id: 'gemini-demo-flash', name: 'Gemini Flash (demo)', contextTokens: 1000000 }
+]
+
+export type NarratePreview = NarrationPreviewState | 'unsupported'
+
+const NARRATE_STATES: readonly NarratePreview[] = [
+  'preparing',
+  'playing',
+  'paused',
+  'buffering',
+  'error',
+  'truncated',
+  'done',
+  'unsupported'
+]
+
+/** The narration state a `?narrate=` value asks for, or null. */
+export function parseNarrateParam(search: string): NarratePreview | null {
+  const value = new URLSearchParams(search).get('narrate')
+  return NARRATE_STATES.find((s) => s === value) ?? null
+}
+
+/** The error `?narrateerror=` names (an `ai-*` code, check-failed, timeout or network). */
+export function parseNarrateErrorParam(search: string): Exclude<ErrorCode, 'http'> {
+  const value = new URLSearchParams(search).get('narrateerror')
+  if (!isErrorCode(value) || value === 'http') return 'ai-rate-limit'
+  return value.startsWith('ai-') || ['check-failed', 'timeout', 'network'].includes(value)
+    ? value
+    : 'ai-rate-limit'
+}
+
+/**
+ * A bridge that keeps everything in memory, so the AI screens can be shown without a key. The
+ * provider is Anthropic unless a preview needs another (Listen needs one that can speak).
+ */
+export function previewAiBridge(
+  state: AiPreview,
+  provider: AiProvider = 'anthropic',
+  models: AiModel[] = DEMO_MODELS
+): RavenApi['ai'] {
   let hasKey = state === 'saved' || state === 'testerror'
   const bridge: RavenApi['ai'] = {
     status: async () => ({
       enabled: state !== 'off',
-      provider: 'anthropic',
-      model: hasKey ? DEMO_MODELS[0].id : null,
-      hasKey: { anthropic: hasKey, gemini: false, openai: false, openrouter: false },
+      provider,
+      model: hasKey ? models[0].id : null,
+      hasKey: {
+        anthropic: false,
+        gemini: false,
+        openai: false,
+        openrouter: false,
+        [provider]: hasKey
+      },
       keychain: state === 'keychain' ? 'unavailable' : 'ok'
     }),
     setPrefs: async () => undefined,
     saveKey: async () => {
       hasKey = true
-      return { ok: true, models: DEMO_MODELS }
+      return { ok: true, models }
     },
     removeKey: async () => {
       hasKey = false
     },
-    listModels: async () => ({ ok: true, models: DEMO_MODELS }),
+    listModels: async () => ({ ok: true, models }),
     test: async () =>
       state === 'testerror' ? { ok: false, error: { code: 'ai-quota' } } : { ok: true, ms: 1400 },
     start: async () => ({ ok: true, jobId: 'preview' }),
@@ -480,6 +534,27 @@ export async function applyPreviewParams(pinia: Pinia, search: string): Promise<
       summary === 'error' ? { error: parseSummaryErrorParam(search) } : summary,
       { provider: 'anthropic', id: DEMO_MODELS[0].id }
     )
+  }
+  const narrate = parseNarrateParam(search)
+  if (narrate && select) {
+    const speaks = narrate !== 'unsupported'
+    const provider: AiProvider = speaks ? 'gemini' : 'anthropic'
+    const models = speaks ? DEMO_GEMINI_MODELS : DEMO_MODELS
+    settings.state.ai.enabled = true
+    settings.state.ai.provider = provider
+    settings.state.ai.models[provider] = models[0].id
+    setBridge({ ai: previewAiBridge('saved', provider, models) })
+    const ai = useAiStore(pinia)
+    await ai.init()
+    await ai.loadModels(provider)
+    if (speaks) {
+      useNarrationStore(pinia).seedPreview(
+        select,
+        narrate,
+        { provider: 'gemini', model: 'gemini-3.8-flash-tts', voice: 'Kore' },
+        { code: parseNarrateErrorParam(search) }
+      )
+    }
   }
   // Before main.ts starts the update store, which then talks to the fake bridge.
   applyUpdatePreview(search)

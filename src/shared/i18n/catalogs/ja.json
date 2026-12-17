@@ -118,7 +118,9 @@
     "proxy-config": "プロキシ設定が不完全か、対応していません。確認してからもう一度お試しください。",
     "update-signature": "アップデートがセキュリティチェックに通らなかったため、Ravenはインストールしませんでした。",
     "update-disk": "Ravenはアップデートを保存できませんでした。ディスクの空き容量と、Ravenがインストールされているフォルダに書き込めるかを確認してください。",
-    "update-failed": "アップデート中に問題が発生しました。しばらくしてからもう一度お試しください。"
+    "update-failed": "アップデート中に問題が発生しました。しばらくしてからもう一度お試しください。",
+    "speech-unsupported": "このプロバイダーは読み上げに対応していません。「聞く」を使うには、設定で Gemini を選んでください。",
+    "no-text": "読み上げるテキストがありません。"
   },
   "shell": {
     "sidebar": {
@@ -521,7 +523,18 @@
         "interface": "インターフェースの言語({language})",
         "article": "各記事の言語"
       },
-      "desktopOnly": "キーはシステムのキーチェーンに保管されるため、AIにはデスクトップアプリが必要です。"
+      "desktopOnly": "キーはシステムのキーチェーンに保管されるため、AIにはデスクトップアプリが必要です。",
+      "narration": {
+        "title": "聞く",
+        "description": "「聞く」は記事のテキストを{provider}に送信し、あなたのキーを使います。",
+        "voice": "声",
+        "speed": "既定の速度",
+        "cache": "読み上げ音声",
+        "cacheSize": "このコンピュータに{size}を保存中",
+        "clearCache": "読み上げ音声を消去",
+        "cleared": "読み上げ音声を消去しました",
+        "unsupported": "「聞く」は Gemini で使えます。上で Gemini を選んでください。"
+      }
     },
     "about": {
       "description": "お使いのRaven Readerのバージョンと、最新の状態に保つ仕組みです。",
@@ -581,6 +594,8 @@
       "bionicTip": "この記事をバイオニックリーディングで読む",
       "fullArticle": "全文",
       "summarise": "要約",
+      "listen": "聞く",
+      "listenUnavailable": "「聞く」には Gemini が必要です。設定で選んでください。",
       "share": "共有",
       "emailLink": "リンクをメールで送信",
       "more": "その他…",
@@ -614,6 +629,17 @@
       "position": "再生位置",
       "audioError": "このエピソードを再生できませんでした。接続を確認して、もう一度お試しください。",
       "videoError": "この動画を再生できませんでした。記事を開いて、サイトで視聴してください。"
+    },
+    "listen": {
+      "region": "聞く",
+      "preparing": "音声を準備しています…",
+      "voicedBy": "音声: {provider} · {model}",
+      "firstPartOnly": "最初の部分のみ",
+      "stoppedAtLimit": "Raven はこの記事の最初の部分を読み上げ、そこで止まりました。",
+      "ready": "音声の準備ができました",
+      "retry": "もう一度試す",
+      "openAiSettings": "AI 設定を開く",
+      "close": "プレーヤーを閉じる"
     }
   },
   "catchUp": {

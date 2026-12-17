@@ -139,7 +139,9 @@
     "proxy-config": "Ustawienia proxy są niekompletne lub nieobsługiwane. Sprawdź je i spróbuj ponownie.",
     "update-signature": "Aktualizacja nie przeszła kontroli bezpieczeństwa, więc Raven jej nie zainstalował.",
     "update-disk": "Raven nie mógł zapisać aktualizacji. Sprawdź, czy na dysku jest wolne miejsce i czy Raven może zapisywać w folderze, w którym jest zainstalowany.",
-    "update-failed": "Coś poszło nie tak z aktualizacją. Spróbuj ponownie później."
+    "update-failed": "Coś poszło nie tak z aktualizacją. Spróbuj ponownie później.",
+    "speech-unsupported": "Ten dostawca nie potrafi czytać na głos. Wybierz Gemini w ustawieniach, aby używać funkcji Słuchaj.",
+    "no-text": "Brak tekstu do przeczytania na głos."
   },
   "shell": {
     "sidebar": {
@@ -596,7 +598,18 @@
         "interface": "Język interfejsu ({language})",
         "article": "Język każdego artykułu"
       },
-      "desktopOnly": "SI wymaga aplikacji na komputer, bo klucze są przechowywane w systemowym pęku kluczy."
+      "desktopOnly": "SI wymaga aplikacji na komputer, bo klucze są przechowywane w systemowym pęku kluczy.",
+      "narration": {
+        "title": "Słuchaj",
+        "description": "Funkcja Słuchaj wysyła tekst artykułu do dostawcy {provider} i używa Twojego klucza.",
+        "voice": "Głos",
+        "speed": "Domyślna prędkość",
+        "cache": "Dźwięk lektora",
+        "cacheSize": "{size} zapisane na tym komputerze",
+        "clearCache": "Wyczyść dźwięk lektora",
+        "cleared": "Wyczyszczono dźwięk lektora",
+        "unsupported": "Funkcja Słuchaj działa z Gemini. Wybierz powyżej Gemini, aby z niej korzystać."
+      }
     },
     "about": {
       "description": "Twoja wersja Raven Reader i sposób, w jaki pozostaje aktualna.",
@@ -665,6 +678,8 @@
       "bionicTip": "Czytanie bioniczne dla tego artykułu",
       "fullArticle": "Pełny artykuł",
       "summarise": "Streść",
+      "listen": "Słuchaj",
+      "listenUnavailable": "Funkcja Słuchaj wymaga Gemini. Wybierz go w ustawieniach.",
       "share": "Udostępnij",
       "emailLink": "Wyślij link e-mailem",
       "more": "Więcej…",
@@ -701,6 +716,17 @@
       "position": "Pozycja odtwarzania",
       "audioError": "Nie udało się odtworzyć tego odcinka. Sprawdź połączenie i spróbuj ponownie.",
       "videoError": "Nie udało się odtworzyć tego wideo. Otwórz artykuł, aby obejrzeć je na stronie."
+    },
+    "listen": {
+      "region": "Słuchaj",
+      "preparing": "Przygotowywanie dźwięku…",
+      "voicedBy": "Głos: {provider} · {model}",
+      "firstPartOnly": "tylko pierwsza część",
+      "stoppedAtLimit": "Raven przeczytał pierwszą część tego artykułu i na tym poprzestał.",
+      "ready": "Dźwięk gotowy",
+      "retry": "Spróbuj ponownie",
+      "openAiSettings": "Otwórz ustawienia AI",
+      "close": "Zamknij odtwarzacz"
     }
   },
   "catchUp": {
