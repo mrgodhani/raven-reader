@@ -272,7 +272,8 @@ describe('settings store: AI preferences', () => {
       enabled: false,
       provider: null,
       models: {},
-      outputLanguage: 'interface'
+      outputLanguage: 'interface',
+      narration: { voice: {}, speed: 1 }
     })
   })
 
@@ -294,7 +295,8 @@ describe('settings store: AI preferences', () => {
       enabled: false,
       provider: null,
       models: { openai: 'gpt-x' },
-      outputLanguage: 'interface'
+      outputLanguage: 'interface',
+      narration: { voice: {}, speed: 1 }
     })
   })
 })

@@ -132,7 +132,9 @@
     "proxy-config": "Os ajustes do proxy estão incompletos ou não são compatíveis. Confira-os e tente de novo.",
     "update-signature": "A atualização não passou na verificação de segurança, então o Raven não a instalou.",
     "update-disk": "O Raven não conseguiu salvar a atualização. Confira se há espaço livre em disco e se o Raven pode gravar na pasta em que está instalado.",
-    "update-failed": "Algo deu errado com a atualização. Tente novamente mais tarde."
+    "update-failed": "Algo deu errado com a atualização. Tente novamente mais tarde.",
+    "speech-unsupported": "Este provedor não consegue ler em voz alta. Escolha Gemini nos ajustes para usar Ouvir.",
+    "no-text": "Não há texto para ler em voz alta."
   },
   "shell": {
     "sidebar": {
@@ -571,7 +573,18 @@
         "interface": "O idioma da sua interface ({language})",
         "article": "O idioma de cada artigo"
       },
-      "desktopOnly": "A IA precisa do app para computador, porque as chaves ficam no chaveiro do sistema."
+      "desktopOnly": "A IA precisa do app para computador, porque as chaves ficam no chaveiro do sistema.",
+      "narration": {
+        "title": "Ouvir",
+        "description": "Ouvir envia o texto do artigo para o {provider} e usa a sua chave.",
+        "voice": "Voz",
+        "speed": "Velocidade padrão",
+        "cache": "Áudio de narração",
+        "cacheSize": "{size} guardados neste computador",
+        "clearCache": "Limpar áudio de narração",
+        "cleared": "Áudio de narração limpo",
+        "unsupported": "Ouvir funciona com o Gemini. Escolha Gemini acima para usá-lo."
+      }
     },
     "about": {
       "description": "Sua versão do Raven Reader e como ela se mantém atualizada.",
@@ -637,6 +650,8 @@
       "bionicTip": "Leitura biônica para este artigo",
       "fullArticle": "Artigo completo",
       "summarise": "Resumir",
+      "listen": "Ouvir",
+      "listenUnavailable": "Ouvir precisa do Gemini. Escolha-o nos ajustes.",
       "share": "Compartilhar",
       "emailLink": "Link por e-mail",
       "more": "Mais…",
@@ -672,6 +687,17 @@
       "position": "Posição da reprodução",
       "audioError": "Não foi possível reproduzir este episódio. Verifique a conexão e tente novamente.",
       "videoError": "Não foi possível reproduzir este vídeo. Abra o artigo para assisti-lo no site."
+    },
+    "listen": {
+      "region": "Ouvir",
+      "preparing": "Preparando o áudio…",
+      "voicedBy": "Voz de {provider} · {model}",
+      "firstPartOnly": "apenas a primeira parte",
+      "stoppedAtLimit": "O Raven leu a primeira parte deste artigo e parou aí.",
+      "ready": "Áudio pronto",
+      "retry": "Tentar de novo",
+      "openAiSettings": "Abrir ajustes de IA",
+      "close": "Fechar player"
     }
   },
   "catchUp": {

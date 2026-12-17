@@ -20,6 +20,14 @@ export interface GenerateRequest {
   maxOutputTokens: number
 }
 
+/** One chunk of text to speak, in one voice. */
+export interface SpeechRequest {
+  text: string
+  voice: string
+}
+
+export type SpeechResult = { ok: true; wav: Uint8Array } | { ok: false; error: CodedError }
+
 export type StreamStep =
   | { type: 'text'; text: string }
   | { type: 'end'; truncated?: true }
@@ -41,4 +49,8 @@ export interface ProviderAdapter {
   mapError(status: number, body: unknown): CodedError
   /** A cheap authenticated call that proves the key works (OpenRouter: GET /api/v1/key); others list models. */
   keyCheckRequest?(key: string): HttpRequest
+  /** Text to speech, for a provider that can speak (see SPEECH_FACTS). The key goes in a header only. */
+  speechRequest?(key: string, model: string, req: SpeechRequest): HttpRequest
+  /** The reply's audio as a 24 kHz mono 16-bit WAV, or `ai-empty`. Total: it never throws. */
+  parseSpeech?(json: unknown): SpeechResult
 }

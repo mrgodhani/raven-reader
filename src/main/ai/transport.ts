@@ -11,8 +11,26 @@ import { openLease } from '../net/lease'
 import type { HttpRequest, SseEvent } from './adapters/types'
 import { parseSse } from './sse'
 
+/**
+ * Per-call limits for `getJson`. Each falls back to the transport's own (`maxJsonBytes`, `jsonMs`)
+ * unless it is a positive finite number, and is clamped to `JSON_CEILING`.
+ */
+export interface JsonOptions {
+  /** Response bytes the reply may carry before it fails `too-large`. */
+  maxBytes?: number
+  /** For the whole call, from sending to the last byte; past it the call fails `timeout`. */
+  timeoutMs?: number
+}
+
+/** The most a caller may ask of `getJson`, so a bad value can never remove the protection. */
+export const JSON_CEILING = { maxBytes: 32 * 1024 * 1024, timeoutMs: 5 * 60_000 } as const
+
 export interface Transport {
-  getJson(req: HttpRequest, signal?: AbortSignal): Promise<{ status: number; json: unknown }>
+  getJson(
+    req: HttpRequest,
+    signal?: AbortSignal,
+    options?: JsonOptions
+  ): Promise<{ status: number; json: unknown }>
   /** Yields events for a 2xx; throws TransportHttpError { status, body } otherwise. */
   stream(req: HttpRequest, signal: AbortSignal): AsyncIterable<SseEvent>
 }
@@ -67,6 +85,12 @@ export const DEFAULT_LIMITS: TransportLimits = {
 }
 
 const ERROR_BODY_BYTES = 64 * 1024
+
+/** A positive finite number, clamped to the ceiling; anything else gives the fallback. */
+function perCall(value: unknown, fallback: number, ceiling: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return fallback
+  return Math.min(value, ceiling)
+}
 
 export interface RawResponse {
   status: number
@@ -246,17 +270,16 @@ export function createTransport(
   }
 
   return {
-    async getJson(req, signal) {
+    async getJson(req, signal, options = {}) {
       assertAllowed(req.url)
-      const guard = createGuard(
-        { first: limits.jsonMs, idle: limits.jsonMs, total: limits.jsonMs },
-        signal
-      )
+      const maxBytes = perCall(options.maxBytes, limits.maxJsonBytes, JSON_CEILING.maxBytes)
+      const timeoutMs = perCall(options.timeoutMs, limits.jsonMs, JSON_CEILING.timeoutMs)
+      const guard = createGuard({ first: timeoutMs, idle: timeoutMs, total: timeoutMs }, signal)
       let res: RawResponse | undefined
       try {
         res = await send(req, guard.signal)
         await failOnStatus(res)
-        const text = await readText(res.body, limits.maxJsonBytes)
+        const text = await readText(res.body, maxBytes)
         if (text === null) throw new TransportFailure({ code: 'too-large' })
         try {
           return { status: res.status, json: JSON.parse(text) as unknown }

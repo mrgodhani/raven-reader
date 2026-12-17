@@ -10,6 +10,7 @@ import { localDayRange } from '@/lib/time'
 import { useAiStore } from '@/stores/ai'
 import { useAiDigestStore } from '@/stores/aiDigest'
 import { useLibraryStore } from '@/stores/library'
+import { useNarrationStore } from '@/stores/narration'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
 import ReaderPane from './ReaderPane.vue'
@@ -76,7 +77,8 @@ async function withAi(opts: { ready?: boolean } = {}) {
     enabled: ready,
     provider: 'openai',
     models: { openai: 'gpt-test' },
-    outputLanguage: 'interface'
+    outputLanguage: 'interface',
+    narration: { voice: {}, speed: 1 }
   }
   let next = 0
   const bridge = {
@@ -403,5 +405,31 @@ describe('ReaderPane with a catch-up open', () => {
     await flushPromises()
     expect(ctx.digest.stateByKey(key).phase).toBe('idle')
     w.unmount()
+  })
+})
+
+describe('ReaderPane Listen dock', () => {
+  it('renders the dock under the scroller only while narration is open', async () => {
+    Element.prototype.scrollTo = vi.fn() as unknown as typeof Element.prototype.scrollTo
+    const library = useLibraryStore()
+    const ui = useUiStore()
+    const narration = useNarrationStore()
+    const first = (
+      await library.page({ account: 'local', source: { kind: 'all' }, unreadOnly: false, limit: 1 })
+    ).items[0]
+    const w = mount(ReaderPane, { global: { stubs: { teleport: true } } })
+    ui.selectedId = first.id
+    await flushPromises()
+    expect(w.find('[data-narration-player]').exists()).toBe(false)
+    narration.open = true
+    await flushPromises()
+    const dock = w.find('[data-narration-player]')
+    expect(dock.exists()).toBe(true)
+    const scroller = w.find('.overflow-y-auto')
+    expect(scroller.classes()).toEqual(expect.arrayContaining(['min-h-0', 'flex-1']))
+    expect(scroller.element.nextElementSibling).toBe(dock.element)
+    narration.open = false
+    await flushPromises()
+    expect(w.find('[data-narration-player]').exists()).toBe(false)
   })
 })

@@ -74,7 +74,11 @@ export const ERROR_CODES = [
   /** The update couldn't be written (no disk space, or no permission where Raven is installed). */
   'update-disk',
   /** The update failed for any other reason. */
-  'update-failed'
+  'update-failed',
+  /** The chosen AI provider can't read aloud. */
+  'speech-unsupported',
+  /** The article has no text to read aloud. */
+  'no-text'
 ] as const
 
 export type ErrorCode = (typeof ERROR_CODES)[number]

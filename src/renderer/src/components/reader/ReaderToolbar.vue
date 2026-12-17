@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useResizeObserver } from '@vueuse/core'
 import {
+  AudioLines,
   Check,
   Ellipsis,
   ExternalLink,
@@ -40,6 +41,7 @@ import { useAiStore } from '@/stores/ai'
 import { useAiSummaryStore } from '@/stores/aiSummary'
 import { useFullArticleStore } from '@/stores/fullArticle'
 import { useLibraryStore } from '@/stores/library'
+import { useNarrationStore } from '@/stores/narration'
 import { FONT_SIZE } from '@/stores/defaults'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
@@ -50,6 +52,7 @@ const ui = useUiStore()
 const fullArticle = useFullArticleStore()
 const ai = useAiStore()
 const summary = useAiSummaryStore()
+const narration = useNarrationStore()
 const library = useLibraryStore()
 const settings = useSettingsStore()
 const { t, uiLocale } = useI18n()
@@ -78,6 +81,10 @@ const summaryBusy = computed(
     summaryPhase.value === 'loading' ||
     summaryPhase.value === 'streaming'
 )
+const listenOffer = computed(() => narration.available(props.article))
+const listenUnsupported = computed(() => listenOffer.value === 'unsupported')
+const listenPressed = computed(() => narration.isOpenFor(props.article.id))
+const listenBusy = computed(() => listenPressed.value && narration.phase === 'preparing')
 const fontSize = computed({
   get: () => [settings.state.reader.fontSize],
   set: ([v]) => (settings.state.reader.fontSize = v)
@@ -128,7 +135,10 @@ watch(
     () => showingFull.value,
     () => summaryAvailable.value,
     () => summaryPhase.value,
-    () => summaryPressed.value
+    () => summaryPressed.value,
+    () => listenOffer.value,
+    () => listenBusy.value,
+    () => listenPressed.value
   ],
   () => void fit(),
   { flush: 'post' }
@@ -149,6 +159,11 @@ function toggleFullArticle(): void {
 
 function pressSummarise(): void {
   summary.press(props.article, shownHtml.value, canFetchFull.value)
+}
+
+function pressListen(): void {
+  if (listenOffer.value !== 'ready') return
+  narration.press(props.article)
 }
 
 async function openOriginal(): Promise<void> {
@@ -349,6 +364,36 @@ async function nativeShare(): Promise<void> {
         <TooltipContent side="bottom">{{ t('reader.toolbar.summarise') }}</TooltipContent>
       </Tooltip>
 
+      <Tooltip
+        v-if="listenOffer !== 'hidden' && !overflowing"
+        :disabled="labels && !listenUnsupported"
+      >
+        <TooltipTrigger as-child>
+          <Button
+            variant="ghost"
+            size="sm"
+            data-action="listen"
+            :class="[
+              actionClass,
+              labels ? 'gap-1.5 px-2.5' : 'size-8 px-0',
+              'aria-pressed:bg-selected aria-pressed:text-foreground aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-disabled:hover:text-muted-foreground'
+            ]"
+            :aria-label="t('reader.toolbar.listen')"
+            :aria-pressed="listenPressed"
+            :aria-busy="listenBusy"
+            :aria-disabled="listenUnsupported ? 'true' : undefined"
+            @click="pressListen"
+          >
+            <Loader2 v-if="listenBusy" class="size-4 animate-spin" />
+            <AudioLines v-else class="size-4" />
+            <template v-if="labels">{{ t('reader.toolbar.listen') }}</template>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom" class="max-w-64">{{
+          listenUnsupported ? t('reader.toolbar.listenUnavailable') : t('reader.toolbar.listen')
+        }}</TooltipContent>
+      </Tooltip>
+
       <DropdownMenu>
         <Tooltip :disabled="labels">
           <TooltipTrigger as-child>
@@ -442,6 +487,18 @@ async function nativeShare(): Promise<void> {
             <Loader2 v-if="summaryBusy" class="animate-spin" />
             <TextQuote v-else />
             {{ t('reader.toolbar.summarise') }}
+          </DropdownMenuCheckboxItem>
+          <DropdownMenuCheckboxItem
+            v-if="listenOffer !== 'hidden'"
+            data-action="listen"
+            :model-value="listenPressed"
+            :aria-busy="listenBusy"
+            :disabled="listenUnsupported"
+            @select="pressListen"
+          >
+            <Loader2 v-if="listenBusy" class="animate-spin" />
+            <AudioLines v-else />
+            {{ t('reader.toolbar.listen') }}
           </DropdownMenuCheckboxItem>
           <DropdownMenuItem data-action="open-original" @select="openOriginal"
             ><ExternalLink class="rtl:-scale-x-100" />

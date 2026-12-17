@@ -9,6 +9,7 @@ import { sampleLibraryBackend } from '@/lib/sampleBackend'
 import { useAiStore } from '@/stores/ai'
 import { useAiSummaryStore } from '@/stores/aiSummary'
 import { useLibraryStore } from '@/stores/library'
+import { useNarrationStore } from '@/stores/narration'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
 import ReaderToolbar from './ReaderToolbar.vue'
@@ -269,5 +270,118 @@ describe('ReaderToolbar Summarise button', () => {
     const press = vi.spyOn(useAiSummaryStore(), 'press').mockImplementation(() => {})
     await button(w).trigger('click')
     expect(press).toHaveBeenCalledWith(a, a.contentHtml, true)
+  })
+})
+
+describe('ReaderToolbar Listen button', () => {
+  const mountWith = (a: Article) =>
+    mount(ReaderToolbar, { props: { article: a }, global: { stubs: { teleport: true } } })
+  const button = (w: ReturnType<typeof mountWith>) => w.find('[data-action="listen"]')
+
+  function aiWith(provider: 'gemini' | 'anthropic'): void {
+    const settings = useSettingsStore()
+    settings.state.ai.enabled = true
+    settings.state.ai.provider = provider
+    settings.state.ai.models[provider] = 'demo-model'
+    useAiStore().status = {
+      enabled: true,
+      provider,
+      model: 'demo-model',
+      hasKey: { anthropic: true, gemini: true, openai: false, openrouter: false },
+      keychain: 'ok'
+    }
+  }
+  const text = (): Article => ({
+    ...article,
+    fullContentHtml: undefined,
+    contentHtml: `<p>${'word '.repeat(400)}</p>`
+  })
+
+  it('is absent when AI is not ready', () => {
+    expect(button(mountWith(text())).exists()).toBe(false)
+  })
+
+  it('is absent for a podcast or video', () => {
+    aiWith('gemini')
+    expect(button(mountWith({ ...text(), media: mediaArticle.media })).exists()).toBe(false)
+  })
+
+  it('is absent when there is no text to read', () => {
+    aiWith('gemini')
+    expect(button(mountWith({ ...text(), contentHtml: '' })).exists()).toBe(false)
+  })
+
+  it('sits right after Summarise, labelled, idle', () => {
+    aiWith('gemini')
+    const w = mountWith(text())
+    const order = w
+      .findAll('[data-action]')
+      .map((b) => b.attributes('data-action'))
+      .filter((a) => a === 'summarise' || a === 'listen')
+    expect(order).toEqual(['summarise', 'listen'])
+    expect(button(w).text()).toBe('Listen')
+    expect(button(w).attributes('aria-label')).toBe('Listen')
+    expect(button(w).attributes('aria-pressed')).toBe('false')
+    expect(button(w).attributes('aria-busy')).toBe('false')
+    expect(button(w).attributes('aria-disabled')).toBeUndefined()
+    const share = w.get('button[aria-label="Share"]').element
+    expect(
+      button(w).element.compareDocumentPosition(share) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+  })
+
+  it('presses with the article', async () => {
+    aiWith('gemini')
+    const a = text()
+    const press = vi.spyOn(useNarrationStore(), 'press').mockImplementation(() => {})
+    await button(mountWith(a)).trigger('click')
+    expect(press).toHaveBeenCalledWith(a)
+  })
+
+  it('reads pressed while the dock is open for this article only', async () => {
+    aiWith('gemini')
+    const a = text()
+    const w = mountWith(a)
+    const store = useNarrationStore()
+    store.open = true
+    store.articleId = a.id
+    store.phase = 'playing'
+    await flushPromises()
+    expect(button(w).attributes('aria-pressed')).toBe('true')
+    expect(button(w).attributes('aria-busy')).toBe('false')
+    store.articleId = 'another'
+    await flushPromises()
+    expect(button(w).attributes('aria-pressed')).toBe('false')
+  })
+
+  it('shows a spinner and reads busy while preparing', async () => {
+    aiWith('gemini')
+    const a = text()
+    const w = mountWith(a)
+    const store = useNarrationStore()
+    store.open = true
+    store.articleId = a.id
+    store.phase = 'preparing'
+    await flushPromises()
+    expect(button(w).attributes('aria-busy')).toBe('true')
+    expect(button(w).find('svg').classes()).toContain('animate-spin')
+  })
+
+  it('stays in place but inert when the provider cannot speak', async () => {
+    aiWith('anthropic')
+    const press = vi.spyOn(useNarrationStore(), 'press')
+    const w = mountWith(text())
+    expect(button(w).attributes('aria-disabled')).toBe('true')
+    expect(button(w).attributes('disabled')).toBeUndefined()
+    await button(w).trigger('click')
+    expect(press).not.toHaveBeenCalled()
+    expect(useNarrationStore().open).toBe(false)
+  })
+
+  it('keeps a tooltip that names Gemini while unsupported, even with the labels showing', () => {
+    aiWith('anthropic')
+    const w = mountWith(text())
+    // An enabled tooltip is wired to the trigger (a disabled one leaves no data-state).
+    expect(button(w).attributes('data-state')).toBe('closed')
   })
 })

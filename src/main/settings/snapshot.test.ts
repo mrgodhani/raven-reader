@@ -117,7 +117,13 @@ describe('readSavedSettings', () => {
         bypass: 'localhost, 127.0.0.1'
       },
       updates: { autoCheck: false },
-      ai: { enabled: true, provider: null, models: {}, outputLanguage: 'interface' },
+      ai: {
+        enabled: true,
+        provider: null,
+        models: {},
+        outputLanguage: 'interface',
+        narration: { voice: {}, speed: 1 }
+      },
       accounts: [
         { id: 'ok-1', service: 'feedbin', serverUrl: 'https://api.feedbin.com', username: 'me' }
       ]
@@ -183,14 +189,21 @@ describe('readSavedSettings', () => {
   })
 
   describe('ai', () => {
-    const off = { enabled: false, provider: null, models: {}, outputLanguage: 'interface' }
+    const off = {
+      enabled: false,
+      provider: null,
+      models: {},
+      outputLanguage: 'interface',
+      narration: { voice: {}, speed: 1 }
+    }
     it('reads the saved preferences', () => {
       write(JSON.stringify({ ai: { enabled: true, provider: 'openai', models: { openai: 'm' } } }))
       expect(readSavedSettings(dir).ai).toEqual({
         enabled: true,
         provider: 'openai',
         models: { openai: 'm' },
-        outputLanguage: 'interface'
+        outputLanguage: 'interface',
+        narration: { voice: {}, speed: 1 }
       })
     })
     it('falls back to AI off with no file, bad JSON, or no ai section', () => {

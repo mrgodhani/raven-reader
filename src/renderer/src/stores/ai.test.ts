@@ -79,7 +79,8 @@ describe('ai store: loading and pushing preferences', () => {
       enabled: true,
       provider: 'openai',
       models: { openai: 'gpt-5-mini' },
-      outputLanguage: 'interface'
+      outputLanguage: 'interface',
+      narration: { voice: {}, speed: 1 }
     })
   })
 
@@ -99,8 +100,35 @@ describe('ai store: loading and pushing preferences', () => {
       enabled: true,
       provider: 'gemini',
       models: { gemini: 'g-1' },
-      outputLanguage: 'article'
+      outputLanguage: 'article',
+      narration: { voice: {}, speed: 1 }
     })
+  })
+
+  it('pushes a changed narration voice or speed to main', async () => {
+    const { store, bridge } = await setup()
+    bridge.setPrefs.mockClear()
+    const settings = useSettingsStore()
+    settings.state.ai.narration.voice.gemini = 'Puck'
+    settings.state.ai.narration.speed = 1.5
+    await flush()
+    expect(bridge.setPrefs).toHaveBeenCalled()
+    expect(bridge.setPrefs).toHaveBeenLastCalledWith(
+      expect.objectContaining({ narration: { voice: { gemini: 'Puck' }, speed: 1.5 } })
+    )
+    expect(store.enabled).toBe(false)
+  })
+
+  it('setNarrationVoice and setNarrationSpeed persist and push to main', async () => {
+    const { store, bridge } = await setup()
+    bridge.setPrefs.mockClear()
+    store.setNarrationVoice('gemini', 'Puck')
+    store.setNarrationSpeed(2)
+    await flush()
+    expect(useSettingsStore().state.ai.narration).toEqual({ voice: { gemini: 'Puck' }, speed: 2 })
+    expect(bridge.setPrefs).toHaveBeenLastCalledWith(
+      expect.objectContaining({ narration: { voice: { gemini: 'Puck' }, speed: 2 } })
+    )
   })
 
   it('asks for the status again after a change, so keychain facts stay current', async () => {

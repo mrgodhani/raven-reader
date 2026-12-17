@@ -8,6 +8,25 @@ import {
   type AiPrefs,
   type AiProvider
 } from './types'
+import { NARRATION_SPEEDS, SPEECH_FACTS, type NarrationPrefs } from './narration'
+
+function repairNarration(value: unknown): NarrationPrefs {
+  const o = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>
+  const savedVoices =
+    typeof o.voice === 'object' && o.voice !== null && !Array.isArray(o.voice)
+      ? (o.voice as Record<string, unknown>)
+      : {}
+  const voice: NarrationPrefs['voice'] = {}
+  for (const provider of AI_PROVIDERS) {
+    const name = Object.hasOwn(savedVoices, provider) ? savedVoices[provider] : undefined
+    const facts = SPEECH_FACTS[provider]
+    if (typeof name === 'string' && facts?.voices.includes(name)) voice[provider] = name
+  }
+  const speed = (NARRATION_SPEEDS as readonly unknown[]).includes(o.speed)
+    ? (o.speed as NarrationPrefs['speed'])
+    : defaultAiPrefs().narration.speed
+  return { voice, speed }
+}
 
 export function repairAiPrefs(value: unknown): AiPrefs {
   const o = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>
@@ -30,6 +49,7 @@ export function repairAiPrefs(value: unknown): AiPrefs {
     outputLanguage:
       o.outputLanguage === 'interface' || o.outputLanguage === 'article'
         ? o.outputLanguage
-        : defaults.outputLanguage
+        : defaults.outputLanguage,
+    narration: repairNarration(o.narration)
   }
 }

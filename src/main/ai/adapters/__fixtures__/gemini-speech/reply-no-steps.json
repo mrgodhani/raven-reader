@@ -1,0 +1,7 @@
+{
+  "id": "v1_interaction_0123456789",
+  "object": "interaction",
+  "model": "gemini-3.8-flash-tts",
+  "status": "completed",
+  "steps": []
+}

@@ -1,6 +1,7 @@
 // Every capability the renderer reaches in the main process, declared once
 // (spec/SPEC-bridge-capabilities.md). Type-only imports: `types.ts` will import from here.
 import type { DigestRecord, DigestRequest } from '../ai/digest'
+import type { NarrationArgs, NarrationEvent } from '../ai/narration'
 import type { SummaryRecord } from '../ai/summary'
 import type {
   AiJob,
@@ -87,6 +88,24 @@ export const ai = capability('ai', {
 })
 
 /**
+ * Listen: reads one article aloud with the active provider's speech model, in the main process,
+ * which holds the key. Audio comes back as WAV chunks on `onEvent`; no reply or event carries the
+ * key or the article's text.
+ */
+export const narration = capability('narration', {
+  /** Starts reading an article aloud (stopping any narration running); events follow the id. */
+  start: call<(args: NarrationArgs) => Promise<AiResult<{ id: string }>>>(),
+  /** Stops the narration with this id; it sends nothing more. Unknown ids are ignored. */
+  cancel: call<(id: string) => Promise<void>>(),
+  /** The size of the saved narration audio. */
+  cacheInfo: call<() => Promise<{ bytes: number }>>(),
+  /** Deletes the saved narration audio and says how much it freed. */
+  clearCache: call<() => Promise<{ freed: number }>>(),
+  /** Every narration event (channel `narration:event`), in the order main sent them. */
+  onEvent: event<NarrationEvent>()
+})
+
+/**
  * Account sync, owned by the main process. The secret goes out through verifyAndSave once and
  * never comes back.
  */
@@ -156,6 +175,7 @@ export const BRIDGE = {
   refresh,
   proxy,
   ai,
+  narration,
   sync,
   store,
   secrets,

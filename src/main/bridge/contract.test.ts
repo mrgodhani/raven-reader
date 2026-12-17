@@ -5,6 +5,7 @@
 // "Error invoking remote method"). Every capability in BRIDGE is driven, so a new one is covered
 // as soon as it is declared.
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
+import type { NarrationEvent } from '../../shared/ai/narration'
 import type { AiJobEvent, AiStatus } from '../../shared/ai/types'
 import type { AccountSyncStatus } from '../../shared/sync/types'
 import type { RavenApi } from '../../shared/types'
@@ -13,6 +14,7 @@ import {
   ai,
   BRIDGE,
   language,
+  narration,
   net,
   opml,
   proxy,
@@ -34,6 +36,8 @@ import {
 import { exposeBridge, type RendererIpcLike } from '../../shared/bridge/expose'
 import { createAiHandlers } from '../ai/ipc'
 import type { AiJobs } from '../ai/jobs'
+import type { NarrationService } from '../ai/narration/service'
+import { createNarrationHandlers, plainNarrationEvent } from '../ai/narrationIpc'
 import type { AiService } from '../ai/service'
 import { createLanguageHandlers } from '../languageIpc'
 import { createNetHandlers } from '../netIpc'
@@ -482,7 +486,8 @@ describe('ai, with its real handlers', () => {
           enabled: true,
           provider: 'openai',
           models: {},
-          outputLanguage: 'interface'
+          outputLanguage: 'interface',
+          narration: { voice: {}, speed: 1 }
         }),
         set: () => {}
       })
@@ -532,6 +537,101 @@ describe('ai, with its real handlers', () => {
     emit(ai, 'onJob', { jobId: 'j1', type: 'done' })
     expect(seen).toHaveLength(events.length)
     expect(main.listenerCount('ai:job')).toBe(0)
+  })
+})
+
+describe('narration, with its real handlers', () => {
+  function wiredNarration(): {
+    api: ApiOf<typeof narration>
+    main: FakeWindow
+    service: Record<string, ReturnType<typeof vi.fn>>
+    cache: Record<string, ReturnType<typeof vi.fn>>
+  } {
+    const service = {
+      start: vi.fn(() => ({ ok: true, id: 'n1' })),
+      cancel: vi.fn(),
+      cancelAll: vi.fn()
+    }
+    const cache = {
+      size: vi.fn(async () => 4096),
+      clear: vi.fn(async () => 4096)
+    }
+    const electron = fakeElectron()
+    registerCapability(
+      electron.ipcMain,
+      narration,
+      createNarrationHandlers(service as unknown as NarrationService, cache)
+    )
+    const main = electron.window()
+    return { api: exposeBridge(main.ipc, { narration }).narration, main, service, cache }
+  }
+
+  it('starts a narration and answers its id, with the arguments rebuilt', async () => {
+    const { api, service } = wiredNarration()
+    const args = { articleId: 'a1', text: 'full', extra: 'dropped' } as never
+    expect(await api.start(args)).toStrictEqual({ ok: true, id: 'n1' })
+    expect(service.start).toHaveBeenCalledExactlyOnceWith({ articleId: 'a1', text: 'full' })
+  })
+
+  it('refuses bad arguments as check-failed without starting anything', async () => {
+    const { api, service } = wiredNarration()
+    const start = api.start as (args: unknown) => Promise<unknown>
+    expect(await start({ articleId: 'a1', text: 'nope' })).toStrictEqual({
+      ok: false,
+      error: { code: 'check-failed' }
+    })
+    expect(service.start).not.toHaveBeenCalled()
+  })
+
+  it('cancels by id, ignoring an id that is not a string', async () => {
+    const { api, service } = wiredNarration()
+    await api.cancel('n1')
+    await (api.cancel as (id: unknown) => Promise<void>)(42)
+    expect(service.cancel).toHaveBeenCalledExactlyOnceWith('n1')
+  })
+
+  it('measures and clears the cache', async () => {
+    const { api, cache } = wiredNarration()
+    expect(await api.cacheInfo()).toStrictEqual({ bytes: 4096 })
+    expect(await api.clearCache()).toStrictEqual({ freed: 4096 })
+    expect(cache.size).toHaveBeenCalledOnce()
+    expect(cache.clear).toHaveBeenCalledOnce()
+  })
+
+  it('delivers a chunk’s audio as a Uint8Array with the very same bytes', () => {
+    const { api, main } = wiredNarration()
+    const seen: NarrationEvent[] = []
+    const stop = api.onEvent((event) => seen.push(event))
+    expect(main.listenerCount('narration:event')).toBe(1)
+    const emit = broadcaster(() => [main])
+    // A view into a larger buffer, as Node's pooled Buffers are: only the viewed bytes may cross.
+    const backing = new Uint8Array(64).map((_, i) => i)
+    const audio = Buffer.from(backing.buffer, 8, 16)
+    const events: NarrationEvent[] = [
+      {
+        id: 'n1',
+        type: 'meta',
+        provider: 'gemini',
+        model: 'gemini-3.8-flash-tts',
+        voice: 'Kore',
+        chunks: 1,
+        truncated: false
+      },
+      { id: 'n1', type: 'chunk', index: 0, audio, seconds: 1.5 },
+      { id: 'n1', type: 'done' }
+    ]
+    for (const event of events) emit(narration, 'onEvent', plainNarrationEvent(event))
+    expect(seen.map((e) => e.type)).toStrictEqual(['meta', 'chunk', 'done'])
+    const chunk = seen[1] as Extract<NarrationEvent, { type: 'chunk' }>
+    expect(chunk.audio).toBeInstanceOf(Uint8Array)
+    expect(Object.getPrototypeOf(chunk.audio)).toBe(Uint8Array.prototype)
+    expect([...chunk.audio]).toStrictEqual([...backing.slice(8, 24)])
+    expect(chunk.audio.byteLength).toBe(16)
+    expect(chunk).toMatchObject({ id: 'n1', index: 0, seconds: 1.5 })
+    stop()
+    emit(narration, 'onEvent', { id: 'n1', type: 'done' })
+    expect(seen).toHaveLength(3)
+    expect(main.listenerCount('narration:event')).toBe(0)
   })
 })
 
@@ -1057,6 +1157,7 @@ describe('at type level', () => {
         refresh: ApiOf<typeof refresh>
         proxy: ApiOf<typeof proxy>
         ai: ApiOf<typeof ai>
+        narration: ApiOf<typeof narration>
         sync: ApiOf<typeof sync>
         store: ApiOf<typeof store>
         secrets: ApiOf<typeof secrets>

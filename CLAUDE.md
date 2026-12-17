@@ -82,7 +82,7 @@ Read the matching file before changing that area. Each was moved word for word o
 | background refresh, the tray, the refresh worker                             | `docs/architecture/refresh.md`     |
 | Feedbin, Miniflux, FreshRSS sync, adding a provider                          | `docs/architecture/sync.md`        |
 | full article, code highlighting, the body pipeline                           | `docs/architecture/reader.md`      |
-| AI providers and keys, Catch up, Summarise                                   | `docs/architecture/ai.md`          |
+| AI providers and keys, Catch up, Summarise, Listen                           | `docs/architecture/ai.md`          |
 | auto-update, release files, Move to Applications                             | `docs/architecture/updates.md`     |
 | every `?param=` preview state                                                | `docs/architecture/dev-preview.md` |
 

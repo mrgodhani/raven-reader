@@ -30,6 +30,7 @@ import {
   ai,
   BRIDGE,
   language,
+  narration,
   net,
   opml,
   proxy,
@@ -211,6 +212,19 @@ describe('the declaration form at run time', () => {
     expect(channelOf(ai, 'onJob')).toBe('ai:job')
   })
 
+  it('derives the narration channels from its declaration', () => {
+    const calls = Object.keys(narration.members)
+      .filter((m) => m !== 'onEvent')
+      .map((m) => channelOf(narration, m as keyof typeof narration.members))
+    expect(calls.sort()).toEqual([
+      'narration:cacheInfo',
+      'narration:cancel',
+      'narration:clearCache',
+      'narration:start'
+    ])
+    expect(channelOf(narration, 'onEvent')).toBe('narration:event')
+  })
+
   it('keeps every channel main handles for store, secrets, shell, net, opml and language', () => {
     const channels = (cap: (typeof BRIDGE)[keyof typeof BRIDGE]): string[] =>
       Object.keys(cap.members)
@@ -261,7 +275,13 @@ describe('the declaration form at run time', () => {
     }
     expect(new Set(calls).size).toBe(calls.length)
     expect(new Set(events).size).toBe(events.length)
-    expect(events.sort()).toEqual(['ai:job', 'refresh:status', 'sync:status', 'update:status'])
+    expect(events.sort()).toEqual([
+      'ai:job',
+      'narration:event',
+      'refresh:status',
+      'sync:status',
+      'update:status'
+    ])
   })
 
   it('returns the handler object unchanged', () => {

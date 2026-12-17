@@ -1,5 +1,6 @@
 // The AI-providers contracts, shared by the main process, the preload bridge and the renderer.
 import type { CodedError } from '../errors'
+import type { NarrationPrefs } from './narration'
 
 export const AI_PROVIDERS = ['anthropic', 'gemini', 'openai', 'openrouter'] as const
 export type AiProvider = (typeof AI_PROVIDERS)[number]
@@ -14,6 +15,8 @@ export interface AiPrefs {
   /** The model chosen for each provider, so switching back restores it. */
   models: Partial<Record<AiProvider, string>>
   outputLanguage: 'interface' | 'article'
+  /** Listen: the voice chosen for each speaking provider, and the default speed. */
+  narration: NarrationPrefs
 }
 
 export interface AiModel {
@@ -51,5 +54,11 @@ export type AiJobEvent =
 export const MAX_MODEL_ID_LENGTH = 200
 
 export function defaultAiPrefs(): AiPrefs {
-  return { enabled: false, provider: null, models: {}, outputLanguage: 'interface' }
+  return {
+    enabled: false,
+    provider: null,
+    models: {},
+    outputLanguage: 'interface',
+    narration: { voice: {}, speed: 1 }
+  }
 }

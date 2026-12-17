@@ -1,0 +1,18 @@
+{
+  "error": {
+    "code": 429,
+    "message": "You exceeded your current quota, please check your plan and billing details.",
+    "status": "RESOURCE_EXHAUSTED",
+    "details": [
+      {
+        "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+        "violations": [
+          {
+            "quotaMetric": "generativelanguage.googleapis.com/generate_requests_per_model",
+            "quotaId": "GenerateRequestsPerMinutePerProjectPerModel"
+          }
+        ]
+      }
+    ]
+  }
+}

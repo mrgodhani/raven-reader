@@ -132,7 +132,9 @@
     "proxy-config": "Le impostazioni del proxy sono incomplete o non supportate. Controllale e riprova.",
     "update-signature": "L’aggiornamento non ha superato il controllo di sicurezza, quindi Raven non l’ha installato.",
     "update-disk": "Raven non è riuscito a salvare l’aggiornamento. Controlla che ci sia spazio libero sul disco e che Raven possa scrivere nella cartella in cui è installato.",
-    "update-failed": "Qualcosa è andato storto con l’aggiornamento. Riprova più tardi."
+    "update-failed": "Qualcosa è andato storto con l’aggiornamento. Riprova più tardi.",
+    "speech-unsupported": "Questo fornitore non può leggere ad alta voce. Scegli Gemini nelle impostazioni per usare Ascolta.",
+    "no-text": "Non c’è testo da leggere ad alta voce."
   },
   "shell": {
     "sidebar": {
@@ -571,7 +573,18 @@
         "interface": "La lingua dell’interfaccia ({language})",
         "article": "La lingua di ogni articolo"
       },
-      "desktopOnly": "L’IA richiede l’app desktop, perché le chiavi sono conservate nel portachiavi del sistema."
+      "desktopOnly": "L’IA richiede l’app desktop, perché le chiavi sono conservate nel portachiavi del sistema.",
+      "narration": {
+        "title": "Ascolta",
+        "description": "Ascolta invia il testo dell’articolo a {provider} e usa la tua chiave.",
+        "voice": "Voce",
+        "speed": "Velocità predefinita",
+        "cache": "Audio di lettura",
+        "cacheSize": "{size} conservati su questo computer",
+        "clearCache": "Cancella audio di lettura",
+        "cleared": "Audio di lettura cancellato",
+        "unsupported": "Ascolta funziona con Gemini. Scegli Gemini qui sopra per usarlo."
+      }
     },
     "about": {
       "description": "La tua versione di Raven Reader e come resta aggiornata.",
@@ -637,6 +650,8 @@
       "bionicTip": "Lettura bionica per questo articolo",
       "fullArticle": "Articolo completo",
       "summarise": "Riassumi",
+      "listen": "Ascolta",
+      "listenUnavailable": "Ascolta richiede Gemini. Sceglilo nelle impostazioni.",
       "share": "Condividi",
       "emailLink": "Link via e-mail",
       "more": "Altro…",
@@ -672,6 +687,17 @@
       "position": "Posizione di riproduzione",
       "audioError": "Impossibile riprodurre questo episodio. Controlla la connessione e riprova.",
       "videoError": "Impossibile riprodurre questo video. Apri l’articolo per guardarlo sul sito."
+    },
+    "listen": {
+      "region": "Ascolta",
+      "preparing": "Preparazione dell’audio…",
+      "voicedBy": "Voce di {provider} · {model}",
+      "firstPartOnly": "solo la prima parte",
+      "stoppedAtLimit": "Raven ha letto la prima parte di questo articolo e si è fermato lì.",
+      "ready": "Audio pronto",
+      "retry": "Riprova",
+      "openAiSettings": "Apri impostazioni IA",
+      "close": "Chiudi il lettore"
     }
   },
   "catchUp": {

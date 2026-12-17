@@ -1,4 +1,5 @@
 import { createPinia, setActivePinia } from 'pinia'
+import { toast } from 'vue-sonner'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
@@ -10,7 +11,10 @@ import { setBridge } from '@/lib/bridge/port'
 import { useAiStore } from '@/stores/ai'
 import { useSettingsStore } from '@/stores/settings'
 import { useI18nTestReset } from '@/test/i18nSetup'
+import { SPEECH_FACTS } from '@shared/ai/narration'
 import AiSettings from './AiSettings.vue'
+
+vi.mock('vue-sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 useI18nTestReset()
 
@@ -71,6 +75,7 @@ async function setup(
     saved?: object
     status?: Partial<AiStatus>
     desktop?: boolean
+    cache?: { cacheInfo: () => Promise<{ bytes: number }>; clearCache: () => Promise<unknown> }
   } = {}
 ) {
   setActivePinia(createPinia())
@@ -91,7 +96,8 @@ async function setup(
   if (options.desktop ?? true)
     setBridge({
       ai: bridge,
-      shell: { openExternal, share: vi.fn(async () => 'unsupported' as const) }
+      shell: { openExternal, share: vi.fn(async () => 'unsupported' as const) },
+      ...(options.cache ? { narration: options.cache as never } : {})
     })
   await ai.init()
   wrapper = mount(AiSettings, { attachTo: document.body })
@@ -237,5 +243,149 @@ describe('AiSettings', () => {
   it('names the interface language by its own name in the language choice', async () => {
     const { w } = await setup({ saved: ON, status: { ...KEYED, enabled: true } })
     expect(w.text()).toContain('Your interface language (English)')
+  })
+
+  describe('Listen', () => {
+    const GEM = { enabled: true, provider: 'gemini' }
+    const caches = (bytes = 5 * 1024 * 1024) => {
+      let size = bytes
+      return {
+        cacheInfo: vi.fn(async () => ({ bytes: size })),
+        clearCache: vi.fn(async () => {
+          const freed = size
+          size = 0
+          return { freed }
+        })
+      }
+    }
+    const group = (w: VueWrapper) => w.find('[data-group="listen"]')
+
+    it('is hidden while AI is off', async () => {
+      const { w } = await setup({ saved: { provider: 'gemini' } })
+      expect(group(w).exists()).toBe(false)
+    })
+
+    it('shows only the unsupported line for a provider that cannot speak', async () => {
+      const { w } = await setup({ saved: ON })
+      expect(group(w).get('[data-state="unsupported"]').text()).toContain(
+        'Listen works with Gemini'
+      )
+      expect(group(w).find('[data-action="narration-voice"]').exists()).toBe(false)
+      expect(group(w).find('[data-action="clear-narration-cache"]').exists()).toBe(false)
+    })
+
+    it('shows the unsupported line when no provider is chosen', async () => {
+      const { w } = await setup({ saved: { enabled: true } })
+      expect(group(w).find('[data-state="unsupported"]').exists()).toBe(true)
+    })
+
+    it('names the provider and offers a voice select with the default voice', async () => {
+      const { w } = await setup({ saved: GEM, cache: caches() })
+      expect(group(w).text()).toContain(
+        'Listen sends the article’s text to Gemini and uses your key.'
+      )
+      const trigger = group(w).get('[data-action="narration-voice"]')
+      expect(trigger.attributes('dir')).toBe('ltr')
+      expect(trigger.text()).toBe(SPEECH_FACTS.gemini!.defaultVoice)
+    })
+
+    it('lists every voice by name', async () => {
+      const { w } = await setup({ saved: GEM, cache: caches() })
+      group(w)
+        .get('[data-action="narration-voice"]')
+        .element.dispatchEvent(
+          new PointerEvent('pointerdown', { button: 0, pointerType: 'mouse', bubbles: true })
+        )
+      await flushPromises()
+      const names = [...document.querySelectorAll('[role="option"]')].map((n) => n.textContent)
+      expect(names).toEqual([...SPEECH_FACTS.gemini!.voices])
+    })
+
+    it('shows a saved voice and speed', async () => {
+      const { w } = await setup({
+        saved: { ...GEM, narration: { voice: { gemini: 'Puck' }, speed: 1.5 } },
+        cache: caches()
+      })
+      expect(group(w).get('[data-action="narration-voice"]').text()).toBe('Puck')
+      expect(group(w).get('[data-action="narration-speed"]').text()).toBe('1.5×')
+    })
+
+    it('persists a changed voice and pushes it to main', async () => {
+      const { w, bridge, settings } = await setup({ saved: GEM, cache: caches() })
+      group(w)
+        .get('[data-action="narration-voice"]')
+        .element.dispatchEvent(
+          new PointerEvent('pointerdown', { button: 0, pointerType: 'mouse', bubbles: true })
+        )
+      await flushPromises()
+      const option = [...document.querySelectorAll('[role="option"]')].find(
+        (n) => n.textContent === 'Puck'
+      ) as HTMLElement
+      option.click()
+      await flushPromises()
+      expect(settings.state.ai.narration.voice.gemini).toBe('Puck')
+      expect(bridge.setPrefs).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          narration: expect.objectContaining({ voice: { gemini: 'Puck' } })
+        })
+      )
+    })
+
+    it('persists a changed default speed', async () => {
+      const { w, settings } = await setup({ saved: GEM, cache: caches() })
+      expect(group(w).get('[data-action="narration-speed"]').text()).toBe('1×')
+      group(w)
+        .get('[data-action="narration-speed"]')
+        .element.dispatchEvent(
+          new PointerEvent('pointerdown', { button: 0, pointerType: 'mouse', bubbles: true })
+        )
+      await flushPromises()
+      const labels = [...document.querySelectorAll('[role="option"]')].map((n) => n.textContent)
+      expect(labels).toEqual(['1×', '1.25×', '1.5×', '2×'])
+      ;(
+        [...document.querySelectorAll('[role="option"]')].find(
+          (n) => n.textContent === '2×'
+        ) as HTMLElement
+      ).click()
+      await flushPromises()
+      expect(settings.state.ai.narration.speed).toBe(2)
+    })
+
+    it('shows the cache size and clears it with a toast', async () => {
+      const cache = caches()
+      const { w } = await setup({ saved: GEM, cache })
+      expect(group(w).get('[data-state="cache-size"]').text()).toBe('5 MB kept on this computer')
+      await group(w).get('[data-action="clear-narration-cache"]').trigger('click')
+      await flushPromises()
+      expect(cache.clearCache).toHaveBeenCalled()
+      expect(toast.success).toHaveBeenCalledWith('Narration audio cleared')
+      expect(group(w).get('[data-state="cache-size"]').text()).toBe('0 bytes kept on this computer')
+    })
+
+    it('disables the clear button at zero bytes', async () => {
+      const { w } = await setup({ saved: GEM, cache: caches(0) })
+      const button = group(w).get('[data-action="clear-narration-cache"]')
+      expect(button.attributes('aria-disabled')).toBe('true')
+      expect(button.attributes('disabled')).toBeDefined()
+    })
+
+    it('tolerates cache failures without a crash', async () => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      const cache = {
+        cacheInfo: vi.fn(async () => {
+          throw new Error('boom')
+        }),
+        clearCache: vi.fn(async () => undefined)
+      }
+      const { w } = await setup({ saved: GEM, cache })
+      expect(group(w).find('[data-state="cache-size"]').exists()).toBe(false)
+      expect(error).toHaveBeenCalled()
+      error.mockRestore()
+    })
+
+    it('uses no physical left or right utilities', async () => {
+      const { w } = await setup({ saved: GEM, cache: caches() })
+      expect(group(w).html()).not.toMatch(/class="[^"]*\b(pl|pr|ml|mr|left|right|text-left)-/)
+    })
   })
 })

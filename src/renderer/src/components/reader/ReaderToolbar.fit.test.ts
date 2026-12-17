@@ -9,6 +9,7 @@ import { sampleLibraryBackend } from '@/lib/sampleBackend'
 import { useAiStore } from '@/stores/ai'
 import { useAiSummaryStore } from '@/stores/aiSummary'
 import { useLibraryStore } from '@/stores/library'
+import { useNarrationStore } from '@/stores/narration'
 import { useSettingsStore } from '@/stores/settings'
 import { useFullArticleStore } from '@/stores/fullArticle'
 import ReaderToolbar from './ReaderToolbar.vue'
@@ -302,6 +303,107 @@ describe('ReaderToolbar fits its own width', () => {
       const w = await mountFitted({ value: 450 }, { article: long })
       await openMenu(w)
       expect(item('summarise')).toBeNull()
+    })
+  })
+  describe('Listen', () => {
+    let long: Article
+    function aiWith(provider: 'gemini' | 'anthropic' | null): void {
+      if (provider === null) return
+      const settings = useSettingsStore()
+      settings.state.ai.enabled = true
+      settings.state.ai.provider = provider
+      settings.state.ai.models[provider] = 'demo-model'
+      useAiStore().status = {
+        enabled: true,
+        provider,
+        model: 'demo-model',
+        hasKey: { anthropic: true, gemini: true, openai: false, openrouter: false },
+        keychain: 'ok'
+      }
+    }
+    beforeEach(() => {
+      long = {
+        ...article,
+        fullContentHtml: undefined,
+        contentHtml: `<p>${'word '.repeat(400)}</p>`
+      }
+    })
+
+    it('shows its word while the labels fit', async () => {
+      aiWith('gemini')
+      const w = await mountFitted({ value: 700 }, { article: long })
+      expect(labelled(w, 'listen').text()).toBe('Listen')
+    })
+
+    it('drops its word in icon-only mode, keeping its name and a tooltip', async () => {
+      aiWith('gemini')
+      const w = await mountFitted({ value: 550 }, { article: long })
+      const b = labelled(w, 'listen')
+      expect(b.text()).toBe('')
+      expect(b.classes()).toContain('size-8')
+      expect(b.attributes('aria-label')).toBe('Listen')
+      expect(b.attributes('data-state')).toBe('closed')
+    })
+
+    it('moves into More actions as a checkbox item after Summarise', async () => {
+      aiWith('gemini')
+      const w = await mountFitted({ value: 450 }, { article: long })
+      expect(labelled(w, 'listen').exists()).toBe(false)
+      await openMenu(w)
+      const el = item('listen')!
+      expect(el.getAttribute('role')).toBe('menuitemcheckbox')
+      expect(el.textContent).toContain('Listen')
+      expect(el.getAttribute('aria-checked')).toBe('false')
+      expect(el.getAttribute('aria-disabled')).toBeNull()
+      expect(el.previousElementSibling).toBe(item('summarise'))
+    })
+
+    it('presses from the menu and reads on and busy while preparing', async () => {
+      aiWith('gemini')
+      const w = await mountFitted({ value: 450 }, { article: long })
+      const press = vi.spyOn(useNarrationStore(), 'press').mockImplementation(() => {})
+      await openMenu(w)
+      item('listen')!.click()
+      await flushPromises()
+      expect(press).toHaveBeenCalledWith(long)
+      const store = useNarrationStore()
+      store.open = true
+      store.articleId = long.id
+      store.phase = 'preparing'
+      await flushPromises()
+      await openMenu(w)
+      expect(item('listen')!.getAttribute('aria-checked')).toBe('true')
+      expect(item('listen')!.getAttribute('aria-busy')).toBe('true')
+    })
+
+    it('is aria-disabled and inert in the menu when the provider cannot speak', async () => {
+      aiWith('anthropic')
+      const w = await mountFitted({ value: 450 }, { article: long })
+      const press = vi.spyOn(useNarrationStore(), 'press')
+      await openMenu(w)
+      expect(item('listen')!.getAttribute('aria-disabled')).toBe('true')
+      item('listen')!.click()
+      await flushPromises()
+      expect(press).not.toHaveBeenCalled()
+    })
+
+    it('has no menu item when it is not offered', async () => {
+      const w = await mountFitted({ value: 450 }, { article: long })
+      await openMenu(w)
+      expect(item('listen')).toBeNull()
+    })
+
+    it('re-measures when it appears', async () => {
+      // Listen adds 120 of width once it is on the bar.
+      const room = { value: 650 }
+      const w = await mountFitted(room, { article: long }, () =>
+        mounted[mounted.length - 1]?.find('[data-action="listen"]').exists() ? 120 : 0
+      )
+      expect(labelled(w, 'open-original').text()).toBe('Open in browser')
+      aiWith('gemini')
+      await flushPromises()
+      expect(labelled(w, 'listen').exists()).toBe(true)
+      expect(labelled(w, 'open-original').text()).toBe('')
     })
   })
 })

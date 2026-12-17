@@ -641,3 +641,423 @@ runConnectionContract(
   }),
   'AI transport'
 )
+
+describe('getJson per-call options: maxBytes and timeoutMs', () => {
+  afterEach(() => vi.useRealTimers())
+
+  const URL_ = 'https://generativelanguage.googleapis.com/v1beta/interactions'
+  const MiB = 1024 * 1024
+  const SENTINEL = 'SENTINEL-HEADER-VALUE-7f3a9c'
+  const speech = (): HttpRequest => ({
+    method: 'POST',
+    url: URL_,
+    headers: { 'x-goog-api-key': SENTINEL, 'content-type': 'application/json' },
+    body: '{"input":"hello"}'
+  })
+
+  const replyWith = (status: number, parts: Uint8Array[]): Send => {
+    return async () => ({
+      status,
+      body: (async function* () {
+        for (const p of parts) yield p
+      })(),
+      close: () => {}
+    })
+  }
+
+  /** An endless body of `chunk`-sized pieces; counts what was pulled from it. */
+  function endless(chunk: number) {
+    const piece = new Uint8Array(chunk).fill(32)
+    let pulled = 0
+    let closed = false
+    const send: Send = async () => ({
+      status: 200,
+      body: (async function* () {
+        for (;;) {
+          pulled += piece.byteLength
+          yield piece
+        }
+      })(),
+      close: () => (closed = true)
+    })
+    return { send, pulled: () => pulled, isClosed: () => closed }
+  }
+
+  /** A send that never answers until its signal fires. */
+  const silent: Send = (_req, signal) =>
+    new Promise((_resolve, reject) => {
+      if (signal.aborted) reject(new Error('aborted'))
+      signal.addEventListener('abort', () => reject(new Error('aborted')), { once: true })
+    })
+
+  /** A 6 MB-ish JSON body like a Gemini speech reply: base64 audio inside JSON. */
+  const bigJson = (bytes: number): Uint8Array => {
+    const head = '{"steps":[{"content":[{"type":"audio","data":"'
+    const tail = '"}]}]}'
+    return enc.encode(head + 'A'.repeat(bytes - head.length - tail.length) + tail)
+  }
+
+  it('returns parsed JSON for a ~6 MB body with a 16 MiB cap', async () => {
+    const body = bigJson(6_000_000)
+    const t = createTransport({ send: replyWith(200, [body.subarray(0, 1e6), body.subarray(1e6)]) })
+    const res = await t.getJson(speech(), undefined, { maxBytes: 16 * MiB, timeoutMs: 90_000 })
+    expect(res.status).toBe(200)
+    const json = res.json as { steps: { content: { type: string; data: string }[] }[] }
+    expect(json.steps[0].content[0].type).toBe('audio')
+    expect(json.steps[0].content[0].data).toHaveLength(6_000_000 - 52)
+  })
+
+  it('accepts a body over the default 8 MiB only when maxBytes allows it', async () => {
+    const body = bigJson(10 * MiB)
+    const fails = await caught(createTransport({ send: replyWith(200, [body]) }).getJson(speech()))
+    expect((fails as TransportFailure).error).toEqual({ code: 'too-large' })
+    const ok = await createTransport({ send: replyWith(200, [body]) }).getJson(
+      speech(),
+      undefined,
+      { maxBytes: 16 * MiB }
+    )
+    expect(ok.status).toBe(200)
+  })
+
+  it('fails too-large over maxBytes, accepts exactly maxBytes, and reads no further', async () => {
+    const at = enc.encode(`{"a":"${'x'.repeat(100 - 8)}"}`)
+    expect(at.byteLength).toBe(100)
+    const exact = await createTransport({ send: replyWith(200, [at]) }).getJson(
+      speech(),
+      undefined,
+      {
+        maxBytes: 100
+      }
+    )
+    expect(exact.json).toEqual({ a: 'x'.repeat(92) })
+
+    const e = await caught(
+      createTransport({ send: replyWith(200, [at, enc.encode(' ')]) }).getJson(
+        speech(),
+        undefined,
+        {
+          maxBytes: 100
+        }
+      )
+    )
+    expect(e).toBeInstanceOf(TransportFailure)
+    expect((e as TransportFailure).error).toEqual({ code: 'too-large' })
+
+    const src = endless(64 * 1024)
+    const cut = await caught(
+      createTransport({ send: src.send }).getJson(speech(), undefined, { maxBytes: MiB })
+    )
+    expect((cut as TransportFailure).error).toEqual({ code: 'too-large' })
+    expect(src.pulled()).toBeLessThanOrEqual(MiB + 64 * 1024)
+    expect(src.isClosed()).toBe(true)
+  })
+
+  it('times out after timeoutMs, not the default 30 s, when the reply is slow', async () => {
+    vi.useFakeTimers()
+    let settled = false
+    const result = caught(
+      createTransport({ send: silent }).getJson(speech(), undefined, { timeoutMs: 90_000 })
+    ).finally(() => (settled = true))
+    await vi.advanceTimersByTimeAsync(89_999)
+    expect(settled).toBe(false)
+    await vi.advanceTimersByTimeAsync(2)
+    const e = (await result) as TransportFailure
+    expect(e).toBeInstanceOf(TransportFailure)
+    expect(e.error).toEqual({ code: 'timeout' })
+  })
+
+  it('a shorter timeoutMs fires before the default', async () => {
+    vi.useFakeTimers()
+    const result = caught(
+      createTransport({ send: silent }).getJson(speech(), undefined, { timeoutMs: 1_000 })
+    )
+    await vi.advanceTimersByTimeAsync(1_001)
+    expect(((await result) as TransportFailure).error).toEqual({ code: 'timeout' })
+  })
+
+  it('timeoutMs bounds the whole reply, even while bytes keep arriving', async () => {
+    vi.useFakeTimers()
+    let closed = false
+    const trickle: Send = async (_req, signal) => ({
+      status: 200,
+      body: (async function* () {
+        yield enc.encode('{"a":"')
+        for (;;) {
+          await new Promise<void>((resolve, reject) => {
+            const timer = setTimeout(resolve, 1_000)
+            signal.addEventListener(
+              'abort',
+              () => {
+                clearTimeout(timer)
+                reject(new Error('aborted'))
+              },
+              { once: true }
+            )
+          })
+          yield enc.encode('x')
+        }
+      })(),
+      close: () => (closed = true)
+    })
+    let settled = false
+    const result = caught(
+      createTransport({ send: trickle }).getJson(speech(), undefined, { timeoutMs: 5_000 })
+    ).finally(() => (settled = true))
+    await vi.advanceTimersByTimeAsync(4_999)
+    expect(settled).toBe(false)
+    await vi.advanceTimersByTimeAsync(2)
+    expect(((await result) as TransportFailure).error).toEqual({ code: 'timeout' })
+    expect(closed).toBe(true)
+  })
+
+  it('a caller abort ends the request at once with an AbortError and no data', async () => {
+    vi.useFakeTimers()
+    let closed = false
+    const hang: Send = async (_req, signal) => ({
+      status: 200,
+      body: (async function* () {
+        yield enc.encode('{"partial":')
+        await new Promise<void>((_resolve, reject) => {
+          signal.addEventListener('abort', () => reject(new Error('aborted')), { once: true })
+        })
+      })(),
+      close: () => (closed = true)
+    })
+    const controller = new AbortController()
+    const result = caught(
+      createTransport({ send: hang }).getJson(speech(), controller.signal, {
+        maxBytes: 16 * MiB,
+        timeoutMs: 90_000
+      })
+    )
+    await vi.advanceTimersByTimeAsync(10)
+    controller.abort()
+    const e = (await result) as Error
+    expect(e.name).toBe('AbortError')
+    expect(e).not.toBeInstanceOf(TransportFailure)
+    expect(e).not.toHaveProperty('json')
+    expect(closed).toBe(true)
+  })
+
+  it('an abort before the call rejects with an AbortError without waiting', async () => {
+    const controller = new AbortController()
+    controller.abort()
+    const e = (await caught(
+      createTransport({ send: silent }).getJson(speech(), controller.signal, { timeoutMs: 90_000 })
+    )) as Error
+    expect(e.name).toBe('AbortError')
+  })
+
+  it.each([
+    ['NaN', Number.NaN],
+    ['negative', -1],
+    ['zero', 0],
+    ['Infinity', Number.POSITIVE_INFINITY],
+    ['a string', '1000000'],
+    ['null', null]
+  ])('falls back to the default maxBytes for %s', async (_name, bad) => {
+    const opts = { maxBytes: bad as unknown as number }
+    const limits = { maxJsonBytes: 100 }
+    const at = enc.encode(`{"a":"${'x'.repeat(92)}"}`)
+    const ok = await createTransport({ limits, send: replyWith(200, [at]) }).getJson(
+      speech(),
+      undefined,
+      opts
+    )
+    expect(ok.status).toBe(200)
+    const e = await caught(
+      createTransport({ limits, send: replyWith(200, [at, enc.encode(' ')]) }).getJson(
+        speech(),
+        undefined,
+        opts
+      )
+    )
+    expect((e as TransportFailure).error).toEqual({ code: 'too-large' })
+  })
+
+  it.each([
+    ['NaN', Number.NaN],
+    ['negative', -5],
+    ['zero', 0],
+    ['Infinity', Number.POSITIVE_INFINITY],
+    ['a string', '90000']
+  ])('falls back to the default timeout for %s', async (_name, bad) => {
+    vi.useFakeTimers()
+    let settled = false
+    const result = caught(
+      createTransport({ limits: { jsonMs: 2_000 }, send: silent }).getJson(speech(), undefined, {
+        timeoutMs: bad as unknown as number
+      })
+    ).finally(() => (settled = true))
+    await vi.advanceTimersByTimeAsync(1_999)
+    expect(settled).toBe(false)
+    await vi.advanceTimersByTimeAsync(2)
+    expect(((await result) as TransportFailure).error).toEqual({ code: 'timeout' })
+  })
+
+  it('clamps maxBytes to 32 MiB, so a huge value cannot remove the cap', async () => {
+    const src = endless(MiB)
+    const e = await caught(
+      createTransport({ send: src.send }).getJson(speech(), undefined, {
+        maxBytes: Number.MAX_SAFE_INTEGER
+      })
+    )
+    expect((e as TransportFailure).error).toEqual({ code: 'too-large' })
+    expect(src.pulled()).toBeLessThanOrEqual(33 * MiB)
+    expect(src.pulled()).toBeGreaterThan(32 * MiB)
+  })
+
+  it('clamps timeoutMs to 5 minutes, so a huge value cannot remove the limit', async () => {
+    vi.useFakeTimers()
+    let settled = false
+    const result = caught(
+      createTransport({ send: silent }).getJson(speech(), undefined, { timeoutMs: 24 * 3_600_000 })
+    ).finally(() => (settled = true))
+    await vi.advanceTimersByTimeAsync(5 * 60_000 - 1)
+    expect(settled).toBe(false)
+    await vi.advanceTimersByTimeAsync(2)
+    expect(((await result) as TransportFailure).error).toEqual({ code: 'timeout' })
+  })
+
+  it('passes a POST and its body through to send unchanged', async () => {
+    let seen: HttpRequest | undefined
+    const send: Send = async (req) => {
+      seen = req
+      return {
+        status: 200,
+        body: (async function* () {
+          yield enc.encode('{"ok":true}')
+        })(),
+        close: () => {}
+      }
+    }
+    const req = speech()
+    const res = await createTransport({ send }).getJson(req, undefined, { maxBytes: 16 * MiB })
+    expect(res).toEqual({ status: 200, json: { ok: true } })
+    expect(seen).toEqual({
+      method: 'POST',
+      url: URL_,
+      headers: { 'x-goog-api-key': SENTINEL, 'content-type': 'application/json' },
+      body: '{"input":"hello"}'
+    })
+  })
+
+  it('sends a POST body over the network through getJson', async () => {
+    const agent = new MockAgent()
+    agent.disableNetConnect()
+    let body: unknown
+    agent
+      .get('https://generativelanguage.googleapis.com')
+      .intercept({ path: '/v1beta/interactions', method: 'POST' })
+      .reply(200, (opts) => {
+        body = opts.body
+        return { done: true }
+      })
+    try {
+      const res = await createTransport({ dispatcher: agent }).getJson(speech(), undefined, {
+        maxBytes: 16 * MiB,
+        timeoutMs: 90_000
+      })
+      expect(res).toEqual({ status: 200, json: { done: true } })
+      expect(body).toBe('{"input":"hello"}')
+    } finally {
+      await agent.close()
+    }
+  })
+
+  it('still refuses a host outside the allow-list, with options', async () => {
+    const send = vi.fn()
+    for (const url of ['https://example.com/x', 'http://generativelanguage.googleapis.com/x']) {
+      const e = await caught(
+        createTransport({ send: send as unknown as Send }).getJson(
+          { ...speech(), url },
+          undefined,
+          { maxBytes: 16 * MiB, timeoutMs: 90_000 }
+        )
+      )
+      expect((e as TransportFailure).error).toEqual({ code: 'not-web-address' })
+    }
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  it('still never follows a redirect, with options', async () => {
+    const agent = new MockAgent()
+    agent.disableNetConnect()
+    agent
+      .get('https://generativelanguage.googleapis.com')
+      .intercept({ path: '/v1beta/interactions', method: 'POST' })
+      .reply(307, '', { headers: { location: 'https://evil.test/steal' } })
+    try {
+      const e = await caught(
+        createTransport({ dispatcher: agent }).getJson(speech(), undefined, { maxBytes: 16 * MiB })
+      )
+      expect(e).toBeInstanceOf(TransportHttpError)
+      expect((e as TransportHttpError).status).toBe(307)
+    } finally {
+      await agent.close()
+    }
+  })
+
+  describe('never puts a request header in an error', () => {
+    const opts = { maxBytes: 1_000, timeoutMs: 5_000 }
+
+    it('too-large', async () => {
+      const e = await caught(
+        createTransport({ send: replyWith(200, [new Uint8Array(1_001)]) }).getJson(
+          speech(),
+          undefined,
+          opts
+        )
+      )
+      expect((e as TransportFailure).error).toEqual({ code: 'too-large' })
+      expect(everything(e)).not.toContain(SENTINEL)
+    })
+
+    it('timeout', async () => {
+      vi.useFakeTimers()
+      const result = caught(createTransport({ send: silent }).getJson(speech(), undefined, opts))
+      await vi.advanceTimersByTimeAsync(5_001)
+      const e = await result
+      expect((e as TransportFailure).error).toEqual({ code: 'timeout' })
+      expect(everything(e)).not.toContain(SENTINEL)
+    })
+
+    it('http error', async () => {
+      const e = await caught(
+        createTransport({ send: replyWith(500, [enc.encode('{"error":"boom"}')]) }).getJson(
+          speech(),
+          undefined,
+          opts
+        )
+      )
+      expect(e).toBeInstanceOf(TransportHttpError)
+      expect((e as TransportHttpError).status).toBe(500)
+      expect(everything(e)).not.toContain(SENTINEL)
+    })
+
+    it('network, even when the underlying error names the header', async () => {
+      const send: Send = async (req) => {
+        throw new Error(`socket hang up sending ${JSON.stringify(req.headers)}`)
+      }
+      const e = await caught(createTransport({ send }).getJson(speech(), undefined, opts))
+      expect((e as TransportFailure).error).toEqual({ code: 'network' })
+      expect(everything(e)).not.toContain(SENTINEL)
+
+      const agent = new MockAgent()
+      agent.disableNetConnect()
+      agent
+        .get('https://generativelanguage.googleapis.com')
+        .intercept({ path: '/v1beta/interactions', method: 'POST' })
+        .replyWithError(new Error(`connect refused with ${SENTINEL}`))
+      try {
+        const n = await caught(
+          createTransport({ dispatcher: agent }).getJson(speech(), undefined, opts)
+        )
+        expect((n as TransportFailure).error).toEqual({ code: 'network' })
+        expect(everything(n)).not.toContain(SENTINEL)
+      } finally {
+        await agent.close()
+      }
+    })
+  })
+})

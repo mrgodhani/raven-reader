@@ -7,6 +7,7 @@ import { sampleLibraryBackend } from '@/lib/sampleBackend'
 import { useAiStore } from '@/stores/ai'
 import { useAiSummaryStore } from '@/stores/aiSummary'
 import { useAiDigestStore } from '@/stores/aiDigest'
+import { useNarrationStore } from '@/stores/narration'
 import { useLibraryStore } from '@/stores/library'
 import { useSettingsStore } from '@/stores/settings'
 import { useSyncStore } from '@/stores/sync'
@@ -18,6 +19,8 @@ import {
   parseAiParam,
   parseFullParam,
   parseLangParam,
+  parseNarrateErrorParam,
+  parseNarrateParam,
   parseSummaryErrorParam,
   parseSummaryParam,
   parseRefreshParam,
@@ -199,6 +202,98 @@ describe('?summary= in applyPreviewParams', () => {
     const b = await open(`?select=${ID}&summary=bogus`)
     expect(useAiSummaryStore(b).stateFor(ID).phase).toBe('idle')
     expect(useAiStore(b).ready).toBe(false)
+  })
+})
+
+describe('?narrate= in applyPreviewParams', () => {
+  const ID = 'margins-quiet-return'
+  async function open(query: string) {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    await useSettingsStore(pinia).init(createMemoryBackend())
+    await useLibraryStore(pinia).init(await sampleLibraryBackend())
+    await applyPreviewParams(pinia, query)
+    await flushPromises()
+    return pinia
+  }
+
+  it('reads the eight states and nothing else', () => {
+    for (const s of [
+      'preparing',
+      'playing',
+      'paused',
+      'buffering',
+      'error',
+      'truncated',
+      'done',
+      'unsupported'
+    ])
+      expect(parseNarrateParam(`?narrate=${s}`)).toBe(s)
+    expect(parseNarrateParam('?narrate=idle')).toBeNull()
+    expect(parseNarrateParam('?theme=dark')).toBeNull()
+  })
+
+  it('reads an error code, falling back to ai-rate-limit', () => {
+    expect(parseNarrateErrorParam('?narrateerror=ai-quota')).toBe('ai-quota')
+    expect(parseNarrateErrorParam('?narrateerror=timeout')).toBe('timeout')
+    expect(parseNarrateErrorParam('?narrateerror=http')).toBe('ai-rate-limit')
+    expect(parseNarrateErrorParam('?narrateerror=sync-auth')).toBe('ai-rate-limit')
+    expect(parseNarrateErrorParam('')).toBe('ai-rate-limit')
+  })
+
+  it.each([
+    ['preparing', 'preparing'],
+    ['playing', 'playing'],
+    ['paused', 'paused'],
+    ['buffering', 'preparing'],
+    ['error', 'error'],
+    ['truncated', 'playing'],
+    ['done', 'playing']
+  ] as const)('%s opens the dock in phase %s with Gemini ready', async (state, phase) => {
+    const pinia = await open(`?select=${ID}&narrate=${state}`)
+    const narration = useNarrationStore(pinia)
+    expect(narration).toMatchObject({ open: true, phase, articleId: ID })
+    expect(useAiStore(pinia).ready).toBe(true)
+    expect(useAiStore(pinia).provider).toBe('gemini')
+    if (state !== 'preparing') {
+      expect(narration.meta).toEqual({
+        provider: 'gemini',
+        model: 'gemini-3.8-flash-tts',
+        voice: 'Kore'
+      })
+    }
+  })
+
+  it('error names the code from narrateerror', async () => {
+    const pinia = await open(`?select=${ID}&narrate=error&narrateerror=ai-quota`)
+    expect(useNarrationStore(pinia).error).toEqual({ code: 'ai-quota' })
+    const dflt = await open(`?select=${ID}&narrate=error`)
+    expect(useNarrationStore(dflt).error).toEqual({ code: 'ai-rate-limit' })
+  })
+
+  it('unsupported makes AI ready on a provider that cannot speak, with no dock', async () => {
+    const pinia = await open(`?select=${ID}&narrate=unsupported`)
+    const ai = useAiStore(pinia)
+    expect(ai.ready).toBe(true)
+    expect(ai.provider).toBe('anthropic')
+    const narration = useNarrationStore(pinia)
+    expect(narration.open).toBe(false)
+    const article = (await useLibraryStore(pinia).getArticle(ID))!
+    expect(narration.available(article)).toBe('unsupported')
+  })
+
+  it('does nothing without select or with an unknown value', async () => {
+    const a = await open('?narrate=playing')
+    expect(useAiStore(a).ready).toBe(false)
+    const b = await open(`?select=${ID}&narrate=bogus`)
+    expect(useNarrationStore(b).open).toBe(false)
+    expect(useAiStore(b).ready).toBe(false)
+  })
+
+  it('the seeded article can be listened to (Listen is ready, not hidden)', async () => {
+    const pinia = await open(`?select=${ID}&narrate=paused`)
+    const article = (await useLibraryStore(pinia).getArticle(ID))!
+    expect(useNarrationStore(pinia).available(article)).toBe('ready')
   })
 })
 

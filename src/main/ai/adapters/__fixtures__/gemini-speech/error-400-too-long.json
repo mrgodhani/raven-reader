@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": 400,
+    "message": "The input token count (40000) exceeds the maximum number of tokens allowed (32000).",
+    "status": "INVALID_ARGUMENT"
+  }
+}

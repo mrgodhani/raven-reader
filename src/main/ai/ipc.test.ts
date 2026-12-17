@@ -328,7 +328,8 @@ describe('cancelling', () => {
       enabled: true,
       provider: 'openai',
       models: { openai: 'gpt-5-mini' },
-      outputLanguage: 'article'
+      outputLanguage: 'article',
+      narration: { voice: {}, speed: 1 }
     })
     await new Promise((resolve) => setTimeout(resolve, 400))
     expect(r.events.some((e) => e.type === 'done')).toBe(true)

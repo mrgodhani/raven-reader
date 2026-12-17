@@ -1,0 +1,22 @@
+{
+  "id": "v1_interaction_0123456789",
+  "object": "interaction",
+  "model": "gemini-3.8-flash-tts",
+  "status": "completed",
+  "steps": [
+    {
+      "type": "model_output",
+      "content": [
+        {
+          "type": "audio",
+          "mime_type": "audio/wav",
+          "data": "__WAV_BASE64__"
+        }
+      ]
+    }
+  ],
+  "usage": {
+    "total_input_tokens": 12,
+    "total_output_tokens": 30
+  }
+}

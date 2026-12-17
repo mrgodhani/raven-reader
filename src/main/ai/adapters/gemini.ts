@@ -1,9 +1,11 @@
-// Gemini: models.list and streamGenerateContent (alt=sse). https://ai.google.dev/api
+// Gemini: models.list, streamGenerateContent (alt=sse) and speech through the Interactions API.
+// https://ai.google.dev/api
 import { PROVIDER_INFO } from '../../../shared/ai/providers'
 import type { AiModel } from '../../../shared/ai/types'
+import { wavSeconds } from '../../../shared/ai/wav'
 import type { CodedError } from '../../../shared/errors'
 import { TOO_LONG, asNumber, asString, httpError, isRecord, parseData, type Json } from './shared'
-import type { ProviderAdapter, StreamOutput, StreamStep } from './types'
+import type { ProviderAdapter, SpeechResult, StreamOutput, StreamStep } from './types'
 
 const HOST = PROVIDER_INFO.gemini.host
 
@@ -13,6 +15,36 @@ const headers = (key: string): Record<string, string> => ({ 'x-goog-api-key': ke
 const EXCLUDED_FAMILY = /embed|image|audio|tts|live|imagen|veo|aqa|robotics|lyria/i
 
 const REFUSAL_FINISH = new Set(['SAFETY', 'PROHIBITED_CONTENT', 'BLOCKLIST', 'SPII'])
+
+/** The largest audio reply accepted, decoded, and the base64 length that holds it. */
+const MAX_AUDIO_BYTES = 16 * 1024 * 1024
+const MAX_AUDIO_BASE64 = Math.ceil(MAX_AUDIO_BYTES / 3) * 4
+const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/
+const MIN_SPEECH_SECONDS = 1
+
+const noAudio = (): SpeechResult => ({ ok: false, error: { code: 'ai-empty' } })
+
+/** The `data` of the first audio item in a model_output step, if there is one. */
+function firstAudio(json: unknown): unknown {
+  if (!isRecord(json) || !Array.isArray(json.steps)) return undefined
+  for (const step of json.steps) {
+    if (!isRecord(step) || step.type !== 'model_output' || !Array.isArray(step.content)) continue
+    for (const item of step.content) {
+      if (isRecord(item) && item.type === 'audio') return item.data
+    }
+  }
+  return undefined
+}
+
+/** Standard, padded, canonical base64 only: no whitespace, URL-safe letters or stray bits. */
+function decodeBase64(data: unknown): Uint8Array | null {
+  if (typeof data !== 'string' || data.length === 0 || data.length > MAX_AUDIO_BASE64) return null
+  if (data.length % 4 !== 0 || !BASE64.test(data)) return null
+  const bytes = Buffer.from(data, 'base64')
+  if (bytes.length > MAX_AUDIO_BYTES || bytes.toString('base64') !== data) return null
+  // A copy, so the result never shares Node's buffer pool and crosses IPC as a plain Uint8Array.
+  return new Uint8Array(bytes)
+}
 
 function errorFrom(status: number, body: unknown): CodedError {
   const error = isRecord(body) && isRecord(body.error) ? body.error : {}
@@ -131,5 +163,30 @@ export const gemini: ProviderAdapter = {
     return steps.length === 0 ? { type: 'skip' } : steps
   },
 
-  mapError: errorFrom
+  mapError: errorFrom,
+
+  speechRequest(key, model, req) {
+    return {
+      method: 'POST',
+      url: `https://${HOST}/v1beta/interactions`,
+      headers: { ...headers(key), 'content-type': 'application/json' },
+      body: JSON.stringify({
+        model,
+        input: [{ type: 'user_input', content: [{ type: 'text', text: req.text }] }],
+        response_format: { type: 'audio' },
+        generation_config: { speech_config: [{ voice: req.voice }] }
+      })
+    }
+  },
+
+  parseSpeech(json): SpeechResult {
+    try {
+      const wav = decodeBase64(firstAudio(json))
+      if (!wav) return noAudio()
+      const seconds = wavSeconds(wav)
+      return seconds !== null && seconds >= MIN_SPEECH_SECONDS ? { ok: true, wav } : noAudio()
+    } catch {
+      return noAudio()
+    }
+  }
 }

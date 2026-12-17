@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { toast } from 'vue-sonner'
 import { CircleCheck, ExternalLink, Info, KeyRound } from '@lucide/vue'
 import { PROVIDER_INFO } from '@shared/ai/providers'
+import { NARRATION_SPEEDS, SPEECH_FACTS, canSpeak } from '@shared/ai/narration'
 import { suggestModel } from '@shared/ai/models'
 import { AI_PROVIDERS, isAiProvider, type AiProvider } from '@shared/ai/types'
 import { errorMessage } from '@shared/errors'
@@ -100,6 +102,53 @@ const testTime = computed(() =>
         maximumFractionDigits: 1
       })
 )
+// Listen: the voice and speed belong to a provider that can speak; the cache is main's.
+const speech = computed(() =>
+  canSpeak(provider.value) ? (SPEECH_FACTS[provider.value] ?? null) : null
+)
+const voice = computed(() =>
+  provider.value && speech.value
+    ? (ai.narration.voice[provider.value] ?? speech.value.defaultVoice)
+    : ''
+)
+const speedLabel = (rate: number): string =>
+  t('reader.player.speedValue', { rate: format.value.number(rate) })
+function pickVoice(value: unknown): void {
+  if (provider.value && typeof value === 'string' && speech.value?.voices.includes(value))
+    ai.setNarrationVoice(provider.value, value)
+}
+function pickSpeed(value: unknown): void {
+  const rate = Number(value)
+  const found = NARRATION_SPEEDS.find((s) => s === rate)
+  if (found !== undefined) ai.setNarrationSpeed(found)
+}
+
+const cacheBytes = ref<number | null>(null)
+async function loadCache(): Promise<void> {
+  try {
+    cacheBytes.value = (await bridge().narration.cacheInfo()).bytes
+  } catch (error) {
+    console.error('Could not read the narration cache size', error)
+    cacheBytes.value = null
+  }
+}
+async function clearCache(): Promise<void> {
+  try {
+    await bridge().narration.clearCache()
+    toast.success(t('settings.ai.narration.cleared'))
+  } catch (error) {
+    console.error('Could not clear the narration cache', error)
+  }
+  await loadCache()
+}
+watch(
+  () => speech.value !== null && enabled.value,
+  (show) => {
+    if (show) void loadCache()
+  },
+  { immediate: true }
+)
+
 const interfaceLanguage = computed(() =>
   isPseudoCode(uiLocale.value) ? 'English' : localeInfo(uiLocale.value as LocaleCode).endonym
 )
@@ -347,6 +396,88 @@ const interfaceLanguage = computed(() =>
               <SelectItem value="article">{{ t('settings.ai.language.article') }}</SelectItem>
             </SelectContent>
           </Select>
+        </SettingsGroup>
+
+        <SettingsGroup :title="t('settings.ai.narration.title')" data-group="listen">
+          <template v-if="speech && provider && info">
+            <p class="text-[13px] leading-relaxed text-muted-foreground">
+              {{ t('settings.ai.narration.description', { provider: info.name }) }}
+            </p>
+            <div class="mt-4 grid gap-4">
+              <div class="grid gap-1.5">
+                <span id="listen-voice" class="text-[13px] font-medium">{{
+                  t('settings.ai.narration.voice')
+                }}</span>
+                <Select :model-value="voice" @update:model-value="pickVoice">
+                  <SelectTrigger
+                    size="sm"
+                    dir="ltr"
+                    class="w-full max-w-sm"
+                    data-action="narration-voice"
+                    aria-labelledby="listen-voice"
+                    ><SelectValue
+                  /></SelectTrigger>
+                  <SelectContent dir="ltr">
+                    <SelectItem v-for="v in speech.voices" :key="v" :value="v">{{ v }}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div class="grid gap-1.5">
+                <span id="listen-speed" class="text-[13px] font-medium">{{
+                  t('settings.ai.narration.speed')
+                }}</span>
+                <Select :model-value="String(ai.narration.speed)" @update:model-value="pickSpeed">
+                  <SelectTrigger
+                    size="sm"
+                    class="w-full max-w-sm"
+                    data-action="narration-speed"
+                    aria-labelledby="listen-speed"
+                    ><SelectValue
+                  /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem v-for="s in NARRATION_SPEEDS" :key="s" :value="String(s)">{{
+                      speedLabel(s)
+                    }}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <span class="min-w-0">
+                  <span class="block text-[13px] font-medium">{{
+                    t('settings.ai.narration.cache')
+                  }}</span>
+                  <span
+                    v-if="cacheBytes !== null"
+                    class="block text-[13px] text-muted-foreground tabular-nums"
+                    data-state="cache-size"
+                    >{{
+                      t('settings.ai.narration.cacheSize', {
+                        size: format.fileSize(cacheBytes)
+                      })
+                    }}</span
+                  >
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  data-action="clear-narration-cache"
+                  :aria-disabled="!cacheBytes"
+                  :disabled="!cacheBytes"
+                  @click="clearCache"
+                >
+                  {{ t('settings.ai.narration.clearCache') }}
+                </Button>
+              </div>
+            </div>
+          </template>
+          <p
+            v-else
+            class="text-[13px] leading-relaxed text-muted-foreground"
+            data-state="unsupported"
+          >
+            {{ t('settings.ai.narration.unsupported') }}
+          </p>
         </SettingsGroup>
       </template>
 

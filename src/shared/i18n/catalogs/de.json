@@ -125,7 +125,9 @@
     "proxy-config": "Ihre Proxy-Einstellungen sind unvollständig oder werden nicht unterstützt. Prüfen Sie sie und versuchen Sie es erneut.",
     "update-signature": "Das Update hat die Sicherheitsprüfung nicht bestanden, daher hat Raven es nicht installiert.",
     "update-disk": "Raven konnte das Update nicht speichern. Prüfen Sie, ob genug Speicherplatz frei ist und Raven in den Ordner schreiben darf, in dem es installiert ist.",
-    "update-failed": "Beim Update ist etwas schiefgegangen. Versuchen Sie es später erneut."
+    "update-failed": "Beim Update ist etwas schiefgegangen. Versuchen Sie es später erneut.",
+    "speech-unsupported": "Dieser Anbieter kann nicht vorlesen. Wählen Sie in den Einstellungen Gemini, um Zuhören zu nutzen.",
+    "no-text": "Es gibt keinen Text zum Vorlesen."
   },
   "shell": {
     "sidebar": {
@@ -546,7 +548,18 @@
         "interface": "Ihre Oberflächensprache ({language})",
         "article": "Die Sprache des jeweiligen Artikels"
       },
-      "desktopOnly": "KI braucht die Desktop-App, weil Schlüssel im System-Schlüsselbund aufbewahrt werden."
+      "desktopOnly": "KI braucht die Desktop-App, weil Schlüssel im System-Schlüsselbund aufbewahrt werden.",
+      "narration": {
+        "title": "Zuhören",
+        "description": "Zuhören sendet den Text des Artikels an {provider} und verwendet Ihren Schlüssel.",
+        "voice": "Stimme",
+        "speed": "Standardgeschwindigkeit",
+        "cache": "Vorlesen-Audio",
+        "cacheSize": "{size} auf diesem Computer gespeichert",
+        "clearCache": "Vorlesen-Audio löschen",
+        "cleared": "Vorlesen-Audio gelöscht",
+        "unsupported": "Zuhören funktioniert mit Gemini. Wählen Sie oben Gemini, um es zu nutzen."
+      }
     },
     "about": {
       "description": "Ihre Version von Raven Reader und wie sie aktuell bleibt.",
@@ -609,6 +622,8 @@
       "bionicTip": "Bionisches Lesen für diesen Artikel",
       "fullArticle": "Vollständiger Artikel",
       "summarise": "Zusammenfassen",
+      "listen": "Zuhören",
+      "listenUnavailable": "Zuhören braucht Gemini. Wählen Sie es in den Einstellungen.",
       "share": "Teilen",
       "emailLink": "Link per E-Mail",
       "more": "Mehr…",
@@ -643,6 +658,17 @@
       "position": "Wiedergabeposition",
       "audioError": "Diese Folge konnte nicht abgespielt werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
       "videoError": "Dieses Video konnte nicht abgespielt werden. Öffnen Sie den Artikel, um es auf der Website anzusehen."
+    },
+    "listen": {
+      "region": "Zuhören",
+      "preparing": "Audio wird vorbereitet…",
+      "voicedBy": "Gesprochen von {provider} · {model}",
+      "firstPartOnly": "nur der erste Teil",
+      "stoppedAtLimit": "Raven hat den ersten Teil dieses Artikels vorgelesen und dort aufgehört.",
+      "ready": "Audio bereit",
+      "retry": "Erneut versuchen",
+      "openAiSettings": "KI-Einstellungen öffnen",
+      "close": "Player schließen"
     }
   },
   "catchUp": {
