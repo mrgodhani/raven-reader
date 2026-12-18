@@ -77,6 +77,16 @@ describe('ArticleView', () => {
     const w = mount(ArticleView, { props: { article, feed } })
     expect(srcs(w.html(), 'https://img.example/lead.jpg')).toBe(1)
   })
+
+  it('does not repeat the lead image when the body writes its address differently', () => {
+    const article = {
+      ...base,
+      thumbnail: 'https://img.example/lead.jpg?w=1200',
+      contentHtml: '<p><img src="//img.example/lead.jpg?w=640&amp;q=80" alt=""></p><p>Body</p>'
+    }
+    const w = mount(ArticleView, { props: { article, feed } })
+    expect(w.html().match(/img\.example\/lead\.jpg/g)).toHaveLength(1)
+  })
 })
 
 describe('ArticleView media', () => {
