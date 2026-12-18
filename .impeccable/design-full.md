@@ -46,6 +46,10 @@ colors:
   syntax-title-dark: "#d69be0"
   syntax-comment-light: "#63666d"
   syntax-comment-dark: "#8b9099"
+  diff-addition-light: "#1f7a45"
+  diff-addition-dark: "#3fb96b"
+  diff-deletion-light: "#c4262c"
+  diff-deletion-dark: "#f05252"
 typography:
   headline:
     fontFamily: "Inter Variable, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
