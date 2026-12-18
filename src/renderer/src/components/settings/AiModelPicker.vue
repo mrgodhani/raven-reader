@@ -99,7 +99,7 @@ function choose(id: unknown): void {
                 <span dir="auto" class="truncate text-[13px]">{{ m.name }}</span>
                 <span
                   v-if="m.id === suggested"
-                  class="shrink-0 rounded-full bg-accent px-1.5 py-px text-[11px] text-accent-foreground"
+                  class="shrink-0 rounded-full bg-accent px-1.5 py-px text-[12px] text-accent-foreground"
                   >{{ t('settings.ai.model.suggested') }}</span
                 >
               </span>

@@ -475,4 +475,9 @@
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
+
+  /* The busy spinner is state, not decoration: squeezed to 0.01ms it strobes. */
+  .animate-spin {
+    animation-duration: 1s !important;
+  }
 }

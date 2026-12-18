@@ -215,7 +215,7 @@ const interfaceLanguage = computed(() =>
               </span>
               <span
                 v-if="ai.hasKey[p]"
-                class="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[11px] text-accent-foreground"
+                class="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[12px] text-accent-foreground"
                 >{{ t('settings.ai.provider.keySaved') }}</span
               >
             </label>

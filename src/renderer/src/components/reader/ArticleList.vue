@@ -149,7 +149,7 @@ const empty = computed(() => {
         <span
           v-if="unread"
           v-trunc-title
-          class="min-w-0 shrink-[100] truncate text-[12.5px] text-muted-foreground tabular-nums"
+          class="min-w-0 shrink-[100] truncate text-[12px] text-muted-foreground tabular-nums"
           >{{ t('list.unreadCount', { count: unread }) }}</span
         >
         <div class="app-no-drag ms-auto flex shrink-0 items-center gap-1">
@@ -228,7 +228,7 @@ const empty = computed(() => {
         <button
           v-if="ui.query"
           type="button"
-          class="absolute top-1/2 end-1.5 grid size-5 -translate-y-1/2 place-items-center rounded text-muted-foreground hover:text-foreground"
+          class="absolute top-1/2 end-1 grid size-6 -translate-y-1/2 place-items-center rounded text-muted-foreground hover:text-foreground"
           :aria-label="t('list.clearSearch')"
           @click="clearSearch"
         >
