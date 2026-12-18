@@ -8,6 +8,7 @@ import { hostnameOf } from '@shared/url'
 import FeedIcon from '@/components/shell/FeedIcon.vue'
 import { useI18n } from '@/composables/useI18n'
 import { resolveAsset } from '@/lib/assets'
+import { bodyShowsImage } from '@/lib/leadImage'
 import { bridge } from '@/lib/bridge/port'
 import { renderArticleBody } from '@/lib/articleBody'
 import { describeStoredError } from '@/lib/errorText'
@@ -203,7 +204,9 @@ onBeforeUnmount(() => {
 const cover = computed(() => resolveAsset(props.article.thumbnail))
 // Feeds often take the thumbnail from the article's own first image; show it once, not twice.
 const leadImage = computed(() =>
-  cover.value && !sourceHtml.value.includes(cover.value) ? cover.value : undefined
+  cover.value && !bodyShowsImage(sourceHtml.value, cover.value, props.article.url)
+    ? cover.value
+    : undefined
 )
 const audioSrc = computed(() =>
   props.article.media?.kind === 'audio' ? resolveAsset(props.article.media.src) : undefined
