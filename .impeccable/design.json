@@ -755,7 +755,7 @@
       {
         "name": "reduced-motion",
         "value": "0.01ms",
-        "purpose": "Global override for all transitions and animations under prefers-reduced-motion."
+        "purpose": "Global override for all transitions and animations under prefers-reduced-motion, except the busy spinner (animate-spin), which keeps its 1s turn."
       }
     ],
     "breakpoints": [],

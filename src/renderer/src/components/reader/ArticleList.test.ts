@@ -133,6 +133,17 @@ describe('ArticleList paging and states', () => {
     vi.useRealTimers()
   })
 
+  it('gives the clear-search button a target of at least 24px', async () => {
+    const w = mountList()
+    await flushPromises()
+    useUiStore().query = 'raven'
+    await flushPromises()
+    // WCAG 2.5.8 (AA): a pointer target is 24 CSS px or more on each side.
+    const classes = w.get('button[aria-label="Clear search"]').classes()
+    expect(classes).toContain('size-6')
+    expect(classes).not.toContain('size-5')
+  })
+
   it('keeps each row’s time current while the list stays open', async () => {
     vi.useFakeTimers()
     try {
