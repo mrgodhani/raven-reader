@@ -663,6 +663,66 @@
           "#c5c8cc",
           "#dcdee0"
         ]
+      },
+      "diff-addition-light": {
+        "role": "syntax",
+        "displayName": "Diff Addition (light)",
+        "canonical": "#1f7a45",
+        "tonalRamp": [
+          "#123b23",
+          "#1b6b3d",
+          "#279a57",
+          "#33c871",
+          "#5fd691",
+          "#8ee2b1",
+          "#beecd1",
+          "#ecf8f1"
+        ]
+      },
+      "diff-addition-dark": {
+        "role": "syntax",
+        "displayName": "Diff Addition (dark)",
+        "canonical": "#3fb96b",
+        "tonalRamp": [
+          "#153722",
+          "#22653a",
+          "#319053",
+          "#40bc6c",
+          "#6acc8d",
+          "#95dbae",
+          "#c2e8d0",
+          "#edf7f1"
+        ]
+      },
+      "diff-deletion-light": {
+        "role": "syntax",
+        "displayName": "Diff Deletion (light)",
+        "canonical": "#c4262c",
+        "tonalRamp": [
+          "#3d0f11",
+          "#711619",
+          "#a21f24",
+          "#d3292f",
+          "#de575c",
+          "#e8888c",
+          "#efbbbd",
+          "#f9ebec"
+        ]
+      },
+      "diff-deletion-dark": {
+        "role": "syntax",
+        "displayName": "Diff Deletion (dark)",
+        "canonical": "#f05252",
+        "tonalRamp": [
+          "#430909",
+          "#7c0b0b",
+          "#b20f0f",
+          "#e71414",
+          "#ef4747",
+          "#f47c7c",
+          "#f5b5b5",
+          "#fbeaea"
+        ]
       }
     },
     "typographyMeta": {
