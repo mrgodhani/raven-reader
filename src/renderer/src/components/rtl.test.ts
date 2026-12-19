@@ -187,6 +187,42 @@ describe('macOS traffic lights stay top-left, whatever the direction', () => {
     expect(w.get('[role="toolbar"]').classes()).toContain('rtl:pe-20')
   })
 
+  describe('Focus inset', () => {
+    const bar = async (): Promise<string[]> => {
+      const ui = useUiStore()
+      ui.openArticle(article.id)
+      ui.toggleFocus()
+      const w = mount(ReaderToolbar, { props: { article }, global: { stubs: { teleport: true } } })
+      return w.get('[role="toolbar"]').classes()
+    }
+
+    it('left to right on a Mac with Focus on clears the traffic lights with ps-20', async () => {
+      mac()
+      expect(await bar()).toContain('ps-20')
+    })
+
+    it('does not add ps-20 with Focus off', () => {
+      mac()
+      const w = mount(ReaderToolbar, { props: { article }, global: { stubs: { teleport: true } } })
+      expect(w.get('[role="toolbar"]').classes()).not.toContain('ps-20')
+    })
+
+    it('right to left with Focus on has no ps-20 and keeps rtl:pe-20', async () => {
+      mac()
+      document.documentElement.dir = 'rtl'
+      const { setSessionLanguage } = await import('@/composables/useI18n')
+      await setSessionLanguage('ar')
+      const classes = await bar()
+      expect(classes).not.toContain('ps-20')
+      expect(classes).toContain('rtl:pe-20')
+    })
+
+    it('on Linux with Focus on has no ps-20', async () => {
+      ;(window as unknown as { api: unknown }).api = { platform: 'linux' }
+      expect(await bar()).not.toContain('ps-20')
+    })
+  })
+
   it('and needs nothing extra elsewhere', () => {
     const w = mount(ReaderToolbar, { props: { article }, global: { stubs: { teleport: true } } })
     expect(w.get('[role="toolbar"]').classes()).not.toContain('rtl:pe-20')

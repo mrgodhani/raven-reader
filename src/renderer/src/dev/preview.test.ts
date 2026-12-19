@@ -21,6 +21,8 @@ import {
   parseLangParam,
   parseNarrateErrorParam,
   parseNarrateParam,
+  parseFocusParam,
+  parseWidthParam,
   parseSummaryErrorParam,
   parseSummaryParam,
   parseRefreshParam,
@@ -706,5 +708,72 @@ describe('what each preview state shows the reader (characterisation)', () => {
       expect(sync.statusOf('feedbin-demo')?.phase).toBe('failed')
       expect(touched(real)).toBe(0)
     })
+  })
+})
+
+describe('?width= and ?focus= in applyPreviewParams', () => {
+  const ID = 'margins-quiet-return'
+  async function open(query: string, saved?: { width: 'fixed' | 'fluid' }) {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    await useSettingsStore(pinia).init(createMemoryBackend())
+    if (saved) useSettingsStore(pinia).state.reader.width = saved.width
+    await useLibraryStore(pinia).init(await sampleLibraryBackend())
+    await applyPreviewParams(pinia, query)
+    await flushPromises()
+    return pinia
+  }
+
+  it('reads the width', () => {
+    expect(parseWidthParam('?width=fluid')).toBe('fluid')
+    expect(parseWidthParam('?width=fixed')).toBe('fixed')
+    expect(parseWidthParam('?width=wide')).toBeNull()
+    expect(parseWidthParam('')).toBeNull()
+  })
+
+  it('reads Focus only as 1', () => {
+    expect(parseFocusParam('?focus=1')).toBe(true)
+    expect(parseFocusParam('?focus=0')).toBe(false)
+    expect(parseFocusParam('')).toBe(false)
+  })
+
+  it('turns Focus on with an article selected', async () => {
+    const pinia = await open(`?select=${ID}&focus=1`)
+    expect(useUiStore(pinia).focus).toBe(true)
+  })
+
+  it('leaves Focus off when only an article is selected', async () => {
+    const pinia = await open(`?select=${ID}`)
+    expect(useUiStore(pinia).selectedId).toBe(ID)
+    expect(useUiStore(pinia).focus).toBe(false)
+  })
+
+  it('leaves Focus off with no article', async () => {
+    const pinia = await open('?focus=1')
+    expect(useUiStore(pinia).focus).toBe(false)
+  })
+
+  it('leaves Focus off when Settings opens', async () => {
+    const pinia = await open(`?select=${ID}&focus=1&view=settings`)
+    expect(useUiStore(pinia).focus).toBe(false)
+  })
+
+  it('sets the width', async () => {
+    const pinia = await open('?width=fluid')
+    expect(useSettingsStore(pinia).state.reader.width).toBe('fluid')
+  })
+
+  it('sets the width back to Fixed over a saved Fluid', async () => {
+    const pinia = await open('?width=fixed', { width: 'fluid' })
+    expect(useSettingsStore(pinia).state.reader.width).toBe('fixed')
+  })
+
+  it('leaves the saved width alone when ?width= is junk or missing', async () => {
+    for (const query of ['?width=wide', '']) {
+      for (const width of ['fixed', 'fluid'] as const) {
+        const pinia = await open(query, { width })
+        expect(useSettingsStore(pinia).state.reader.width).toBe(width)
+      }
+    }
   })
 })

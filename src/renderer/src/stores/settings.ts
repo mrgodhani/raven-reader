@@ -7,7 +7,7 @@ import { reportSaveError } from './saveNotice'
 import { isPseudoCode } from '@shared/i18n/pseudo'
 import { isLocaleCode } from '@shared/i18n/locales'
 import { aiSlice, proxySlice, refreshSlice, updatesSlice } from '@shared/settingsMirror'
-import { FONT_SIZE, defaultSettings } from './defaults'
+import { FONT_SIZE, defaultSettings, isReaderWidth } from './defaults'
 
 const clamp = (n: number, min: number, max: number): number => Math.min(max, Math.max(min, n))
 
@@ -20,6 +20,7 @@ function sanitize(s: Settings): Settings {
   s.layout.sidebar = clamp(s.layout.sidebar, 17, 32)
   s.layout.list = clamp(s.layout.list, 28, 45)
   if (!['system', 'light', 'dark'].includes(s.theme)) s.theme = 'system'
+  if (!isReaderWidth(s.reader.width)) s.reader.width = 'fixed'
   // Pseudo-locales are a development tool: a packaged build never keeps one.
   const known =
     s.language === 'system' ||

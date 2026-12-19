@@ -64,4 +64,24 @@ describe('SettingsPage', () => {
     expect(useUiStore().settingsSection).toBe('about')
     expect(wrapper.text()).toContain('Your version of Raven Reader, and how it stays up to date.')
   })
+
+  it('returns to the reader on Escape', () => {
+    wrapper = mount(SettingsPage, { attachTo: document.body })
+    const ui = useUiStore()
+    ui.view = 'settings'
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    expect(ui.view).toBe('reader')
+  })
+
+  it('ignores Escape while a dialog is open', () => {
+    wrapper = mount(SettingsPage, { attachTo: document.body })
+    const ui = useUiStore()
+    ui.view = 'settings'
+    const dialog = document.createElement('div')
+    dialog.setAttribute('role', 'dialog')
+    document.body.appendChild(dialog)
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    dialog.remove()
+    expect(ui.view).toBe('settings')
+  })
 })

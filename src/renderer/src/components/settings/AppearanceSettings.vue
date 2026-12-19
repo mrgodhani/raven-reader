@@ -159,7 +159,7 @@ const fontSize = computed({
           :min="FONT_SIZE.min"
           :max="FONT_SIZE.max"
           :step="1"
-          :aria-label="t('reader.toolbar.textSize')"
+          :aria-label="t('reader.toolbar.sizeHeading')"
         />
         <span class="text-[18px] text-muted-foreground">{{ GLYPH }}</span>
         <span class="w-12 text-end text-[13px] tabular-nums">{{

@@ -204,6 +204,13 @@ describe('CatchUpView: the document', () => {
     expect(w.get('h1').text()).toBe('Catch-up: All articles')
   })
 
+  it('leaves the column uncapped when the width is fluid', async () => {
+    const ctx = await setup()
+    ctx.settings.state.reader.width = 'fluid'
+    const w = await saved(ctx, record('## Topic\n- Point [1]\n'))
+    expect(w.get('section').attributes('style')).not.toContain('max-width')
+  })
+
   it('names the source being caught up on', async () => {
     const ctx = await setup()
     const feed = ctx.library.feedsById.get(articles[0].feedId)!

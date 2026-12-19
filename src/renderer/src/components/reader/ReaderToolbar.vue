@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
 import { useResizeObserver } from '@vueuse/core'
 import {
   AudioLines,
@@ -10,6 +10,8 @@ import {
   Link2,
   Loader2,
   Mail,
+  Maximize2,
+  Minimize2,
   Minus,
   Plus,
   Share,
@@ -31,9 +33,11 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Separator } from '@/components/ui/separator'
 import { Slider } from '@/components/ui/slider'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { isMac } from '@/composables/useApp'
+import SegmentedControl from './SegmentedControl.vue'
 import Trans from '@/components/i18n/Trans.vue'
 import { useI18n } from '@/composables/useI18n'
 import { bridge } from '@/lib/bridge/port'
@@ -55,8 +59,13 @@ const summary = useAiSummaryStore()
 const narration = useNarrationStore()
 const library = useLibraryStore()
 const settings = useSettingsStore()
-const { t, uiLocale } = useI18n()
+const { t, uiLocale, dir } = useI18n()
 const mac = isMac()
+const widthHeadingId = useId()
+const widthOptions = computed(() => [
+  { value: 'fixed' as const, label: t('reader.toolbar.widthFixed') },
+  { value: 'fluid' as const, label: t('reader.toolbar.widthFluid') }
+])
 
 const favourite = computed(() => library.stateFor(props.article.id).favourite)
 const bionic = computed(() => ui.isBionic(props.article.id))
@@ -202,11 +211,31 @@ async function nativeShare(): Promise<void> {
   <div
     ref="bar"
     class="app-drag flex h-[52px] min-w-0 shrink-0 items-center gap-1 overflow-hidden border-b border-border px-3"
-    :class="mac ? 'rtl:pe-20' : ''"
+    :class="[mac ? 'rtl:pe-20' : '', mac && ui.focus && dir !== 'rtl' ? 'ps-20' : '']"
     role="toolbar"
     :aria-label="t('reader.toolbar.label')"
   >
     <div class="app-no-drag flex shrink-0 items-center gap-1">
+      <Tooltip>
+        <TooltipTrigger as-child>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            data-action="focus"
+            class="size-8 shrink-0 text-muted-foreground hover:text-foreground aria-pressed:bg-selected aria-pressed:text-foreground"
+            :aria-pressed="ui.focus"
+            :aria-label="t('reader.toolbar.focus')"
+            @click="ui.toggleFocus()"
+          >
+            <Minimize2 v-if="ui.focus" class="size-4" />
+            <Maximize2 v-else class="size-4" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom">{{
+          ui.focus ? t('reader.toolbar.focusOff') : t('reader.toolbar.focusOn')
+        }}</TooltipContent>
+      </Tooltip>
+
       <Popover>
         <Tooltip>
           <TooltipTrigger as-child>
@@ -226,7 +255,7 @@ async function nativeShare(): Promise<void> {
         </Tooltip>
         <PopoverContent align="start" class="w-64 p-3">
           <div class="flex items-center justify-between">
-            <p class="text-[13px] font-medium">{{ t('reader.toolbar.textSize') }}</p>
+            <p class="text-[13px] font-medium">{{ t('reader.toolbar.sizeHeading') }}</p>
             <span class="text-[12px] text-muted-foreground tabular-nums">{{
               t('reader.toolbar.sizeValue', { size: settings.state.reader.fontSize })
             }}</span>
@@ -244,7 +273,7 @@ async function nativeShare(): Promise<void> {
               :min="FONT_SIZE.min"
               :max="FONT_SIZE.max"
               :step="1"
-              :aria-label="t('reader.toolbar.textSize')"
+              :aria-label="t('reader.toolbar.sizeHeading')"
             />
             <Button
               variant="ghost"
@@ -262,6 +291,18 @@ async function nativeShare(): Promise<void> {
           >
             {{ t('reader.toolbar.resetSize', { size: FONT_SIZE.default }) }}
           </button>
+          <Separator class="my-3" />
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p :id="widthHeadingId" class="text-[13px] font-medium">
+              {{ t('reader.toolbar.width') }}
+            </p>
+            <SegmentedControl
+              v-model="settings.state.reader.width"
+              :label="t('reader.toolbar.width')"
+              :labelledby="widthHeadingId"
+              :options="widthOptions"
+            />
+          </div>
         </PopoverContent>
       </Popover>
 

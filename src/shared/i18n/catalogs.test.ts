@@ -63,6 +63,8 @@ const ALLOW_IDENTICAL: Readonly<Record<string, ReadonlySet<string>>> = {
   // "Accounts" is the Dutch word too.
   // "min" is the usual compact form for minutes in Dutch and Polish too, without a period.
   nl: new Set([
+    // "Focus" is the Dutch word too, and the name macOS gives its own Focus feature.
+    'reader.toolbar.focus',
     'settings.nav.ai',
     'settings.ai.title',
     'settings.ai.model.title',

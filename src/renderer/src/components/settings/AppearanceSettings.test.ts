@@ -30,4 +30,13 @@ describe('AppearanceSettings', () => {
     expect(titles.slice(0, 2)).toEqual(['Language', 'Theme'])
     w.unmount()
   })
+
+  it('labels the reading-size slider Text size', async () => {
+    await useSettingsStore().init(createMemoryBackend())
+    await initI18n(['en'])
+    const w = mount(AppearanceSettings, { attachTo: document.body })
+    expect(document.body.querySelector('[aria-label="Text size"]')).not.toBeNull()
+    expect(document.body.querySelector('[aria-label="Text and width"]')).toBeNull()
+    w.unmount()
+  })
 })

@@ -101,6 +101,14 @@ async function mountFitted(
 const labelled = (w: VueWrapper, action: string) => w.find(`[data-action="${action}"]`)
 
 describe('ReaderToolbar fits its own width', () => {
+  it.each([700, 550, 450])('keeps the Focus button on the bar at room %i', async (value) => {
+    const w = await mountFitted({ value })
+    expect(w.find('[data-action="focus"]').exists()).toBe(true)
+    const menu = w.find('[data-action="more-actions"]')
+    if (menu.exists()) expect(menu.element.querySelector('[data-action="focus"]')).toBeNull()
+    expect(w.get('[data-action="focus"]').element.closest('[role="menu"]')).toBeNull()
+  })
+
   it('keeps the full labels while they fit', async () => {
     const w = await mountFitted({ value: 700 })
     expect(labelled(w, 'open-original').text()).toBe('Open in browser')

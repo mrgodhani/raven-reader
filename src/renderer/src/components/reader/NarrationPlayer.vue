@@ -11,6 +11,7 @@ import { modelLabel } from '@/lib/modelLabel'
 import { formatDuration } from '@/lib/time'
 import { useAiStore } from '@/stores/ai'
 import { useNarrationStore } from '@/stores/narration'
+import { readerColumnStyle } from '@/lib/readerColumn'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
 
@@ -105,9 +106,17 @@ async function fit(): Promise<void> {
 onMounted(() => void fit())
 useResizeObserver(row, () => void fit())
 void document.fonts?.ready.then(() => void fit())
-watch([labelText, () => narration.done, elapsed, () => narration.speed], () => void fit(), {
-  flush: 'post'
-})
+watch(
+  [
+    labelText,
+    () => narration.done,
+    elapsed,
+    () => narration.speed,
+    () => settings.state.reader.width
+  ],
+  () => void fit(),
+  { flush: 'post' }
+)
 
 // ---- Scrubber ----
 
@@ -214,7 +223,7 @@ const labelClass = 'min-w-0 text-[12px] text-muted-foreground'
     <div
       class="mx-auto w-full px-10"
       :class="labelBelow ? 'py-1.5' : ''"
-      :style="{ fontSize: `${settings.state.reader.fontSize}px`, maxWidth: 'calc(68ch + 5rem)' }"
+      :style="readerColumnStyle(settings.state.reader)"
     >
       <div
         ref="row"

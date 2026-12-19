@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent, h } from 'vue'
 import type { AccountSyncStatus } from '@shared/sync/types'
 import type { Feed, SyncAccount } from '@shared/types'
 import type { UpdatePhase, UpdateStatus } from '@shared/update'
@@ -491,5 +492,68 @@ describe('Sidebar update line', () => {
     emit(status({ phase: 'available', version: '2.2.0' }, { mode: 'notify', kind: 'deb' }))
     await flushPromises()
     expect(live().text()).toBe('Version 2.2.0 is available.')
+  })
+})
+
+describe('Sidebar while Focus hides it', () => {
+  it('puts the list back at the same scroll position after a Focus round trip', async () => {
+    const w = mountSidebar()
+    const nav = w.get<HTMLElement>('nav').element
+    // jsdom does no scrolling, so the scroll position is stubbed on the element itself.
+    let top = 0
+    Object.defineProperty(nav, 'scrollTop', {
+      configurable: true,
+      get: () => top,
+      set: (v: number) => {
+        top = v
+      }
+    })
+    top = 1200
+    const ui = useUiStore()
+    ui.selectedId = 'any-article'
+    ui.focus = true
+    await flushPromises()
+    // Chromium resets the scroll position of a `display: none` element.
+    top = 0
+    ui.focus = false
+    await flushPromises()
+    expect(top).toBe(1200)
+  })
+
+  it('records the scroll position before a parent’s render hides it', async () => {
+    // AppShell's render job runs before this component's `pre` watchers (lower uid), so a hide
+    // bound in a parent's template is already applied by then. Only a sync capture sees the
+    // position the reader left.
+    const ui = useUiStore()
+    const Host = defineComponent({
+      setup: () => () =>
+        h('div', { style: { display: ui.focus ? 'none' : undefined } }, [h(Sidebar)])
+    })
+    const w = mount(Host, { global: { stubs: { teleport: true } } })
+    const nav = w.get<HTMLElement>('nav').element
+    // Chromium reads 0 from a scroller under a `display: none` ancestor.
+    const hidden = (): boolean => {
+      for (let el: HTMLElement | null = nav; el; el = el.parentElement)
+        if (el.style.display === 'none') return true
+      return false
+    }
+    let top = 1200
+    Object.defineProperty(nav, 'scrollTop', {
+      configurable: true,
+      get: () => (hidden() ? 0 : top),
+      set: (v: number) => {
+        top = v
+      }
+    })
+    ui.selectedId = 'any-article'
+    ui.focus = true
+    await flushPromises()
+    expect(hidden()).toBe(true)
+    // …and loses the position it had once shown again.
+    top = 0
+    ui.focus = false
+    await flushPromises()
+    expect(hidden()).toBe(false)
+    expect(top).toBe(1200)
   })
 })

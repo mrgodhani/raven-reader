@@ -14,6 +14,7 @@ import {
 } from '@lucide/vue'
 import { isMac } from '@/composables/useApp'
 import { useI18n } from '@/composables/useI18n'
+import { isPopupOpen } from '@/lib/popup'
 import { truncTitle as vTruncTitle } from '@/lib/truncTitle'
 import { useSettingsStore } from '@/stores/settings'
 import type { MessageKey } from '@shared/i18n/translate'
@@ -59,12 +60,7 @@ const views = {
 const current = computed(() => views[ui.settingsSection])
 
 useEventListener(window, 'keydown', (e: KeyboardEvent) => {
-  if (
-    e.key === 'Escape' &&
-    !document.querySelector(
-      '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]'
-    )
-  ) {
+  if (e.key === 'Escape' && !isPopupOpen()) {
     ui.view = 'reader'
   }
 })

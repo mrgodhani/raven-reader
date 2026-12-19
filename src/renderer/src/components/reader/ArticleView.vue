@@ -17,6 +17,7 @@ import { formatDuration, formatLongDate, readingMinutes } from '@/lib/time'
 import { useAiStore } from '@/stores/ai'
 import { useAiSummaryStore } from '@/stores/aiSummary'
 import { useFullArticleStore } from '@/stores/fullArticle'
+import { readerColumnStyle } from '@/lib/readerColumn'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
 import AudioPlayer from './AudioPlayer.vue'
@@ -240,7 +241,7 @@ function onBodyClick(event: MouseEvent): void {
 <template>
   <article
     class="mx-auto px-10 pt-9 pb-24"
-    :style="{ fontSize: `${settings.state.reader.fontSize}px`, maxWidth: 'calc(68ch + 5rem)' }"
+    :style="readerColumnStyle(settings.state.reader)"
     :aria-label="article.title"
   >
     <div v-if="ui.returnToCatchUp" class="mb-3">

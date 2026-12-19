@@ -1,6 +1,9 @@
 import { createPinia, setActivePinia } from 'pinia'
+import { nextTick } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createMemoryBackend } from '@/lib/persist'
 import { useLibraryStore } from './library'
+import { useSettingsStore } from './settings'
 import { useUiStore } from './ui'
 
 beforeEach(() => setActivePinia(createPinia()))
@@ -87,6 +90,108 @@ describe('ui store', () => {
       expect(ui.catchUp).toBeNull()
       expect(ui.catchUpKey).toBeNull()
       expect(ui.returnToCatchUp).toBe(false)
+    })
+  })
+
+  describe('Focus', () => {
+    type Ui = ReturnType<typeof useUiStore>
+
+    function withArticle(): Ui {
+      const ui = useUiStore()
+      ui.openArticle('A')
+      return ui
+    }
+
+    it('starts off in a fresh store', () => {
+      expect(useUiStore().focus).toBe(false)
+    })
+
+    it('toggleFocus turns it on with an article selected, and off again', () => {
+      const ui = withArticle()
+      expect(ui.canFocus).toBe(true)
+      ui.toggleFocus()
+      expect(ui.focus).toBe(true)
+      ui.toggleFocus()
+      expect(ui.focus).toBe(false)
+    })
+
+    it('toggleFocus leaves it off with no article selected', () => {
+      const ui = useUiStore()
+      expect(ui.canFocus).toBe(false)
+      ui.toggleFocus()
+      expect(ui.focus).toBe(false)
+    })
+
+    it('toggleFocus leaves it off in Settings, even with an article selected', () => {
+      const ui = withArticle()
+      ui.view = 'settings'
+      expect(ui.canFocus).toBe(false)
+      ui.toggleFocus()
+      expect(ui.focus).toBe(false)
+    })
+
+    it.each([
+      ['backToCatchUp()', (ui: Ui) => ui.backToCatchUp()],
+      ['openCatchUp(…)', (ui: Ui) => ui.openCatchUp({ kind: 'all' }, 'k-all')],
+      ['openSettings()', (ui: Ui) => ui.openSettings()],
+      ['selectSource(…)', (ui: Ui) => ui.selectSource({ kind: 'today' })],
+      ['switchAccount(…)', (ui: Ui) => ui.switchAccount('local')],
+      [
+        'ui.view = settings',
+        (ui: Ui) => {
+          ui.view = 'settings'
+        }
+      ],
+      [
+        'ui.selectedId = null',
+        (ui: Ui) => {
+          ui.selectedId = null
+        }
+      ]
+    ])('%s turns it off at once', (_name, act) => {
+      const ui = withArticle()
+      ui.toggleFocus()
+      expect(ui.focus).toBe(true)
+      act(ui)
+      expect(ui.focus).toBe(false)
+    })
+
+    it('stays on when another article opens in its place', () => {
+      const ui = withArticle()
+      ui.toggleFocus()
+      ui.openArticle('B')
+      expect(ui.selectedId).toBe('B')
+      expect(ui.focus).toBe(true)
+    })
+
+    it('does not come back on its own after it was turned off', () => {
+      const ui = useUiStore()
+      ui.openCatchUp({ kind: 'all' }, 'k-all')
+      ui.openArticle('A', { fromCatchUp: true })
+      ui.toggleFocus()
+      expect(ui.focus).toBe(true)
+      ui.backToCatchUp()
+      expect(ui.focus).toBe(false)
+      ui.openArticle('B', { fromCatchUp: true })
+      expect(ui.canFocus).toBe(true)
+      expect(ui.focus).toBe(false)
+    })
+
+    it('is never written to the saved settings', async () => {
+      const backend = createMemoryBackend()
+      const settings = useSettingsStore()
+      await settings.init(backend)
+      const ui = withArticle()
+      ui.toggleFocus()
+      expect(ui.focus).toBe(true)
+      settings.state.layout.sidebar = 22
+      await nextTick()
+      await settings.flush()
+      const saved = (await backend.read('settings')) as Record<string, unknown>
+      expect(saved).toBeTruthy()
+      expect(saved.layout).toMatchObject({ sidebar: 22 })
+      expect('focus' in saved).toBe(false)
+      expect('focus' in settings.state).toBe(false)
     })
   })
 })
