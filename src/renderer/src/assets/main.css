@@ -253,6 +253,33 @@
 .article-body > * + * {
   margin-top: 1.05em;
 }
+/*
+ * Blocks that are heavier than a line of prose (figures, code, tables, embeds) get more room
+ * than a paragraph does, above and below. Vertical margins collapse, so the larger one wins
+ * against a neighbour's 1.05em. They match anywhere in the body: feeds wrap them in div or
+ * section, which the direct-child rule above never reaches.
+ */
+.article-body figure,
+.article-body picture,
+.article-body pre,
+.article-body table,
+.article-body video,
+.article-body iframe,
+.article-body .code-block,
+.article-body p:has(> img:only-child),
+.article-body > img {
+  margin-block: 1.6em;
+  margin-inline: 0;
+}
+.article-body hr {
+  margin-block: 2em;
+}
+.article-body > :first-child {
+  margin-top: 0;
+}
+.article-body > :last-child {
+  margin-bottom: 0;
+}
 .article-body h2,
 .article-body h3 {
   color: var(--foreground);
@@ -283,7 +310,7 @@
   text-decoration-color: var(--link);
 }
 .article-body blockquote {
-  padding-block: 0.1em;
+  padding-block: 0.25em;
   padding-inline-start: 1.1em;
   border-inline-start: 2px solid var(--border);
   color: var(--muted-foreground);
@@ -456,6 +483,19 @@
 .article-body .hljs-quote {
   font-weight: 400;
   font-style: normal;
+}
+.article-body figure img,
+.article-body picture img,
+.article-body p > img:only-child,
+.article-body > img {
+  display: block;
+  margin-inline: auto;
+}
+.article-body figcaption {
+  margin-top: 0.5em;
+  font-size: 0.8em;
+  line-height: 1.45;
+  color: var(--muted-foreground);
 }
 .article-body img {
   max-width: 100%;
