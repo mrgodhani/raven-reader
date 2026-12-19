@@ -299,6 +299,16 @@ describe('fetchFullArticle: page fixtures', () => {
     )
   })
 
+  it('keeps a srcset address that holds commas, as a CDN transform does', async () => {
+    const cdn =
+      'https://res.cloudinary.com/x/image/fetch/f_auto,q_80/w_400/https://files.example/a.png'
+    const srcset = `${cdn} 400w,\n${cdn.replace('w_400', 'w_800')} 800w`
+    const body = `<p>${'A long enough paragraph of article text. '.repeat(20)}</p>`
+    const html = `<html><head><title>T</title></head><body><article><h1>T</h1>${body}<figure><img src="${cdn}" srcset="${srcset}" sizes="100vw" alt="A figure"></figure>${body}</article></body></html>`
+    const img = dom(await extract(html)).querySelector('img')
+    expect(img?.getAttribute('srcset')).toBe(`${cdn} 400w, ${cdn.replace('w_400', 'w_800')} 800w`)
+  })
+
   it('honours the page’s own base address', async () => {
     const withBase = page('relative-links').replace(
       '<head>',
