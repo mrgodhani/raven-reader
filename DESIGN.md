@@ -272,6 +272,7 @@ Don't:
 - Don't put a white label on `signal-dark`; labelled fills use `accent`.
 - Don't add a second typeface or a display size to the UI chrome.
 - Don't add entrance choreography to panes, lists or rows.
+- Don't animate the panes or the reading column when Focus or the width changes; both change in one frame.
 - Don't load a favicon or anything else from a sync account's server before sync is connected; its mark is a letter tile.
 - Don't use physical `left`/`right` utilities, or mirror media controls, brand marks and addresses.
 - Don't put `text-transform`, italics or letter-spacing on translated strings.

@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch, watchEffect } from 'vue'
 import type { Article } from '@shared/types'
 import ravenMark from '@/assets/brand/raven-mark.svg'
 import { Button } from '@/components/ui/button'
 import { useAccounts } from '@/composables/useAccounts'
 import { useSourceTitle } from '@/composables/useApp'
 import { useI18n } from '@/composables/useI18n'
+import { useKeepPlace } from '@/composables/useKeepPlace'
 import { accountLabel, localize } from '@/lib/accounts'
 import { useAiStore } from '@/stores/ai'
 import { useAiDigestStore } from '@/stores/aiDigest'
 import { useLibraryStore } from '@/stores/library'
 import { useNarrationStore } from '@/stores/narration'
+import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
 import ArticleView from './ArticleView.vue'
 import CatchUpView from './CatchUpView.vue'
@@ -23,7 +25,11 @@ const library = useLibraryStore()
 const ai = useAiStore()
 const aiDigest = useAiDigestStore()
 const narration = useNarrationStore()
+const settings = useSettingsStore()
 const scroller = ref<HTMLElement | null>(null)
+// Fixed or Fluid, Focus on or off: the article reflows, so put the block at the top back in place.
+// The briefing needs none: its width can't change while it is on screen.
+useKeepPlace(scroller, [() => settings.state.reader.width, () => ui.focus])
 
 // The list holds light rows; the open article's body is fetched when it is picked.
 const article = ref<Article | null>(null)
@@ -55,6 +61,13 @@ watch(
 const feed = computed(() =>
   article.value ? library.feedsById.get(article.value.feedId) : undefined
 )
+// Focus needs an article on screen. The ui store can't see one that is selected but not shown
+// (it failed to load, or a sync removed its feed), so leave Focus here. A null article with no
+// failure is the normal loading state and keeps Focus.
+watchEffect(() => {
+  if (ui.focus && ui.selectedId && (loadFailed.value || (article.value && !feed.value)))
+    ui.focus = false
+})
 const unreadTotal = computed(() => library.unreadCount({ kind: 'all' }))
 const { current } = useAccounts()
 // A sync account with nothing downloaded yet: "caught up" would be false comfort.

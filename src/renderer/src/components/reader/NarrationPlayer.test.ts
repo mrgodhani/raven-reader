@@ -366,3 +366,35 @@ describe('NarrationPlayer fit tiers', () => {
     })
   })
 })
+
+describe('NarrationPlayer column', () => {
+  const wrapper = (w: VueWrapper) => w.get('[data-row]').element.parentElement as HTMLElement
+
+  it('caps the row when the width is fixed and leaves it open when fluid', async () => {
+    seed()
+    const w = make()
+    expect(wrapper(w).getAttribute('style')).toContain('max-width: calc(68ch + 5rem)')
+    useSettingsStore().state.reader.width = 'fluid'
+    await nextTick()
+    expect(wrapper(w).getAttribute('style')).not.toContain('max-width')
+  })
+
+  it('fits the row again when the width changes', async () => {
+    seed()
+    const w = make()
+    await flushPromises()
+    const el = w.get('[data-row]').element as HTMLElement
+    let reads = 0
+    Object.defineProperty(el, 'scrollWidth', {
+      configurable: true,
+      get: () => {
+        reads++
+        return 0
+      }
+    })
+    useSettingsStore().state.reader.width = 'fluid'
+    await nextTick()
+    await flushPromises()
+    expect(reads).toBeGreaterThan(0)
+  })
+})

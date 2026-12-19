@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent, h, nextTick } from 'vue'
 import type { DigestRecord } from '@shared/ai/digest'
 import type { RavenApi, SourceView } from '@shared/types'
 import { createMemoryBackend } from '@/lib/persist'
@@ -63,6 +64,294 @@ describe('ReaderPane when an article can’t be loaded', () => {
     ui.selectedId = first[1].id
     await flushPromises()
     expect(w.text()).not.toContain(first[0].title)
+  })
+})
+
+describe('ReaderPane leaves Focus when the article can’t be shown', () => {
+  beforeEach(() => {
+    // jsdom has no Element.scrollTo.
+    Element.prototype.scrollTo = vi.fn() as unknown as typeof Element.prototype.scrollTo
+  })
+
+  async function firstTwo() {
+    const library = useLibraryStore()
+    return (
+      await library.page({ account: 'local', source: { kind: 'all' }, unreadOnly: false, limit: 2 })
+    ).items
+  }
+
+  it('turns Focus off when the article fails to load', async () => {
+    const library = useLibraryStore()
+    const ui = useUiStore()
+    const [a] = await firstTwo()
+    vi.spyOn(library, 'getArticle').mockResolvedValueOnce(null)
+    const w = mount(ReaderPane, { global: { stubs: { teleport: true } } })
+    ui.selectedId = a.id
+    ui.toggleFocus()
+    expect(ui.focus).toBe(true)
+    await flushPromises()
+    expect(ui.focus).toBe(false)
+    w.unmount()
+  })
+
+  it('turns Focus off when loading the article throws', async () => {
+    const library = useLibraryStore()
+    const ui = useUiStore()
+    const [a, b] = await firstTwo()
+    const w = mount(ReaderPane, { global: { stubs: { teleport: true } } })
+    ui.selectedId = a.id
+    await flushPromises()
+    ui.toggleFocus()
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    vi.spyOn(library, 'getArticle').mockRejectedValueOnce(new Error('IPC failed'))
+    ui.selectedId = b.id
+    await flushPromises()
+    expect(ui.focus).toBe(false)
+    w.unmount()
+  })
+
+  it('turns Focus off when the article’s feed is removed from the library', async () => {
+    const library = useLibraryStore()
+    const ui = useUiStore()
+    const [a] = await firstTwo()
+    const w = mount(ReaderPane, { global: { stubs: { teleport: true } } })
+    ui.selectedId = a.id
+    await flushPromises()
+    ui.toggleFocus()
+    await flushPromises()
+    expect(ui.focus).toBe(true)
+    library.deleteSelected([a.feedId])
+    await flushPromises()
+    expect(ui.selectedId).toBe(a.id)
+    expect(ui.focus).toBe(false)
+    w.unmount()
+  })
+
+  it('keeps Focus on while the article is still loading', async () => {
+    const library = useLibraryStore()
+    const ui = useUiStore()
+    const [a] = await firstTwo()
+    vi.spyOn(library, 'getArticle').mockReturnValueOnce(new Promise(() => undefined))
+    const w = mount(ReaderPane, { global: { stubs: { teleport: true } } })
+    ui.selectedId = a.id
+    ui.toggleFocus()
+    await flushPromises()
+    expect(ui.focus).toBe(true)
+    w.unmount()
+  })
+
+  it('keeps Focus on when moving from one article to another', async () => {
+    const ui = useUiStore()
+    const [a, b] = await firstTwo()
+    const w = mount(ReaderPane, { global: { stubs: { teleport: true } } })
+    ui.selectedId = a.id
+    await flushPromises()
+    ui.toggleFocus()
+    ui.openArticle(b.id)
+    expect(ui.focus).toBe(true)
+    await flushPromises()
+    expect(ui.focus).toBe(true)
+    expect(w.get('article h1').text()).toBe(b.title)
+    w.unmount()
+  })
+})
+
+// ---- Keeping the reader's place ----
+
+describe('ReaderPane keeps the reader’s place when the width or Focus changes', () => {
+  // jsdom has no layout, so the boxes are stubbed. A box's top is its position in the content
+  // (`y`) minus the live scrollTop, below the scroller's top edge at 52px. The layout is wide
+  // when the article has no max-width (Fluid) or the host marks Focus on, so a box moves only
+  // once Vue has patched the DOM, as real layout does.
+  const EDGE = 52
+  type Box = { y: number; height: number }
+
+  // Ten paragraphs inside the feed's own wrapper `<div>`, inside `.article-body`.
+  // Narrow: 200px paragraphs with a 20px gap, p2 spans 510–710. Wide: 120px, p2 spans 340–460.
+  function layout(bodyTop: number, pHeight: number, gap: number) {
+    const paragraphs: Box[] = []
+    for (let i = 0; i < 10; i++)
+      paragraphs.push({ y: bodyTop + i * (pHeight + gap), height: pHeight })
+    const body = { y: bodyTop, height: paragraphs[9].y + pHeight - bodyTop }
+    return { paragraphs, body }
+  }
+  const LAYOUTS = { narrow: layout(70, 200, 20), wide: layout(60, 120, 20) }
+  const html = `<div>${Array.from({ length: 10 }, (_, i) => `<p>Paragraph ${i} of the body.</p>`).join('')}</div>`
+
+  let scrollTop = 0
+  let writes = 0
+  let rectSpy: ReturnType<typeof vi.spyOn>
+  const observers: { callback: ResizeObserverCallback; observer: ResizeObserver }[] = []
+
+  function rect(top: number, height: number): DOMRect {
+    return {
+      top,
+      bottom: top + height,
+      height,
+      left: 0,
+      right: 600,
+      width: 600,
+      x: 0,
+      y: top,
+      toJSON: () => ({})
+    } as DOMRect
+  }
+
+  function boxOf(el: Element): Box | null {
+    const article = el.closest('article') as HTMLElement | null
+    const wide = (article && !article.style.maxWidth) || el.closest('[data-focus="on"]')
+    const boxes = LAYOUTS[wide ? 'wide' : 'narrow']
+    if (el.classList.contains('article-body')) return boxes.body
+    // The feed's wrapper has the same box as the body it fills.
+    if (el.parentElement?.classList.contains('article-body')) return boxes.body
+    if (el.tagName === 'P' && el.parentElement?.parentElement?.classList.contains('article-body'))
+      return boxes.paragraphs[Array.from(el.parentElement.children).indexOf(el)]
+    return null
+  }
+
+  beforeEach(() => {
+    Element.prototype.scrollTo = vi.fn() as unknown as typeof Element.prototype.scrollTo
+    scrollTop = 0
+    writes = 0
+    observers.length = 0
+    // The toolbar and the Listen row watch their own size; the test fires their callbacks.
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: ResizeObserverCallback) {
+          observers.push({ callback, observer: this as unknown as ResizeObserver })
+        }
+        observe = vi.fn()
+        unobserve = vi.fn()
+        disconnect = vi.fn()
+      }
+    )
+    rectSpy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element
+    ) {
+      if (!this.isConnected) return rect(0, 0)
+      if (this.matches('main > .overflow-y-auto')) return rect(EDGE, 600)
+      const box = boxOf(this)
+      return box ? rect(EDGE + box.y - scrollTop, box.height) : rect(0, 0)
+    })
+  })
+
+  afterEach(() => {
+    rectSpy.mockRestore()
+    vi.unstubAllGlobals()
+    document.body.innerHTML = ''
+  })
+
+  // The reader pane under a parent that owns the Focus mark, as AppShell owns the panes.
+  const Host = defineComponent({
+    setup() {
+      const ui = useUiStore()
+      return () => h('div', { 'data-focus': ui.focus ? 'on' : 'off' }, [h(ReaderPane)])
+    }
+  })
+
+  async function open() {
+    const library = useLibraryStore()
+    const ui = useUiStore()
+    const [row] = (
+      await library.page({ account: 'local', source: { kind: 'all' }, unreadOnly: false, limit: 1 })
+    ).items
+    const found = await library.getArticle(row.id)
+    vi.spyOn(library, 'getArticle').mockResolvedValue({ ...found!, contentHtml: html })
+    const w = mount(Host, { attachTo: document.body })
+    ui.selectedId = row.id
+    await flushPromises()
+    const scroller = w.get('main > .overflow-y-auto').element as HTMLElement
+    Object.defineProperty(scroller, 'scrollTop', {
+      configurable: true,
+      get: () => scrollTop,
+      set: (v: number) => {
+        writes++
+        scrollTop = v
+      }
+    })
+    const paragraphs = Array.from(scroller.querySelectorAll<HTMLElement>('.article-body > div > p'))
+    expect(paragraphs).toHaveLength(10)
+    return { w, ui, scroller, paragraphs }
+  }
+
+  const offsetOf = (el: Element) => el.getBoundingClientRect().top - EDGE
+
+  it('puts the paragraph at the top edge back at the same offset when the width changes', async () => {
+    const { w, scroller, paragraphs } = await open()
+    const settings = useSettingsStore()
+    scrollTop = 500
+    // p2 sits 10px below the edge; p1 has scrolled out of view above it.
+    expect(offsetOf(paragraphs[2])).toBe(10)
+
+    settings.state.reader.width = 'fluid'
+    await flushPromises()
+    // Anchoring on `.article-body` or the feed's wrapper would restore by the whole body's ratio
+    // (about 332); only the paragraph gives 330.
+    expect(scrollTop).toBe(330)
+    expect(offsetOf(paragraphs[2])).toBe(10)
+
+    settings.state.reader.width = 'fixed'
+    await flushPromises()
+    expect(scrollTop).toBe(500)
+    expect(offsetOf(paragraphs[2])).toBe(10)
+    // Same pane, same scroller: nothing was remounted.
+    expect(w.get('main > .overflow-y-auto').element).toBe(scroller)
+    w.unmount()
+  })
+
+  it('puts the paragraph at the top edge back when Focus turns on and off', async () => {
+    const { w, ui, scroller, paragraphs } = await open()
+    scrollTop = 500
+
+    ui.toggleFocus()
+    expect(ui.focus).toBe(true)
+    await flushPromises()
+    expect(scrollTop).toBe(330)
+    expect(offsetOf(paragraphs[2])).toBe(10)
+
+    ui.toggleFocus()
+    expect(ui.focus).toBe(false)
+    await flushPromises()
+    expect(scrollTop).toBe(500)
+    expect(offsetOf(paragraphs[2])).toBe(10)
+    expect(w.get('main > .overflow-y-auto').element).toBe(scroller)
+    w.unmount()
+  })
+
+  it('leaves a reader at the top at the top', async () => {
+    const { w, ui } = await open()
+    const settings = useSettingsStore()
+    settings.state.reader.width = 'fluid'
+    await flushPromises()
+    ui.toggleFocus()
+    await flushPromises()
+    expect(scrollTop).toBe(0)
+    expect(writes).toBe(0)
+    w.unmount()
+  })
+
+  it('stays where it put the reader after a tick and the toolbar’s and Listen row’s resize callbacks', async () => {
+    const { w } = await open()
+    useNarrationStore().open = true
+    await flushPromises()
+    expect(w.find('[data-narration-player]').exists()).toBe(true)
+    expect(observers.length).toBeGreaterThanOrEqual(2)
+    const settings = useSettingsStore()
+    scrollTop = 500
+
+    settings.state.reader.width = 'fluid'
+    await flushPromises()
+    expect(scrollTop).toBe(330)
+    const after = writes
+
+    await nextTick()
+    for (const { callback, observer } of observers) callback([], observer)
+    await nextTick()
+    await flushPromises()
+    expect(scrollTop).toBe(330)
+    expect(writes).toBe(after)
+    w.unmount()
   })
 })
 

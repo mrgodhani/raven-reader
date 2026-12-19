@@ -3,7 +3,7 @@ import { nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryBackend } from '@/lib/persist'
 import { useSettingsStore } from './settings'
-import { defaultSettings } from './defaults'
+import { defaultSettings, isReaderWidth } from './defaults'
 import { aiSlice, proxySlice, refreshSlice, updatesSlice } from '@shared/settingsMirror'
 
 beforeEach(() => setActivePinia(createPinia()))
@@ -186,6 +186,56 @@ describe('settings store', () => {
       expect(d.proxy).toEqual(proxySlice.defaults())
       expect(d.updates).toEqual(updatesSlice.defaults())
       expect(d.ai).toEqual(aiSlice.defaults())
+    })
+  })
+
+  describe('reader width', () => {
+    it('reads fixed on a fresh store', async () => {
+      const store = useSettingsStore()
+      await store.init(createMemoryBackend())
+      expect(store.state.reader.width).toBe('fixed')
+    })
+
+    it('keeps a saved fluid across a reload', async () => {
+      const backend = createMemoryBackend()
+      const first = useSettingsStore()
+      await first.init(backend)
+      first.state.reader.width = 'fluid'
+      await nextTick()
+      await first.flush()
+
+      setActivePinia(createPinia())
+      const second = useSettingsStore()
+      await second.init(backend)
+      expect(second.state.reader.width).toBe('fluid')
+    })
+
+    it.each(['wide', 3, null])('turns a saved %j back into fixed', async (bad) => {
+      const store = useSettingsStore()
+      await store.init(createMemoryBackend({ settings: { reader: { fontSize: 20, width: bad } } }))
+      expect(store.state.reader.width).toBe('fixed')
+      expect(store.state.reader.fontSize).toBe(20)
+    })
+
+    it('fills fixed into a file saved before the setting existed', async () => {
+      const store = useSettingsStore()
+      await store.init(createMemoryBackend({ settings: { reader: { fontSize: 21 } } }))
+      expect(store.state.reader.width).toBe('fixed')
+      expect(store.state.reader.fontSize).toBe(21)
+    })
+
+    it('does not repair a bad value while the reader changes it', async () => {
+      const store = useSettingsStore()
+      await store.init(createMemoryBackend())
+      ;(store.state.reader as { width: unknown }).width = 'wide'
+      await nextTick()
+      expect(store.state.reader.width).toBe('wide')
+    })
+
+    it('isReaderWidth accepts the two values only', () => {
+      expect(isReaderWidth('fixed')).toBe(true)
+      expect(isReaderWidth('fluid')).toBe(true)
+      for (const v of ['Fluid', '', undefined, 3]) expect(isReaderWidth(v)).toBe(false)
     })
   })
 

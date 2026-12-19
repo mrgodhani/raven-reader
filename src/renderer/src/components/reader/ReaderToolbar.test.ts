@@ -1,6 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Article } from '@shared/types'
 import { setBridge } from '@/lib/bridge/port'
 import type { FullArticleResult } from '@/lib/fullArticle'
@@ -53,6 +53,147 @@ describe('ReaderToolbar', () => {
     expect(w.find('button[aria-label="Share"]').exists()).toBe(true)
     expect(w.text()).toContain('Full article')
     expect(w.text()).toContain('Open in browser')
+  })
+
+  describe('Focus button', () => {
+    const focusButton = (w: ReturnType<typeof mountBar>) => w.get('[data-action="focus"]')
+
+    it('is the first button in the toolbar, before Aa', () => {
+      const w = mountBar()
+      const buttons = w.findAll('[role="toolbar"] button')
+      expect(buttons[0].attributes('data-action')).toBe('focus')
+      expect(buttons[1].attributes('aria-label')).toBe('Text and width')
+    })
+
+    it('toggles ui.focus, aria-pressed and the icon', async () => {
+      useUiStore().openArticle(article.id)
+      const w = mountBar()
+      const b = focusButton(w)
+      expect(b.attributes('aria-pressed')).toBe('false')
+      expect(b.find('svg.lucide-maximize-2').exists()).toBe(true)
+      await b.trigger('click')
+      expect(useUiStore().focus).toBe(true)
+      expect(b.attributes('aria-pressed')).toBe('true')
+      expect(b.find('svg.lucide-minimize-2').exists()).toBe(true)
+      expect(b.find('svg.lucide-maximize-2').exists()).toBe(false)
+      await b.trigger('click')
+      expect(useUiStore().focus).toBe(false)
+      expect(b.attributes('aria-pressed')).toBe('false')
+    })
+
+    it('keeps the name Focus and changes the tooltip with the state', async () => {
+      const none = (): undefined => undefined
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          observe = none
+          unobserve = none
+          disconnect = none
+        }
+      )
+      useUiStore().openArticle(article.id)
+      const w = mount(ReaderToolbar, { props: { article }, attachTo: document.body })
+      const b = focusButton(w)
+      // The visible tooltip text is the first node; reka adds a hidden copy for screen readers.
+      const tip = (): string =>
+        [...(document.querySelector('[data-side="bottom"][data-state]')?.childNodes ?? [])]
+          .filter((n) => n.nodeType === Node.TEXT_NODE)
+          .map((n) => n.textContent)
+          .join('')
+      expect(b.attributes('aria-label')).toBe('Focus')
+      await b.trigger('focus')
+      await flushPromises()
+      expect(tip()).toBe('Hide sidebar and list')
+      useUiStore().focus = true
+      await flushPromises()
+      expect(b.attributes('aria-label')).toBe('Focus')
+      expect(tip()).toBe('Show sidebar and list')
+      w.unmount()
+      document.body.innerHTML = ''
+      vi.unstubAllGlobals()
+    })
+
+    it('on a Mac with Focus on keeps the drag region and puts the button in a no-drag group', async () => {
+      ;(window as unknown as { api: unknown }).api = { platform: 'darwin' }
+      useUiStore().openArticle(article.id)
+      const w = mountBar()
+      await focusButton(w).trigger('click')
+      expect(w.get('[role="toolbar"]').classes()).toContain('app-drag')
+      expect(focusButton(w).element.closest('.app-no-drag')).not.toBeNull()
+    })
+  })
+
+  describe('Aa popover', () => {
+    let wrapper: ReturnType<typeof mount> | undefined
+    beforeEach(() => {
+      // jsdom has no ResizeObserver, which the Slider uses.
+      const none = (): undefined => undefined
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          observe = none
+          unobserve = none
+          disconnect = none
+        }
+      )
+    })
+    afterEach(() => {
+      wrapper?.unmount()
+      wrapper = undefined
+      document.body.innerHTML = ''
+      vi.unstubAllGlobals()
+    })
+    const openPopover = async () => {
+      wrapper = mount(ReaderToolbar, { props: { article }, attachTo: document.body })
+      await wrapper.get('button[aria-label="Text and width"]').trigger('click')
+      await flushPromises()
+    }
+    const segment = (name: string) =>
+      [...document.querySelectorAll<HTMLButtonElement>('[role="group"] button')].find(
+        (b) => b.textContent?.trim() === name
+      )!
+
+    it('names the Aa button Text and width and the popover and slider Text size', async () => {
+      await openPopover()
+      const headings = [...document.querySelectorAll('p')].map((p) => p.textContent)
+      expect(headings).toContain('Text size')
+      expect(document.querySelector('[aria-label="Text size"]')).not.toBeNull()
+    })
+
+    it('shows the Width label and both segments, with Fixed pressed by default', async () => {
+      await openPopover()
+      expect(document.body.textContent).toContain('Width')
+      expect(segment('Fixed').getAttribute('aria-pressed')).toBe('true')
+      expect(segment('Fluid').getAttribute('aria-pressed')).toBe('false')
+    })
+
+    it('names the segmented group Width through the visible label, not a second aria-label', async () => {
+      await openPopover()
+      const group = document.querySelector('[role="group"][aria-labelledby]')!
+      expect(group).not.toBeNull()
+      expect(group.hasAttribute('aria-label')).toBe(false)
+      const label = document.getElementById(group.getAttribute('aria-labelledby')!)
+      expect(label?.textContent?.trim()).toBe('Width')
+    })
+
+    it('sets the width to fluid and back to fixed', async () => {
+      await openPopover()
+      segment('Fluid').click()
+      await flushPromises()
+      expect(useSettingsStore().state.reader.width).toBe('fluid')
+      expect(segment('Fluid').getAttribute('aria-pressed')).toBe('true')
+      segment('Fixed').click()
+      await flushPromises()
+      expect(useSettingsStore().state.reader.width).toBe('fixed')
+      expect(segment('Fixed').getAttribute('aria-pressed')).toBe('true')
+    })
+
+    it('opens with Fluid pressed when fluid is saved', async () => {
+      useSettingsStore().state.reader.width = 'fluid'
+      await openPopover()
+      expect(segment('Fluid').getAttribute('aria-pressed')).toBe('true')
+      expect(segment('Fixed').getAttribute('aria-pressed')).toBe('false')
+    })
   })
 
   it('opens the original in the system browser', async () => {

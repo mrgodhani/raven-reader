@@ -5,6 +5,7 @@ Moved out of `CLAUDE.md`, which keeps the rules most tasks need. Sections named 
 **Dev preview state.** `src/renderer/src/dev/preview.ts` (development builds only) opens the app in a given state from URL parameters, for screenshots and review. Examples:
 
 - `?theme=dark&select=<articleId>&bionic=1`
+- `?select=<articleId>&focus=1&width=fluid` (`width=fixed|fluid` sets the article width and saves it, like `?theme=`; `focus=1` opens the `select=` article in Focus with the sidebar and list hidden, needs `select=`, and does nothing with `view=settings`)
 - `?view=settings&section=import&opml=demo&opmlstart=1&fetchdelay=8000`
 - `?accounts=demo&account=miniflux-demo&menu=accounts`
 - `?refresh=running`, `?refresh=updated`, `?refresh=failed` (the sidebar foot while feeds refresh, after a run, and with failing feeds)

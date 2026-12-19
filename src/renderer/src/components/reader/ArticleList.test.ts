@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { defineComponent, h, nextTick } from 'vue'
 import { createMemoryBackend } from '@/lib/persist'
 import { setBridge } from '@/lib/bridge/port'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
@@ -107,6 +107,8 @@ describe('ArticleList paging and states', () => {
   })
 
   it('keeps loading pages until the pane is full, then stops at the end', async () => {
+    // A shown pane has a height; a hidden one (0) loads nothing.
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(400)
     useArticleListStore().pageSize = 5
     const w = mountList()
     await vi.waitFor(() => expect(useArticleListStore().next).toBeNull())
@@ -134,14 +136,21 @@ describe('ArticleList paging and states', () => {
   })
 
   it('gives the clear-search button a target of at least 24px', async () => {
-    const w = mountList()
-    await flushPromises()
-    useUiStore().query = 'raven'
-    await flushPromises()
-    // WCAG 2.5.8 (AA): a pointer target is 24 CSS px or more on each side.
-    const classes = w.get('button[aria-label="Clear search"]').classes()
-    expect(classes).toContain('size-6')
-    expect(classes).not.toContain('size-5')
+    // Fake timers, so the search's delayed reload can't fire during the next test: a store action
+    // run then would make this test's Pinia the active one again.
+    vi.useFakeTimers()
+    try {
+      const w = mountList()
+      await flushPromises()
+      useUiStore().query = 'raven'
+      await flushPromises()
+      // WCAG 2.5.8 (AA): a pointer target is 24 CSS px or more on each side.
+      const classes = w.get('button[aria-label="Clear search"]').classes()
+      expect(classes).toContain('size-6')
+      expect(classes).not.toContain('size-5')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('keeps each row’s time current while the list stays open', async () => {
@@ -160,9 +169,9 @@ describe('ArticleList paging and states', () => {
   })
 
   it('marks everything read from the toolbar button', async () => {
+    const library = useLibraryStore()
     const w = mountList()
     await flushPromises()
-    const library = useLibraryStore()
     expect(library.unreadCount({ kind: 'all' })).toBeGreaterThan(0)
     await w.get('button[aria-label="Mark all as read"]').trigger('click')
     await flushPromises()
@@ -352,5 +361,161 @@ describe('ArticleList row menu', () => {
     await flushPromises()
     expect(w.findAll('[data-article-id]').length).toBeGreaterThan(5)
     expect(w.findAll('[data-slot="context-menu-trigger"]')).toHaveLength(1)
+  })
+})
+
+describe('ArticleList header filter', () => {
+  it('switches between Unread and All with the segmented control', async () => {
+    const settings = useSettingsStore()
+    settings.state.unreadOnly = true
+    const w = mount(ArticleList, { global: { stubs: { teleport: true } } })
+    const filter = (text: string) =>
+      w
+        .get('[role="group"][aria-label="Show"]')
+        .findAll('button')
+        .find((b) => b.text() === text)!
+    await filter('All').trigger('click')
+    expect(settings.state.unreadOnly).toBe(false)
+    expect(filter('All').attributes('aria-pressed')).toBe('true')
+    await filter('Unread').trigger('click')
+    expect(settings.state.unreadOnly).toBe(true)
+    expect(filter('Unread').attributes('aria-pressed')).toBe('true')
+  })
+})
+
+describe('ArticleList while Focus hides it', () => {
+  const mountList = () => mount(ArticleList, { global: { stubs: { teleport: true } } })
+
+  // jsdom does no layout, so the scroller's measurements are stubbed on the element itself.
+  function stubScroller(el: HTMLElement, box: { clientHeight: number; scrollHeight: number }) {
+    const state = { ...box, scrollTop: 0 }
+    Object.defineProperty(el, 'clientHeight', { configurable: true, get: () => state.clientHeight })
+    Object.defineProperty(el, 'scrollHeight', { configurable: true, get: () => state.scrollHeight })
+    Object.defineProperty(el, 'scrollTop', {
+      configurable: true,
+      get: () => state.scrollTop,
+      set: (v: number) => {
+        state.scrollTop = v
+      }
+    })
+    return state
+  }
+
+  async function setUp() {
+    // Stores are taken before the first await, while this test's Pinia is the active one.
+    const list = useArticleListStore()
+    const ui = useUiStore()
+    list.pageSize = 3
+    const loadMore = vi.spyOn(list, 'loadMore').mockResolvedValue()
+    await list.reload()
+    expect(list.next).not.toBeNull()
+    const w = mountList()
+    await flushPromises()
+    const scroller = w.get<HTMLElement>('div.overflow-y-auto.border-t').element
+    ui.selectedId = list.items[0].id
+    return { w, list, loadMore, scroller, ui }
+  }
+
+  it('doesn’t load page after page while the hidden list measures 0', async () => {
+    const { list, loadMore, scroller, ui } = await setUp()
+    stubScroller(scroller, { clientHeight: 0, scrollHeight: 0 })
+    ui.focus = true
+    await flushPromises()
+    loadMore.mockClear()
+    // A background refresh or sync grows the list while it is hidden.
+    list.items = [...list.items, { ...list.items[0], id: 'grown-while-hidden' }]
+    await flushPromises()
+    expect(loadMore).not.toHaveBeenCalled()
+  })
+
+  it('catches up once when Focus turns off and the bottom is near', async () => {
+    const { list, loadMore, scroller, ui } = await setUp()
+    const box = stubScroller(scroller, { clientHeight: 0, scrollHeight: 0 })
+    ui.focus = true
+    await flushPromises()
+    list.items = [...list.items, { ...list.items[0], id: 'grown-while-hidden' }]
+    await flushPromises()
+    loadMore.mockClear()
+    box.clientHeight = 800
+    box.scrollHeight = 1000
+    ui.focus = false
+    await flushPromises()
+    expect(loadMore).toHaveBeenCalledTimes(1)
+  })
+
+  it('puts the list back at the same scroll position after a Focus round trip', async () => {
+    const { scroller, ui } = await setUp()
+    const box = stubScroller(scroller, { clientHeight: 800, scrollHeight: 20_000 })
+    box.scrollTop = 1200
+    ui.focus = true
+    await flushPromises()
+    // Chromium resets the scroll position of a `display: none` element.
+    box.scrollTop = 0
+    ui.focus = false
+    await flushPromises()
+    expect(box.scrollTop).toBe(1200)
+  })
+
+  it('records the scroll position before a parent’s render hides it', async () => {
+    // AppShell's render job runs before this component's `pre` watchers (lower uid), so a hide
+    // bound in a parent's template is already applied by then. Only a sync capture sees the
+    // position the reader left.
+    const list = useArticleListStore()
+    const ui = useUiStore()
+    list.pageSize = 3
+    vi.spyOn(list, 'loadMore').mockResolvedValue()
+    await list.reload()
+    const Host = defineComponent({
+      setup: () => () =>
+        h('div', { style: { display: ui.focus ? 'none' : undefined } }, [h(ArticleList)])
+    })
+    const w = mount(Host, { global: { stubs: { teleport: true } } })
+    await flushPromises()
+    const scroller = w.get<HTMLElement>('div.overflow-y-auto.border-t').element
+    ui.selectedId = list.items[0].id
+    // Chromium reads 0 from a scroller under a `display: none` ancestor.
+    const hidden = (): boolean => {
+      for (let el: HTMLElement | null = scroller; el; el = el.parentElement)
+        if (el.style.display === 'none') return true
+      return false
+    }
+    let top = 1200
+    Object.defineProperty(scroller, 'clientHeight', {
+      configurable: true,
+      get: () => (hidden() ? 0 : 800)
+    })
+    Object.defineProperty(scroller, 'scrollHeight', {
+      configurable: true,
+      get: () => (hidden() ? 0 : 20_000)
+    })
+    Object.defineProperty(scroller, 'scrollTop', {
+      configurable: true,
+      get: () => (hidden() ? 0 : top),
+      set: (v: number) => {
+        top = v
+      }
+    })
+    ui.focus = true
+    await flushPromises()
+    expect(hidden()).toBe(true)
+    // …and loses the position it had once shown again.
+    top = 0
+    ui.focus = false
+    await flushPromises()
+    expect(hidden()).toBe(false)
+    expect(top).toBe(1200)
+  })
+
+  it('stays at the top of a new source that ended Focus', async () => {
+    const { scroller, ui } = await setUp()
+    const box = stubScroller(scroller, { clientHeight: 800, scrollHeight: 20_000 })
+    box.scrollTop = 1200
+    ui.focus = true
+    await flushPromises()
+    box.scrollTop = 0
+    ui.selectSource({ kind: 'favourites' })
+    await flushPromises()
+    expect(ui.focus).toBe(false)
+    expect(box.scrollTop).toBe(0)
   })
 })

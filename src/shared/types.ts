@@ -16,9 +16,14 @@ export interface ListDisplay {
   showReadingTime: boolean
 }
 
+/** Reading column: a capped measure, or the full width of the pane. */
+export type ReaderWidth = 'fixed' | 'fluid'
+
 export interface ReaderPrefs {
   /** Article body size in px. */
   fontSize: number
+  /** Fixed caps the column at a comfortable measure; fluid fills the pane. */
+  width: ReaderWidth
 }
 
 export interface RefreshPrefs {

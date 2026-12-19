@@ -42,6 +42,7 @@ import { useSyncStore } from '@/stores/sync'
 import { useUiStore } from '@/stores/ui'
 import ArticleRow from './ArticleRow.vue'
 import ListDisplayMenu from './ListDisplayMenu.vue'
+import SegmentedControl from './SegmentedControl.vue'
 
 const ui = useUiStore()
 const { t } = useI18n()
@@ -69,10 +70,15 @@ function aimMenu(event: MouseEvent): void {
 
 const unread = computed(() => library.unreadCount(ui.source))
 
+// The scroll position held while Focus hides the list: `display: none` loses it in Chromium.
+let focusTop: number | null = null
+
 watch(
   () => ui.source,
   () => {
     scroller.value?.scrollTo({ top: 0 })
+    // A new source starts at the top, even when it is what ended Focus.
+    focusTop = null
   },
   { deep: true }
 )
@@ -98,6 +104,9 @@ async function copyLink(url: string): Promise<void> {
 function loadMoreIfNear(): void {
   const el = scroller.value
   if (!el || !list.next) return
+  // A list hidden by Focus measures 0 and would look near its bottom on every change, loading
+  // page after page; it catches up when it is shown again.
+  if (el.clientHeight === 0) return
   if (el.scrollHeight - el.scrollTop - el.clientHeight < 600) void list.loadMore()
 }
 
@@ -105,6 +114,29 @@ function loadMoreIfNear(): void {
 watch(
   () => [list.items.length, articles.value.length],
   () => void nextTick(loadMoreIfNear)
+)
+
+// Captured inside the setter: by a `pre` flush AppShell's render (lower uid) may already have
+// hidden the list, and a hidden scroller reads 0.
+watch(
+  () => ui.focus,
+  (on) => {
+    if (on) focusTop = scroller.value?.scrollTop ?? null
+  },
+  { flush: 'sync' }
+)
+
+watch(
+  () => ui.focus,
+  (on) => {
+    if (on) return
+    void nextTick(() => {
+      const el = scroller.value
+      if (el && focusTop !== null) el.scrollTop = focusTop
+      focusTop = null
+      loadMoreIfNear()
+    })
+  }
 )
 
 async function markAllRead(): Promise<void> {
@@ -153,30 +185,14 @@ const empty = computed(() => {
           >{{ t('list.unreadCount', { count: unread }) }}</span
         >
         <div class="app-no-drag ms-auto flex shrink-0 items-center gap-1">
-          <div
-            class="flex rounded-md bg-muted p-0.5"
-            role="group"
-            :aria-label="t('list.showLabel')"
-          >
-            <button
-              v-for="opt in [
-                { v: true, l: t('list.unreadFilter') },
-                { v: false, l: t('list.allFilter') }
-              ]"
-              :key="opt.l"
-              type="button"
-              class="h-6 rounded-[5px] px-2.5 text-[12px] whitespace-nowrap font-medium transition-colors duration-150"
-              :class="
-                settings.state.unreadOnly === opt.v
-                  ? 'bg-background text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.12)] dark:bg-accent'
-                  : 'text-muted-foreground hover:text-foreground'
-              "
-              :aria-pressed="settings.state.unreadOnly === opt.v"
-              @click="settings.state.unreadOnly = opt.v"
-            >
-              {{ opt.l }}
-            </button>
-          </div>
+          <SegmentedControl
+            v-model="settings.state.unreadOnly"
+            :label="t('list.showLabel')"
+            :options="[
+              { value: true, label: t('list.unreadFilter') },
+              { value: false, label: t('list.allFilter') }
+            ]"
+          />
           <ListDisplayMenu />
           <Tooltip v-if="ai.ready && unread > 0">
             <TooltipTrigger as-child>

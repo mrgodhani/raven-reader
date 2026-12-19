@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import type { SourceView } from '@shared/types'
 import { useLibraryStore } from './library'
 import { useSettingsStore } from './settings'
@@ -32,6 +32,29 @@ export const useUiStore = defineStore('ui', () => {
   const returnToCatchUp = ref(false)
   const catchUpScroll = ref(0)
   const bionic = reactive(new Set<string>())
+  /**
+   * Focus hides the sidebar and the article list so the article fills the window. Session-only:
+   * it is never saved and is not part of `Settings`.
+   */
+  const focus = ref(false)
+  /** Focus needs an article open in the reader. */
+  const canFocus = computed(() => view.value === 'reader' && selectedId.value !== null)
+
+  // The one exit rule: whatever takes the article away (Back to catch-up, a new source, Settings, a
+  // direct write) turns Focus off at once. Sync, so no render ever sees Focus without an article,
+  // and the flag itself is cleared, so it does not come back with the next article.
+  watch(
+    canFocus,
+    (ok) => {
+      if (!ok) focus.value = false
+    },
+    { flush: 'sync' }
+  )
+
+  /** Turns Focus on or off; it refuses to turn on when there is no article to focus on. */
+  function toggleFocus(): void {
+    focus.value = !focus.value && canFocus.value
+  }
 
   function closeCatchUp(): void {
     catchUp.value = null
@@ -105,6 +128,9 @@ export const useUiStore = defineStore('ui', () => {
     catchUpKey,
     returnToCatchUp,
     catchUpScroll,
+    focus,
+    canFocus,
+    toggleFocus,
     openSettings,
     openCatchUp,
     openArticle,

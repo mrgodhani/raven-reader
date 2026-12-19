@@ -44,6 +44,10 @@
 // Listen button shows. &narrateerror=<code> picks the error for narrate=error (any ai-* code,
 // check-failed, timeout or network; default ai-rate-limit). unsupported sets the provider to
 // Anthropic, which can't speak, so the toolbar's Listen button shows disabled with no dock.
+// &width=fixed|fluid sets the reader's article width, and saves it like ?theme=. &focus=1 (with
+// &select=<articleId>, which it needs) opens that article in Focus, with the sidebar and list
+// hidden; it does nothing with view=settings. For example
+// /?select=margins-quiet-return&focus=1&width=fluid.
 // Unknown values are ignored.
 // Loaded only when import.meta.env.DEV, so it never ships in a production build.
 import type { Pinia } from 'pinia'
@@ -53,6 +57,8 @@ import { isPseudoCode, type UiLocale } from '@shared/i18n/pseudo'
 import { setSessionLanguage } from '@/composables/useI18n'
 import { bridge, setBridge } from '@/lib/bridge/port'
 import { discoverFeeds } from '@/lib/discovery'
+import { isReaderWidth } from '@/stores/defaults'
+import type { ReaderWidth } from '@shared/types'
 import type { SettingsSection } from '@/stores/ui'
 import { useLibraryStore } from '@/stores/library'
 import { useSettingsStore } from '@/stores/settings'
@@ -261,6 +267,17 @@ const NARRATE_STATES: readonly NarratePreview[] = [
   'unsupported'
 ]
 
+/** The reader width a `?width=` value asks for, or null. */
+export function parseWidthParam(search: string): ReaderWidth | null {
+  const width = new URLSearchParams(search).get('width')
+  return isReaderWidth(width) ? width : null
+}
+
+/** Whether `?focus=1` asks for Focus. */
+export function parseFocusParam(search: string): boolean {
+  return new URLSearchParams(search).get('focus') === '1'
+}
+
 /** The narration state a `?narrate=` value asks for, or null. */
 export function parseNarrateParam(search: string): NarratePreview | null {
   const value = new URLSearchParams(search).get('narrate')
@@ -423,6 +440,8 @@ export async function applyPreviewParams(pinia: Pinia, search: string): Promise<
 
   const theme = params.get('theme')
   if (theme === 'dark' || theme === 'light' || theme === 'system') settings.state.theme = theme
+  const width = parseWidthParam(search)
+  if (width) settings.state.reader.width = width
   if (params.get('unread') === '1') settings.state.unreadOnly = true
 
   // Two saved sync accounts (no real credentials), then optionally open one of them.
@@ -559,6 +578,7 @@ export async function applyPreviewParams(pinia: Pinia, search: string): Promise<
   // Before main.ts starts the update store, which then talks to the fake bridge.
   applyUpdatePreview(search)
   if (params.get('filter') === 'failing') ui.feedsFilter = 'failing'
+  if (parseFocusParam(search) && !ui.focus) ui.toggleFocus()
   if (params.get('view') === 'settings')
     ui.openSettings((params.get('section') as SettingsSection) ?? 'feeds')
 }

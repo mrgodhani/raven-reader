@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 import {
   AlertCircle,
   CalendarDays,
@@ -89,6 +89,31 @@ function addFeed(): void {
 }
 
 const collapsed = reactive(new Set<string>())
+
+// Focus hides the sidebar with `display: none`, which loses its scroll position in Chromium, so
+// it is held while hidden and put back once the sidebar shows again. It is captured inside the
+// setter: by a `pre` flush AppShell's render (lower uid) may already have hidden the sidebar, and a
+// hidden scroller reads 0.
+const scroller = ref<HTMLElement | null>(null)
+let focusTop: number | null = null
+watch(
+  () => ui.focus,
+  (on) => {
+    if (on) focusTop = scroller.value?.scrollTop ?? null
+  },
+  { flush: 'sync' }
+)
+watch(
+  () => ui.focus,
+  (on) => {
+    if (on) return
+    void nextTick(() => {
+      if (scroller.value && focusTop !== null) scroller.value.scrollTop = focusTop
+      focusTop = null
+    })
+  }
+)
+
 const folderDialog = ref(false)
 const folderDialogId = ref<string | null>(null)
 const confirmDelete = ref<{ id: string; name: string } | null>(null)
@@ -317,6 +342,7 @@ const feedTip = (feed: Feed): string =>
     </div>
 
     <nav
+      ref="scroller"
       class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2 pb-3"
       :aria-label="t('shell.sidebar.libraryLabel')"
     >

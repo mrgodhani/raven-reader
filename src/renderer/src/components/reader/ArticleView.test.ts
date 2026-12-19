@@ -89,6 +89,16 @@ describe('ArticleView', () => {
   })
 })
 
+describe('ArticleView column', () => {
+  it('caps the column when the width is fixed and leaves it open when fluid', async () => {
+    const w = mount(ArticleView, { props: { article: base, feed } })
+    expect(w.get('article').attributes('style')).toContain('max-width: calc(68ch + 5rem)')
+    useSettingsStore().state.reader.width = 'fluid'
+    await w.vm.$nextTick()
+    expect(w.get('article').attributes('style')).not.toContain('max-width')
+  })
+})
+
 describe('ArticleView media', () => {
   it('plays a direct video file in the reader', () => {
     const article: Article = {
