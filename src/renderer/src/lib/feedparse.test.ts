@@ -1846,6 +1846,17 @@ describe('parseFeed: bodies (R5)', () => {
       ])
     })
 
+    it('keeps a srcset address that holds commas when resolving the rest', () => {
+      const cdn =
+        'https://res.cloudinary.com/x/image/fetch/f_auto,q_80/w_400/https://f.example/a.png'
+      const html = body(
+        item(`<description><![CDATA[<img srcset="${cdn} 400w,\n/local.png 800w">]]></description>`)
+      )
+      expect(attrs(html, 'img[srcset]', 'srcset')).toEqual([
+        `${cdn} 400w, https://t.example/local.png 800w`
+      ])
+    })
+
     it('makes a protocol-relative address http when the item is http', () => {
       const xml = rss(
         '<item><title>t</title><link>http://h.example/1</link><description><![CDATA[<img src="//cdn.example/b.png">]]></description></item>'
@@ -2005,6 +2016,12 @@ describe('parseFeed: body images (R5)', () => {
     )
     expect(thumb('<img srcset="/one.jpg, /two.jpg 2x">')).toBe('https://t.example/two.jpg')
     expect(thumb('<img srcset="/one.jpg">')).toBe('https://t.example/one.jpg')
+  })
+
+  it('takes the largest srcset candidate whose address holds commas', () => {
+    const cdn = 'https://res.cloudinary.com/x/image/fetch/f_auto,q_80/w_%W/https://f.example/a.png'
+    const set = (w: number): string => `${cdn.replace('%W', String(w))} ${w}w`
+    expect(thumb(`<img srcset="${set(400)},\n${set(1600)}">`)).toBe(cdn.replace('%W', '1600'))
   })
 
   it('resolves a protocol-relative address, https by default', () => {

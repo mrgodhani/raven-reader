@@ -10,6 +10,7 @@ import { bridge } from './bridge/port'
 import type { Fetcher } from './discovery'
 import { readCodeHints } from './codeHints'
 import { sanitizeArticleHtml } from './sanitize'
+import { mapSrcsetUrls } from './srcset'
 
 export type FullArticleResult = { ok: true; html: string } | { ok: false; error: CodedError }
 
@@ -65,20 +66,6 @@ function setBase(doc: Document, base: string): void {
   doc.head.prepend(el)
 }
 
-const SRCSET_ENTRY = /^(\S+)(\s+.*)?$/
-
-function absoluteSrcset(srcset: string, base: string): string {
-  return srcset
-    .split(',')
-    .map((entry) => entry.trim())
-    .filter(Boolean)
-    .map((entry) => {
-      const m = SRCSET_ENTRY.exec(entry)
-      return m ? resolve(m[1], base) + (m[2] ?? '') : entry
-    })
-    .join(', ')
-}
-
 // Makes every link, image and media address absolute, whatever Readability did or didn't fix.
 function absolutise(root: Element, base: string): void {
   for (const el of root.querySelectorAll('[href]')) {
@@ -90,7 +77,10 @@ function absolutise(root: Element, base: string): void {
     }
   }
   for (const el of root.querySelectorAll('[srcset]')) {
-    el.setAttribute('srcset', absoluteSrcset(el.getAttribute('srcset') ?? '', base))
+    el.setAttribute(
+      'srcset',
+      mapSrcsetUrls(el.getAttribute('srcset') ?? '', (url) => resolve(url, base))
+    )
   }
 }
 

@@ -1,6 +1,7 @@
 // Item bodies: whether a feed's body element holds HTML, text or inline markup, turned into one
 // HTML string, with its relative addresses made absolute. Bodies stay untrusted: they are
 // sanitised at render time (`renderArticleBody`), never here.
+import { mapSrcsetUrls } from './srcset'
 
 const hasScheme = (href: string): boolean => /^[a-z][a-z0-9+.-]*:/i.test(href)
 const isWeb = (url: string): boolean => /^https?:\/\//i.test(url)
@@ -188,20 +189,6 @@ function absoluteUrl(value: string, base: string): string {
   return isWeb(resolved) ? resolved : value
 }
 
-const SRCSET_ENTRY = /^(\S+)(\s+.*)?$/
-
-function absoluteSrcset(srcset: string, base: string): string {
-  return srcset
-    .split(',')
-    .map((entry) => entry.trim())
-    .filter(Boolean)
-    .map((entry) => {
-      const m = SRCSET_ENTRY.exec(entry)
-      return m ? absoluteUrl(m[1], base) + (m[2] ?? '') : entry
-    })
-    .join(', ')
-}
-
 /**
  * A cheap test for an address attribute whose value has no scheme and isn't a fragment, or any
  * `srcset`. It may match text that only looks like one (the parse then changes nothing), but never
@@ -233,7 +220,7 @@ export function absoluteBody(html: string, base: string): string {
     }
     const srcset = el.getAttribute('srcset')
     if (srcset !== null) {
-      const resolved = absoluteSrcset(srcset, base)
+      const resolved = mapSrcsetUrls(srcset, (url) => absoluteUrl(url, base))
       if (resolved !== srcset) {
         el.setAttribute('srcset', resolved)
         changed = true
