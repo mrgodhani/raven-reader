@@ -323,7 +323,7 @@ Five tokens colour code in article bodies (`--syntax-keyword`, `--syntax-string`
 - **Headline** (600, 1.75em of the reading size, about 31.5px at 18px, line-height 1.18, -0.022em, balanced): the article title in the reader.
 - **Page Title** (600, 20px, -0.015em): Settings section headers.
 - **Title** (600, 15px, -0.01em): the list header, the wordmark and the account switcher's name that replaces it, dialog titles.
-- **Reading** (400, 18px default and user-adjustable, line-height 1.7, 68ch measure, auto hyphens): article bodies. Body h2 is 1.3em and h3 1.12em, both at weight 620; blockquotes are italic muted ink behind a 2px hairline rule.
+- **Reading** (400, 18px default and user-adjustable, line-height 1.7, 68ch measure, auto hyphens): article bodies. Body h2 is 1.3em and h3 1.12em, both at weight 620; blockquotes are italic muted ink behind a 2px hairline rule. Between blocks the gap is 1.05em; figures, images on their own, code, tables and embeds get 1.6em above and below, wherever they sit in the body, and a figcaption sits 0.5em under its image at 0.8em in muted ink.
 - **Body** (14px): sidebar and Settings navigation items, article-row titles, Settings descriptions, button labels, form fields in dialogs and Settings, radio labels, the drop-zone prompt and the import summary (both at 500).
 - **Body Small** (13px, line-height 1.45): row summaries, toolbar labels, table cells, search and filter fields, dialog descriptions, import tree rows and folder headers (folder name at 600).
 - **Label** (500 or 400, 12px): sidebar group labels ("Folders", "Unfiled"), counts, row metadata, table headers, captions, hostnames, size and progress notes, field errors.
