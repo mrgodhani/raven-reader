@@ -17,6 +17,7 @@ import {
 } from './feedbody'
 import { parseFeedDate } from './feeddate'
 import { NS, parseXml } from './feedrepair'
+import { largestSrcsetUrl } from './srcset'
 
 export type { ParsedItem }
 
@@ -195,22 +196,6 @@ function webAddress(value: string, base: string): string {
 const isPixel = (el: Element): boolean =>
   ['width', 'height'].some((name) => /^\s*1(?:px)?\s*$/i.test(el.getAttribute(name) ?? ''))
 
-/** The largest candidate of a `srcset` (by `w` or `x`), else its first. */
-function srcsetPick(srcset: string): string {
-  let best = ''
-  let bestSize = -1
-  for (const entry of srcset.split(',')) {
-    const [url = '', size = ''] = entry.trim().split(/\s+/)
-    if (!url) continue
-    const n = Number.parseFloat(size) || 1
-    if (n > bestSize) {
-      best = url
-      bestSize = n
-    }
-  }
-  return best
-}
-
 /**
  * The first usable image of a body: its `src`, or, when that is empty or a `data:` placeholder, a
  * lazy attribute, then the `srcset`. Tracking pixels and non-web addresses are skipped. The body is
@@ -226,7 +211,7 @@ function firstImage(html: string, base = ''): string | undefined {
       /^data:/i.test(src) || !src
         ? [
             ...LAZY_ATTRS.map((name) => img.getAttribute(name) ?? ''),
-            srcsetPick(img.getAttribute('srcset') ?? '')
+            largestSrcsetUrl(img.getAttribute('srcset') ?? '')
           ]
         : [src]
     const found = candidates.map((c) => webAddress(c, base)).find(Boolean)
