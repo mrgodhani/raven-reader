@@ -18,9 +18,10 @@ import { useUiStore } from '@/stores/ui'
 //   (the reader toolbar; Catch up's bar takes `end` only, since Focus never shows it) needs to
 //   clear the buttons. Undefined means the bar keeps its own padding, so bind them in a `:style`
 //   object, where an undefined value sets nothing.
-// - `header`: the least height of the Settings content column's top strip (the end-edge column),
-//   when the buttons sit over it and are taller than the strip. Bind it as the strip's
-//   `min-height`.
+// - `header`: the height of a solid header above the Settings content column's scroller (the
+//   end-edge column), when Windows' buttons sit over it. Windows paints them as an opaque block,
+//   so the page and its scrollbar must not run under them. Undefined keeps the column's own
+//   transparent sticky strip inside the scroller.
 //
 // The values are CSS lengths and logical, never physical: the composable has already turned the
 // buttons' physical corner into the inline side for the current direction.

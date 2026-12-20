@@ -3,12 +3,13 @@
 // the Windows layout can be reviewed in a plain browser.
 import { setPlatformOverride } from '@/lib/backend'
 import { setBridge } from '@/lib/bridge/port'
+import { CAPTION_BUTTONS_HEIGHT } from '@shared/windowControls'
 
 /**
  * What Windows draws over the header at 100 % scale: three caption buttons, 138 px wide in all, at
- * the height main first gives them (the toolbar's 52 px less its bottom border).
+ * the height main first gives them.
  */
-export const WIN_CONTROLS = { width: 138, height: 51 } as const
+export const WIN_CONTROLS = { width: 138, height: CAPTION_BUTTONS_HEIGHT } as const
 
 const MARKER = 'data-win-controls'
 

@@ -8,9 +8,9 @@ import { createMemoryBackend } from '@/lib/persist'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
 import { useI18nTestReset } from '@/test/i18nSetup'
+import { CAPTION_BUTTONS_HEIGHT } from '@shared/windowControls'
 import {
   canvasColor,
-  CONTROLS_HEIGHT,
   controlsStyle,
   resetWindowControlsPaint,
   useWindowControlsPaint,
@@ -35,27 +35,41 @@ const FIXTURE_CSS = `
   .dark .reader { background-color: rgb(8, 9, 10); color: rgb(244, 245, 246) }
   .sidebar { background-color: rgb(247, 247, 248); color: rgb(60, 60, 67) }
   .dark .sidebar { background-color: rgb(16, 17, 19); color: rgb(200, 201, 204) }
+  .page { background-color: rgb(255, 255, 255); color: rgb(27, 27, 31) }
+  .scrim { background-color: rgba(0, 0, 0, 0.8) }
+  .tint { background-color: rgba(255, 0, 0, 0.6) }
 `
 const FIXTURE_HTML = `
   <aside class="sidebar"><div class="band" id="band"></div></aside>
   <main class="reader"><div class="toolbar" id="toolbar"><span id="icon">x</span></div></main>
 `
 
-/** A test stand-in for the canvas: `rgb()` to `#rrggbb`, anything with alpha < 1 is not opaque. */
+/**
+ * A test stand-in for the canvas: draws `rgb()`/`rgba()` layers over each other with source-over
+ * compositing and answers `#rrggbb`, or null when the result isn't opaque.
+ */
 const fakeReader: ColorReader = (layers) => {
-  let out: string | null = null
+  let [r, g, b, a] = [0, 0, 0, 0]
   for (const layer of layers) {
     const m = /^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/.exec(layer)
     if (!m) continue
-    if (m[4] !== undefined && Number(m[4]) < 1) continue
-    out = '#' + [m[1], m[2], m[3]].map((n) => Number(n).toString(16).padStart(2, '0')).join('')
+    const top = m[4] === undefined ? 1 : Number(m[4])
+    const out = top + a * (1 - top)
+    if (out === 0) continue
+    const mix = (c: string, under: number): number =>
+      (Number(c) * top + under * a * (1 - top)) / out
+    ;[r, g, b, a] = [mix(m[1], r), mix(m[2], g), mix(m[3], b), out]
   }
-  return out
+  if (a < 0.999) return null
+  return '#' + [r, g, b].map((n) => Math.round(n).toString(16).padStart(2, '0')).join('')
 }
 
-const LIGHT_READER = { color: '#ffffff', ink: '#1b1b1f', height: 51 }
-const DARK_READER = { color: '#08090a', ink: '#f4f5f6', height: 51 }
-const LIGHT_SIDEBAR = { color: '#f7f7f8', ink: '#3c3c43', height: 51 }
+const height = CAPTION_BUTTONS_HEIGHT
+const LIGHT_READER = { color: '#ffffff', ink: '#1b1b1f', height }
+const DARK_READER = { color: '#08090a', ink: '#f4f5f6', height }
+const LIGHT_SIDEBAR = { color: '#f7f7f8', ink: '#3c3c43', height }
+// The light page under a dialog's 80 % black scrim: the white and its ink at a fifth.
+const LIGHT_UNDER_SCRIM = { color: '#333333', ink: '#050506', height }
 
 let style: HTMLStyleElement
 let wrapper: VueWrapper | undefined
@@ -71,10 +85,13 @@ beforeEach(async () => {
   document.body.innerHTML = FIXTURE_HTML
   sent = vi.fn<(style: ControlsStyle) => Promise<void>>(async () => undefined)
   setBridge({ window: { setControlsStyle: sent } })
-  // What a real window would find at the buttons: the toolbar in left to right, the sidebar's
-  // band in right to left (jsdom has no layout, nor `elementFromPoint`).
-  elementFromPoint = vi.fn(() =>
-    document.getElementById(document.documentElement.dir === 'rtl' ? 'band' : 'toolbar')
+  // What a real window would find at the buttons: an open dialog's scrim, which covers the
+  // window; else the toolbar in left to right, the sidebar's band in right to left (jsdom has no
+  // layout, nor `elementFromPoint`).
+  elementFromPoint = vi.fn(
+    () =>
+      document.getElementById('scrim') ??
+      document.getElementById(document.documentElement.dir === 'rtl' ? 'band' : 'toolbar')
   )
   ;(document as unknown as { elementFromPoint: unknown }).elementFromPoint = elementFromPoint
 })
@@ -84,6 +101,7 @@ afterEach(() => {
   wrapper = undefined
   style.remove()
   document.body.innerHTML = ''
+  document.body.className = ''
   document.documentElement.classList.remove('dark')
   document.documentElement.removeAttribute('dir')
   delete (document as unknown as { elementFromPoint?: unknown }).elementFromPoint
@@ -117,9 +135,20 @@ describe('controlsStyle', () => {
     expect(controlsStyle(document.getElementById('band'), fakeReader)).toEqual(LIGHT_SIDEBAR)
   })
 
-  it('sends the header height less its 1 px bottom border, so the hairline runs under them', () => {
-    // The reader toolbar and Catch up's bar are `h-[52px]` with a `border-b` inside that height.
-    expect(CONTROLS_HEIGHT).toBe(51)
+  it('composites the translucent backgrounds it passes over the first opaque one, bottom to top', () => {
+    // A dialog's scrim is a sibling of the app, portalled into <body>: the walk reaches the page.
+    document.body.className = 'page'
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<div class="scrim" id="scrim"><div class="tint" id="tint"></div></div>'
+    )
+    expect(controlsStyle(document.getElementById('scrim'), fakeReader)).toEqual(LIGHT_UNDER_SCRIM)
+    // White, then the 80 % black scrim, then the 60 % red tint inside it (not the other way).
+    expect(controlsStyle(document.getElementById('tint'), fakeReader)).toEqual({
+      color: '#ad1414',
+      ink: '#9b0202',
+      height
+    })
   })
 
   it('answers null with nothing under the buttons, or no opaque background above it', () => {
@@ -202,7 +231,7 @@ describe('useWindowControlsPaint', () => {
     await setDir('rtl')
     mountOwner()
     await vi.waitFor(() => expect(sent).toHaveBeenCalledTimes(1))
-    expect(sent).toHaveBeenCalledWith({ color: '#101113', ink: '#c8c9cc', height: 51 })
+    expect(sent).toHaveBeenCalledWith({ color: '#101113', ink: '#c8c9cc', height })
   })
 
   it('repaints when Focus, the view, the Settings section or Catch up changes', async () => {
@@ -263,6 +292,53 @@ describe('useWindowControlsPaint', () => {
     mountOwner({ readColor: () => null })
     await vi.waitFor(() => expect(elementFromPoint).toHaveBeenCalledTimes(1))
     expect(sent).not.toHaveBeenCalled()
+  })
+
+  it('repaints when a dialog opens over the window and again when it has gone', async () => {
+    fakePlatform.value = 'win32'
+    document.body.className = 'page'
+    mountOwner()
+    await vi.waitFor(() => expect(sent).toHaveBeenCalledTimes(1))
+    // Dialogs portal into <body>; their scrim covers the buttons.
+    const scrim = document.createElement('div')
+    scrim.id = 'scrim'
+    scrim.className = 'scrim'
+    document.body.append(scrim)
+    await vi.waitFor(() => expect(sent).toHaveBeenCalledTimes(2))
+    expect(sent).toHaveBeenLastCalledWith(LIGHT_UNDER_SCRIM)
+    scrim.remove()
+    await vi.waitFor(() => expect(sent).toHaveBeenCalledTimes(3))
+    expect(sent).toHaveBeenLastCalledWith(LIGHT_READER)
+  })
+
+  it('samples again when a popup’s animation ends, and not for other animations', async () => {
+    fakePlatform.value = 'win32'
+    mountOwner()
+    await vi.waitFor(() => expect(elementFromPoint).toHaveBeenCalledTimes(1))
+    const toolbar = document.getElementById('toolbar')!
+    toolbar.dispatchEvent(new Event('animationend', { bubbles: true }))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(elementFromPoint).toHaveBeenCalledTimes(1)
+    // reka marks its overlays and popups with data-state.
+    toolbar.setAttribute('data-state', 'open')
+    toolbar.dispatchEvent(new Event('animationend', { bubbles: true }))
+    await vi.waitFor(() => expect(elementFromPoint).toHaveBeenCalledTimes(2))
+  })
+
+  it('stops watching the page when its owner unmounts', async () => {
+    fakePlatform.value = 'win32'
+    const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect')
+    mountOwner()
+    await vi.waitFor(() => expect(elementFromPoint).toHaveBeenCalledTimes(1))
+    wrapper!.unmount()
+    wrapper = undefined
+    expect(disconnect).toHaveBeenCalled()
+    const scrim = Object.assign(document.createElement('div'), { id: 'scrim' })
+    scrim.setAttribute('data-state', 'open')
+    document.body.append(scrim)
+    scrim.dispatchEvent(new Event('animationend', { bubbles: true }))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(elementFromPoint).toHaveBeenCalledTimes(1)
   })
 
   it('stops after its owner unmounts', async () => {

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { platform, setPlatformOverride } from '@/lib/backend'
 import { bridge, isDesktop } from '@/lib/bridge/port'
+import { CAPTION_BUTTONS_HEIGHT } from '@shared/windowControls'
 import { applyPlatformPreview, parsePlatformParam, WIN_CONTROLS } from './platformPreview'
 
 const root = document.documentElement
@@ -41,7 +42,7 @@ describe('applyPlatformPreview', () => {
   })
 
   it('draws its stand-in at the height main first gives the buttons', () => {
-    expect(WIN_CONTROLS.height).toBe(51)
+    expect(WIN_CONTROLS.height).toBe(CAPTION_BUTTONS_HEIGHT)
   })
 
   it('draws a 138 x 51 stand-in at the physical top-right, hidden from assistive tech', () => {

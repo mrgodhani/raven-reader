@@ -3,6 +3,7 @@ import { isWindows, useIsDark } from '@/composables/useApp'
 import { useI18n } from '@/composables/useI18n'
 import { bridge } from '@/lib/bridge/port'
 import { useUiStore } from '@/stores/ui'
+import { CAPTION_BUTTONS_HEIGHT } from '@shared/windowControls'
 
 // Windows draws its caption buttons over Raven's own header, in one colour Raven gives it (hover
 // and pressed are Windows' own, derived from it). This tells main the background and ink of
@@ -15,15 +16,9 @@ import { useUiStore } from '@/stores/ui'
 //
 // It samples rather than mapping view and direction to a token: the element under the buttons
 // (top-right, 2 px in) is found with `elementFromPoint`, then the first ancestor with an opaque
-// background gives the colour and its `color` the ink. That follows the theme, direction, view and
-// Focus without a table to keep in step with the layout. Off Windows it does nothing at all.
-
-/**
- * The height the buttons take: the reader toolbar's and Catch up's `h-[52px]` less the 1 px
- * `border-b` inside it, so the bar's hairline runs on under the buttons instead of stopping there.
- * Windows reports it back as `env(titlebar-area-height)`, which sizes the bands.
- */
-export const CONTROLS_HEIGHT = 51
+// background gives the colour and its `color` the ink, with any translucent layer passed on the
+// way (a dialog's scrim) drawn over both. That follows the theme, direction, view, Focus and open
+// dialogs without a table to keep in step with the layout. Off Windows it does nothing at all.
 
 export interface ControlsStyle {
   color: string
@@ -64,17 +59,28 @@ export const canvasColor: ColorReader = (layers) => {
   return a === 255 ? `#${hex(r)}${hex(g)}${hex(b)}` : null
 }
 
+/** A computed background that paints nothing. */
+const isClear = (color: string): boolean => color === 'rgba(0, 0, 0, 0)' || color === 'transparent'
+
 /**
  * The style for the buttons over `el`: the first opaque background from `el` up, and that
- * element's text colour drawn over it as the ink. Null when nothing opaque is found.
+ * element's text colour drawn over it as the ink. Translucent backgrounds met on the way (a
+ * dialog's 80 % black scrim, which sits over the page as a child of <body>) are drawn over both,
+ * bottom to top, so the buttons dim with the page under them. Null when nothing opaque is found.
  */
 export function controlsStyle(el: Element | null, readColor: ColorReader): ControlsStyle | null {
+  // Top to bottom, as the walk meets them.
+  const veils: string[] = []
   for (let node = el; node; node = node.parentElement) {
     const { backgroundColor, color: text } = getComputedStyle(node)
-    const color = readColor([backgroundColor])
-    if (!color) continue
-    const ink = readColor([backgroundColor, text])
-    return ink ? { color, ink, height: CONTROLS_HEIGHT } : null
+    if (!readColor([backgroundColor])) {
+      if (!isClear(backgroundColor)) veils.push(backgroundColor)
+      continue
+    }
+    const over = [...veils].reverse()
+    const color = readColor([backgroundColor, ...over])
+    const ink = readColor([backgroundColor, text, ...over])
+    return color && ink ? { color, ink, height: CAPTION_BUTTONS_HEIGHT } : null
   }
   return null
 }
@@ -113,8 +119,8 @@ async function send(style: ControlsStyle): Promise<void> {
 
 /**
  * Keeps Windows' caption buttons in the colours of the header under them, while the calling view
- * is mounted: on mount, and when the theme, direction, view, Settings section, Catch up or Focus
- * changes. Does nothing off Windows.
+ * is mounted: on mount, when the theme, direction, view, Settings section, Catch up or Focus
+ * changes, and when a dialog opens or closes. Does nothing off Windows.
  */
 export function useWindowControlsPaint(options: PaintOptions = {}): void {
   if (!isWindows()) return
@@ -139,7 +145,21 @@ export function useWindowControlsPaint(options: PaintOptions = {}): void {
     })
   }
 
-  onMounted(paint)
+  // Dialogs (and their scrim) portal into <body> as its children: one is added when a dialog
+  // opens, and removed once its exit animation has finished. Only <body>'s own children are
+  // watched, so the app's own rendering never triggers a sample.
+  const portals = new MutationObserver(paint)
+  // The scrim fades in and out; its colour is already final while it fades, but sampling again
+  // when a popup's animation ends (reka marks them with `data-state`) makes sure the last frame wins.
+  const settled = (e: Event): void => {
+    if (e.target instanceof Element && e.target.hasAttribute('data-state')) paint()
+  }
+
+  onMounted(() => {
+    portals.observe(document.body, { childList: true })
+    document.addEventListener('animationend', settled, true)
+    paint()
+  })
   watch(
     [dark, dir, () => ui.view, () => ui.settingsSection, () => ui.catchUp, () => ui.focus],
     paint,
@@ -147,5 +167,7 @@ export function useWindowControlsPaint(options: PaintOptions = {}): void {
   )
   onBeforeUnmount(() => {
     alive = false
+    portals.disconnect()
+    document.removeEventListener('animationend', settled, true)
   })
 }
