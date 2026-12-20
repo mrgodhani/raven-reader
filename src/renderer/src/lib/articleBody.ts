@@ -4,12 +4,15 @@
 
 import { toBionicHtml } from './bionic'
 import { readCodeHints } from './codeHints'
+import { absoluteBody } from './feedbody'
 import { decorateCodeBlocks } from './highlight'
 import { sanitizeArticleHtml } from './sanitize'
 
 export interface ArticleBodyOptions {
   bionic: boolean
   labels: { copy: string }
+  /** The article's web address; relative and protocol-relative addresses in the body resolve against it. */
+  base?: string
 }
 
 const PLACEHOLDER = 'data-raven-code'
@@ -42,10 +45,15 @@ function bionicAroundCode(html: string): string {
   return out.body.innerHTML
 }
 
-/** Article HTML ready for `v-html`: hints → sanitise → decorate → bionic. */
+/**
+ * Article HTML ready for `v-html`: addresses → hints → sanitise → decorate → bionic.
+ */
 export function renderArticleBody(html: string, options: ArticleBodyOptions): string {
   if (!html) return ''
-  const decorated = decorateCodeBlocks(sanitizeArticleHtml(withHints(html)), {
+  // Sync providers send bodies as written, so their relative addresses are resolved here; the
+  // sanitiser then refuses any `//host` that is left (no base, or a base that isn't a web address).
+  const resolved = options.base ? absoluteBody(html, options.base) : html
+  const decorated = decorateCodeBlocks(sanitizeArticleHtml(withHints(resolved)), {
     copy: options.labels.copy
   })
   return options.bionic ? bionicAroundCode(decorated) : decorated

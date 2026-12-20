@@ -26,6 +26,13 @@ export const useProxyStore = defineStore('proxy', () => {
     sent.catch((error) => console.error(FAILED, error))
   }
 
+  /** Like `push`, but waits for main to have it and rejects if the send fails. */
+  async function pushNow(): Promise<void> {
+    const api = bridge().proxy
+    if (!api) return
+    await (mirror ? mirror.push() : api.setPrefs({ ...settings.state.proxy }))
+  }
+
   function init(): void {
     dispose()
     const api = bridge().proxy
@@ -45,6 +52,7 @@ export const useProxyStore = defineStore('proxy', () => {
   return {
     isDesktop,
     push,
+    pushNow,
     init,
     dispose
   }

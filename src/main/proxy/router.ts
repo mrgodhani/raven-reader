@@ -21,8 +21,12 @@ export interface ProxyRouter {
 }
 
 export interface ProxyRouterDeps {
-  /** The proxy password, read when an agent is built; `undefined` when none is saved. */
-  getPassword(): Promise<string | undefined>
+  /**
+   * The proxy password, read when an agent is built for `route`; `undefined` when none is saved
+   * or it doesn't belong to that proxy. Given the route itself, so the check is made against the
+   * proxy the password is about to go to, not a later read of the settings.
+   */
+  getPassword(route: Extract<Route, { kind: 'proxy' }>): Promise<string | undefined>
   /** The system's answer for an address (Electron `session.resolveProxy`). */
   resolveSystem(url: string): Promise<string>
   /** For tests. */
@@ -61,7 +65,7 @@ export function createProxyRouter(deps: ProxyRouterDeps): ProxyRouter {
       agent = (async () => {
         let auth: ProxyAuth | null = null
         if (usesPassword && prefs.username) {
-          const password = await deps.getPassword()
+          const password = await deps.getPassword(route)
           auth = { username: prefs.username, password: password ?? '' }
         }
         return make(route, auth)

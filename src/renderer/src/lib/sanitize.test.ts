@@ -57,4 +57,51 @@ describe('sanitizeArticleHtml', () => {
       expect(out).not.toContain('data-lang')
     })
   })
+
+  describe('protocol-relative addresses', () => {
+    const refused = [
+      '//evil.example/x.png',
+      '/\\evil.example/x.png',
+      '\\\\evil.example\\share\\x.png',
+      '/\\/evil.example/x.png',
+      '//\\evil.example/x.png'
+    ]
+
+    it.each(refused)('removes an img src of %s', (src) => {
+      const out = sanitizeArticleHtml(`<img src="${src}" alt="a">`)
+      expect(out).not.toContain('src=')
+    })
+
+    it.each(refused)('removes an a href of %s', (href) => {
+      const out = sanitizeArticleHtml(`<a href="${href}">x</a>`)
+      expect(out).not.toContain('href=')
+    })
+
+    it('removes a srcset that holds a protocol-relative address', () => {
+      const out = sanitizeArticleHtml(
+        '<img srcset="//evil.example/a.png 1x, /\\evil.example/b.png 2x">'
+      )
+      expect(out).not.toContain('evil.example')
+    })
+
+    it('checks every srcset candidate, not just the first', () => {
+      const out = sanitizeArticleHtml(
+        '<img srcset="/ok.png 1x, //evil.example/b.png 2x, https://x.dev/c.png 3x, file://host/d.png 4x">'
+      )
+      expect(out).not.toContain('evil.example')
+      expect(out).not.toContain('file:')
+      expect(out).toContain('/ok.png 1x')
+      expect(out).toContain('https://x.dev/c.png 3x')
+    })
+
+    it('keeps single-slash, dot-slash and web addresses', () => {
+      const out = sanitizeArticleHtml(
+        '<img src="/path/a.png"><img src="./a.png"><img src="https://x.dev/a.png"><a href="/p/b">b</a>'
+      )
+      expect(out).toContain('src="/path/a.png"')
+      expect(out).toContain('src="./a.png"')
+      expect(out).toContain('src="https://x.dev/a.png"')
+      expect(out).toContain('href="/p/b"')
+    })
+  })
 })

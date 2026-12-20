@@ -2,6 +2,7 @@ import { resolve } from 'path'
 import { defineConfig } from 'electron-vite'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
+import { devCsp } from './vite.csp'
 
 export default defineConfig({
   main: {
@@ -31,7 +32,7 @@ export default defineConfig({
         '@': resolve('src/renderer/src')
       }
     },
-    plugins: [vue(), tailwindcss()],
+    plugins: [vue(), tailwindcss(), devCsp()],
     build: {
       rollupOptions: {
         input: {

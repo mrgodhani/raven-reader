@@ -44,7 +44,8 @@ const sourceHtml = computed(() =>
 const bodyHtml = computed(() =>
   renderArticleBody(sourceHtml.value, {
     bionic: ui.isBionic(props.article.id),
-    labels: { copy: t('reader.article.copyCode') }
+    labels: { copy: t('reader.article.copyCode') },
+    base: props.article.url
   })
 )
 

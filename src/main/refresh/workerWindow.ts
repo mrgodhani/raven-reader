@@ -2,17 +2,21 @@
 // Everything with logic in it is in parser.ts; this file only creates, wires and destroys the window,
 // and is checked by the smoke test in tasks/plan-feed-refresh.md.
 import { BrowserWindow, ipcMain, type IpcMainEvent } from 'electron'
+import { originOf } from '../appUrl'
 import { transportFor, type Channel, type ParserTransport, type WorkerResult } from './parser'
+
+/** The worker's own session. index.ts serves app:// in it and refuses it every permission. */
+export const WORKER_PARTITION = 'raven-refresh-worker'
 
 export interface WorkerWindowOptions {
   preloadPath: string
-  /** Where the page is: a dev-server address, or a file path in a production build. */
-  page: { kind: 'url'; url: string } | { kind: 'file'; path: string }
+  /** The page's address: the dev server's, or `app://raven/refresh-worker.html` in a build. */
+  pageUrl: string
   readyTimeoutMs?: number
 }
 
 export function openWorkerTransport(options: WorkerWindowOptions): Promise<ParserTransport> {
-  const { preloadPath, page, readyTimeoutMs = 10_000 } = options
+  const { preloadPath, pageUrl, readyTimeoutMs = 10_000 } = options
   const window = new BrowserWindow({
     show: false,
     width: 1,
@@ -24,21 +28,19 @@ export function openWorkerTransport(options: WorkerWindowOptions): Promise<Parse
       nodeIntegration: false,
       webSecurity: true,
       // Its own storage, and timers that keep running while nothing is on screen.
-      partition: 'raven-refresh-worker',
+      partition: WORKER_PARTITION,
       backgroundThrottling: false
     }
   })
   const contents = window.webContents
 
-  // The page only parses text it is handed: no network except the dev server, no navigation, no popups.
-  const allowed = page.kind === 'url' ? new URL(page.url).origin : null
+  // The page only parses text it is handed: nothing but its own origin (app://raven, or the dev
+  // server and its hot-reload socket), no navigation, no popups.
+  const allowed = originOf(pageUrl)
   contents.session.webRequest.onBeforeRequest((details, callback) => {
     const url = details.url
-    const ok =
-      url.startsWith('file://') ||
-      url.startsWith('devtools://') ||
-      (allowed !== null &&
-        (url.startsWith(allowed) || url.startsWith(allowed.replace(/^http/, 'ws'))))
+    const origin = originOf(url.replace(/^ws/, 'http'))
+    const ok = url.startsWith('devtools://') || (allowed !== null && origin === allowed)
     callback({ cancel: !ok })
   })
   contents.setWindowOpenHandler(() => ({ action: 'deny' }))
@@ -88,7 +90,7 @@ export function openWorkerTransport(options: WorkerWindowOptions): Promise<Parse
     ipcMain.on('refresh-worker:ready', onReady)
     contents.once('did-fail-load', (_e, _code, description) => fail(`Load failed: ${description}`))
     contents.once('render-process-gone', () => fail('The refresh worker crashed'))
-    const load = page.kind === 'url' ? window.loadURL(page.url) : window.loadFile(page.path)
+    const load = window.loadURL(pageUrl)
     load.catch((error: unknown) => fail(error instanceof Error ? error.message : 'Load failed'))
   })
 }

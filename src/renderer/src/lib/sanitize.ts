@@ -1,4 +1,5 @@
 import DOMPurify from 'dompurify'
+import { parseSrcset } from './srcset'
 
 // Blocks of article text. Each one is marked `dir="auto"` so it takes the direction of its own
 // first strong character: an Arabic paragraph between English ones, or the reverse, reads and
@@ -40,8 +41,27 @@ function guardLanguageHint(node: Element): void {
   if (!ok) node.removeAttribute('data-lang')
 }
 
+// A single leading `/` is a path on the page's own origin and is allowed. `//host` and `/\host` are
+// not: the URL parser reads a backslash as a slash, so both name another host (an `app://host/…`
+// request, or a `file://host/…` share on Windows). DOMPurify strips whitespace and control
+// characters before it tests, so `/\t/host` is caught too.
+const SAFE_URI = /^(?:https?:|mailto:|#|\/(?![/\\])|\.\/|data:image\/)/i
+// eslint-disable-next-line no-control-regex
+const URI_NOISE = /[\u0000-\u0020\u00A0\u1680\u180E\u2000-\u2029\u205F\u3000]/g
+
+// DOMPurify tests a whole `srcset` value against the pattern, which only looks at its start, so a
+// later candidate (`/ok.png 1x, //evil/x.png 2x`) would get through. Each address is checked here.
+function guardSrcset(node: Element): void {
+  const srcset = node.getAttribute('srcset')
+  if (srcset === null) return
+  const kept = parseSrcset(srcset).filter(({ url }) => SAFE_URI.test(url.replace(URI_NOISE, '')))
+  if (kept.length === 0) node.removeAttribute('srcset')
+  else node.setAttribute('srcset', kept.map((c) => `${c.url} ${c.descriptor}`.trim()).join(', '))
+}
+
 function afterAttributes(node: Element): void {
   markDirection(node)
+  guardSrcset(node)
   guardLanguageHint(node)
 }
 
@@ -67,7 +87,7 @@ export function sanitizeArticleHtml(html: string): string {
         'embed'
       ],
       FORBID_ATTR: ['style', 'class', 'id'],
-      ALLOWED_URI_REGEXP: /^(?:https?:|mailto:|#|\/|\.\/|data:image\/)/i
+      ALLOWED_URI_REGEXP: SAFE_URI
     })
   } finally {
     DOMPurify.removeHook('afterSanitizeAttributes')

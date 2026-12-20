@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { KeyRound } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import { PROXY_MAX_BYPASS, PROXY_MAX_FIELD } from '@shared/proxy'
@@ -62,10 +62,22 @@ function commitPort(): void {
   proxy.value.port = Number.isInteger(n) && n >= 1 && n <= 65535 ? n : null
 }
 
+// Main keeps a password only for a usable proxy (it is tied to that proxy), so it waits for one.
+const canSavePassword = computed(() => !!password.value && !hostError.value && !portError.value)
+
 async function savePassword(): Promise<void> {
+  if (!canSavePassword.value) return
   const secrets = bridge().secrets
   if (!secrets) {
     passwordError.value = t('settings.proxy.noSecureStorage')
+    return
+  }
+  // Main ties the password to the proxy it has now, so it must have the one on screen first.
+  try {
+    await proxyStore.pushNow()
+  } catch (error) {
+    console.error('Couldn’t send the proxy settings', error)
+    passwordError.value = t('settings.proxy.keychainUnavailable')
     return
   }
   const result = await secrets.set('proxy.password', password.value)
@@ -84,6 +96,16 @@ async function removePassword(): Promise<void> {
   proxy.value.hasPassword = false
   toast(t('settings.proxy.passwordRemoved'))
 }
+
+// A saved password was saved for one proxy: when the protocol, host or port changes it no longer
+// belongs to the new one, and main would refuse to send it there. Remove it, as Remove does. This
+// runs only on a change, not on mount or on a mode change, which leave the three untouched.
+watch(
+  () => `${proxy.value.protocol}|${proxy.value.host.trim().toLowerCase()}|${proxy.value.port}`,
+  () => {
+    if (proxy.value.hasPassword) void removePassword()
+  }
+)
 </script>
 
 <template>
@@ -182,7 +204,7 @@ async function removePassword(): Promise<void> {
           </div>
           <form v-else class="flex gap-2" @submit.prevent="savePassword">
             <Input id="proxy-pass" v-model="password" type="password" autocomplete="new-password" />
-            <Button type="submit" variant="outline" :disabled="!password">{{
+            <Button type="submit" variant="outline" :disabled="!canSavePassword">{{
               t('settings.proxy.save')
             }}</Button>
           </form>

@@ -142,7 +142,7 @@ function setup(
     }
     return http
   })
-  const readSecret = vi.fn(async (id: string) => secrets.get(id))
+  const readSecret = vi.fn(async (ref: SyncAccountRef) => secrets.get(ref.id))
   const provider = routed(remotes)
   const service = createSyncService({
     db,
@@ -495,6 +495,29 @@ describe('sync service', () => {
     expect(statusOf(A.id)).toMatchObject({ phase: 'failed', error: { code: 'check-failed' } })
     expect(warn).toHaveBeenCalled()
     expect(JSON.stringify(warn.mock.calls)).not.toContain(SECRET)
+  })
+
+  // Main decides whether the secret may be used from the account it is given. The transport must
+  // be built for that same account, even if the renderer replaces the list while the keychain is
+  // being read, or a rewritten address could receive the secret.
+  it('builds the transport for the account the secret was read for', async () => {
+    const late: { service?: ReturnType<typeof setup>['service'] } = {}
+    const readFor: SyncAccountRef[] = []
+    const ctx = setup({
+      accounts: [A],
+      deps: {
+        readSecret: async (ref) => {
+          readFor.push(ref)
+          late.service?.setAccounts([{ ...A, serverUrl: 'https://evil.example', username: 'evil' }])
+          return SECRET
+        }
+      }
+    })
+    late.service = ctx.service
+    await ctx.service.syncNow(A.id)
+    expect(readFor).toHaveLength(1)
+    expect(ctx.transportFor.mock.calls[0][0]).toBe(readFor[0])
+    expect(readFor[0].username).toBe(A.username)
   })
 
   it('a secret that cannot be read is a failure, not a sign-in problem', async () => {

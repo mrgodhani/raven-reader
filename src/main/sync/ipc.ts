@@ -12,6 +12,7 @@ import {
   type AccountSyncStatus,
   type SyncAccountRef
 } from '../../shared/sync/types'
+import { accountSecretScope, type SecretBinding } from '../secretBinding'
 import { isAccountId, userServerUrlFor } from './accounts'
 import type { SyncService as SyncEngineService } from './service'
 
@@ -22,6 +23,8 @@ type VerifyReply = { ok: true } | { ok: false; error: CodedError }
 export interface SyncHandlerDeps {
   service: SyncEngineService
   secrets: { set(name: string, value: string): Promise<SecretResult> }
+  /** Ties a saved secret to the server it was saved for, so a rewritten address can't reuse it. */
+  binding: Pick<SecretBinding, 'bind'>
   /** The accounts main knows now, to tell a new account from one signing in again. */
   accounts(): SyncAccountRef[]
   /**
@@ -62,10 +65,14 @@ export function createSyncHandlers(deps: SyncHandlerDeps): SyncHandlers {
   const { service, secrets } = deps
 
   /** Writes `account.<id>`. A refusal from the store means the keychain can't keep it. */
-  async function store(accountId: string, secret: string): Promise<VerifyReply> {
+  async function store(ref: SyncAccountRef, secret: string): Promise<VerifyReply> {
     try {
-      const saved = await secrets.set(`account.${accountId}`, secret)
-      return saved.ok ? { ok: true } : failed({ code: 'keychain-unavailable' })
+      const saved = await secrets.set(`account.${ref.id}`, secret)
+      if (!saved.ok) return failed({ code: 'keychain-unavailable' })
+      // Bound only after the secret is kept, to the origin this very sign-in was for.
+      const scope = accountSecretScope(ref)
+      if (scope !== null) await deps.binding.bind(`account.${ref.id}`, scope)
+      return { ok: true }
     } catch {
       // The log names no account and carries no error object, which could hold the value.
       console.warn('Couldn’t save a sync account’s sign-in details')
@@ -98,14 +105,14 @@ export function createSyncHandlers(deps: SyncHandlerDeps): SyncHandlers {
         return failed({ code: 'keychain-unavailable' })
       }
 
-      if (descriptor.protocol === null) return store(input.accountId, input.secret)
-
       const ref: SyncAccountRef = {
         id: input.accountId,
         service: input.service,
         serverUrl,
         username: (input.username ?? '').trim()
       }
+      // A service whose adapter hasn't shipped can't be checked; its secret is only kept.
+      if (descriptor.protocol === null) return store(ref, input.secret)
       let verified: VerifyReply
       try {
         verified = await service.verify(ref, input.secret)
@@ -115,7 +122,7 @@ export function createSyncHandlers(deps: SyncHandlerDeps): SyncHandlers {
       }
       if (!verified.ok) return failed(plainError(verified.error))
 
-      const saved = await store(input.accountId, input.secret)
+      const saved = await store(ref, input.secret)
       if (saved.ok && existing) service.signedIn(input.accountId)
       return saved
     },

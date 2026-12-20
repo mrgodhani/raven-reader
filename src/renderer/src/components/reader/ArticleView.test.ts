@@ -87,6 +87,12 @@ describe('ArticleView', () => {
     const w = mount(ArticleView, { props: { article, feed } })
     expect(w.html().match(/img\.example\/lead\.jpg/g)).toHaveLength(1)
   })
+
+  it('resolves a relative image in the body against the article address', () => {
+    const article = { ...base, contentHtml: '<p><img src="/a.png" alt=""></p>' }
+    const w = mount(ArticleView, { props: { article, feed } })
+    expect(w.find('.article-body img').attributes('src')).toBe('https://www.vox.com/a.png')
+  })
 })
 
 describe('ArticleView column', () => {
