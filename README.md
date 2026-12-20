@@ -207,6 +207,10 @@ Sample publications are fictional and use reserved `.example` domains. Thumbnail
 
 To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
+## Privacy
+
+What Raven Reader connects to, and what stays on your computer: [PRIVACY.md](PRIVACY.md).
+
 ## License
 
 Raven Reader is released under the [MIT License](LICENSE).
