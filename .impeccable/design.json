@@ -820,7 +820,7 @@
     ],
     "breakpoints": [],
     "scriptStacks": {
-      "rule": "Inter Variable stays first in every stack, so Latin, Cyrillic and Greek letters and Western digits are set in Inter in every language. After it, a :lang() rule adds the platform face for the script, then the default tail. No fonts are bundled; macOS ships every face below and on Linux the Noto faces come with the distribution’s language support.",
+      "rule": "Inter Variable stays first in every stack, so Latin, Cyrillic and Greek letters and Western digits are set in Inter in every language. After it, a :lang() rule adds the platform face for the script, then the default tail. No fonts are bundled; macOS ships the macOS faces below and Windows ships its own (Yu Gothic UI, Meiryo UI, Microsoft YaHei UI, Microsoft JhengHei UI, Segoe UI), each listed after the macOS face so the platform that has one uses it; on Linux the Noto faces come with the distribution’s language support.",
       "tail": [
         "ui-sans-serif",
         "system-ui",
@@ -832,6 +832,8 @@
         "Inter Variable",
         "Hiragino Sans",
         "Hiragino Kaku Gothic ProN",
+        "Yu Gothic UI",
+        "Meiryo UI",
         "Noto Sans CJK JP",
         "Noto Sans JP",
         "ui-sans-serif",
@@ -843,6 +845,7 @@
       "zh-CN": [
         "Inter Variable",
         "PingFang SC",
+        "Microsoft YaHei UI",
         "Noto Sans CJK SC",
         "Noto Sans SC",
         "ui-sans-serif",
@@ -854,6 +857,7 @@
       "zh-TW": [
         "Inter Variable",
         "PingFang TC",
+        "Microsoft JhengHei UI",
         "Noto Sans CJK TC",
         "Noto Sans TC",
         "ui-sans-serif",
@@ -866,6 +870,7 @@
         "Inter Variable",
         "SF Arabic",
         "Geeza Pro",
+        "Segoe UI",
         "Noto Sans Arabic",
         "Noto Naskh Arabic",
         "ui-sans-serif",
@@ -1133,7 +1138,8 @@
       "**Don't** load a favicon or anything else from a sync account's server before sync is connected; its mark is a letter tile.",
       "**Don't** use physical `left`/`right` utilities, or mirror media controls, brand marks and addresses.",
       "**Don't** put `text-transform`, italics or letter-spacing on translated strings.",
-      "**Don't** truncate a button label, an error or a description to make a translation fit."
+      "**Don't** truncate a button label, an error or a description to make a translation fit.",
+      "**Don't** set Mica or acrylic; panes stay opaque."
     ]
   }
 }

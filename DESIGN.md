@@ -89,7 +89,7 @@ typography:
     fontWeight: 500
     fontFeature: "'tnum'"
   code:
-    fontFamily: "ui-monospace, SF Mono, JetBrains Mono, Menlo, monospace"
+    fontFamily: "ui-monospace, SF Mono, JetBrains Mono, Menlo, Cascadia Mono, Consolas, monospace"
     fontSize: "0.86em"
 rounded:
   xs: "4px"
@@ -265,6 +265,7 @@ Elevation:
 - Segment lift: 0 1px 2px rgb(0 0 0 / 0.12)
 - Media badge: 0 8px 24px rgb(0 0 0 / 0.35)
 - (+1 more)
+Window controls: the window's own buttons are never drawn by Raven. macOS keeps a 38px band above the sidebar (80px start inset in Focus); Windows' 51px caption buttons sit top-right, painted in the colour of the header beneath and repainted when it changes, with the inset read from the overlay (`env(titlebar-area-*)`); in right to left Windows puts the band over the sidebar and macOS an 80px end inset; Settings gets a solid 38px strip on Windows; Linux keeps the system frame.
 Don't:
 - Don't put shadows on panes, rows, cards or notices; only floating overlays cast one.
 - Don't lighten the dark theme to grey; the reader stays at `reader-dark`.
@@ -277,5 +278,6 @@ Don't:
 - Don't use physical `left`/`right` utilities, or mirror media controls, brand marks and addresses.
 - Don't put `text-transform`, italics or letter-spacing on translated strings.
 - Don't truncate a button label, an error or a description to make a translation fit.
+- Don't set Mica or acrylic; panes stay opaque.
 Map: src/shared/i18n/TRANSLATING.md
 Full: .impeccable/design-full.md (read a section when you need its detail)
