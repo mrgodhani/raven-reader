@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
+import { LOCALES } from '../src/shared/i18n/locales'
 
 const read = (file: string): string => readFileSync(resolve(__dirname, '..', file), 'utf8')
 const builder = parse(read('electron-builder.yml'))
@@ -53,8 +54,48 @@ describe('electron-builder.yml', () => {
     expect(builder.dmg?.artifactName ?? builder.mac.artifactName).toContain('${arch}')
   })
 
-  it('does not build for Windows in the release targets', () => {
-    expect(builder.win?.target).toBeUndefined()
+  // Windows ships only through the Microsoft Store (spec/SPEC-windows-store.md): one appx per
+  // architecture, built on a native runner, so no arch list and no installer.
+  it('builds only the Store package on Windows, leaving the architecture to the leg', () => {
+    expect(targetNames(builder.win.target)).toEqual(['appx'])
+    expect(archesOf(builder.win.target, 'appx')).toEqual([])
+    expect(builder.nsis).toBeUndefined()
+    expect(pkg.scripts['build:win']).toBe('npm run build && electron-builder --win appx')
+  })
+
+  describe('the Store package', () => {
+    const appx = builder.appx ?? {}
+
+    it('carries the reserved name and Raven’s own application id', () => {
+      expect(appx.displayName).toBe('Raven Reader')
+      expect(appx.applicationId).toBe('RavenReader')
+    })
+
+    // H0: the three identity values come from Partner Center › Product identity.
+    const identity = [appx.identityName, appx.publisher, appx.publisherDisplayName]
+    const filled = identity.every((v) => typeof v === 'string' && !v.includes('REPLACE'))
+    it.runIf(filled)('has the Partner Center identity, with a CN= publisher', () => {
+      expect(appx.publisher).toMatch(/^CN=/)
+      expect(appx.identityName).toMatch(/^[\w.-]+$/)
+    })
+    it.skipIf(filled)('has the Partner Center identity (placeholders until H0)', () => {})
+
+    it('lists the 15 interface languages, US English first as the default', () => {
+      const expected = LOCALES.map((l) => (l.code === 'en' ? 'en-US' : l.code))
+      expect(appx.languages[0]).toBe('en-US')
+      expect([...appx.languages].sort()).toEqual([...expected].sort())
+    })
+
+    it('starts at Windows 10 1809, declares network use and never registers a login item', () => {
+      expect(appx.minVersion).toBe('10.0.17763.0')
+      expect(appx.capabilities).toEqual(['internetClient'])
+      expect(appx.addAutoLaunchExtension).toBe(false)
+    })
+
+    it('has transparent tiles with the name shown', () => {
+      expect(appx.backgroundColor).toBe('transparent')
+      expect(appx.showNameOnTiles).toBe(true)
+    })
   })
 })
 
