@@ -82,10 +82,17 @@ function rules(css: string): { selectors: string[]; body: string }[] {
 const main = (): string => STYLESHEETS['main.css'] ?? ''
 const TAIL = ['ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif']
 const SCRIPT_FACES: Readonly<Record<string, readonly string[]>> = {
-  ja: ['Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Noto Sans JP'],
-  'zh-CN': ['PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC'],
-  'zh-TW': ['PingFang TC', 'Noto Sans CJK TC', 'Noto Sans TC'],
-  ar: ['SF Arabic', 'Geeza Pro', 'Noto Sans Arabic', 'Noto Naskh Arabic']
+  ja: [
+    'Hiragino Sans',
+    'Hiragino Kaku Gothic ProN',
+    'Yu Gothic UI',
+    'Meiryo UI',
+    'Noto Sans CJK JP',
+    'Noto Sans JP'
+  ],
+  'zh-CN': ['PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', 'Noto Sans SC'],
+  'zh-TW': ['PingFang TC', 'Microsoft JhengHei UI', 'Noto Sans CJK TC', 'Noto Sans TC'],
+  ar: ['SF Arabic', 'Geeza Pro', 'Segoe UI', 'Noto Sans Arabic', 'Noto Naskh Arabic']
 }
 
 function fontStack(lang: string): string[] | null {
@@ -139,5 +146,45 @@ describe('translated text is never restyled by the stylesheets', () => {
   it('uses italics only for a quotation inside an article', () => {
     const italic = rules(main()).filter((r) => /font-style\s*:\s*italic/.test(r.body))
     expect(italic.flatMap((r) => r.selectors)).toEqual(['.article-body blockquote'])
+  })
+})
+
+describe('forced colors (Windows Contrast themes)', () => {
+  const main = STYLESHEETS['main.css']
+  const start = main.indexOf('@media (forced-colors: active)')
+  const css = (start === -1 ? '' : main.slice(start)).replace(/\/\*[\s\S]*?\*\//g, '')
+
+  it('has one forced-colors block', () => {
+    expect(start).toBeGreaterThan(-1)
+    expect(main.match(/@media \(forced-colors: active\)/g)).toHaveLength(1)
+  })
+
+  it.each([
+    ['selected sidebar row', "[aria-current='page']"],
+    ['selected article row', "[data-selected='true']"],
+    ['focus ring', ':focus-visible'],
+    ['unread dot', '[data-unread-dot]'],
+    ['switch', "[data-slot='switch']"],
+    ['switch, checked', "[data-state='checked']"],
+    ['segmented control', "[aria-pressed='true']"]
+  ])('covers the %s', (_name, selector) => {
+    expect(css).toContain(selector)
+  })
+
+  it('uses system colours only', () => {
+    const allowed =
+      /^(Canvas|CanvasText|Highlight|HighlightText|ButtonText|ButtonFace|GrayText|transparent)$/
+    const decls = [
+      ...css.matchAll(
+        /(?:^|[{;\s])(?:color|background|background-color|border-color|outline|outline-color|border|fill)\s*:\s*([^;}]+)/g
+      )
+    ]
+    expect(decls.length).toBeGreaterThan(0)
+    for (const [, value] of decls) {
+      for (const word of value.trim().split(/\s+/)) {
+        if (/^(\d|solid|none)/.test(word)) continue
+        expect(word, value).toMatch(allowed)
+      }
+    }
   })
 })
