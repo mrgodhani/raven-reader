@@ -49,6 +49,11 @@
 // &select=<articleId>, which it needs) opens that article in Focus, with the sidebar and list
 // hidden; it does nothing with view=settings. For example
 // /?select=margins-quiet-return&focus=1&width=fluid.
+// &platform=win32 makes the app behave as on Windows: platform() reports win32, <html> gets
+// data-platform="win32", --wco-x/--wco-width/--wco-height are defined (the title-bar area the caption
+// buttons leave free, as Chromium's env(titlebar-area-*) reports it) and a stand-in for the three
+// caption buttons (138 x 52 px, physical top-right) is drawn. It combines with &lang=ar, &theme=dark,
+// &view=settings and &catchup=, e.g. /?platform=win32&lang=ar&view=settings.
 // Unknown values are ignored.
 // Loaded only when import.meta.env.DEV, so it never ships in a production build.
 import type { Pinia } from 'pinia'
@@ -76,6 +81,7 @@ import { useAiStore } from '@/stores/ai'
 import { useNarrationStore, type NarrationPreviewState } from '@/stores/narration'
 import { useAiSummaryStore } from '@/stores/aiSummary'
 import { applyCatchUpPreview } from './catchUpPreview'
+import { applyPlatformPreview } from './platformPreview'
 import { applyUpdatePreview } from './updatePreview'
 
 const DEMO_ACCOUNTS: SyncAccount[] = [
@@ -436,6 +442,8 @@ export async function applyPreviewParams(pinia: Pinia, search: string): Promise<
   const ui = useUiStore(pinia)
   const library = useLibraryStore(pinia)
 
+  // First, so components read the platform on their first render.
+  applyPlatformPreview(search)
   const lang = parseLangParam(search)
   if (lang) await setSessionLanguage(lang)
 

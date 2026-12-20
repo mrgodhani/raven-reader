@@ -2,6 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { bridge } from '@/lib/bridge/port'
+import { platform, setPlatformOverride } from '@/lib/backend'
 import { createMemoryBackend } from '@/lib/persist'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
 import { useAiStore } from '@/stores/ai'
@@ -394,6 +395,26 @@ describe('?sync= after the real preload has frozen its bridge', () => {
     expect(real.status).not.toHaveBeenCalled()
     expect(real.onStatus).not.toHaveBeenCalled()
     expect(real.setAccounts).not.toHaveBeenCalled()
+  })
+})
+
+describe('?platform= in applyPreviewParams', () => {
+  afterEach(() => {
+    setPlatformOverride(null)
+    delete document.documentElement.dataset.platform
+    document.querySelector('[data-win-controls]')?.remove()
+  })
+
+  it('combines with ?lang=ar, ?theme=dark and ?view=settings', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    await useSettingsStore().init(createMemoryBackend())
+    await useLibraryStore().init(await sampleLibraryBackend())
+    await applyPreviewParams(pinia, '?platform=win32&lang=ar&theme=dark&view=settings')
+    expect(platform()).toBe('win32')
+    expect(document.documentElement.dataset.platform).toBe('win32')
+    expect(useSettingsStore().state.theme).toBe('dark')
+    expect(useUiStore().view).toBe('settings')
   })
 })
 
