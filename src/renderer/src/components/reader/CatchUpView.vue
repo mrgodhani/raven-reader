@@ -20,8 +20,9 @@ import type { Feed, SourceView } from '@shared/types'
 import FeedIcon from '@/components/shell/FeedIcon.vue'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { isMac, useSourceTitle } from '@/composables/useApp'
+import { useSourceTitle } from '@/composables/useApp'
 import { useI18n } from '@/composables/useI18n'
+import { useWindowControls } from '@/composables/useWindowControls'
 import { modelLabel } from '@/lib/modelLabel'
 import { formatAgo, formatDateTime } from '@/lib/time'
 import { useAiStore } from '@/stores/ai'
@@ -44,7 +45,9 @@ const library = useLibraryStore()
 const settings = useSettingsStore()
 const ui = useUiStore()
 const { t, locale, uiLocale } = useI18n()
-const mac = isMac()
+// Room at the bar's end for the window's own buttons. Focus needs an open article, so it never
+// shows with Catch up and the start inset (Focus only) does not apply here.
+const windowControls = useWindowControls()
 
 const key = computed(() => props.briefingKey)
 const state = computed(() => aiDigest.stateByKey(key.value))
@@ -300,7 +303,7 @@ defineExpose({ scroller })
     <div
       ref="bar"
       class="app-drag flex h-[52px] min-w-0 shrink-0 items-center gap-1 overflow-hidden border-b border-border px-3"
-      :class="mac ? 'rtl:pe-20' : ''"
+      :style="{ paddingInlineEnd: windowControls.end }"
       :role="hasActions ? 'toolbar' : undefined"
       :aria-label="hasActions ? t('catchUp.label') : undefined"
     >

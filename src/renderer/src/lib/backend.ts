@@ -51,8 +51,19 @@ export async function libraryProblem(): Promise<LibraryProblem | null> {
   return (await ravenApi()?.libraryProblem?.()) ?? null
 }
 
+let platformOverride: RavenApi['platform'] | null = null
+
+/**
+ * Development only: the dev preview's `?platform=` pretends to be another platform. Ignored in a
+ * production build, so it can never change what a shipped app reports.
+ */
+export function setPlatformOverride(value: RavenApi['platform'] | null): void {
+  if (!import.meta.env.DEV) return
+  platformOverride = value
+}
+
 export function platform(): RavenApi['platform'] {
-  return ravenApi()?.platform ?? 'web'
+  return platformOverride ?? ravenApi()?.platform ?? 'web'
 }
 
 const browserLanguages = (): readonly string[] => [...(navigator.languages ?? [])]

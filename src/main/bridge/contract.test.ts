@@ -12,6 +12,7 @@ import type { RavenApi } from '../../shared/types'
 import type { UpdateStatus } from '../../shared/update'
 import {
   ai,
+  appWindow,
   BRIDGE,
   language,
   narration,
@@ -47,6 +48,7 @@ import { createShellHandlers } from '../shellIpc'
 import { createStoreHandlers } from '../storeIpc'
 import { createSyncHandlers } from '../sync/ipc'
 import type { SyncService } from '../sync/service'
+import { createWindowHandlers } from '../windowIpc'
 import { broadcaster } from './broadcast'
 import { registerCapability, type IpcLike } from './register'
 
@@ -751,7 +753,7 @@ describe('sync, with its real handlers', () => {
   })
 })
 
-describe('store, secrets, shell, net, opml and language, with their real handlers', () => {
+describe('store, secrets, shell, net, opml, language and window, with their real handlers', () => {
   const VALUE = 'hunter2-very-secret'
 
   function onePair<C extends Capability>(
@@ -1025,6 +1027,59 @@ describe('store, secrets, shell, net, opml and language, with their real handler
       expect(onLanguage).toHaveBeenCalledOnce()
     })
   })
+
+  describe('window', () => {
+    function wiredWindow(platform: NodeJS.Platform): {
+      electron: ReturnType<typeof fakeElectron>
+      deps: {
+        windowFor: ReturnType<typeof vi.fn>
+        setTitleBarOverlay: ReturnType<typeof vi.fn>
+        log: ReturnType<typeof vi.fn>
+      }
+    } {
+      const electron = fakeElectron()
+      const deps = {
+        platform,
+        windowFor: vi.fn((sender: unknown) => ({ ownedBy: (sender as { id: number }).id })),
+        setTitleBarOverlay: vi.fn(),
+        log: vi.fn()
+      }
+      registerCapability(electron.ipcMain, appWindow, createWindowHandlers(deps))
+      return { electron, deps }
+    }
+    const apiOf = (w: FakeWindow): ApiOf<typeof appWindow> =>
+      exposeBridge(w.ipc, { window: appWindow }).window
+
+    it('paints the caption buttons of the window that asked, on Windows', async () => {
+      const { electron, deps } = wiredWindow('win32')
+      const a = electron.window()
+      const b = electron.window()
+      await apiOf(b).setControlsStyle({ color: '#08090a', ink: '#f4f5f6', height: 52 })
+      expect(deps.setTitleBarOverlay).toHaveBeenCalledExactlyOnceWith(
+        { ownedBy: b.webContents.id },
+        { color: '#08090a', symbolColor: '#f4f5f6', height: 52 }
+      )
+      expect(a.webContents.id).not.toBe(b.webContents.id)
+    })
+
+    it('ignores a refused style without failing the call', async () => {
+      const { electron, deps } = wiredWindow('win32')
+      const set = apiOf(electron.window()).setControlsStyle as (style: unknown) => Promise<void>
+      await expect(set({ color: 'red', ink: '#f4f5f6', height: 52 })).resolves.toBeUndefined()
+      expect(deps.setTitleBarOverlay).not.toHaveBeenCalled()
+      expect(deps.log).toHaveBeenCalledOnce()
+    })
+
+    it.each(['darwin', 'linux'] as const)('does nothing on %s', async (platform) => {
+      const { electron, deps } = wiredWindow(platform)
+      await apiOf(electron.window()).setControlsStyle({
+        color: '#ffffff',
+        ink: '#1b1b1f',
+        height: 52
+      })
+      expect(deps.setTitleBarOverlay).not.toHaveBeenCalled()
+    })
+  })
 })
 
 describe('the sender of a call', () => {
@@ -1165,6 +1220,7 @@ describe('at type level', () => {
         net: ApiOf<typeof net>
         opml: ApiOf<typeof opml>
         language: ApiOf<typeof language>
+        window: ApiOf<typeof appWindow>
       }>()
       // The preload spreads this into `api: RavenApi`.
       const slice: Omit<RavenApi, 'platform' | 'library' | 'libraryProblem'> = api

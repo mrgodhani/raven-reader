@@ -1,7 +1,8 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Article } from '@shared/types'
+import type { Article, RavenApi } from '@shared/types'
+import { resetI18nForTests, setSessionLanguage } from '@/composables/useI18n'
 import { setBridge } from '@/lib/bridge/port'
 import type { FullArticleResult } from '@/lib/fullArticle'
 import { createMemoryBackend } from '@/lib/persist'
@@ -12,7 +13,15 @@ import { useLibraryStore } from '@/stores/library'
 import { useNarrationStore } from '@/stores/narration'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
+import { inlineInset, WIN32_INLINE, WINDOW_CASES } from '@/test/windowInset'
 import ReaderToolbar from './ReaderToolbar.vue'
+
+// The platform the window-controls tests run as; null leaves the real answer (`window.api`).
+const fakePlatform = vi.hoisted(() => ({ value: null as RavenApi['platform'] | null }))
+vi.mock('@/lib/backend', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/backend')>()
+  return { ...real, platform: () => fakePlatform.value ?? real.platform() }
+})
 
 const { toast } = vi.hoisted(() => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() })
@@ -524,5 +533,52 @@ describe('ReaderToolbar Listen button', () => {
     const w = mountWith(text())
     // An enabled tooltip is wired to the trigger (a disabled one leaves no data-state).
     expect(button(w).attributes('data-state')).toBe('closed')
+  })
+})
+
+describe('ReaderToolbar window-controls inset', () => {
+  afterEach(() => {
+    fakePlatform.value = null
+    resetI18nForTests()
+  })
+
+  // The macOS traffic lights sit at the physical top-left. In left to right the sidebar is under
+  // them, except in Focus, where the toolbar starts at the window's edge and clears them at its
+  // start. In right to left the toolbar's end is at that corner, Focus or not.
+  //
+  // Windows' caption buttons sit at the physical top-right in both directions. In left to right
+  // that is the toolbar's end, Focus or not. In right to left the sidebar is under them, except in
+  // Focus, where the toolbar reaches the window's right edge and clears them at its start.
+  const expected = (c: (typeof WINDOW_CASES)[number]) => {
+    if (c.platform === 'win32') {
+      if (c.dir === 'ltr') return { start: null, end: WIN32_INLINE }
+      return { start: c.focus ? WIN32_INLINE : null, end: null }
+    }
+    if (c.platform !== 'darwin') return { start: null, end: null }
+    if (c.dir === 'rtl') return { start: null, end: '80px' }
+    return { start: c.focus ? '80px' : null, end: null }
+  }
+
+  it.each(WINDOW_CASES)('$platform $dir, Focus $focus', async (c) => {
+    fakePlatform.value = c.platform
+    if (c.dir === 'rtl') await setSessionLanguage('ar')
+    const ui = useUiStore()
+    ui.openArticle(article.id)
+    if (c.focus) ui.toggleFocus()
+    expect(ui.focus).toBe(c.focus)
+    const w = mountBar()
+    expect(inlineInset(w.get('[role="toolbar"]').element, c.dir)).toEqual(expected(c))
+  })
+
+  it('moves with Focus while it is on screen', async () => {
+    fakePlatform.value = 'darwin'
+    const ui = useUiStore()
+    ui.openArticle(article.id)
+    const w = mountBar()
+    const bar = () => inlineInset(w.get('[role="toolbar"]').element, 'ltr')
+    expect(bar().start).toBeNull()
+    ui.toggleFocus()
+    await flushPromises()
+    expect(bar().start).toBe('80px')
   })
 })

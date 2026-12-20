@@ -7,6 +7,7 @@ import { digestPlainText, parseDigest } from '@shared/ai/digestFormat'
 import type { AiJobEvent } from '@shared/ai/types'
 import type { CodedError } from '@shared/errors'
 import type { ArticleSummary, RavenApi, SourceView } from '@shared/types'
+import { resetI18nForTests, setSessionLanguage } from '@/composables/useI18n'
 import { createMemoryBackend } from '@/lib/persist'
 import { setBridge } from '@/lib/bridge/port'
 import { localDayRange } from '@/lib/time'
@@ -16,6 +17,7 @@ import { useAiDigestStore } from '@/stores/aiDigest'
 import { useLibraryStore } from '@/stores/library'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
+import { inlineInset, WIN32_INLINE, WINDOW_CASES } from '@/test/windowInset'
 import CatchUpView from './CatchUpView.vue'
 import viewSource from './CatchUpView.vue?raw'
 import chipSource from './CatchUpChip.vue?raw'
@@ -24,6 +26,13 @@ const { toast } = vi.hoisted(() => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() })
 }))
 vi.mock('vue-sonner', () => ({ toast }))
+
+// The platform the window-controls tests run as; null leaves the real answer.
+const fakePlatform = vi.hoisted(() => ({ value: null as RavenApi['platform'] | null }))
+vi.mock('@/lib/backend', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/backend')>()
+  return { ...real, platform: () => fakePlatform.value ?? real.platform() }
+})
 
 type Bridge = RavenApi['ai']
 /** A job event as a test writes it: the job id is filled in. */
@@ -869,5 +878,32 @@ describe('CatchUpView: hostile output', () => {
       await ctx.emit({ type: 'delta', text: hostile.slice(i, i + 23) })
       expect(w.element.querySelectorAll(FORBIDDEN)).toHaveLength(0)
     }
+  })
+})
+
+describe('CatchUpView: window-controls inset', () => {
+  afterEach(() => {
+    fakePlatform.value = null
+    resetI18nForTests()
+  })
+
+  // The bar's end is at the window's buttons in right to left on a Mac (the traffic lights,
+  // top-left) and in left to right on Windows (the caption buttons, top-right).
+  // Focus needs an open article, so it never shows with Catch up; the bar ignores the flag.
+  const expected = (c: (typeof WINDOW_CASES)[number]) => {
+    if (c.platform === 'darwin' && c.dir === 'rtl') return { start: null, end: '80px' }
+    if (c.platform === 'win32' && c.dir === 'ltr') return { start: null, end: WIN32_INLINE }
+    return { start: null, end: null }
+  }
+
+  it.each(WINDOW_CASES)('$platform $dir, Focus $focus', async (c) => {
+    const ctx = await setup()
+    fakePlatform.value = c.platform
+    if (c.dir === 'rtl') await setSessionLanguage('ar')
+    ctx.ui.focus = c.focus
+    const w = await saved(ctx, record('## Topic\n- Point [1]\n'))
+    const bar = (w.element as Element).firstElementChild!
+    expect(bar.classList.contains('app-drag')).toBe(true)
+    expect(inlineInset(bar, c.dir)).toEqual(expected(c))
   })
 })
