@@ -183,6 +183,74 @@ jobs:
             dist/*.blockmap
             dist/latest*.yml
 
+  # The Microsoft Store packages (spec/SPEC-windows-store.md), one native runner per architecture.
+  # They are workflow artifacts, never Release assets: an unsigned Store package can't be installed
+  # from GitHub, and the Store signs what it publishes. Named store-*, so the release job's dist-*
+  # download never picks them up, and the release job doesn't wait for them: a Windows failure
+  # leaves the macOS and Linux Release alone. Pre-releases skip it, since an appx version can't
+  # say "beta" (scripts/appx-version.mjs).
+  build-windows:
+    needs: [version, verify]
+    if: needs.version.outputs.prerelease != 'true' && (needs.version.outputs.should_release == 'true' || inputs.dry_run)
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: win-x64, runner: windows-latest, arch: x64 }
+          - { name: win-arm64, runner: windows-11-arm, arch: arm64 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/AppData/Local/electron/Cache
+          key: electron-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+      # As in ci.yml's windows-tests: npm's node-gyp can't find the runner's Visual Studio 2026, so
+      # nothing is compiled and better-sqlite3 loads the Node-API binary it ships (npmRebuild is off,
+      # so that binary is what the package holds).
+      - run: npm ci --ignore-scripts
+      - run: npx install-electron
+      - run: npm run build
+
+      - name: Build the Store package
+        run: npx electron-builder --win appx --${{ matrix.arch }} --publish never
+
+      - name: Check the package version
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          $files = @(Get-ChildItem dist -Filter *.appx)
+          if ($files.Count -ne 1) {
+            Write-Error "Expected exactly one .appx in dist, found $($files.Count)."
+            exit 1
+          }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [IO.Compression.ZipFile]::OpenRead($files[0].FullName)
+          try {
+            $entry = $zip.GetEntry('AppxManifest.xml')
+            if (-not $entry) { Write-Error 'The package has no AppxManifest.xml.'; exit 1 }
+            $reader = New-Object IO.StreamReader($entry.Open())
+            try { $reader.ReadToEnd() | Set-Content -Encoding utf8 AppxManifest.xml } finally { $reader.Dispose() }
+          } finally {
+            $zip.Dispose()
+          }
+          node scripts/appx-version.mjs $env:VERSION AppxManifest.xml
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: store-${{ matrix.name }}
+          if-no-files-found: error
+          path: dist/*.appx
+
   release:
     needs: [version, build]
     runs-on: ubuntu-latest
