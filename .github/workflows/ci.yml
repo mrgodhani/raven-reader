@@ -79,6 +79,35 @@ jobs:
       - run: npm ci
       # Performance gates (thresholds unchanged). Not a required check: see SPEC-ci.md.
       - run: npm run test:db -- src/main/db/perf.test.ts
+  # The unit and database suites on Windows, one native runner per architecture, so path, line
+  # ending and native-module faults show up on the PR (spec/SPEC-windows-store.md). Not a required
+  # check until it has passed on master.
+  windows-tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-latest, windows-11-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/AppData/Local/electron/Cache
+          key: electron-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+      # No install scripts: npm's own node-gyp (11.x) can't find the runner's Visual Studio 2026,
+      # so compiling better-sqlite3 fails. Nothing needs compiling: better-sqlite3 loads the
+      # Node-API binary it ships (prebuilds/win32-<arch>.node), the one a Windows package ships.
+      # Electron's binary is the one install step still needed; esbuild's script only checks its
+      # platform package, and electron-winstaller (Squirrel) and fsevents (macOS) aren't used.
+      - run: npm ci --ignore-scripts
+      - run: npx install-electron
+      - run: npm test
+      - run: npm run test:db -- --exclude src/main/db/perf.test.ts
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -106,5 +135,5 @@ jobs:
       # Pinned release of the official installer script; checks every workflow file.
       - name: actionlint
         run: |
-          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7
+          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12
           ./actionlint -color

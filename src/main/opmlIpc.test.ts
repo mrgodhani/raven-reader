@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { createOpmlHandlers, type OpmlDeps } from './opmlIpc'
 
@@ -67,8 +68,9 @@ describe('opml save', () => {
     })
     expect(deps.writeTextFile).toHaveBeenCalledWith('/tmp/out.opml', '<opml/>')
     expect(deps.showSaveDialog.mock.calls[0][0]).toBe(win)
+    // The OS's own separator: \downloads\subs.opml on Windows.
     expect(deps.showSaveDialog.mock.calls[0][1]).toMatchObject({
-      defaultPath: expect.stringContaining('/downloads')
+      defaultPath: join('/downloads', 'subs.opml')
     })
   })
 
