@@ -30,10 +30,10 @@ appx:
   artifactName: ${name}-${version}-${arch}.${ext}
   displayName: Raven Reader
   applicationId: RavenReader
-  # From Partner Center › Product identity (task H0). Public identifiers, not secrets.
-  identityName: REPLACE-FROM-PARTNER-CENTER
-  publisher: CN=REPLACE-FROM-PARTNER-CENTER
-  publisherDisplayName: REPLACE-FROM-PARTNER-CENTER
+  # From Partner Center › Product identity. Public identifiers, not secrets.
+  identityName: MeetGodhani.RavenReader
+  publisher: CN=0E038B47-E663-4CC4-960B-80BE83CAE659
+  publisherDisplayName: Meet Godhani
   # The interface languages; the first is the package's default.
   languages:
     - en-US

@@ -71,14 +71,13 @@ describe('electron-builder.yml', () => {
       expect(appx.applicationId).toBe('RavenReader')
     })
 
-    // H0: the three identity values come from Partner Center › Product identity.
-    const identity = [appx.identityName, appx.publisher, appx.publisherDisplayName]
-    const filled = identity.every((v) => typeof v === 'string' && !v.includes('REPLACE'))
-    it.runIf(filled)('has the Partner Center identity, with a CN= publisher', () => {
-      expect(appx.publisher).toMatch(/^CN=/)
-      expect(appx.identityName).toMatch(/^[\w.-]+$/)
+    // From Partner Center › Product identity. The Store refuses a package whose identity
+    // differs from these by a single character.
+    it('has the Partner Center identity', () => {
+      expect(appx.identityName).toBe('MeetGodhani.RavenReader')
+      expect(appx.publisher).toBe('CN=0E038B47-E663-4CC4-960B-80BE83CAE659')
+      expect(appx.publisherDisplayName).toBe('Meet Godhani')
     })
-    it.skipIf(filled)('has the Partner Center identity (placeholders until H0)', () => {})
 
     it('lists the 15 interface languages, US English first as the default', () => {
       const expected = LOCALES.map((l) => (l.code === 'en' ? 'en-US' : l.code))
