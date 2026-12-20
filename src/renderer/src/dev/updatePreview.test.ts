@@ -75,6 +75,16 @@ describe('parseUpdatePreview', () => {
     })
   })
 
+  it('opens store as a Microsoft Store install, which the Store updates', () => {
+    expect(parseUpdatePreview('?update=store')).toEqual({
+      phase: 'disabled',
+      reason: 'dev',
+      current: '2.0.0',
+      mode: 'none',
+      kind: 'store'
+    })
+  })
+
   it('names the error with &updateerror, but not one that needs a status', () => {
     expect(parseUpdatePreview('?update=error&updateerror=proxy-auth')).toMatchObject({
       error: { code: 'proxy-auth' }

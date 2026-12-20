@@ -609,6 +609,7 @@
       "tryAgain": "Tentar novamente",
       "check": "Procurar atualizações",
       "disabledDev": "As atualizações só são procuradas em uma cópia instalada do Raven Reader.",
+      "store": "A Microsoft Store mantém o Raven Reader atualizado.",
       "disabledWeb": "As atualizações precisam do aplicativo para desktop.",
       "releaseNotes": "Notas da versão",
       "autoCheck": "Procurar atualizações automaticamente",

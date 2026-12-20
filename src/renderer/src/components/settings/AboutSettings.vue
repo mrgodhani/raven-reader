@@ -27,6 +27,7 @@ const headline = computed(() => {
   const s = status.value
   switch (s.phase) {
     case 'disabled':
+      if (s.kind === 'store') return t('settings.about.store')
       return s.reason === 'web' ? t('settings.about.disabledWeb') : t('settings.about.disabledDev')
     case 'idle':
       return s.lastCheckedAt ? t('settings.about.upToDate') : t('settings.about.neverChecked')
@@ -70,6 +71,8 @@ const detail = computed(() => {
   return ''
 })
 
+// A Microsoft Store install is updated by the Store: no check, no switch, no GitHub.
+const isStore = computed(() => status.value.kind === 'store')
 const percent = computed(() => (status.value.phase === 'downloading' ? status.value.percent : 0))
 const percentLabel = computed(() => format.value.number(percent.value / 100, { style: 'percent' }))
 const canCheck = computed(() => ['idle', 'checking', 'error'].includes(status.value.phase))
@@ -88,7 +91,7 @@ const autoCheckHint = computed(() =>
     <SettingsHeader
       :title="t('settings.nav.about')"
       :description="t('settings.about.description')"
-      :notice="t('settings.about.notice')"
+      :notice="isStore ? null : t('settings.about.notice')"
     />
 
     <div class="flex items-center gap-3 pb-6">
@@ -186,7 +189,10 @@ const autoCheckHint = computed(() =>
         </div>
       </div>
 
-      <label class="mt-5 flex items-center justify-between gap-4 border-t border-border pt-4">
+      <label
+        v-if="!isStore"
+        class="mt-5 flex items-center justify-between gap-4 border-t border-border pt-4"
+      >
         <span>
           <span class="block text-[14px] font-medium">{{ t('settings.about.autoCheck') }}</span>
           <span class="block text-[12px] leading-relaxed text-muted-foreground">{{

@@ -584,6 +584,7 @@
       "tryAgain": "Yeniden dene",
       "check": "Güncellemeleri denetle",
       "disabledDev": "Güncellemeler yalnızca Raven Reader’ın yüklü bir kopyasında denetlenir.",
+      "store": "Microsoft Store, Raven Reader’ı güncel tutar.",
       "disabledWeb": "Güncellemeler için masaüstü uygulaması gerekir.",
       "releaseNotes": "Sürüm notları",
       "autoCheck": "Güncellemeleri otomatik denetle",

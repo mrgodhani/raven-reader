@@ -559,6 +559,7 @@
       "tryAgain": "再試行",
       "check": "アップデートを確認",
       "disabledDev": "アップデートの確認は、インストール済みのRaven Readerでのみ行われます。",
+      "store": "Raven ReaderはMicrosoft Storeによって最新の状態に保たれます。",
       "disabledWeb": "アップデートにはデスクトップアプリが必要です。",
       "releaseNotes": "リリースノート",
       "autoCheck": "アップデートを自動で確認",

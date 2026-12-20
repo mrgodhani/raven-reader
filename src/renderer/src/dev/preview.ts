@@ -31,12 +31,13 @@
 // with three changes waiting (&syncerror=<sync-* code or any other error code except http>; default
 // sync-server), needing sign-in, and, for unsupported, a demo Miniflux account as the open account,
 // with Miniflux treated as a service with no adapter for the session (every real service has one).
-// &update=uptodate|never|checking|downloading|ready|available|error|disabled opens Settings > About
+// &update=uptodate|never|checking|downloading|ready|available|error|disabled|store opens Settings > About
 // and the sidebar's update line in that state, on a fake update bridge (nothing is checked,
 // downloaded, installed or opened; Check now walks through checking to up to date). The install
 // updates itself (a Mac) except for available, which is a .deb install; &updatekind=deb|snap picks
 // a .deb or snap install for any state, and &updateerror=<code> the error (any error code except
-// http; default network). Add &view=settings&section=about.
+// http; default network). store is a Microsoft Store install, which the Store updates (no check).
+// Add &view=settings&section=about.
 // &narrate=preparing|playing|paused|buffering|error|truncated|done|unsupported (with &select=<articleId>,
 // which is required, and an article that has text) opens that article with the Listen dock in that
 // state, on a fake in-memory bridge with Gemini as the provider (nothing is sent, fetched or played:
