@@ -99,12 +99,13 @@ jobs:
         with:
           path: ~/AppData/Local/electron/Cache
           key: electron-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
-      # npm compiles better-sqlite3 at install with its own node-gyp (11.x), which can't find the
-      # runner's Visual Studio 2026. The repository's node-gyp (vendor/, 12.x) can; npm's node-gyp
-      # shim runs whatever this names. The Electron rebuild in postinstall already uses vendor/.
-      - run: npm ci
-        env:
-          npm_config_node_gyp: ${{ github.workspace }}/vendor/node-gyp/bin/node-gyp.js
+      # No install scripts: npm's own node-gyp (11.x) can't find the runner's Visual Studio 2026,
+      # so compiling better-sqlite3 fails. Nothing needs compiling: better-sqlite3 loads the
+      # Node-API binary it ships (prebuilds/win32-<arch>.node), the one a Windows package ships.
+      # Electron's binary is the one install step still needed; esbuild's script only checks its
+      # platform package, and electron-winstaller (Squirrel) and fsevents (macOS) aren't used.
+      - run: npm ci --ignore-scripts
+      - run: npx install-electron
       - run: npm test
       - run: npm run test:db -- --exclude src/main/db/perf.test.ts
   build:
