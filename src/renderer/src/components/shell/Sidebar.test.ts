@@ -466,6 +466,13 @@ describe('Sidebar update line', () => {
     expect(line(w).exists()).toBe(false)
   })
 
+  it('shows no update line for a Microsoft Store install', async () => {
+    const w = await withUpdate(
+      status({ phase: 'disabled', reason: 'dev' }, { mode: 'none', kind: 'store' })
+    )
+    expect(line(w).exists()).toBe(false)
+  })
+
   it('holds off restarting while an OPML import runs', async () => {
     const w = await withUpdate(status({ phase: 'ready', version: '2.1.0' }))
     useOpmlImportStore().phase = 'importing'

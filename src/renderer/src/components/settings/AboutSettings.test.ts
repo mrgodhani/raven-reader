@@ -148,6 +148,21 @@ describe('AboutSettings', () => {
     expect(action(w, 'release-notes').exists()).toBe(false)
   })
 
+  it('says the Microsoft Store keeps a Store install up to date', async () => {
+    const w = await mountWith(
+      status({ phase: 'disabled', reason: 'dev' }, { mode: 'none', kind: 'store' })
+    )
+    expect(text(w)).toContain('Version 2.0.0')
+    expect(text(w)).toContain('The Microsoft Store keeps Raven Reader up to date.')
+    expect(text(w)).not.toContain('Updates are checked only in an installed copy')
+    expect(text(w)).not.toContain('Checking asks GitHub')
+    // There is nothing to save on a Store install's About page, so no notice at all.
+    expect(text(w)).not.toContain('Everything here is saved.')
+    expect(action(w, 'check-updates').exists()).toBe(false)
+    expect(action(w, 'auto-check').exists()).toBe(false)
+    expect(action(w, 'release-notes').exists()).toBe(false)
+  })
+
   it('opens the release notes', async () => {
     const w = await mountWith(status({ phase: 'ready', version: '2.1.0' }))
     await action(w, 'release-notes').trigger('click')

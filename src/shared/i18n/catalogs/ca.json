@@ -609,6 +609,7 @@
       "tryAgain": "Tornar-ho a provar",
       "check": "Comprovar si hi ha actualitzacions",
       "disabledDev": "Les actualitzacions només es comproven en una còpia instal·lada de Raven Reader.",
+      "store": "Microsoft Store manté Raven Reader actualitzat.",
       "disabledWeb": "Les actualitzacions necessiten l’aplicació d’escriptori.",
       "releaseNotes": "Notes de la versió",
       "autoCheck": "Comprovar automàticament si hi ha actualitzacions",

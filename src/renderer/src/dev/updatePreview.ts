@@ -19,7 +19,8 @@ const STATES = [
   'ready',
   'available',
   'error',
-  'disabled'
+  'disabled',
+  'store'
 ] as const
 type UpdatePreview = (typeof STATES)[number]
 
@@ -32,14 +33,15 @@ export function parseUpdatePreview(search: string): UpdateStatus | null {
   const params = new URLSearchParams(search)
   const state = params.get('update')
   if (!isState(state)) return null
-  if (state === 'disabled') {
-    return { phase: 'disabled', reason: 'dev', current: CURRENT, mode: 'none', kind: 'unpackaged' }
+  if (state === 'disabled' || state === 'store') {
+    const kind: InstallKind = state === 'store' ? 'store' : 'unpackaged'
+    return { phase: 'disabled', reason: 'dev', current: CURRENT, mode: 'none', kind }
   }
   const asked = params.get('updatekind')
   const kind: InstallKind =
     asked === 'deb' || asked === 'snap' ? asked : state === 'available' ? 'deb' : 'mac'
   const code = params.get('updateerror')
-  const phase: Record<Exclude<UpdatePreview, 'disabled'>, UpdatePhase> = {
+  const phase: Record<Exclude<UpdatePreview, 'disabled' | 'store'>, UpdatePhase> = {
     uptodate: {
       phase: 'idle',
       lastCheckedAt: new Date(Date.now() - 12 * 60_000).toISOString()

@@ -584,6 +584,7 @@
       "tryAgain": "Opnieuw proberen",
       "check": "Op updates controleren",
       "disabledDev": "Er wordt alleen op updates gecontroleerd in een geïnstalleerde kopie van Raven Reader.",
+      "store": "De Microsoft Store houdt Raven Reader up-to-date.",
       "disabledWeb": "Updates hebben de desktop-app nodig.",
       "releaseNotes": "Release-opmerkingen",
       "autoCheck": "Automatisch op updates controleren",
