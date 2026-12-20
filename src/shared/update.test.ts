@@ -25,6 +25,10 @@ describe('updateModeFor', () => {
   it('never checks from an unpackaged build', () => {
     expect(updateModeFor('unpackaged')).toBe('none')
   })
+
+  it('never checks from a Microsoft Store install, which the Store updates', () => {
+    expect(updateModeFor('store')).toBe('none')
+  })
 })
 
 describe('isDue', () => {

@@ -133,6 +133,18 @@ describe('createUpdateService', () => {
       expect(service.status()).toMatchObject({ phase: 'disabled', reason: 'dev', mode: 'none' })
     })
 
+    it('never checks from a Microsoft Store install, which the Store updates', async () => {
+      const { port, service, latestVersion } = setup({ kind: 'store' })
+      service.start()
+      expect(port.checks).toBe(0)
+      await vi.advanceTimersByTimeAsync(FIRST_CHECK_DELAY_MS + CHECK_INTERVAL_MS)
+      await service.check()
+      service.resume()
+      expect(port.checks).toBe(0)
+      expect(latestVersion).not.toHaveBeenCalled()
+      expect(service.status()).toMatchObject({ mode: 'none', kind: 'store' })
+    })
+
     it('catches up after sleep when the last check is six hours old', async () => {
       const { port, service } = setup({ lastCheckedAt: '2026-12-06T05:59:59.000Z' })
       service.resume()
