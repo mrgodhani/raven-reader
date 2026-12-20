@@ -5,6 +5,7 @@ import { createMemoryBackend } from '@/lib/persist'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
 import { sanitizeArticleHtml } from '@/lib/sanitize'
 import { useI18nTestReset } from '@/test/i18nSetup'
+import { bandHeight, inlineInset } from '@/test/windowInset'
 import { useLibraryStore } from '@/stores/library'
 import { useOpmlImportStore } from '@/stores/opmlImport'
 import { useSettingsStore } from '@/stores/settings'
@@ -181,70 +182,73 @@ describe('macOS traffic lights stay top-left, whatever the direction', () => {
     ;(window as unknown as { api: unknown }).api = { platform: 'darwin' }
   }
 
-  it('the reader toolbar keeps its physical left edge clear in right-to-left on a Mac', () => {
+  const toolbarInset = (w: VueWrapper, dir: 'ltr' | 'rtl') =>
+    inlineInset(w.get('[role="toolbar"]').element, dir)
+
+  it('the reader toolbar keeps its physical left edge clear in right-to-left on a Mac', async () => {
     mac()
+    const { setSessionLanguage } = await import('@/composables/useI18n')
+    await setSessionLanguage('ar')
     const w = mount(ReaderToolbar, { props: { article }, global: { stubs: { teleport: true } } })
-    expect(w.get('[role="toolbar"]').classes()).toContain('rtl:pe-20')
+    expect(toolbarInset(w, 'rtl').end).toBe('80px')
   })
 
   describe('Focus inset', () => {
-    const bar = async (): Promise<string[]> => {
+    const bar = async (dir: 'ltr' | 'rtl' = 'ltr') => {
       const ui = useUiStore()
       ui.openArticle(article.id)
       ui.toggleFocus()
       const w = mount(ReaderToolbar, { props: { article }, global: { stubs: { teleport: true } } })
-      return w.get('[role="toolbar"]').classes()
+      return toolbarInset(w, dir)
     }
 
-    it('left to right on a Mac with Focus on clears the traffic lights with ps-20', async () => {
+    it('left to right on a Mac with Focus on clears the traffic lights at the start', async () => {
       mac()
-      expect(await bar()).toContain('ps-20')
+      expect((await bar()).start).toBe('80px')
     })
 
-    it('does not add ps-20 with Focus off', () => {
+    it('does not add the start inset with Focus off', () => {
       mac()
       const w = mount(ReaderToolbar, { props: { article }, global: { stubs: { teleport: true } } })
-      expect(w.get('[role="toolbar"]').classes()).not.toContain('ps-20')
+      expect(toolbarInset(w, 'ltr').start).toBeNull()
     })
 
-    it('right to left with Focus on has no ps-20 and keeps rtl:pe-20', async () => {
+    it('right to left with Focus on has no start inset and keeps the end one', async () => {
       mac()
       document.documentElement.dir = 'rtl'
       const { setSessionLanguage } = await import('@/composables/useI18n')
       await setSessionLanguage('ar')
-      const classes = await bar()
-      expect(classes).not.toContain('ps-20')
-      expect(classes).toContain('rtl:pe-20')
+      const inset = await bar('rtl')
+      expect(inset.start).toBeNull()
+      expect(inset.end).toBe('80px')
     })
 
-    it('on Linux with Focus on has no ps-20', async () => {
+    it('on Linux with Focus on has no start inset', async () => {
       ;(window as unknown as { api: unknown }).api = { platform: 'linux' }
-      expect(await bar()).not.toContain('ps-20')
+      expect((await bar()).start).toBeNull()
     })
   })
 
-  it('and needs nothing extra elsewhere', () => {
+  it('and needs nothing extra elsewhere', async () => {
+    const { setSessionLanguage } = await import('@/composables/useI18n')
+    await setSessionLanguage('ar')
     const w = mount(ReaderToolbar, { props: { article }, global: { stubs: { teleport: true } } })
-    expect(w.get('[role="toolbar"]').classes()).not.toContain('rtl:pe-20')
+    expect(toolbarInset(w, 'rtl').end).toBeNull()
   })
 
   it('the sidebar and the settings navigation reserve the title-bar band only where the lights are', async () => {
     mac()
-    const band = (w: { findAll: (s: string) => { classes: () => string[] }[] }): number =>
-      w
-        .findAll('div')
-        .filter((d) => d.classes().includes('h-[38px]') && d.classes().includes('shrink-0')).length
     // left to right: the lights sit over the sidebar, so it keeps its band
     const ltr = mount(Sidebar, { global: { stubs: { teleport: true } } })
-    expect(band(ltr)).toBe(1)
+    expect(bandHeight(ltr.get('aside').element)).toBe('38px')
     // right to left: the sidebar is on the right, away from them, and drops it
     document.documentElement.dir = 'rtl'
     const { setSessionLanguage } = await import('@/composables/useI18n')
     await setSessionLanguage('ar')
     const rtl = mount(Sidebar, { global: { stubs: { teleport: true } } })
-    expect(band(rtl)).toBe(0)
+    expect(bandHeight(rtl.get('aside').element)).toBeNull()
     const page = mount(SettingsPage, { global: { stubs: { teleport: true } } })
-    expect(band(page)).toBe(0)
+    expect(bandHeight(page.get('nav').element)).toBeNull()
   })
 })
 

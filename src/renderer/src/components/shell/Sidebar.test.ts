@@ -3,8 +3,9 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import type { AccountSyncStatus } from '@shared/sync/types'
-import type { Feed, SyncAccount } from '@shared/types'
+import type { Feed, RavenApi, SyncAccount } from '@shared/types'
 import type { UpdatePhase, UpdateStatus } from '@shared/update'
+import { resetI18nForTests, setSessionLanguage } from '@/composables/useI18n'
 import { resetBridge, setBridge } from '@/lib/bridge/port'
 import { createMemoryLibrary } from '@/lib/libraryBackend'
 import { createMemoryBackend } from '@/lib/persist'
@@ -17,12 +18,20 @@ import { useSettingsStore } from '@/stores/settings'
 import { useSyncStore } from '@/stores/sync'
 import { useUiStore } from '@/stores/ui'
 import { useUpdateStore } from '@/stores/update'
+import { bandHeight, WINDOW_CASES } from '@/test/windowInset'
 import Sidebar from './Sidebar.vue'
 
 // These tests include a service with no adapter; Miniflux stands in as one.
 vi.mock('@shared/sync/services', async (importOriginal) =>
   (await import('@/test/withoutAdapter')).withoutAdapter(await importOriginal(), 'miniflux')
 )
+
+// The platform the window-controls tests run as; null leaves the real answer.
+const fakePlatform = vi.hoisted(() => ({ value: null as RavenApi['platform'] | null }))
+vi.mock('@/lib/backend', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/backend')>()
+  return { ...real, platform: () => fakePlatform.value ?? real.platform() }
+})
 
 let backend: Awaited<ReturnType<typeof sampleLibraryBackend>>
 
@@ -562,5 +571,28 @@ describe('Sidebar while Focus hides it', () => {
     await flushPromises()
     expect(hidden()).toBe(false)
     expect(top).toBe(1200)
+  })
+})
+
+describe('Sidebar window-controls band', () => {
+  afterEach(() => {
+    fakePlatform.value = null
+    resetI18nForTests()
+  })
+
+  // The macOS traffic lights sit at the physical top-left: over the sidebar in left to right only.
+  const expected = (c: (typeof WINDOW_CASES)[number]): string | null =>
+    c.platform === 'darwin' && c.dir === 'ltr' ? '38px' : null
+
+  it.each(WINDOW_CASES)('$platform $dir, Focus $focus', async (c) => {
+    fakePlatform.value = c.platform
+    if (c.dir === 'rtl') await setSessionLanguage('ar')
+    useUiStore().focus = c.focus
+    const w = mountSidebar()
+    const aside = w.get('aside').element
+    expect(bandHeight(aside)).toBe(expected(c))
+    // Without the band, the brand row keeps a small gap from the window's top edge instead.
+    const brandRow = aside.querySelector(':scope > .h-11')!
+    expect(brandRow.classList.contains('mt-2')).toBe(expected(c) === null)
   })
 })

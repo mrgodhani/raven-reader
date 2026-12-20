@@ -40,6 +40,7 @@ import { isMac } from '@/composables/useApp'
 import SegmentedControl from './SegmentedControl.vue'
 import Trans from '@/components/i18n/Trans.vue'
 import { useI18n } from '@/composables/useI18n'
+import { useWindowControls } from '@/composables/useWindowControls'
 import { bridge } from '@/lib/bridge/port'
 import { useAiStore } from '@/stores/ai'
 import { useAiSummaryStore } from '@/stores/aiSummary'
@@ -59,8 +60,10 @@ const summary = useAiSummaryStore()
 const narration = useNarrationStore()
 const library = useLibraryStore()
 const settings = useSettingsStore()
-const { t, uiLocale, dir } = useI18n()
+const { t, uiLocale } = useI18n()
 const mac = isMac()
+// Room at either end for the window's own buttons, when they sit over the toolbar.
+const windowControls = useWindowControls()
 const widthHeadingId = useId()
 const widthOptions = computed(() => [
   { value: 'fixed' as const, label: t('reader.toolbar.widthFixed') },
@@ -211,7 +214,7 @@ async function nativeShare(): Promise<void> {
   <div
     ref="bar"
     class="app-drag flex h-[52px] min-w-0 shrink-0 items-center gap-1 overflow-hidden border-b border-border px-3"
-    :class="[mac ? 'rtl:pe-20' : '', mac && ui.focus && dir !== 'rtl' ? 'ps-20' : '']"
+    :style="{ paddingInlineStart: windowControls.start, paddingInlineEnd: windowControls.end }"
     role="toolbar"
     :aria-label="t('reader.toolbar.label')"
   >

@@ -12,8 +12,8 @@ import {
   Rss,
   Sparkles
 } from '@lucide/vue'
-import { isMac } from '@/composables/useApp'
 import { useI18n } from '@/composables/useI18n'
+import { useWindowControls } from '@/composables/useWindowControls'
 import { isPopupOpen } from '@/lib/popup'
 import { truncTitle as vTruncTitle } from '@/lib/truncTitle'
 import { useSettingsStore } from '@/stores/settings'
@@ -30,11 +30,9 @@ import RefreshSettings from './RefreshSettings.vue'
 
 const ui = useUiStore()
 const settings = useSettingsStore()
-const mac = isMac()
-// The settings navigation sits at the start edge, so the macOS window buttons (physically top-left)
-// are over it only in a left-to-right layout.
-const lightsOverNav = computed(() => mac && dir.value !== 'rtl')
-const { t, dir } = useI18n()
+// A title-bar band above the Back row when the window's buttons sit over the navigation.
+const windowControls = useWindowControls()
+const { t } = useI18n()
 
 const sections: { id: SettingsSection; label: MessageKey; icon: typeof Rss }[] = [
   { id: 'feeds', label: 'settings.nav.feeds', icon: Rss },
@@ -73,10 +71,14 @@ useEventListener(window, 'keydown', (e: KeyboardEvent) => {
       :style="{ width: `${settings.state.layout.sidebar}%` }"
       :aria-label="t('settings.nav.title')"
     >
-      <div v-if="lightsOverNav" class="app-drag h-[38px] shrink-0" />
+      <div
+        v-if="windowControls.band"
+        class="app-drag shrink-0"
+        :style="{ height: windowControls.band }"
+      />
       <div
         class="app-drag flex min-h-11 shrink-0 items-center"
-        :class="lightsOverNav ? '' : 'mt-2'"
+        :class="windowControls.band ? '' : 'mt-2'"
       >
         <button
           type="button"
