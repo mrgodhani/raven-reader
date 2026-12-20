@@ -1,13 +1,20 @@
 /* eslint-disable vue/one-component-per-file -- small stubs for the panes */
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, onMounted, onUnmounted } from 'vue'
 import { ResizablePanelGroup } from '@/components/ui/resizable'
+import { useWindowControlsPaint } from '@/composables/useWindowControlsPaint'
 import { createMemoryBackend } from '@/lib/persist'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
 import { useI18nTestReset } from '@/test/i18nSetup'
 import AppShell from './AppShell.vue'
+
+// Which views own the colour of the window's buttons (the real composable still runs).
+vi.mock('@/composables/useWindowControlsPaint', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/composables/useWindowControlsPaint')>()
+  return { ...real, useWindowControlsPaint: vi.fn(real.useWindowControlsPaint) }
+})
 
 useI18nTestReset()
 
@@ -41,6 +48,14 @@ function shell() {
 
 beforeEach(async () => {
   await useSettingsStore().init(createMemoryBackend())
+})
+
+describe('AppShell and the window buttons', () => {
+  it('owns their colour while the reader is on screen', () => {
+    vi.mocked(useWindowControlsPaint).mockClear()
+    shell()
+    expect(useWindowControlsPaint).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('AppShell pane layout', () => {

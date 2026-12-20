@@ -4,6 +4,17 @@
 
 type Dir = 'ltr' | 'rtl'
 
+/**
+ * The room Windows' caption buttons take, as `useWindowControls` spells it. They sit at the
+ * physical top-right; `env(titlebar-area-*)` (or the dev preview's `--wco-*`) give the area they
+ * leave free, so their width is `100vw - (x + width)` and with neither defined it is 0.
+ * - `WIN32_INLINE`: a bar's padding beside them, the bar's own 12 px (`px-3`) plus their width.
+ * - `WIN32_BAND`: a band at their height, never less than the 8 px gap it replaces (`mt-2`).
+ */
+export const WIN32_INLINE =
+  'calc(0.75rem + 100vw - (env(titlebar-area-x, var(--wco-x, 0px)) + env(titlebar-area-width, var(--wco-width, 100vw))))'
+export const WIN32_BAND = 'max(0.5rem, env(titlebar-area-height, var(--wco-height, 0px)))'
+
 /** Spacing utilities step by 4 px (`ps-20` is 80 px). */
 const step = (n: string): string => `${Number(n) * 4}px`
 

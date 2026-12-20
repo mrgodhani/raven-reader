@@ -5,6 +5,7 @@ import ArticleList from '@/components/reader/ArticleList.vue'
 import ReaderPane from '@/components/reader/ReaderPane.vue'
 import { useFocusEscape } from '@/composables/useFocusEscape'
 import { useI18n } from '@/composables/useI18n'
+import { useWindowControlsPaint } from '@/composables/useWindowControlsPaint'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
 import Sidebar from './Sidebar.vue'
@@ -12,6 +13,8 @@ import Sidebar from './Sidebar.vue'
 const settings = useSettingsStore()
 const ui = useUiStore()
 const { t } = useI18n()
+// While the reader is on screen, Windows' caption buttons take the colours of what is under them.
+useWindowControlsPaint()
 
 // Esc leaves Focus. AppShell owns the hidden panes and is mounted only in the reader view.
 useFocusEscape()

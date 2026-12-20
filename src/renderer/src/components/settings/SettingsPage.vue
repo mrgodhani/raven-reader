@@ -14,6 +14,7 @@ import {
 } from '@lucide/vue'
 import { useI18n } from '@/composables/useI18n'
 import { useWindowControls } from '@/composables/useWindowControls'
+import { useWindowControlsPaint } from '@/composables/useWindowControlsPaint'
 import { isPopupOpen } from '@/lib/popup'
 import { truncTitle as vTruncTitle } from '@/lib/truncTitle'
 import { useSettingsStore } from '@/stores/settings'
@@ -30,8 +31,11 @@ import RefreshSettings from './RefreshSettings.vue'
 
 const ui = useUiStore()
 const settings = useSettingsStore()
-// A title-bar band above the Back row when the window's buttons sit over the navigation.
+// A title-bar band above the Back row when the window's buttons sit over the navigation, or a
+// taller content header when they sit over the content column.
 const windowControls = useWindowControls()
+// While Settings is on screen, Windows' caption buttons take the colours of what is under them.
+useWindowControlsPaint()
 const { t } = useI18n()
 
 const sections: { id: SettingsSection; label: MessageKey; icon: typeof Rss }[] = [
@@ -118,7 +122,10 @@ useEventListener(window, 'keydown', (e: KeyboardEvent) => {
     </nav>
 
     <div class="min-h-0 flex-1 overflow-y-auto bg-background">
-      <div class="app-drag sticky top-0 z-10 h-[38px] bg-background/0" />
+      <div
+        class="app-drag sticky top-0 z-10 h-[38px] bg-background/0"
+        :style="{ minHeight: windowControls.header }"
+      />
       <div class="mx-auto max-w-[800px] px-10 pt-4 pb-20">
         <component :is="current" />
       </div>

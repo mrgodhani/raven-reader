@@ -17,7 +17,7 @@ import { useAiDigestStore } from '@/stores/aiDigest'
 import { useLibraryStore } from '@/stores/library'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
-import { inlineInset, WINDOW_CASES } from '@/test/windowInset'
+import { inlineInset, WIN32_INLINE, WINDOW_CASES } from '@/test/windowInset'
 import CatchUpView from './CatchUpView.vue'
 import viewSource from './CatchUpView.vue?raw'
 import chipSource from './CatchUpChip.vue?raw'
@@ -887,12 +887,14 @@ describe('CatchUpView: window-controls inset', () => {
     resetI18nForTests()
   })
 
-  // Only in right to left on a Mac is the bar's end at the traffic lights' corner (top-left).
+  // The bar's end is at the window's buttons in right to left on a Mac (the traffic lights,
+  // top-left) and in left to right on Windows (the caption buttons, top-right).
   // Focus needs an open article, so it never shows with Catch up; the bar ignores the flag.
-  const expected = (c: (typeof WINDOW_CASES)[number]) =>
-    c.platform === 'darwin' && c.dir === 'rtl'
-      ? { start: null, end: '80px' }
-      : { start: null, end: null }
+  const expected = (c: (typeof WINDOW_CASES)[number]) => {
+    if (c.platform === 'darwin' && c.dir === 'rtl') return { start: null, end: '80px' }
+    if (c.platform === 'win32' && c.dir === 'ltr') return { start: null, end: WIN32_INLINE }
+    return { start: null, end: null }
+  }
 
   it.each(WINDOW_CASES)('$platform $dir, Focus $focus', async (c) => {
     const ctx = await setup()

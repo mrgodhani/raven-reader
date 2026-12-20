@@ -18,7 +18,7 @@ import { useSettingsStore } from '@/stores/settings'
 import { useSyncStore } from '@/stores/sync'
 import { useUiStore } from '@/stores/ui'
 import { useUpdateStore } from '@/stores/update'
-import { bandHeight, WINDOW_CASES } from '@/test/windowInset'
+import { bandHeight, WIN32_BAND, WINDOW_CASES } from '@/test/windowInset'
 import Sidebar from './Sidebar.vue'
 
 // These tests include a service with no adapter; Miniflux stands in as one.
@@ -581,8 +581,12 @@ describe('Sidebar window-controls band', () => {
   })
 
   // The macOS traffic lights sit at the physical top-left: over the sidebar in left to right only.
-  const expected = (c: (typeof WINDOW_CASES)[number]): string | null =>
-    c.platform === 'darwin' && c.dir === 'ltr' ? '38px' : null
+  // Windows' caption buttons sit at the physical top-right: over it in right to left only.
+  const expected = (c: (typeof WINDOW_CASES)[number]): string | null => {
+    if (c.platform === 'darwin' && c.dir === 'ltr') return '38px'
+    if (c.platform === 'win32' && c.dir === 'rtl') return WIN32_BAND
+    return null
+  }
 
   it.each(WINDOW_CASES)('$platform $dir, Focus $focus', async (c) => {
     fakePlatform.value = c.platform
