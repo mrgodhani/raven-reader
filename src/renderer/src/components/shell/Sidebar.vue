@@ -34,8 +34,8 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useAccounts } from '@/composables/useAccounts'
-import { isMac } from '@/composables/useApp'
 import { useI18n } from '@/composables/useI18n'
+import { useWindowControls } from '@/composables/useWindowControls'
 import { SERVICE_NAMES, accountLabel, localize } from '@/lib/accounts'
 import { describeSchedule } from '@/lib/cron'
 import { describeStoredError } from '@/lib/errorText'
@@ -54,11 +54,8 @@ const library = useLibraryStore()
 const settings = useSettingsStore()
 const refresh = useRefreshStore()
 const sync = useSyncStore()
-const mac = isMac()
-// The macOS window buttons sit at the physical top-left. In a left-to-right layout that is over the
-// sidebar, which keeps a title-bar band for them; in right-to-left the sidebar is on the right and
-// the reader's toolbar clears them instead.
-const lightsOverSidebar = computed(() => mac && dir.value !== 'rtl')
+// A title-bar band above the brand row when the window's buttons sit over the sidebar.
+const windowControls = useWindowControls()
 const { t, format, dir, locale } = useI18n()
 const { current, hasSyncAccounts, canAddFeeds } = useAccounts()
 const currentName = computed(() => localize(t, accountLabel(current.value)))
@@ -313,10 +310,14 @@ const feedTip = (feed: Feed): string =>
     class="flex h-full min-h-0 flex-col bg-sidebar text-sidebar-foreground"
     :aria-label="t('shell.sidebar.sourcesLabel')"
   >
-    <div v-if="lightsOverSidebar" class="app-drag h-[38px] shrink-0" />
+    <div
+      v-if="windowControls.band"
+      class="app-drag shrink-0"
+      :style="{ height: windowControls.band }"
+    />
     <div
       class="app-drag flex h-11 shrink-0 items-center gap-2 pe-2 ps-3.5"
-      :class="lightsOverSidebar ? '' : 'mt-2'"
+      :class="windowControls.band ? '' : 'mt-2'"
     >
       <AccountSwitcher v-if="hasSyncAccounts" />
       <template v-else>

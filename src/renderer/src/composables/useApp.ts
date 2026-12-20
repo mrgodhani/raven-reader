@@ -8,6 +8,7 @@ import { useLibraryStore } from '@/stores/library'
 import { useSettingsStore } from '@/stores/settings'
 
 export const isMac = (): boolean => platform() === 'darwin'
+export const isWindows = (): boolean => platform() === 'win32'
 
 export function useIsDark(): ComputedRef<boolean> {
   const settings = useSettingsStore()
