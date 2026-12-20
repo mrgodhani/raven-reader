@@ -86,6 +86,17 @@ linux:
 appImage:
   artifactName: ${name}-${version}-${arch}.${ext}
 npmRebuild: false
+# Electron fuses, flipped in the packaged binary (Electron security checklist, item 19). Nothing in
+# the app runs Electron as plain Node, reads NODE_OPTIONS or takes --inspect; app.asar is the only
+# code it loads and is checked against the hash in the bundle; and its pages are served from app://
+# (src/main/appProtocol.ts), so file:// pages get no more than a browser gives them.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  grantFileProtocolExtraPrivileges: false
 publish:
   provider: github
   owner: mrgodhani

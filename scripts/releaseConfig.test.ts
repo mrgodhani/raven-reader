@@ -47,6 +47,27 @@ describe('electron-builder.yml', () => {
     expect(builder.mac.notarize).toBe(true)
   })
 
+  // Electron security checklist, item 19. The packaged binary can't be turned into a plain Node
+  // runtime or a debugger target, runs only the validated app.asar, and gives file:// pages no
+  // more than a browser would (the app's pages are served from app://).
+  it('flips the Electron fuses that harden the packaged binary', () => {
+    expect(builder.electronFuses).toEqual({
+      runAsNode: false,
+      enableNodeOptionsEnvironmentVariable: false,
+      enableNodeCliInspectArguments: false,
+      enableEmbeddedAsarIntegrityValidation: true,
+      onlyLoadAppFromAsar: true,
+      grantFileProtocolExtraPrivileges: false
+    })
+  })
+
+  // DYLD_* variables would let anyone who can start the app inject a library into it.
+  it('doesn’t let DYLD_ environment variables into the hardened runtime', () => {
+    const entitlements = read('build/entitlements.mac.plist')
+    expect(entitlements).toContain('com.apple.security.cs.allow-jit')
+    expect(entitlements).not.toContain('allow-dyld-environment-variables')
+  })
+
   it('puts the architecture in every artifact name that would otherwise collide', () => {
     const names = [builder.mac.artifactName, builder.appImage.artifactName]
     for (const name of names) expect(name).toContain('${arch}')
