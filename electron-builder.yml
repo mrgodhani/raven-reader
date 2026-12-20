@@ -26,6 +26,8 @@ win:
   target:
     - appx
 appx:
+  # One file per architecture, so the x64 and arm64 packages never share a name.
+  artifactName: ${name}-${version}-${arch}.${ext}
   displayName: Raven Reader
   applicationId: RavenReader
   # From Partner Center › Product identity (task H0). Public identifiers, not secrets.

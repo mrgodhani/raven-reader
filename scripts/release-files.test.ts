@@ -130,3 +130,22 @@ describe('updateInfoProblems', () => {
     expect(updateInfoProblems('2.0.0', dir)[0]).toMatch(/^latest-mac\.yml can’t be read: /)
   })
 })
+
+describe('Windows packages', () => {
+  // Windows ships only through the Microsoft Store; the GitHub Release carries no Windows file.
+  it('expects no Windows file in the GitHub Release', () => {
+    const complete = [
+      'raven-reader-2.0.0-arm64.dmg',
+      'raven-reader-2.0.0-arm64.zip',
+      'raven-reader-2.0.0-x64.dmg',
+      'raven-reader-2.0.0-x64.zip',
+      'raven-reader-2.0.0-x86_64.AppImage',
+      'raven-reader_2.0.0_amd64.deb',
+      'raven-reader_2.0.0_amd64.snap',
+      'raven-reader-2.0.0-arm64.AppImage',
+      'raven-reader_2.0.0_arm64.deb',
+      'raven-reader_2.0.0_arm64.snap'
+    ]
+    expect(missingFiles('2.0.0', complete)).toEqual([])
+  })
+})
