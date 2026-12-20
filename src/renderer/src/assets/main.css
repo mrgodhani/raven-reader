@@ -203,28 +203,31 @@
  * Typography by script. Inter stays first in every stack, so Latin, Cyrillic and Greek letters and
  * Western digits are set in Inter in every language, even inside a Japanese, Chinese or Arabic
  * sentence. After it, the platform's own face for the script follows, so Han characters get the
- * right regional forms (a Japanese 直 is not a Chinese 直). No font is bundled: macOS ships every
- * face below, and on Linux the Noto faces come with the distribution's language support.
+ * right regional forms (a Japanese 直 is not a Chinese 直). No font is bundled: macOS ships its faces,
+ * Windows ships its own UI faces (Yu Gothic UI and Meiryo UI, Microsoft YaHei UI, Microsoft
+ * JhengHei UI, Segoe UI), and on Linux the Noto faces come with the distribution's language
+ * support. Each stack lists the macOS face, then the Windows face, then Noto.
  * The tail is the default stack's.
  */
 :root:lang(ja) {
   --font-sans:
-    'Inter Variable', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP',
-    'Noto Sans JP', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    'Inter Variable', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo UI',
+    'Noto Sans CJK JP', 'Noto Sans JP', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    sans-serif;
 }
 :root:lang(zh-CN) {
   --font-sans:
-    'Inter Variable', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', ui-sans-serif, system-ui,
-    -apple-system, 'Segoe UI', sans-serif;
+    'Inter Variable', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', 'Noto Sans SC',
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 :root:lang(zh-TW) {
   --font-sans:
-    'Inter Variable', 'PingFang TC', 'Noto Sans CJK TC', 'Noto Sans TC', ui-sans-serif, system-ui,
-    -apple-system, 'Segoe UI', sans-serif;
+    'Inter Variable', 'PingFang TC', 'Microsoft JhengHei UI', 'Noto Sans CJK TC', 'Noto Sans TC',
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 :root:lang(ar) {
   --font-sans:
-    'Inter Variable', 'SF Arabic', 'Geeza Pro', 'Noto Sans Arabic', 'Noto Naskh Arabic',
+    'Inter Variable', 'SF Arabic', 'Geeza Pro', 'Segoe UI', 'Noto Sans Arabic', 'Noto Naskh Arabic',
     ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
@@ -333,7 +336,8 @@
   color: var(--muted-foreground);
 }
 .article-body code {
-  font-family: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace;
+  font-family:
+    ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, 'Cascadia Mono', Consolas, monospace;
   font-size: 0.86em;
   background: var(--muted);
   border-radius: 4px;
@@ -519,5 +523,53 @@
   /* The busy spinner is state, not decoration: squeezed to 0.01ms it strobes. */
   .animate-spin {
     animation-duration: 1s !important;
+  }
+}
+
+/*
+ * Windows Contrast themes (forced colours). The UA swaps every colour for a system one and drops
+ * backgrounds, so the shades that mark state vanish. This restores what the reader needs to see:
+ * the selected rows, the keyboard focus ring, the unread dot, the switches and the segmented
+ * control. System colours are kept as authored, so no forced-color-adjust is needed. Nothing
+ * here applies outside forced colours.
+ */
+@media (forced-colors: active) {
+  /* Selected sidebar row (aria-current) and selected article row: a border, so text stays CanvasText. */
+  [aria-current='page'],
+  [data-selected='true'] {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+  :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+  [data-unread-dot] {
+    background-color: CanvasText;
+  }
+  /* Switches: a ButtonText border; checked is Highlight, with a thumb that reads on either track. */
+  [data-slot='switch'] {
+    border: 1px solid ButtonText;
+    background-color: Canvas;
+  }
+  [data-slot='switch'][data-state='checked'] {
+    background-color: Highlight;
+    border-color: Highlight;
+  }
+  [data-slot='switch-thumb'] {
+    background-color: ButtonText;
+  }
+  [data-slot='switch'][data-state='checked'] [data-slot='switch-thumb'] {
+    background-color: HighlightText;
+  }
+  /* Segmented control: each option has a ButtonText border; the pressed one is ringed in Highlight.
+     Its label stays ButtonText: a Highlight fill put the label on an opaque backplate and hid it. */
+  button[aria-pressed] {
+    border: 1px solid ButtonText;
+  }
+  button[aria-pressed='true'] {
+    border-color: Highlight;
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 }
