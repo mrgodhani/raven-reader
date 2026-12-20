@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Raven Reader is a local-first desktop feed reader (RSS/Atom, podcasts, YouTube) for macOS and Linux only, built with Electron (electron-vite), Vue 3, TypeScript, Pinia, Tailwind v4 and shadcn-vue on reka-ui v2.
+Raven Reader is a local-first desktop feed reader (RSS/Atom, podcasts, YouTube) for macOS, Linux and Windows (Microsoft Store), built with Electron (electron-vite), Vue 3, TypeScript, Pinia, Tailwind v4 and shadcn-vue on reka-ui v2.
 
 ## Sources of truth
 
@@ -46,7 +46,7 @@ Main bundles its pure-JavaScript dependencies (`undici`, `drizzle-orm`, `electro
 
 The library is the one capability with its own file: `RavenApi.library` is a `LibraryBackend` (`src/shared/types.ts`), and its handlers, which validate every argument and rebuild it from known fields, are in `src/main/libraryIpc.ts` (no Electron imports, so they're tested in plain Node). Adding a library method means the interface, `libraryIpc.ts`, the preload and `ipc.ts`, the SQLite repository and the in-memory backend, and a case in the shared contract suite.
 
-**Declared capabilities** (`spec/SPEC-bridge-capabilities.md`; everything but the library so far: `update`, `refresh`, `proxy`, `ai`, `sync`, `store`, `secrets`, `shell` (`openExternal`, `share`), `net` (`fetchText`), `opml` (`open`, `save`, `showSaved`) and `language` (`preferred`, `set`)). Each is declared once in `src/shared/bridge/capabilities.ts` (`capability`, `call`, `event` from `declare.ts`); the channel is always `<capability>:<call>` (an event `onStatus` is `<capability>:status`) and is never written by hand.
+**Declared capabilities** (`spec/SPEC-bridge-capabilities.md`; everything but the library so far: `update`, `refresh`, `proxy`, `ai`, `sync`, `store`, `secrets`, `shell` (`openExternal`, `share`), `net` (`fetchText`), `opml` (`open`, `save`, `showSaved`), `language` (`preferred`, `set`) and `window` (`setControlsStyle`)). Each is declared once in `src/shared/bridge/capabilities.ts` (`capability`, `call`, `event` from `declare.ts`); the channel is always `<capability>:<call>` (an event `onStatus` is `<capability>:status`) and is never written by hand.
 
 - The preload exposes them with `exposeBridge` (`src/shared/bridge/expose.ts`, bundled into the preload, which may require only `electron`: `preload.arch.test.ts` and a CI step check it).
 - Main registers each capability's existing handler object with `registerCapability` (`src/main/bridge/register.ts`), which refuses a missing or extra handler; handlers take `unknown` arguments and keep their own checks and reply rebuilds. A handler that needs the calling window registers a factory, `({ sender }) => handlers`. Push events go through one `broadcaster(() => mainWindows)` (`broadcast.ts`), never to the refresh worker.
