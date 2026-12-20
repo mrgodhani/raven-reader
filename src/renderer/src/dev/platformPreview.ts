@@ -26,6 +26,8 @@ function drawStandIn(): void {
   // directions, so this must not flip in RTL. (The i18n architecture test only reads classes.)
   Object.assign(el.style, {
     position: 'fixed',
+    // Windows keeps minimise, maximise, close in this order in right-to-left too.
+    direction: 'ltr',
     top: '0px',
     right: '0px',
     width: `${WIN_CONTROLS.width}px`,
