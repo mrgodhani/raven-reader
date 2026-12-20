@@ -1,0 +1,12 @@
+# Every text file is stored and checked out with LF, on every OS, so a Windows checkout matches
+# Prettier's line endings and the tests that read files as text.
+* text=auto eol=lf
+
+# Batch files keep the CRLF endings they were committed with: cmd.exe can misread LF (labels, goto).
+*.bat -text
+*.cmd -text
+
+*.png binary
+*.ico binary
+*.icns binary
+*.node binary
