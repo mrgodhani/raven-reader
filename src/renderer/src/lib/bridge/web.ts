@@ -154,5 +154,7 @@ export const WEB = {
     // The browser's languages stand in for the OS's; main has no interface language to learn.
     preferred: async () => [...(navigator.languages ?? [])],
     set: async () => undefined
-  }
+  },
+  // A browser tab has no caption buttons to paint.
+  window: { setControlsStyle: async () => undefined }
 } satisfies WebFallbacks
