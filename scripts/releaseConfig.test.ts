@@ -333,6 +333,169 @@ describe('release.yml', () => {
     })
   })
 
+  // The Store CLI submits one file per call, and a second call would drop the first package
+  // from the draft, so both architectures go to the Store as one bundle.
+  describe('bundle-windows', () => {
+    const job = () => wf.jobs['bundle-windows']
+    const steps = (): Array<{
+      uses?: string
+      run?: string
+      env?: Record<string, string>
+      with?: Record<string, string | boolean>
+    }> => job().steps
+
+    // It needs no condition of its own: it is skipped whenever build-windows is, and so runs on
+    // a dry run, which checks the bundle before any submission depends on it.
+    it('runs after both Windows legs, on dry runs too', () => {
+      expect(job().needs).toEqual(expect.arrayContaining(['version', 'build-windows']))
+      expect(job().if).toBeUndefined()
+      expect(job()['runs-on']).toBe('windows-latest')
+    })
+
+    it('takes both packages the Windows legs uploaded', () => {
+      const download = steps().find((s) => s.uses?.startsWith('actions/download-artifact@'))
+      expect(download?.with?.pattern).toBe('store-win-*')
+      expect(download?.with?.['merge-multiple']).toBe(true)
+    })
+
+    it('bundles exactly two packages with makeappx, at the release’s version', () => {
+      const bundle = steps().find((s) => s.run?.includes('makeappx'))
+      expect(bundle?.run).toMatch(/Count -ne 2/)
+      expect(bundle?.run).toContain('bundle')
+      expect(bundle?.run).toContain('/bv')
+      expect(bundle?.run).toContain('appx-version.mjs')
+      expect(bundle?.run).toContain('.msixbundle')
+      expect(JSON.stringify(bundle?.env)).toContain('needs.version.outputs.version')
+    })
+
+    it('checks the bundle’s manifest with store-bundle.mjs before uploading it', () => {
+      const runs = steps().map((s) => s.run ?? '')
+      const bundle = runs.findIndex((r) => r.includes('makeappx'))
+      const check = runs.findIndex((r) => r.includes('store-bundle.mjs'))
+      const upload = steps().findIndex((s) => s.uses?.startsWith('actions/upload-artifact@'))
+      expect(runs[check]).toContain('AppxBundleManifest.xml')
+      expect(check).toBeGreaterThan(bundle)
+      expect(upload).toBeGreaterThan(check)
+    })
+
+    it('uploads the bundle under a name the GitHub Release never downloads', () => {
+      const upload = steps().find((s) => s.uses?.startsWith('actions/upload-artifact@'))
+      expect(upload?.with?.name).toBe('store-bundle')
+      expect(upload?.with?.path).toBe('dist/*.msixbundle')
+      expect(upload?.with?.['if-no-files-found']).toBe('error')
+      const download = stepsOf('release').find((s) =>
+        s.uses?.startsWith('actions/download-artifact@')
+      )
+      const pattern = (download as { with?: { pattern?: string } }).with?.pattern ?? ''
+      expect(new RegExp(`^${pattern.replace(/\*/g, '.*')}$`).test('store-bundle')).toBe(false)
+    })
+
+    it('has no secrets and no token', () => {
+      expect(JSON.stringify(job())).not.toMatch(/GH_TOKEN|GITHUB_TOKEN|secrets\./)
+    })
+  })
+
+  describe('Microsoft Store', () => {
+    const job = () => wf.jobs['microsoft-store']
+    const steps = (): Array<{
+      name?: string
+      uses?: string
+      run?: string
+      env?: Record<string, string>
+      with?: Record<string, string>
+    }> => job().steps
+    const SECRETS = [
+      'MSSTORE_TENANT_ID',
+      'MSSTORE_SELLER_ID',
+      'MSSTORE_CLIENT_ID',
+      'MSSTORE_CLIENT_SECRET'
+    ]
+
+    // Like the Snap Store: only a version that has a GitHub Release goes to the Store, and a
+    // re-run of the failed jobs submits it once the Release exists.
+    it('runs after the GitHub Release and the bundle, never on a dry run', () => {
+      expect(job().needs).toEqual(expect.arrayContaining(['version', 'release', 'bundle-windows']))
+      expect(job().if).toContain('dry_run')
+      expect(job()['runs-on']).toBe('windows-latest')
+    })
+
+    it('never holds up the GitHub Release or the Snap Store', () => {
+      for (const other of ['release', 'snap-store']) {
+        expect(wf.jobs[other].needs).not.toContain('microsoft-store')
+      }
+    })
+
+    it('has read-only repository access and takes no GitHub token', () => {
+      expect(job().permissions ?? wf.permissions).toEqual({ contents: 'read' })
+      expect(JSON.stringify(job())).not.toMatch(/GH_TOKEN|GITHUB_TOKEN/)
+    })
+
+    it('submits the bundle bundle-windows uploaded', () => {
+      const download = steps().find((s) => s.uses?.startsWith('actions/download-artifact@'))
+      expect(download?.with?.name).toBe('store-bundle')
+    })
+
+    it('installs a pinned msstore release and checks its SHA-256 before running it', () => {
+      const install = steps().find((s) => s.run?.includes('msstore-cli/releases/download'))
+      expect(install?.env?.MSSTORE_CLI_VERSION).toMatch(/^v\d+\.\d+\.\d+$/)
+      expect(install?.env?.MSSTORE_CLI_SHA256).toMatch(/^[0-9a-f]{64}$/)
+      expect(install?.run).toContain('Get-FileHash')
+      expect(install?.run).not.toContain('releases/latest')
+      const runs = steps().map((s) => s.run ?? '')
+      const installAt = runs.findIndex((r) => r.includes('msstore-cli/releases/download'))
+      const firstUse = runs.findIndex((r) => /^\s*msstore /m.test(r))
+      expect(firstUse).toBeGreaterThan(installAt)
+    })
+
+    // The CLI sends telemetry unless told not to, and `msstore settings` only works once it is
+    // configured, so the setting is written before its first command.
+    it('turns the CLI’s telemetry off before its first command', () => {
+      const runs = steps().map((s) => s.run ?? '')
+      const off = runs.findIndex((r) => /telemetrySettings\.json/.test(r))
+      const firstUse = runs.findIndex((r) => /^\s*msstore /m.test(r))
+      expect(runs[off]).toMatch(/"TelemetryEnabled"\s*:\s*false/)
+      expect(off).toBeGreaterThanOrEqual(0)
+      expect(firstUse).toBeGreaterThan(off)
+    })
+
+    it('hands the Partner Center credentials to the submit step alone', () => {
+      const withSecrets = steps().filter((s) => JSON.stringify(s).includes('secrets.'))
+      expect(withSecrets).toHaveLength(1)
+      for (const name of SECRETS) {
+        expect(withSecrets[0].env?.[name]).toBe(`\${{ secrets.${name} }}`)
+      }
+      // Only this job may see them.
+      for (const other of ['verify', 'build', 'build-windows', 'bundle-windows', 'release']) {
+        expect(JSON.stringify(wf.jobs[other])).not.toContain('MSSTORE_')
+      }
+    })
+
+    it('names a missing secret or product ID before submitting anything', () => {
+      const submit = steps().find((s) => s.run?.includes('msstore publish'))
+      const run = submit?.run ?? ''
+      for (const name of SECRETS) expect(run).toContain(`'${name}'`)
+      expect(submit?.env?.MSSTORE_PRODUCT_ID).toBe('${{ vars.MSSTORE_PRODUCT_ID }}')
+      expect(run).toContain('MSSTORE_PRODUCT_ID')
+      expect(run.indexOf('::error::')).toBeLessThan(run.indexOf('msstore reconfigure'))
+    })
+
+    it('signs in without a prompt and replaces the submission’s packages with the bundle', () => {
+      const run = steps().find((s) => s.run?.includes('msstore publish'))?.run ?? ''
+      for (const flag of ['--tenantId', '--sellerId', '--clientId', '--clientSecret']) {
+        expect(run).toContain(flag)
+      }
+      expect(run).toMatch(/msstore publish .*\.msixbundle|msstore publish \$bundle/)
+      expect(run).toContain('--appId $env:MSSTORE_PRODUCT_ID')
+      expect(run).toContain('--replacePackages')
+      expect(run).not.toContain('--noCommit')
+    })
+
+    it('fails the job when either CLI command fails', () => {
+      const run = steps().find((s) => s.run?.includes('msstore publish'))?.run ?? ''
+      expect(run.match(/\$LASTEXITCODE -ne 0/g)?.length).toBeGreaterThanOrEqual(2)
+    })
+  })
+
   it('stops before tagging on a dry run and checks the file set first', () => {
     const steps = stepsOf('release')
     const names = steps.map((s) => s.name)

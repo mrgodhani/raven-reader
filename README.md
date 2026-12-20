@@ -183,9 +183,19 @@ Credentials expire (the command's `--expires` option sets how long), so renew th
 
 **Dry run.** Actions → Release → Run workflow with `dry_run` ticked builds, signs and notarizes every target and checks the installers, but publishes nothing. Use it after changing the build or the secrets.
 
-**Windows (Microsoft Store).** `build-windows` runs in parallel with the macOS and Linux legs on native runners (`windows-latest`, `windows-11-arm`) and builds one Store package (`.appx`) per architecture, with the version as `x.y.z.0`. The packages are workflow artifacts (`store-win-x64`, `store-win-arm64`) of the Release run, never attached to the GitHub Release, because an unsigned Store package can't be installed from GitHub and the Store signs what it publishes. A failed Windows leg doesn't hold back the macOS and Linux Release, and pre-releases skip it. Until automatic submission is added, download both artifacts from the run and upload them to Partner Center by hand; the first Store submission is manual anyway. No Windows secret is needed: the package identity in `electron-builder.yml` is public.
+**Windows (Microsoft Store).** `build-windows` runs in parallel with the macOS and Linux legs on native runners (`windows-latest`, `windows-11-arm`) and builds one Store package (`.appx`) per architecture, with the version as `x.y.z.0`. The packages are workflow artifacts (`store-win-x64`, `store-win-arm64`) of the Release run, never attached to the GitHub Release, because an unsigned Store package can't be installed from GitHub and the Store signs what it publishes. A failed Windows leg doesn't hold back the macOS and Linux Release, and pre-releases skip it. `bundle-windows` then joins the two packages into one `.msixbundle` (artifact `store-bundle`) and checks its version and architectures (`scripts/store-bundle.mjs`); a dry run stops there. No secret is needed to build: the package identity in `electron-builder.yml` is public.
 
-Not yet in place: automatic Store submission and an arm64 snap.
+`microsoft-store` submits that bundle to the Store once the GitHub Release exists, with a pinned Microsoft Store CLI (`msstore`, its telemetry turned off). The submission goes into certification; whether a certified build goes live on its own is set in Partner Center. A submission still pending from an earlier release is replaced. It never runs on a dry run, and if it fails the GitHub Release and the snap stay as they are; re-run the failed job. The Store requires the **first submission to be made by hand** in Partner Center (listing, screenshots, age rating, privacy policy, pricing): upload the `store-bundle` artifact from a Release run, so every later submission is a bundle too. Until then the job fails, naming what is missing. It needs four repository secrets from an Entra app with the Manager role in Partner Center (Account settings › User management › Microsoft Entra applications), plus one repository variable:
+
+| Name                    | Kind     | What                                                                      |
+| ----------------------- | -------- | ------------------------------------------------------------------------- |
+| `MSSTORE_TENANT_ID`     | secret   | the Entra tenant ID                                                       |
+| `MSSTORE_CLIENT_ID`     | secret   | the Entra app's client ID                                                 |
+| `MSSTORE_CLIENT_SECRET` | secret   | a client secret of that app; renew it before it expires                   |
+| `MSSTORE_SELLER_ID`     | secret   | Partner Center › Account settings › Legal info › Developer, the Seller ID |
+| `MSSTORE_PRODUCT_ID`    | variable | the Store ID (Product management › Product identity); public              |
+
+Not yet in place: an arm64 snap.
 
 ## Where things live
 
