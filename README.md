@@ -79,14 +79,14 @@ Off until you switch it on in Settings › AI, then on your own key for **Claude
 
 ## Install
 
-Download the latest build from [**Releases**](https://github.com/mrgodhani/raven-reader/releases/latest):
+Download the latest macOS or Linux build from [**Releases**](https://github.com/mrgodhani/raven-reader/releases/latest):
 
 | Platform | Files                                                                   |
 | -------- | ----------------------------------------------------------------------- |
 | macOS    | `.dmg` and `.zip`, Apple silicon and Intel                              |
 | Linux    | `.AppImage`, `.deb` (x64 and arm64), snap (x64, also on the Snap Store) |
 
-There is no Windows build.
+**Windows** (Windows 10 version 1809 or later, and Windows 11; x64 and arm64) is distributed through the Microsoft Store only, so there is no Windows installer on Releases. The Store installs Raven Reader and keeps it up to date. The Store listing comes with the first certified release; until then there is nothing to install on Windows, and the packages haven't yet been run on real Windows hardware.
 
 ## Status
 
@@ -183,7 +183,9 @@ Credentials expire (the command's `--expires` option sets how long), so renew th
 
 **Dry run.** Actions → Release → Run workflow with `dry_run` ticked builds, signs and notarizes every target and checks the installers, but publishes nothing. Use it after changing the build or the secrets.
 
-Not yet in place: Windows builds and an arm64 snap.
+**Windows (Microsoft Store).** `build-windows` runs in parallel with the macOS and Linux legs on native runners (`windows-latest`, `windows-11-arm`) and builds one Store package (`.appx`) per architecture, with the version as `x.y.z.0`. The packages are workflow artifacts (`store-win-x64`, `store-win-arm64`) of the Release run, never attached to the GitHub Release, because an unsigned Store package can't be installed from GitHub and the Store signs what it publishes. A failed Windows leg doesn't hold back the macOS and Linux Release, and pre-releases skip it. Until automatic submission is added, download both artifacts from the run and upload them to Partner Center by hand; the first Store submission is manual anyway. No Windows secret is needed: the package identity in `electron-builder.yml` is public.
+
+Not yet in place: automatic Store submission and an arm64 snap.
 
 ## Where things live
 
