@@ -36,6 +36,12 @@ describe('buildMenuTemplate structure', () => {
     )
   })
 
+  it('gives Windows the same template as Linux', () => {
+    expect(buildMenuTemplate(english, 'win32', false)).toEqual(
+      buildMenuTemplate(english, 'linux', false)
+    )
+  })
+
   it('has File with Quit, Edit, View and Window on Linux, and no app menu', () => {
     const t = buildMenuTemplate(english, 'linux', false)
     expect(top(t)).toEqual(['File', 'Edit', 'View', 'Window'])

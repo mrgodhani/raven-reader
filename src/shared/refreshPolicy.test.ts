@@ -6,7 +6,9 @@ import {
   quitWhenLastWindowCloses,
   refreshTicking,
   scheduleActive,
-  shouldKeepRunning
+  shouldKeepRunning,
+  trayAvailableFor,
+  trayImageSpec
 } from './refreshPolicy'
 
 const prefs = (over: Partial<RefreshPrefs> = {}): RefreshPrefs => ({
@@ -69,5 +71,42 @@ describe('linuxTraySupported', () => {
     expect(linuxTraySupported({ XDG_CURRENT_DESKTOP: 'KDE' })).toBe(true)
     expect(linuxTraySupported({ XDG_CURRENT_DESKTOP: 'XFCE' })).toBe(true)
     expect(linuxTraySupported({})).toBe(true)
+  })
+})
+
+describe('trayAvailableFor', () => {
+  it('is true on macOS and Windows, follows the desktop on Linux, false elsewhere', () => {
+    expect(trayAvailableFor('darwin', {})).toBe(true)
+    expect(trayAvailableFor('win32', {})).toBe(true)
+    expect(trayAvailableFor('linux', { XDG_CURRENT_DESKTOP: 'GNOME' })).toBe(false)
+    expect(trayAvailableFor('linux', { XDG_CURRENT_DESKTOP: 'KDE' })).toBe(true)
+    expect(trayAvailableFor('freebsd', {})).toBe(false)
+  })
+})
+
+describe('trayImageSpec', () => {
+  it('uses the .ico unresized on Windows and the png at 18 px elsewhere', () => {
+    expect(trayImageSpec('win32')).toEqual({ asset: 'ico', size: null })
+    expect(trayImageSpec('darwin')).toEqual({ asset: 'png', size: 18 })
+    expect(trayImageSpec('linux')).toEqual({ asset: 'png', size: 18 })
+  })
+})
+
+describe('win32 close policy', () => {
+  it('quits on last window close without a tray, stays with one when scheduled', () => {
+    expect(
+      quitWhenLastWindowCloses({ platform: 'win32', prefs: prefs(), trayAvailable: false })
+    ).toBe(true)
+    expect(
+      quitWhenLastWindowCloses({ platform: 'win32', prefs: prefs(), trayAvailable: true })
+    ).toBe(false)
+    expect(
+      quitWhenLastWindowCloses({
+        platform: 'win32',
+        prefs: prefs({ keepRunning: false }),
+        trayAvailable: true
+      })
+    ).toBe(true)
+    expect(shouldKeepRunning({ prefs: prefs(), trayAvailable: true })).toBe(true)
   })
 })

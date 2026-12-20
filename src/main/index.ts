@@ -16,6 +16,7 @@ import {
 import { join } from 'node:path'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
+import trayIco from '../../resources/icon.ico?asset'
 import type { ProxyPrefs } from '../shared/types'
 import { isSafeExternalUrl } from '../shared/url'
 import { closeDb } from './db'
@@ -52,7 +53,8 @@ import { createProxyRouter, useProxyRouter } from './proxy/router'
 import { applyProxyToSessions, proxyBlocked, proxyCredentialsFor } from './proxy/session'
 import { registerIpc } from './ipc'
 import {
-  linuxTraySupported,
+  trayAvailableFor,
+  trayImageSpec,
   quitWhenLastWindowCloses,
   shouldKeepRunning
 } from '../shared/refreshPolicy'
@@ -170,7 +172,8 @@ if (process.platform === 'linux') applyChromiumLanguage(startLocale, app.command
 
 app.whenReady().then(async () => {
   trace.mark('app ready')
-  electronApp.setAppUserModelId('app.ravenreader')
+  // The MSIX package supplies the AppUserModelID; overriding it breaks taskbar and notification identity.
+  if (!process.windowsStore) electronApp.setAppUserModelId('app.ravenreader')
   // Main's copy of the mirrored settings, from the saved values; the renderer's pushes change it.
   const mirror = createSettingsMirror(savedSlices)
 
@@ -261,9 +264,7 @@ app.whenReady().then(async () => {
   const emit = broadcaster(() => mainWindows)
   // Set once narration is wired (below); closing the last window stops it.
   let stopNarration = (): void => {}
-  const staticTray =
-    process.platform === 'darwin' ||
-    (process.platform === 'linux' && linuxTraySupported(process.env))
+  const staticTray = trayAvailableFor(process.platform, process.env)
   let trayFailed = false
   const trayAvailable = (): boolean => staticTray && !trayFailed
   // Nothing is saved this session when the library couldn't be opened normally, so nothing is fetched.
@@ -325,8 +326,11 @@ app.whenReady().then(async () => {
   revealWindow = openMainWindow
   const tray = createTrayController({
     create: () => {
-      const image = nativeImage.createFromPath(icon).resize({ width: 18, height: 18 })
-      return new Tray(image)
+      const spec = trayImageSpec(process.platform)
+      const image = nativeImage.createFromPath(spec.asset === 'ico' ? trayIco : icon)
+      return new Tray(
+        spec.size === null ? image : image.resize({ width: spec.size, height: spec.size })
+      )
     },
     buildMenu: (template) => Menu.buildFromTemplate(template),
     labels: () => ({
