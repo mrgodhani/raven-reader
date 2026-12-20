@@ -16,13 +16,14 @@ export interface ControlsStyle {
 
 /**
  * The reader toolbar the caption buttons first sit over: `--background` and `--foreground` from
- * main.css, and the toolbar's `h-[52px]`. The renderer repaints them once it knows its theme,
- * direction and view; this only keeps the first frame from flashing the wrong colour.
+ * main.css, and the toolbar's `h-[52px]` less its 1 px bottom border (which stays visible under the
+ * buttons). The renderer repaints them once it knows its theme, direction and view; this only
+ * keeps the first frame from flashing the wrong colour.
  */
 const READER_TOOLBAR = {
   light: { color: '#ffffff', symbolColor: '#1b1b1f' },
   dark: { color: '#08090a', symbolColor: '#f4f5f6' },
-  height: 52
+  height: 51
 } as const
 
 /** Which frame each platform gets. macOS and Linux keep exactly the options they had before. */

@@ -2,9 +2,13 @@
 // `useWindowControls` reads `env(titlebar-area-*)` with these custom properties as the fallback, so
 // the Windows layout can be reviewed in a plain browser.
 import { setPlatformOverride } from '@/lib/backend'
+import { setBridge } from '@/lib/bridge/port'
 
-/** What Windows draws over the header at 100 % scale: three caption buttons, 138 px wide in all. */
-export const WIN_CONTROLS = { width: 138, height: 52 } as const
+/**
+ * What Windows draws over the header at 100 % scale: three caption buttons, 138 px wide in all, at
+ * the height main first gives them (the toolbar's 52 px less its bottom border).
+ */
+export const WIN_CONTROLS = { width: 138, height: 51 } as const
 
 const MARKER = 'data-win-controls'
 
@@ -56,5 +60,18 @@ export function applyPlatformPreview(search: string): boolean {
   root.style.setProperty('--wco-width', `calc(100vw - ${WIN_CONTROLS.width}px)`)
   root.style.setProperty('--wco-height', `${WIN_CONTROLS.height}px`)
   drawStandIn()
+  // Main would hand the style to Windows; here the stand-in takes it, so a screenshot shows the
+  // buttons in the colours Raven asked for. As in Chromium, the overlay's height becomes
+  // titlebar-area-height.
+  setBridge({
+    window: {
+      async setControlsStyle({ color, ink, height }) {
+        const el = document.querySelector<HTMLElement>(`[${MARKER}]`)
+        if (!el) return
+        Object.assign(el.style, { background: color, color: ink, height: `${height}px` })
+        root.style.setProperty('--wco-height', `${height}px`)
+      }
+    }
+  })
   return true
 }

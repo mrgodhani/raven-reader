@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { platform, setPlatformOverride } from '@/lib/backend'
+import { bridge, isDesktop } from '@/lib/bridge/port'
 import { applyPlatformPreview, parsePlatformParam, WIN_CONTROLS } from './platformPreview'
 
 const root = document.documentElement
@@ -39,7 +40,11 @@ describe('applyPlatformPreview', () => {
     expect(root.style.getPropertyValue('--wco-height')).toBe(`${WIN_CONTROLS.height}px`)
   })
 
-  it('draws a 138 x 52 stand-in at the physical top-right, hidden from assistive tech', () => {
+  it('draws its stand-in at the height main first gives the buttons', () => {
+    expect(WIN_CONTROLS.height).toBe(51)
+  })
+
+  it('draws a 138 x 51 stand-in at the physical top-right, hidden from assistive tech', () => {
     applyPlatformPreview('?platform=win32')
     const el = document.querySelector<HTMLElement>('[data-win-controls]')!
     expect(el.getAttribute('aria-hidden')).toBe('true')
@@ -47,9 +52,21 @@ describe('applyPlatformPreview', () => {
     expect(el.style.top).toBe('0px')
     expect(el.style.right).toBe('0px')
     expect(el.style.width).toBe('138px')
-    expect(el.style.height).toBe('52px')
+    expect(el.style.height).toBe('51px')
     expect(el.style.pointerEvents).toBe('none')
     expect(el.children).toHaveLength(3)
+  })
+
+  it('paints the stand-in with the style Raven sends for the buttons, as Windows would', async () => {
+    applyPlatformPreview('?platform=win32')
+    expect(isDesktop('window')).toBe(true)
+    await bridge().window.setControlsStyle({ color: '#08090a', ink: '#f4f5f6', height: 48 })
+    const el = document.querySelector<HTMLElement>('[data-win-controls]')!
+    expect(el.style.background).toBe('rgb(8, 9, 10)')
+    expect(el.style.color).toBe('rgb(244, 245, 246)')
+    expect(el.style.height).toBe('48px')
+    // Chromium's titlebar-area-height follows the height given to the overlay.
+    expect(root.style.getPropertyValue('--wco-height')).toBe('48px')
   })
 
   it('draws one stand-in however often it is applied', () => {

@@ -13,7 +13,7 @@ import { useLibraryStore } from '@/stores/library'
 import { useNarrationStore } from '@/stores/narration'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
-import { inlineInset, WINDOW_CASES } from '@/test/windowInset'
+import { inlineInset, WIN32_INLINE, WINDOW_CASES } from '@/test/windowInset'
 import ReaderToolbar from './ReaderToolbar.vue'
 
 // The platform the window-controls tests run as; null leaves the real answer (`window.api`).
@@ -545,7 +545,15 @@ describe('ReaderToolbar window-controls inset', () => {
   // The macOS traffic lights sit at the physical top-left. In left to right the sidebar is under
   // them, except in Focus, where the toolbar starts at the window's edge and clears them at its
   // start. In right to left the toolbar's end is at that corner, Focus or not.
+  //
+  // Windows' caption buttons sit at the physical top-right in both directions. In left to right
+  // that is the toolbar's end, Focus or not. In right to left the sidebar is under them, except in
+  // Focus, where the toolbar reaches the window's right edge and clears them at its start.
   const expected = (c: (typeof WINDOW_CASES)[number]) => {
+    if (c.platform === 'win32') {
+      if (c.dir === 'ltr') return { start: null, end: WIN32_INLINE }
+      return { start: c.focus ? WIN32_INLINE : null, end: null }
+    }
     if (c.platform !== 'darwin') return { start: null, end: null }
     if (c.dir === 'rtl') return { start: null, end: '80px' }
     return { start: c.focus ? '80px' : null, end: null }
