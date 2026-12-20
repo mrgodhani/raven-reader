@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
+import { LOCALES } from '../src/shared/i18n/locales'
 
 const read = (file: string): string => readFileSync(resolve(__dirname, '..', file), 'utf8')
 const builder = parse(read('electron-builder.yml'))
@@ -53,8 +54,51 @@ describe('electron-builder.yml', () => {
     expect(builder.dmg?.artifactName ?? builder.mac.artifactName).toContain('${arch}')
   })
 
-  it('does not build for Windows in the release targets', () => {
-    expect(builder.win?.target).toBeUndefined()
+  // Windows ships only through the Microsoft Store (spec/SPEC-windows-store.md): one appx per
+  // architecture, built on a native runner, so no arch list and no installer.
+  it('builds only the Store package on Windows, leaving the architecture to the leg', () => {
+    expect(targetNames(builder.win.target)).toEqual(['appx'])
+    expect(archesOf(builder.win.target, 'appx')).toEqual([])
+    expect(builder.nsis).toBeUndefined()
+    expect(pkg.scripts['build:win']).toBe('npm run build && electron-builder --win appx')
+  })
+
+  describe('the Store package', () => {
+    const appx = builder.appx ?? {}
+
+    it('carries the reserved name and Raven’s own application id', () => {
+      expect(appx.displayName).toBe('Raven Reader')
+      expect(appx.applicationId).toBe('RavenReader')
+    })
+
+    // From Partner Center › Product identity. The Store refuses a package whose identity
+    // differs from these by a single character.
+    it('has the Partner Center identity', () => {
+      expect(appx.identityName).toBe('MeetGodhani.RavenReader')
+      expect(appx.publisher).toBe('CN=0E038B47-E663-4CC4-960B-80BE83CAE659')
+      expect(appx.publisherDisplayName).toBe('Meet Godhani')
+    })
+
+    it('lists the 15 interface languages, US English first as the default', () => {
+      const expected = LOCALES.map((l) => (l.code === 'en' ? 'en-US' : l.code))
+      expect(appx.languages[0]).toBe('en-US')
+      expect([...appx.languages].sort()).toEqual([...expected].sort())
+    })
+
+    it('starts at Windows 10 1809, declares network use and never registers a login item', () => {
+      expect(appx.minVersion).toBe('10.0.17763.0')
+      expect(appx.capabilities).toEqual(['internetClient'])
+      expect(appx.addAutoLaunchExtension).toBe(false)
+    })
+
+    it('names each package by version and architecture, so the two legs never collide', () => {
+      expect(appx.artifactName).toBe('${name}-${version}-${arch}.${ext}')
+    })
+
+    it('has transparent tiles with the name shown', () => {
+      expect(appx.backgroundColor).toBe('transparent')
+      expect(appx.showNameOnTiles).toBe(true)
+    })
   })
 })
 
@@ -197,6 +241,75 @@ describe('release.yml', () => {
   it('skips building when the version is already released, unless it is a dry run', () => {
     expect(wf.jobs.verify.if).toContain('should_release')
     expect(wf.jobs.verify.if).toContain('dry_run')
+  })
+
+  describe('build-windows', () => {
+    const job = () => wf.jobs['build-windows']
+    const legs = (): Array<{ name: string; runner: string; arch: string }> =>
+      job().strategy.matrix.include
+
+    it('builds after verify, on a native runner per architecture, finishing every leg', () => {
+      expect(job().needs).toEqual(expect.arrayContaining(['version', 'verify']))
+      expect(job()['runs-on']).toBe('${{ matrix.runner }}')
+      expect(job().strategy['fail-fast']).toBe(false)
+      expect(
+        legs()
+          .map((l) => `${l.name} ${l.runner} ${l.arch}`)
+          .sort()
+      ).toEqual(['win-arm64 windows-11-arm arm64', 'win-x64 windows-latest x64'])
+    })
+
+    // An appx version has no pre-release part: a beta would become the stable version's number.
+    it('skips pre-releases, even on a dry run', () => {
+      expect(job().if).toContain("needs.version.outputs.prerelease != 'true'")
+      expect(job().if).toContain('should_release')
+      expect(job().if).toContain('dry_run')
+    })
+
+    // W1: npm's node-gyp can't find the runners' Visual Studio 2026, so nothing is compiled and
+    // better-sqlite3 loads the Node-API binary it ships.
+    it('installs without scripts, then fetches Electron', () => {
+      const runs = (job().steps as Array<{ run?: string }>).map((s) => s.run ?? '')
+      const ci = runs.findIndex((r) => r.includes('npm ci --ignore-scripts'))
+      const electron = runs.findIndex((r) => r.includes('npx install-electron'))
+      const build = runs.findIndex((r) => r.includes('npm run build'))
+      expect(ci).toBeGreaterThanOrEqual(0)
+      expect(electron).toBeGreaterThan(ci)
+      expect(build).toBeGreaterThan(electron)
+    })
+
+    it('builds only the appx for the leg’s own architecture and never publishes', () => {
+      const text = JSON.stringify(job())
+      expect(text).toContain('--win appx --${{ matrix.arch }}')
+      expect(text).toContain('--publish never')
+      expect(text).not.toMatch(/GH_TOKEN|GITHUB_TOKEN|secrets\./)
+    })
+
+    it('checks the package’s version against appx-version.mjs', () => {
+      const steps = job().steps as Array<{ run?: string }>
+      expect(steps.some((s) => s.run?.includes('appx-version.mjs'))).toBe(true)
+    })
+
+    // The release job attaches every artifact matching its download pattern to the GitHub
+    // Release, so the Windows packages must never match it.
+    it('uploads the package under a name the GitHub Release never downloads', () => {
+      const upload = (job().steps as Array<{ uses?: string; with?: Record<string, string> }>).find(
+        (s) => s.uses?.startsWith('actions/upload-artifact@')
+      )
+      expect(upload?.with?.name).toBe('store-${{ matrix.name }}')
+      expect(upload?.with?.path).toBe('dist/*.appx')
+      expect(upload?.with?.['if-no-files-found']).toBe('error')
+      const download = stepsOf('release').find((s) =>
+        s.uses?.startsWith('actions/download-artifact@')
+      )
+      const pattern = (download as { with?: { pattern?: string } }).with?.pattern ?? ''
+      const glob = new RegExp(`^${pattern.replace(/\*/g, '.*')}$`)
+      for (const leg of legs()) expect(glob.test(`store-${leg.name}`)).toBe(false)
+    })
+
+    it('never holds up the macOS and Linux release', () => {
+      expect(wf.jobs.release.needs).not.toContain('build-windows')
+    })
   })
 
   it('stops before tagging on a dry run and checks the file set first', () => {

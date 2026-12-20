@@ -1,6 +1,6 @@
 {
   "name": "raven-reader",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "A calm, local-first desktop reader for RSS, podcasts and YouTube.",
   "main": "./out/main/index.js",
   "author": "Meet Godhani",
@@ -23,7 +23,7 @@
     "prepare": "husky",
     "postinstall": "install-electron && electron-builder install-app-deps",
     "build:unpack": "npm run build && electron-builder --dir",
-    "build:win": "npm run build && electron-builder --win",
+    "build:win": "npm run build && electron-builder --win appx",
     "build:mac": "npm run build && electron-builder --mac -c.mac.notarize=false",
     "build:linux": "npm run build && electron-builder --linux",
     "test": "vitest run",

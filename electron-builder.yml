@@ -21,11 +21,44 @@ asarUnpack:
   - '**/node_modules/better-sqlite3/**'
 win:
   executableName: raven-reader
-nsis:
-  artifactName: ${name}-${version}-setup.${ext}
-  shortcutName: ${productName}
-  uninstallDisplayName: ${productName}
-  createDesktopShortcut: always
+  # Windows ships only through the Microsoft Store (spec/SPEC-windows-store.md). No arch list:
+  # each release leg passes --x64 or --arm64 on a native runner, as on macOS and Linux.
+  target:
+    - appx
+appx:
+  # One file per architecture, so the x64 and arm64 packages never share a name.
+  artifactName: ${name}-${version}-${arch}.${ext}
+  displayName: Raven Reader
+  applicationId: RavenReader
+  # From Partner Center › Product identity. Public identifiers, not secrets.
+  identityName: MeetGodhani.RavenReader
+  publisher: CN=0E038B47-E663-4CC4-960B-80BE83CAE659
+  publisherDisplayName: Meet Godhani
+  # The interface languages; the first is the package's default.
+  languages:
+    - en-US
+    - ca
+    - de
+    - es
+    - fr
+    - it
+    - nl
+    - pl
+    - pt-BR
+    - tr
+    - ru
+    - ar
+    - ja
+    - zh-CN
+    - zh-TW
+  # Windows 10 1809, the oldest Electron 44 runs on.
+  minVersion: 10.0.17763.0
+  # runFullTrust is always added; Raven only adds the network.
+  capabilities:
+    - internetClient
+  addAutoLaunchExtension: false
+  backgroundColor: transparent
+  showNameOnTiles: true
 mac:
   # One file per architecture, so the arm64 and x64 builds never share a name.
   artifactName: ${name}-${version}-${arch}.${ext}
