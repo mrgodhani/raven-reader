@@ -57,6 +57,15 @@ describe('applyPlatformPreview', () => {
     expect(el.children).toHaveLength(3)
   })
 
+  it('keeps the buttons in Windows’ order (minimise, maximise, close) in right-to-left too', () => {
+    document.documentElement.dir = 'rtl'
+    applyPlatformPreview('?platform=win32')
+    const el = document.querySelector<HTMLElement>('[data-win-controls]')!
+    expect(el.style.direction).toBe('ltr')
+    expect([...el.children].map((c) => c.textContent)).toEqual(['\u2014', '\u2610', '\u2715'])
+    document.documentElement.removeAttribute('dir')
+  })
+
   it('paints the stand-in with the style Raven sends for the buttons, as Windows would', async () => {
     applyPlatformPreview('?platform=win32')
     expect(isDesktop('window')).toBe(true)
