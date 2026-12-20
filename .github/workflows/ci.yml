@@ -99,7 +99,12 @@ jobs:
         with:
           path: ~/AppData/Local/electron/Cache
           key: electron-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+      # npm compiles better-sqlite3 at install with its own node-gyp (11.x), which can't find the
+      # runner's Visual Studio 2026. The repository's node-gyp (vendor/, 12.x) can; npm's node-gyp
+      # shim runs whatever this names. The Electron rebuild in postinstall already uses vendor/.
       - run: npm ci
+        env:
+          npm_config_node_gyp: ${{ github.workspace }}/vendor/node-gyp/bin/node-gyp.js
       - run: npm test
       - run: npm run test:db -- --exclude src/main/db/perf.test.ts
   build:
@@ -129,5 +134,5 @@ jobs:
       # Pinned release of the official installer script; checks every workflow file.
       - name: actionlint
         run: |
-          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7
+          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12
           ./actionlint -color
