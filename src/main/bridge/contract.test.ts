@@ -51,6 +51,7 @@ import type { SyncService } from '../sync/service'
 import { createWindowHandlers } from '../windowIpc'
 import { broadcaster } from './broadcast'
 import { registerCapability, type IpcLike } from './register'
+import { guardIpc } from './trust'
 
 type Listener = (event: unknown, ...args: unknown[]) => void
 type MainHandler = (event: unknown, ...args: unknown[]) => unknown
@@ -323,6 +324,18 @@ describe('a handler that throws', () => {
       }
     })
     await expect(handlers.get('proxy:setPrefs')!({}, SECRET)).rejects.toBe(refused)
+  })
+
+  it('composes with guardIpc: a trusted call reaches the handler, an untrusted one never does', () => {
+    const handlers = new Map<string, MainHandler>()
+    const setPrefs = vi.fn((prefs: unknown) => Promise.resolve(void prefs))
+    const guarded = guardIpc({ handle: (ch, l) => void handlers.set(ch, l) }, (e) => e === 'app')
+    registerCapability(guarded, proxy, { setPrefs })
+    expect(handlers.get('proxy:setPrefs')!('app', SECRET)).toBeInstanceOf(Promise)
+    expect(setPrefs).toHaveBeenCalledWith(SECRET)
+    setPrefs.mockClear()
+    expect(() => handlers.get('proxy:setPrefs')!('evil', SECRET)).toThrow(/^Refused: /)
+    expect(setPrefs).not.toHaveBeenCalled()
   })
 })
 
@@ -677,6 +690,7 @@ describe('sync, with its real handlers', () => {
             return { ok: true }
           }
         },
+        binding: { bind: async () => {} },
         accounts: () => [],
         setAccounts: () => {}
       })

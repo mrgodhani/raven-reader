@@ -45,7 +45,11 @@ export interface SyncServiceDeps {
   providers: Readonly<Record<ProtocolId, () => SyncProvider>> // PROTOCOLS in production, fakes in tests
   /** Builds the account's restricted transport bound to its origin, auth and the sync's signal. */
   transportFor(ref: SyncAccountRef, secret: string, signal: AbortSignal): SyncHttp
-  readSecret(accountId: string): Promise<string | undefined>
+  /**
+   * The account's secret, or undefined when there is none or it may not be sent to this account's
+   * server. The transport is then built for this same `ref`, never a newer one.
+   */
+  readSecret(ref: SyncAccountRef): Promise<string | undefined>
   now(): Date
   setTimer(fn: () => void, ms: number): unknown
   clearTimer(handle: unknown): void
@@ -278,7 +282,10 @@ export function createSyncService(deps: SyncServiceDeps): SyncService {
 
   async function runOnce(account: Account, controller: AbortController): Promise<void> {
     const { signal } = controller
-    const id = account.ref.id
+    // One snapshot of the account for this run: the secret is checked against it and the transport
+    // built for it, even if the renderer replaces the account list in between.
+    const ref = account.ref
+    const id = ref.id
     const before = account.status
     publish(account, { phase: 'syncing' })
     const settle = (patch: Partial<AccountSyncStatus>): void => {
@@ -288,7 +295,7 @@ export function createSyncService(deps: SyncServiceDeps): SyncService {
 
     let secret: string | undefined
     try {
-      secret = await deps.readSecret(id)
+      secret = await deps.readSecret(ref)
     } catch (err) {
       console.warn('[sync] could not read the account’s secret', { error: errorName(err) })
       if (signal.aborted) return cancelled()
@@ -300,12 +307,12 @@ export function createSyncService(deps: SyncServiceDeps): SyncService {
       return settle({ phase: 'needs-sign-in', error: null })
     }
 
-    const protocol = protocolOf(account.ref)
+    const protocol = protocolOf(ref)
     let provider: SyncProvider
     let http: SyncHttp
     try {
       provider = deps.providers[protocol as ProtocolId]()
-      http = deps.transportFor(account.ref, secret, signal)
+      http = deps.transportFor(ref, secret, signal)
     } catch (err) {
       console.warn('[sync] could not set up the sync', { error: errorName(err) })
       return settle({ phase: 'failed', error: { code: 'check-failed' } })

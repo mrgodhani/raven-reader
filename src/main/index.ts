@@ -7,6 +7,7 @@ import {
   nativeTheme,
   Notification,
   powerMonitor,
+  protocol,
   ipcMain,
   safeStorage,
   screen,
@@ -14,12 +15,17 @@ import {
   shell,
   Tray
 } from 'electron'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import trayIco from '../../resources/icon.ico?asset'
 import type { ProxyPrefs } from '../shared/types'
 import { isSafeExternalUrl } from '../shared/url'
+import { APP_ORIGIN, APP_SCHEME, appPageUrl, originOf } from './appUrl'
+import { createAppProtocolHandler } from './appProtocol'
+import { frameNavigationAllowed, redirectAllowed, topNavigation } from './navigation'
+import { allowPermission, denyAll, EMBED_ORIGINS } from './permissions'
 import { closeDb } from './db'
 import { latestDigest, saveDigest, unreadForDigest } from './db/digest'
 import { articleForSummary, saveSummary, summaryFor } from './db/summary'
@@ -56,6 +62,7 @@ import { fetchText } from './fetch'
 import { BRIDGE } from '../shared/bridge/capabilities'
 import { broadcaster } from './bridge/broadcast'
 import { registerCapability } from './bridge/register'
+import { guardIpc, isTrustedSender, senderInfoOf } from './bridge/trust'
 import { createProxyHandlers } from './proxy/ipc'
 import { createProxyRouter, useProxyRouter } from './proxy/router'
 import { applyProxyToSessions, proxyBlocked, proxyCredentialsFor } from './proxy/session'
@@ -70,8 +77,17 @@ import { createRefreshHandlers } from './refresh/ipc'
 import { createParserSession } from './refresh/parser'
 import { createRefreshService } from '../shared/refreshService'
 import { createTrayController } from './refresh/tray'
-import { openWorkerTransport } from './refresh/workerWindow'
+import { openWorkerTransport, WORKER_PARTITION } from './refresh/workerWindow'
 import { createJsonStore } from './store'
+import {
+  accountSecretScope,
+  loadSecretBinding,
+  proxySecretScope,
+  secretScopesStore,
+  usableAccountSecret,
+  usableProxyPassword,
+  usableProxyPasswordFor
+} from './secretBinding'
 import { updateModeFor, type InstallKind } from '../shared/update'
 import { detectInstallKind } from './update/installKind'
 import { createUpdateHandlers } from './update/ipc'
@@ -158,20 +174,47 @@ function createWindow(onClosed: () => void = () => {}): BrowserWindow {
     if (isSafeExternalUrl(url)) void shell.openExternal(url)
     return { action: 'deny' }
   })
+  // The window shows the app's own page and nothing else (navigation.ts).
   window.webContents.on('will-navigate', (event, url) => {
-    const devUrl = process.env['ELECTRON_RENDERER_URL']
-    if (devUrl && url.startsWith(devUrl)) return
+    const where = topNavigation(url, PAGE_ORIGIN)
+    if (where === 'stay') return
     event.preventDefault()
-    if (isSafeExternalUrl(url) || url.startsWith('mailto:')) void shell.openExternal(url)
+    if (where === 'open-externally') void shell.openExternal(url)
+  })
+  // will-navigate is the top frame's; an embedded player may only move within its own origin.
+  window.webContents.on('will-frame-navigate', (event) => {
+    if (!event.isMainFrame && !frameNavigationAllowed(event.url, EMBED_ORIGINS)) {
+      event.preventDefault()
+    }
+  })
+  window.webContents.on('will-redirect', (event) => {
+    if (event.isMainFrame && !redirectAllowed(event.url, PAGE_ORIGIN)) event.preventDefault()
   })
 
-  if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
-    window.loadURL(process.env['ELECTRON_RENDERER_URL'])
-  } else {
-    window.loadFile(join(__dirname, '../renderer/index.html'))
-  }
+  window.loadURL(DEV_RENDERER_URL ?? appPageUrl('index.html'))
   return window
 }
+
+// The app's pages are served from app://raven (appProtocol.ts) rather than file://, so they have an
+// origin of their own. Registered before the app is ready, as Electron requires. `corsEnabled`
+// because the built page loads its modules with `crossorigin`; `codeCache` keeps V8's compiled
+// code between launches, as file:// pages had it.
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: APP_SCHEME,
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      corsEnabled: true,
+      codeCache: true
+    }
+  }
+])
+// In development the pages come from the electron-vite dev server instead.
+const DEV_RENDERER_URL = is.dev ? process.env['ELECTRON_RENDERER_URL'] : undefined
+/** The origin of the app's own pages: the bridge answers it and the permission policy trusts it. */
+const PAGE_ORIGIN = (DEV_RENDERER_URL && originOf(DEV_RENDERER_URL)) || APP_ORIGIN
 
 // The language is settled before the app is ready, so Chromium's own text can follow it and the
 // menu and first window never flash English. The OS languages are read once, here, because on
@@ -232,7 +275,35 @@ app.whenReady().then(async () => {
   )
   if (!goesOn) return
 
-  // YouTube's privacy-enhanced player refuses embeds without a referrer; file:// pages send none.
+  // The app's pages, for the reader's window and the hidden refresh worker's own session.
+  if (!DEV_RENDERER_URL) {
+    const serveApp = createAppProtocolHandler({
+      root: join(__dirname, '../renderer'),
+      readFile: (path) => readFile(path),
+      log: (message, error) => console.warn(message, error)
+    })
+    protocol.handle(APP_SCHEME, serveApp)
+    session.fromPartition(WORKER_PARTITION).protocol.handle(APP_SCHEME, serveApp)
+  }
+  // Permissions are refused unless permissions.ts allows them: Electron grants every request when
+  // no handler is set. The worker and the updater's sessions load no page that needs one.
+  const permissionPolicy = { appOrigin: PAGE_ORIGIN, embedOrigins: EMBED_ORIGINS }
+  session.defaultSession.setPermissionRequestHandler((_contents, permission, callback, details) =>
+    callback(allowPermission(permissionPolicy, permission, details.requestingUrl))
+  )
+  session.defaultSession.setPermissionCheckHandler((_contents, permission, requestingOrigin) =>
+    allowPermission(permissionPolicy, permission, requestingOrigin)
+  )
+  for (const closed of [
+    session.fromPartition(WORKER_PARTITION),
+    session.fromPartition(UPDATER_SESSION, { cache: false })
+  ]) {
+    closed.setPermissionRequestHandler((_contents, _permission, callback) => callback(denyAll()))
+    closed.setPermissionCheckHandler(denyAll)
+  }
+
+  // YouTube's privacy-enhanced player refuses embeds without a web referrer, which the app's own
+  // pages can't send.
   session.defaultSession.webRequest.onBeforeSendHeaders(
     { urls: ['https://www.youtube-nocookie.com/*'] },
     (details, callback) => {
@@ -281,6 +352,14 @@ app.whenReady().then(async () => {
   // window; parsing runs in a hidden window that reuses the reader's own parser.
   const mainWindows = new Set<BrowserWindow>()
   const emit = broadcaster(() => mainWindows)
+  // The bridge answers only the app's own page, in its top frame, in a main window (bridge/trust.ts).
+  const isMainWindowSender = (sender: unknown): boolean => {
+    const window = BrowserWindow.fromWebContents(sender as Electron.WebContents)
+    return window !== null && mainWindows.has(window)
+  }
+  const bridgeIpc = guardIpc(ipcMain, (event) =>
+    isTrustedSender(senderInfoOf(event, isMainWindowSender), PAGE_ORIGIN)
+  )
   // A display's resolution or scaling changed: each window's minimum follows its own display.
   screen.on('display-metrics-changed', () => {
     for (const window of mainWindows) fitMinimumSize(window)
@@ -288,7 +367,7 @@ app.whenReady().then(async () => {
   // The renderer reports the header under the Windows caption buttons; only a main window's own
   // buttons are painted.
   registerCapability(
-    ipcMain,
+    bridgeIpc,
     BRIDGE.window,
     createWindowHandlers({
       platform: process.platform,
@@ -312,10 +391,9 @@ app.whenReady().then(async () => {
   const parser = createParserSession(() =>
     openWorkerTransport({
       preloadPath: join(__dirname, '../preload/refreshWorker.js'),
-      page:
-        is.dev && process.env['ELECTRON_RENDERER_URL']
-          ? { kind: 'url', url: `${process.env['ELECTRON_RENDERER_URL']}/refresh-worker.html` }
-          : { kind: 'file', path: join(__dirname, '../renderer/refresh-worker.html') }
+      pageUrl: DEV_RENDERER_URL
+        ? `${DEV_RENDERER_URL}/refresh-worker.html`
+        : appPageUrl('refresh-worker.html')
     })
   )
   const refresh = createRefreshService({
@@ -417,7 +495,22 @@ app.whenReady().then(async () => {
   // The accounts main syncs live in the mirror: saved ones now, the renderer's list when it sends one.
   const isSyncedAccount = (accountId: string): boolean =>
     mirror.get('accounts').some((a) => a.id === accountId && isSyncable(a.service))
+  // Each saved credential goes only to the server it was saved for (secretBinding.ts), so a page
+  // that rewrote an account's address or the proxy can't have it sent elsewhere. Credentials saved
+  // before scopes existed are bound once, on the first launch with scopes, to the settings read
+  // off disk before any page has run. The scopes live where the renderer's store can't reach.
+  const secretScopes = await loadSecretBinding(secretScopesStore(userData))
+  await secretScopes.seed([
+    ...savedSlices.accounts.map((account) => ({
+      name: `account.${account.id}`,
+      scope: accountSecretScope(account)
+    })),
+    ...(savedSlices.proxy.hasPassword
+      ? [{ name: 'proxy.password', scope: proxySecretScope(savedSlices.proxy) }]
+      : [])
+  ])
   const { secrets } = registerIpc(
+    bridgeIpc,
     userData,
     library,
     problem,
@@ -428,14 +521,16 @@ app.whenReady().then(async () => {
     },
     language.t,
     () => preferredLanguages,
-    isSyncedAccount
+    isSyncedAccount,
+    { binding: secretScopes, proxyScope: () => proxySecretScope(mirror.get('proxy')) }
   )
   // The proxy. Every request the main process makes asks this router, and Chromium's own session
   // (images, media, embeds) follows the same choice. The saved choice is read now, before a window
   // exists, so a scheduled refresh with the window closed uses it. The password stays in the keychain
   // and is read when a proxy connection is built.
   const proxy = createProxyRouter({
-    getPassword: () => secrets.get('proxy.password'),
+    getPassword: async (route) =>
+      usableProxyPasswordFor(secretScopes, route) ? secrets.get('proxy.password') : undefined,
     resolveSystem: (url) => session.defaultSession.resolveProxy(url)
   })
   proxy.setPrefs(mirror.get('proxy'))
@@ -455,7 +550,7 @@ app.whenReady().then(async () => {
   const proxyApplied = applyProxy(mirror.get('proxy'))
   mirror.subscribe('proxy', (next) => void applyProxy(next))
   registerCapability(
-    ipcMain,
+    bridgeIpc,
     BRIDGE.proxy,
     createProxyHandlers((value) => mirror.set('proxy', value))
   )
@@ -468,9 +563,10 @@ app.whenReady().then(async () => {
     const who = proxyCredentialsFor(mirror.get('proxy'), authInfo)
     if (!who) return false
     void (async () => {
-      const password = who.needsPassword
-        ? await secrets.get('proxy.password').catch(() => undefined)
-        : ''
+      const password =
+        who.needsPassword && usableProxyPassword(secretScopes, mirror.get('proxy'))
+          ? await secrets.get('proxy.password').catch(() => undefined)
+          : ''
       callback(who.username, password ?? '')
     })()
     return true
@@ -491,7 +587,10 @@ app.whenReady().then(async () => {
         db,
         providers: PROTOCOLS,
         transportFor: defaultTransportFor,
-        readSecret: (accountId) => secrets.get(`account.${accountId}`),
+        readSecret: async (account) =>
+          usableAccountSecret(secretScopes, account)
+            ? secrets.get(`account.${account.id}`)
+            : undefined,
         now: () => new Date(),
         setTimer: (fn, ms) => setTimeout(fn, ms),
         clearTimer: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
@@ -502,11 +601,12 @@ app.whenReady().then(async () => {
   sync.service = engine
   mirror.subscribe('accounts', (next) => engine.setAccounts(next))
   registerCapability(
-    ipcMain,
+    bridgeIpc,
     BRIDGE.sync,
     createSyncHandlers({
       service: engine,
       secrets,
+      binding: secretScopes,
       accounts: () => mirror.get('accounts'),
       setAccounts: (value) => mirror.set('accounts', value),
       keychainUsable: keychainIsUsable
@@ -545,7 +645,7 @@ app.whenReady().then(async () => {
   )
   mirror.subscribe('ai', aiPrefsListener(aiService, aiJobs))
   registerCapability(
-    ipcMain,
+    bridgeIpc,
     BRIDGE.ai,
     createAiHandlers(
       aiService,
@@ -568,7 +668,7 @@ app.whenReady().then(async () => {
     emit: (event) => emit(BRIDGE.narration, 'onEvent', event)
   })
   mirror.subscribe('ai', narrationPrefsListener(narration.service))
-  registerCapability(ipcMain, BRIDGE.narration, narration.handlers)
+  registerCapability(bridgeIpc, BRIDGE.narration, narration.handlers)
   stopNarration = () => narration.service.cancelAll()
   app.on('will-quit', () => narration.service.cancelAll())
   // Application updates from GitHub Releases. macOS and the AppImage download quietly and install
@@ -620,7 +720,7 @@ app.whenReady().then(async () => {
   })
   mirror.subscribe('updates', (next) => updates.setPrefs(next))
   registerCapability(
-    ipcMain,
+    bridgeIpc,
     BRIDGE.update,
     createUpdateHandlers(
       updates,
@@ -634,7 +734,7 @@ app.whenReady().then(async () => {
     syncTray()
   })
   registerCapability(
-    ipcMain,
+    bridgeIpc,
     BRIDGE.refresh,
     createRefreshHandlers(refresh, (value) => mirror.set('refresh', value))
   )

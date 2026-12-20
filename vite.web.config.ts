@@ -6,6 +6,7 @@ import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import type { Plugin } from 'vite'
 import { fetchText } from './src/main/fetch'
+import { devCsp } from './vite.csp'
 
 // dev:web has no main process, so the dev server performs fetches the way IPC would.
 const devFetch: Plugin = {
@@ -32,7 +33,7 @@ const devFetch: Plugin = {
 
 export default defineConfig({
   root: resolve('src/renderer'),
-  plugins: [vue(), tailwindcss(), devFetch],
+  plugins: [vue(), tailwindcss(), devFetch, devCsp()],
   resolve: {
     alias: {
       '@renderer': resolve('src/renderer/src'),

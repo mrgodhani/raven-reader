@@ -2,7 +2,6 @@ import {
   app,
   BrowserWindow,
   dialog,
-  ipcMain,
   safeStorage,
   shell,
   ShareMenu,
@@ -15,19 +14,24 @@ import type { Translate } from '../shared/i18n/translate'
 import type { LibraryBackend, LibraryProblem } from '../shared/types'
 import { fetchText } from './fetch'
 import { readTextFile, writeTextFile } from './files'
-import { registerCapability } from './bridge/register'
+import { registerCapability, type IpcLike } from './bridge/register'
 import { createLanguageHandlers } from './languageIpc'
 import { createLibraryHandlers } from './libraryIpc'
 import { createNetHandlers } from './netIpc'
 import { createOpmlHandlers } from './opmlIpc'
 import { createSecretStore, type SecretStore } from './secrets'
-import { createSecretsHandlers } from './secretsIpc'
+import { createSecretsHandlers, type SecretScopes } from './secretsIpc'
 import { createShellHandlers } from './shellIpc'
 import { createStoreHandlers } from './storeIpc'
 import { createJsonStore } from './store'
 
-/** Registers every handler the preload bridge calls. Inputs from the renderer are validated here. */
+/**
+ * Registers every handler the preload bridge calls. Inputs from the renderer are validated here.
+ * `ipc` is ipcMain behind the sender guard (`bridge/trust.ts`), so only the app's own page is
+ * answered.
+ */
 export function registerIpc(
+  ipc: IpcLike,
   userDataDir: string,
   library: LibraryBackend,
   libraryProblem: LibraryProblem | null = null,
@@ -37,7 +41,9 @@ export function registerIpc(
   /** The OS languages as read at startup, before anything changes the environment they come from. */
   preferred: () => readonly string[] = () => app.getPreferredSystemLanguages(),
   /** True for a syncing account, whose feeds and folders the renderer may not change. */
-  isSyncedAccount: (accountId: string) => boolean = () => false
+  isSyncedAccount: (accountId: string) => boolean = () => false,
+  /** Binds the proxy password to the proxy it is saved for, and forgets a deleted secret's scope. */
+  secretScopes?: SecretScopes
 ): { secrets: SecretStore } {
   const store = createJsonStore(join(userDataDir, 'raven'))
   const secrets = createSecretStore({
@@ -45,20 +51,20 @@ export function registerIpc(
     crypto: safeStorage
   })
 
-  registerCapability(ipcMain, BRIDGE.language, createLanguageHandlers({ preferred, onLanguage }))
-  registerCapability(ipcMain, BRIDGE.store, createStoreHandlers(store))
+  registerCapability(ipc, BRIDGE.language, createLanguageHandlers({ preferred, onLanguage }))
+  registerCapability(ipc, BRIDGE.store, createStoreHandlers(store))
 
   for (const [name, handler] of Object.entries(
     createLibraryHandlers(library, { isSyncedAccount })
   )) {
-    ipcMain.handle(`library:${name}`, (_e, ...args: unknown[]) => handler(...args))
+    ipc.handle(`library:${name}`, (_e, ...args: unknown[]) => handler(...args))
   }
 
-  ipcMain.handle('library:problem', () => libraryProblem)
+  ipc.handle('library:problem', () => libraryProblem)
 
   // The `ai.` and `account.` names are refused here: an AI key is written only through
   // `ai:saveKey`, a sync account's secret only through `sync:verifyAndSave`.
-  registerCapability(ipcMain, BRIDGE.secrets, createSecretsHandlers(secrets))
+  registerCapability(ipc, BRIDGE.secrets, createSecretsHandlers(secrets, secretScopes))
 
   // The handlers that need the calling window are built per call from the event's sender.
   const shellFor = createShellHandlers({
@@ -69,9 +75,9 @@ export function registerIpc(
       new ShareMenu({ texts, urls }).popup({ window: window ?? undefined })
     }
   })
-  registerCapability(ipcMain, BRIDGE.shell, shellFor)
+  registerCapability(ipc, BRIDGE.shell, shellFor)
 
-  registerCapability(ipcMain, BRIDGE.net, createNetHandlers({ fetchText }))
+  registerCapability(ipc, BRIDGE.net, createNetHandlers({ fetchText }))
 
   const opmlFor = createOpmlHandlers({
     windowFor: (sender) => BrowserWindow.fromWebContents(sender as WebContents),
@@ -89,7 +95,7 @@ export function registerIpc(
     writeTextFile,
     showItemInFolder: (path) => shell.showItemInFolder(path)
   })
-  registerCapability(ipcMain, BRIDGE.opml, opmlFor)
+  registerCapability(ipc, BRIDGE.opml, opmlFor)
 
   // Shared with the AI wiring, which keeps its keys in the same store.
   return { secrets }

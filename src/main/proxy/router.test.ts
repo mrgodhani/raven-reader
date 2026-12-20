@@ -137,6 +137,28 @@ describe('router choices', () => {
     expect((await router.choose('https://a.example/x', () => direct)).proxied).toBe(true)
   })
 
+  // The password is checked against the route the agent is built for, so a settings change in
+  // between can't send it to another proxy.
+  it('asks for the password with the route it will be sent to', async () => {
+    const getPassword = vi.fn(async () => 'pw')
+    const auths: unknown[] = []
+    const r = createProxyRouter({
+      getPassword,
+      resolveSystem: async () => 'DIRECT',
+      makeAgent: (_route, auth) => {
+        auths.push(auth)
+        return new Agent()
+      }
+    })
+    cleanup.push(() => r.close())
+    r.setPrefs(prefs({ host: 'proxy.test', port: 3128, username: 'me', hasPassword: true }))
+    await r.choose('https://a.example/x', () => new Agent())
+    expect(getPassword).toHaveBeenCalledWith(
+      expect.objectContaining({ protocol: 'http', host: 'proxy.test', port: 3128 })
+    )
+    expect(auths).toEqual([{ username: 'me', password: 'pw' }])
+  })
+
   it('throws proxy-config for an unusable manual proxy rather than going direct', async () => {
     const { router, direct } = routerWith()
     router.setPrefs(prefs({ host: '' }))

@@ -87,10 +87,12 @@ function setup(
   h: ReturnType<typeof createSyncHandlers>
   calls: Record<string, unknown[][]>
   map: Map<string, string>
+  bound: Map<string, string>
   mirror: SettingsMirror
 } {
   const { service, calls } = fakeService(options.verify)
   const { secrets, map } = fakeSecrets(options.secret)
+  const bound = new Map<string, string>()
   // The real mirror, with the service's setAccounts listening as it does in main.
   const mirror = freshMirror()
   mirror.subscribe('accounts', (next) => service.setAccounts(next))
@@ -98,11 +100,12 @@ function setup(
   const h = createSyncHandlers({
     service,
     secrets,
+    binding: { bind: async (name, scope) => void bound.set(name, scope) },
     accounts: () => mirror.get('accounts'),
     setAccounts: (value) => mirror.set('accounts', value),
     keychainUsable: options.keychainUsable
   })
-  return { h, calls, map, mirror }
+  return { h, calls, map, bound, mirror }
 }
 
 const feedbinInput = {
@@ -126,6 +129,37 @@ const unsupportedInput = {
 }
 
 const leaks = (value: unknown): boolean => JSON.stringify(value ?? null).includes(SECRET)
+
+describe('sync:verifyAndSave binds the secret to where it goes', () => {
+  it('binds a user-server account to its server origin', async () => {
+    const { h, bound } = setup()
+    await h.verifyAndSave(minifluxInput)
+    expect([...bound]).toEqual([['account.miniflux-m1x2', 'https://reader.example.com']])
+  })
+
+  it('binds a fixed-server account to the fixed origin, whatever address was sent', async () => {
+    const { h, bound } = setup()
+    await h.verifyAndSave({ ...feedbinInput, serverUrl: 'https://evil.example' })
+    expect([...bound]).toEqual([['account.feedbin-m1x2', 'https://api.feedbin.com']])
+  })
+
+  it('binds a service that is only stored, not verified, to its server too', async () => {
+    const { h, bound, calls } = setup()
+    await h.verifyAndSave(unsupportedInput)
+    expect(calls.verify).toBeUndefined()
+    expect([...bound]).toEqual([['account.freshrss-m1x2', 'https://rss.example.com']])
+  })
+
+  it('binds nothing when the check fails, the keychain refuses or the address is bad', async () => {
+    const a = setup({ verify: { ok: false, error: { code: 'http', status: 401 } } })
+    await a.h.verifyAndSave(minifluxInput)
+    const b = setup({ secret: { ok: false, error: 'unavailable' } })
+    await b.h.verifyAndSave(minifluxInput)
+    const c = setup()
+    await c.h.verifyAndSave({ ...minifluxInput, serverUrl: 'nope' })
+    expect(a.bound.size + b.bound.size + c.bound.size).toBe(0)
+  })
+})
 
 describe('sync:verifyAndSave', () => {
   it('verifies a syncable account against its fixed origin, then saves the secret', async () => {
@@ -241,6 +275,7 @@ describe('sync:verifyAndSave', () => {
           throw new Error(`disk full ${SECRET}`)
         }
       },
+      binding: { bind: async () => {} },
       accounts: () => [],
       setAccounts: () => undefined
     })
@@ -462,6 +497,7 @@ describe('handler replies and secrecy (characterisation)', () => {
     const h = createSyncHandlers({
       service,
       secrets: fakeSecrets().secrets,
+      binding: { bind: async () => {} },
       accounts: () => [],
       setAccounts: () => undefined
     })
@@ -480,6 +516,7 @@ describe('handler replies and secrecy (characterisation)', () => {
     const h = createSyncHandlers({
       service,
       secrets: fakeSecrets().secrets,
+      binding: { bind: async () => {} },
       accounts: () => [],
       setAccounts: () => undefined
     })
@@ -530,6 +567,7 @@ describe('handler replies and secrecy (characterisation)', () => {
           throw new Error('disk full')
         }
       },
+      binding: { bind: async () => {} },
       accounts: () => [],
       setAccounts: () => undefined
     })
@@ -549,6 +587,7 @@ describe('handler replies and secrecy (characterisation)', () => {
           throw new Error(`disk full ${SECRET}`)
         }
       },
+      binding: { bind: async () => {} },
       accounts: () => [],
       setAccounts: () => undefined
     })

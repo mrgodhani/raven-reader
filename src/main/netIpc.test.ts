@@ -77,4 +77,32 @@ describe('net fetchText', () => {
       'feed'
     ])
   })
+
+  describe('allowPrivate', () => {
+    it.each([
+      'http://192.168.1.2/feed',
+      'http://localhost:8080/feed',
+      'http://[::1]/feed',
+      'http://nas.local/feed'
+    ])('is honoured for the private address %s', async (url) => {
+      const { fetchText, handlers } = setup()
+      await handlers.fetchText(url, { allowPrivate: true })
+      expect(fetchText.mock.calls[0][1].allowPrivate).toBe(true)
+    })
+
+    it.each(['https://site.example/feed', 'https://8.8.8.8/feed', 'not a url', 'http://'])(
+      'is dropped for %s, which is not itself a private host',
+      async (url) => {
+        const { fetchText, handlers } = setup()
+        await handlers.fetchText(url, { allowPrivate: true })
+        expect(fetchText.mock.calls[0][1].allowPrivate).toBe(false)
+      }
+    )
+
+    it('stays off for a private address when the caller did not ask', async () => {
+      const { fetchText, handlers } = setup()
+      await handlers.fetchText('http://192.168.1.2/feed', {})
+      expect(fetchText.mock.calls[0][1].allowPrivate).toBe(false)
+    })
+  })
 })

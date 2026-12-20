@@ -5,6 +5,7 @@
 //   it with the service first. Deleting stays allowed: removing an account deletes its key here.
 // No Electron imports.
 import type { SecretResult } from '../shared/types'
+import type { SecretBinding } from './secretBinding'
 import type { SecretStore } from './secrets'
 
 const MAX_SECRET_LENGTH = 4096
@@ -16,7 +17,22 @@ export const isAiSecret = (name: string): boolean => name === 'ai' || name.start
 export const isAccountSecret = (name: string): boolean =>
   name === 'account' || name.startsWith('account.')
 
-export function createSecretsHandlers(secrets: SecretStore): {
+/**
+ * Where a saved secret may be sent. The proxy password is bound to the proxy configured when it is
+ * saved, and a secret's scope is forgotten when it is deleted.
+ */
+export interface SecretScopes {
+  binding: Pick<SecretBinding, 'bind' | 'forget'>
+  /** The manual proxy's scope now, from main's own copy of the settings; null when unusable. */
+  proxyScope(): string | null
+}
+
+const PROXY_PASSWORD = 'proxy.password'
+
+export function createSecretsHandlers(
+  secrets: SecretStore,
+  scopes?: SecretScopes
+): {
   set(name: unknown, value: unknown): Promise<SecretResult>
   has(name: unknown): Promise<boolean>
   delete(name: unknown): Promise<void>
@@ -32,7 +48,13 @@ export function createSecretsHandlers(secrets: SecretStore): {
       ) {
         return { ok: false, error: 'invalid-name' }
       }
-      return secrets.set(name, value)
+      // The proxy password belongs to the proxy configured as it is saved. With no usable proxy
+      // it would belong to none, so it isn't kept (Settings offers Save only for a valid one).
+      const scope = scopes && name === PROXY_PASSWORD ? scopes.proxyScope() : undefined
+      if (scope === null) return { ok: false, error: 'invalid-name' }
+      const result = await secrets.set(name, value)
+      if (result.ok && scopes && scope !== undefined) await scopes.binding.bind(name, scope)
+      return result
     },
     async has(name) {
       return typeof name === 'string' ? secrets.has(name) : false
@@ -40,6 +62,9 @@ export function createSecretsHandlers(secrets: SecretStore): {
     async delete(name) {
       if (typeof name !== 'string' || isAiSecret(name)) return
       await secrets.delete(name)
+      if (scopes && (name === PROXY_PASSWORD || isAccountSecret(name))) {
+        await scopes.binding.forget(name)
+      }
     }
   }
 }

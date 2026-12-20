@@ -66,4 +66,31 @@ describe('renderArticleBody', () => {
   it('returns an empty string for empty input', () => {
     expect(renderArticleBody('', { bionic: true, labels })).toBe('')
   })
+
+  describe('base address', () => {
+    const render = (html: string, base?: string): string =>
+      renderArticleBody(html, { bionic: false, labels, base })
+
+    it('makes a protocol-relative image https against an https base', () => {
+      const out = render('<img src="//cdn.example/a.png">', 'https://site.example/post/1')
+      expect(parse(out).querySelector('img')!.getAttribute('src')).toBe('https://cdn.example/a.png')
+    })
+
+    it('makes a relative image absolute against the base', () => {
+      const out = render('<img src="/a.png"><a href="b">b</a>', 'https://site.example/post/1')
+      expect(parse(out).querySelector('img')!.getAttribute('src')).toBe(
+        'https://site.example/a.png'
+      )
+      expect(parse(out).querySelector('a')!.getAttribute('href')).toBe(
+        'https://site.example/post/b'
+      )
+    })
+
+    it('removes a protocol-relative image with no base or a non-web base', () => {
+      for (const base of [undefined, '', 'file:///x/feed.xml', 'app://raven/']) {
+        const out = render('<img src="//cdn.example/a.png">', base)
+        expect(parse(out).querySelector('img')!.hasAttribute('src')).toBe(false)
+      }
+    })
+  })
 })

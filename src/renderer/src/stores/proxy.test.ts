@@ -53,6 +53,35 @@ describe('proxy store', () => {
     expect(setPrefs).toHaveBeenCalledTimes(1)
   })
 
+  it('sends now and waits, so a caller can be sure main has the current choice', async () => {
+    let finish = (): void => {}
+    const setPrefs = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)))
+    install(setPrefs)
+    const store = useProxyStore()
+    store.init()
+    setPrefs.mockClear()
+    let done = false
+    const waiting = store.pushNow().then(() => (done = true))
+    await nextTick()
+    expect(setPrefs).toHaveBeenCalledTimes(1)
+    expect(done).toBe(false)
+    finish()
+    await waiting
+    expect(done).toBe(true)
+  })
+
+  it('rejects from pushNow when the send fails, and resolves when there is no main process', async () => {
+    install(async () => {
+      throw new Error('bridge down')
+    })
+    const store = useProxyStore()
+    store.init()
+    await expect(store.pushNow()).rejects.toThrow('bridge down')
+    resetBridge()
+    delete (window as unknown as { api?: unknown }).api
+    await expect(useProxyStore().pushNow()).resolves.toBeUndefined()
+  })
+
   it('stops pushing once disposed', async () => {
     const setPrefs = vi.fn(async () => {})
     install(setPrefs)
