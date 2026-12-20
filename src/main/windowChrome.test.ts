@@ -6,6 +6,7 @@ import {
   minWindowWidth,
   parseControlsStyle
 } from './windowChrome'
+import { CAPTION_BUTTONS_HEIGHT } from '../shared/windowControls'
 
 const ICON = '/resources/icon.png'
 
@@ -29,7 +30,7 @@ describe('chromeOptions', () => {
   it('hides the Windows title bar and paints the caption buttons in the light reader toolbar', () => {
     expect(chromeOptions('win32', ICON, false)).toStrictEqual({
       titleBarStyle: 'hidden',
-      titleBarOverlay: { color: '#ffffff', symbolColor: '#1b1b1f', height: 51 },
+      titleBarOverlay: { color: '#ffffff', symbolColor: '#1b1b1f', height: CAPTION_BUTTONS_HEIGHT },
       icon: ICON
     })
   })
@@ -37,7 +38,7 @@ describe('chromeOptions', () => {
   it('paints the Windows caption buttons in the dark reader toolbar in dark mode', () => {
     expect(chromeOptions('win32', ICON, true)).toStrictEqual({
       titleBarStyle: 'hidden',
-      titleBarOverlay: { color: '#08090a', symbolColor: '#f4f5f6', height: 51 },
+      titleBarOverlay: { color: '#08090a', symbolColor: '#f4f5f6', height: CAPTION_BUTTONS_HEIGHT },
       icon: ICON
     })
   })

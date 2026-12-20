@@ -32,7 +32,7 @@ import RefreshSettings from './RefreshSettings.vue'
 const ui = useUiStore()
 const settings = useSettingsStore()
 // A title-bar band above the Back row when the window's buttons sit over the navigation, or a
-// taller content header when they sit over the content column.
+// solid content header when Windows' buttons sit over the content column.
 const windowControls = useWindowControls()
 // While Settings is on screen, Windows' caption buttons take the colours of what is under them.
 useWindowControlsPaint()
@@ -121,11 +121,26 @@ useEventListener(window, 'keydown', (e: KeyboardEvent) => {
       </ul>
     </nav>
 
-    <div class="min-h-0 flex-1 overflow-y-auto bg-background">
+    <!--
+      Under Windows' caption buttons (left to right), which Windows paints as an opaque block: a
+      solid header at their height above the scroller, so neither the page nor its scrollbar runs
+      under them (never shorter than the 38 px strip it replaces). The page’s top padding shrinks
+      so the heading lands where it does on macOS.
+    -->
+    <div v-if="windowControls.header" class="flex min-h-0 flex-1 flex-col bg-background">
       <div
-        class="app-drag sticky top-0 z-10 h-[38px] bg-background/0"
-        :style="{ minHeight: windowControls.header }"
+        class="app-drag min-h-[38px] shrink-0 bg-background"
+        :style="{ height: windowControls.header }"
       />
+      <div class="min-h-0 flex-1 overflow-y-auto">
+        <div class="mx-auto max-w-[800px] px-10 pt-1 pb-20">
+          <component :is="current" />
+        </div>
+      </div>
+    </div>
+    <!-- Everywhere else the page scrolls under a transparent drag strip. -->
+    <div v-else class="min-h-0 flex-1 overflow-y-auto bg-background">
+      <div class="app-drag sticky top-0 z-10 h-[38px] bg-background/0" />
       <div class="mx-auto max-w-[800px] px-10 pt-4 pb-20">
         <component :is="current" />
       </div>
