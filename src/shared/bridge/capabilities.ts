@@ -169,6 +169,18 @@ export const language = capability('language', {
   set: call<(code: LocaleCode) => Promise<void>>()
 })
 
+/**
+ * The window's own frame. Named `appWindow` here because a `window` binding would shadow the DOM
+ * global wherever it was imported; its capability name, channel and BRIDGE key are `window`.
+ */
+export const appWindow = capability('window', {
+  /**
+   * Paints the Windows caption buttons in the header beneath them: its background, its ink and
+   * its height. Main checks the style and ignores a bad one; macOS and Linux ignore every call.
+   */
+  setControlsStyle: call<(style: { color: string; ink: string; height: number }) => Promise<void>>()
+})
+
 /** Every declared capability; the rest join as they move onto the form. */
 export const BRIDGE = {
   update,
@@ -182,5 +194,6 @@ export const BRIDGE = {
   shell,
   net,
   opml,
-  language
+  language,
+  window: appWindow
 } as const

@@ -28,6 +28,7 @@ import type {
 import type { UpdatePrefs, UpdateStatus } from '../update'
 import {
   ai,
+  appWindow,
   BRIDGE,
   language,
   narration,
@@ -236,6 +237,18 @@ describe('the declaration form at run time', () => {
     expect(channels(net)).toEqual(['net:fetchText'])
     expect(channels(opml)).toEqual(['opml:open', 'opml:save', 'opml:showSaved'])
     expect(channels(language)).toEqual(['language:preferred', 'language:set'])
+  })
+
+  it('derives the window channel from its declaration', () => {
+    expect(Object.keys(appWindow.members)).toEqual(['setControlsStyle'])
+    expect(channelOf(appWindow, 'setControlsStyle')).toBe('window:setControlsStyle')
+  })
+
+  it('gives the renderer the window style call it sends', () => {
+    expectTypeOf<ApiOf<typeof appWindow>['setControlsStyle']>().toEqualTypeOf<
+      (style: { color: string; ink: string; height: number }) => Promise<void>
+    >()
+    expectTypeOf<Same<RavenApi['window'], ApiOf<typeof appWindow>>>().toEqualTypeOf<true>()
   })
 
   it('keeps the event channels the app already uses', () => {

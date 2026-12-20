@@ -9,6 +9,7 @@ import {
   powerMonitor,
   ipcMain,
   safeStorage,
+  screen,
   session,
   shell,
   Tray
@@ -28,6 +29,13 @@ import { createLibraryRepository } from './db/repository'
 import { moveToApplicationsOptions, replaceCopyOptions, startupErrorMessage } from './dialogOptions'
 import { offerMoveToApplications } from './moveToApplications'
 import { claimSingleInstance } from './singleInstance'
+import {
+  chromeOptions,
+  initialWindowWidth,
+  MIN_WINDOW_HEIGHT,
+  minWindowWidth
+} from './windowChrome'
+import { createWindowHandlers } from './windowIpc'
 import {
   applyChromiumLanguage,
   createMainLanguage,
@@ -101,20 +109,30 @@ function inertSyncService(): SyncEngineService {
   }
 }
 
+/**
+ * Gives a window the minimum width its display has room for: 1240 px, or a narrower display's
+ * work area. Read from the display the window is on now, so it follows a move or a scale change.
+ */
+function fitMinimumSize(window: BrowserWindow): void {
+  if (window.isDestroyed()) return
+  const { width } = screen.getDisplayMatching(window.getBounds()).workAreaSize
+  window.setMinimumSize(minWindowWidth(width), MIN_WINDOW_HEIGHT)
+}
+
 function createWindow(onClosed: () => void = () => {}): BrowserWindow {
-  const mac = process.platform === 'darwin'
+  // The window doesn't exist yet, so it is sized for the primary display, where it opens; the
+  // minimum is checked again below against the display it actually landed on.
+  const { width: workAreaWidth } = screen.getPrimaryDisplay().workAreaSize
   const window = new BrowserWindow({
-    width: 1360,
+    width: initialWindowWidth(workAreaWidth),
     height: 860,
-    minWidth: 1240,
-    minHeight: 580,
+    minWidth: minWindowWidth(workAreaWidth),
+    minHeight: MIN_WINDOW_HEIGHT,
     show: false,
     title: 'Raven Reader',
     // Match the theme so the window never flashes white in dark mode.
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#08090a' : '#ffffff',
-    ...(mac
-      ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 18, y: 18 } }
-      : { icon }),
+    ...chromeOptions(process.platform, icon, nativeTheme.shouldUseDarkColors),
     autoHideMenuBar: true,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -123,6 +141,7 @@ function createWindow(onClosed: () => void = () => {}): BrowserWindow {
       nodeIntegration: false
     }
   })
+  fitMinimumSize(window)
 
   window.on('ready-to-show', () => {
     trace.mark('window ready-to-show')
@@ -262,6 +281,26 @@ app.whenReady().then(async () => {
   // window; parsing runs in a hidden window that reuses the reader's own parser.
   const mainWindows = new Set<BrowserWindow>()
   const emit = broadcaster(() => mainWindows)
+  // A display's resolution or scaling changed: each window's minimum follows its own display.
+  screen.on('display-metrics-changed', () => {
+    for (const window of mainWindows) fitMinimumSize(window)
+  })
+  // The renderer reports the header under the Windows caption buttons; only a main window's own
+  // buttons are painted.
+  registerCapability(
+    ipcMain,
+    BRIDGE.window,
+    createWindowHandlers({
+      platform: process.platform,
+      windowFor: (sender) => {
+        const window = BrowserWindow.fromWebContents(sender as Electron.WebContents)
+        return window && mainWindows.has(window) ? window : null
+      },
+      setTitleBarOverlay: (window, overlay) =>
+        (window as BrowserWindow).setTitleBarOverlay(overlay),
+      log: (message, error) => console.warn(message, error ?? '')
+    })
+  )
   // Set once narration is wired (below); closing the last window stops it.
   let stopNarration = (): void => {}
   const staticTray = trayAvailableFor(process.platform, process.env)
