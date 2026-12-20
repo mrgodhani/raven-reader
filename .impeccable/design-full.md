@@ -89,7 +89,7 @@ typography:
     fontWeight: 500
     fontFeature: "'tnum'"
   code:
-    fontFamily: "ui-monospace, SF Mono, JetBrains Mono, Menlo, monospace"
+    fontFamily: "ui-monospace, SF Mono, JetBrains Mono, Menlo, Cascadia Mono, Consolas, monospace"
     fontSize: "0.86em"
 rounded:
   xs: "4px"
@@ -311,10 +311,14 @@ Five tokens colour code in article bodies (`--syntax-keyword`, `--syntax-string`
 
 **The Quiet Syntax Rule.** Code colour is five tokens, not a theme: four low-chroma hues and a comment step that is Muted Ink. Comments and punctuation are ink, not hue; none of the five is Signal Blue or a status colour; each holds 4.5:1 on the code ground in both themes; no bold, italics or tints per token.
 
+### Forced colours
+
+Under Windows contrast themes (`forced-colors: active`) the palette gives way to system colours, and state is kept visible with those alone. Selected and current rows take a 1px Highlight outline; keyboard focus a 2px Highlight outline; the unread dot is CanvasText; a switch has a ButtonText border and turns Highlight when on; a pressed toggle button has a Highlight border and ring, its label staying ButtonText.
+
 ## Typography
 
 **Body Font:** Inter Variable (with ui-sans-serif, system-ui, -apple-system, Segoe UI)
-**Code Font:** ui-monospace stack (SF Mono, JetBrains Mono, Menlo)
+**Code Font:** ui-monospace stack (SF Mono, JetBrains Mono, Menlo, Cascadia Mono, Consolas)
 
 **Character:** One family doing every job, with stylistic sets `cv11`, `ss01` and `ss03` on globally. Hierarchy comes from weight and a 1px size step, not from a second face.
 
@@ -342,12 +346,12 @@ Five tokens colour code in article bodies (`--syntax-keyword`, `--syntax-string`
 
 Inter Variable stays first in every stack, so Western digits and Latin words inside a Japanese, Chinese or Arabic sentence are still Inter. A `:lang()` rule in `main.css` then adds the script's face before the default tail (`ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif`):
 
-- **ja:** Hiragino Sans, Hiragino Kaku Gothic ProN, Noto Sans CJK JP, Noto Sans JP.
-- **zh-CN:** PingFang SC, Noto Sans CJK SC, Noto Sans SC.
-- **zh-TW:** PingFang TC, Noto Sans CJK TC, Noto Sans TC.
-- **ar:** SF Arabic, Geeza Pro, Noto Sans Arabic, Noto Naskh Arabic.
+- **ja:** Hiragino Sans, Hiragino Kaku Gothic ProN, Yu Gothic UI, Meiryo UI, Noto Sans CJK JP, Noto Sans JP.
+- **zh-CN:** PingFang SC, Microsoft YaHei UI, Noto Sans CJK SC, Noto Sans SC.
+- **zh-TW:** PingFang TC, Microsoft JhengHei UI, Noto Sans CJK TC, Noto Sans TC.
+- **ar:** SF Arabic, Geeza Pro, Segoe UI, Noto Sans Arabic, Noto Naskh Arabic.
 
-No fonts are bundled. macOS ships every face above; on Linux the Noto faces come with the distribution's language support (see `src/shared/i18n/TRANSLATING.md`). Headline, page-title and title tracking is zeroed for `ja`, `zh-*` and `ar`, on the element's own language, so the reading column (`lang="en"`) keeps it. Translated text takes no `text-transform` and no italics (Turkish İ, German ß). The four UI sizes and the 400/500/600 weights stay in every script; if Arabic at 13px reads tight, only line-height may change, never size. The article body keeps `lang="en"`, so the interface language never changes its hyphenation.
+No fonts are bundled. macOS ships the macOS faces above and Windows ships its own (Yu Gothic UI, Meiryo UI, Microsoft YaHei UI, Microsoft JhengHei UI, Segoe UI), each listed after the macOS face so the platform that has one uses it; on Linux the Noto faces come with the distribution's language support (see `src/shared/i18n/TRANSLATING.md`). Headline, page-title and title tracking is zeroed for `ja`, `zh-*` and `ar`, on the element's own language, so the reading column (`lang="en"`) keeps it. Translated text takes no `text-transform` and no italics (Turkish İ, German ß). The four UI sizes and the 400/500/600 weights stay in every script; if Arabic at 13px reads tight, only line-height may change, never size. The article body keeps `lang="en"`, so the interface language never changes its hyphenation.
 
 ## Layout
 
@@ -357,7 +361,19 @@ The reader centres a column of 68ch plus 40px gutters each side, with 36px above
 
 Focus, a toggle at the start of the reader toolbar, hides the sidebar, the article list and both dividers so the reader fills the window; pressing it again or Esc brings them back at their saved widths. The panes go and return in one frame, with no slide or fade, and the reading column switches widths the same way, keeping the block at the top of the view where it was. Focus is session state: it starts off at every launch and turns itself off whenever the reading pane stops showing an article. In dark Focus the window is the `reader-dark` ground edge to edge; with one pane there is no ladder to step. Settings centres an 800px column with the same 40px gutters, beside a fixed sidebar-toned navigation.
 
-Rhythm is a 4px base: rows at 30px (sidebar), 48px (table and import preview), 56px (the Accounts list), and 12px vertical padding with 14px sides (article rows); buttons, search and filter fields, small select triggers and the account switcher at 32px; form fields and full-width selects in dialogs and Settings forms at 36px; compact buttons at 28px (icon squares, and the text buttons inside the bulk bar); toolbars at 52px. Settings groups are separated by a hairline and 24px of padding. On macOS a 38px drag strip sits above the sidebar and Settings navigation for the traffic lights.
+Rhythm is a 4px base: rows at 30px (sidebar), 48px (table and import preview), 56px (the Accounts list), and 12px vertical padding with 14px sides (article rows); buttons, search and filter fields, small select triggers and the account switcher at 32px; form fields and full-width selects in dialogs and Settings forms at 36px; compact buttons at 28px (icon squares, and the text buttons inside the bulk bar); toolbars at 52px. Settings groups are separated by a hairline and 24px of padding. Where the window's own buttons need room, a window-button band sits above the sidebar and Settings navigation (see Window Controls).
+
+### Window Controls
+
+The window's own buttons are the platform's, never drawn by Raven. A **window-button band** is the strip of empty, draggable space a pane keeps clear so they don't sit on content.
+
+- **macOS:** the traffic lights sit top-left at 18px, 18px (`hiddenInset`). In left to right a 38px band above the sidebar and the Settings navigation clears them; in Focus, when the reader is the only pane, its toolbar takes an 80px start inset instead (kept in OS full screen too). In right to left the lights stay physically top-left, over the reader, so its toolbar takes an 80px end inset and the sidebar has no band.
+- **Windows:** the caption buttons (minimise, maximise, close) sit physically top-right in a title bar overlay (`titleBarStyle: 'hidden'` with `titleBarOverlay`), 51px high: the 52px toolbar less its 1px bottom hairline, so the hairline runs on under them. In left to right they sit over the reader toolbar or the article, whose end padding grows by the buttons' width; in right to left that corner is the sidebar, which takes a band of the buttons' height, and in Focus, with the sidebar hidden, the reader toolbar takes the buttons' width as its start inset. Both sizes are read from the overlay (`env(titlebar-area-x)`, `env(titlebar-area-width)` and `env(titlebar-area-height)`), not hard-coded, so scaling and a different button width are followed.
+- **Colour:** on Windows the buttons take the colour of whatever header is beneath them, sampled at the top-right pixel (a translucent layer such as a dialog scrim is composited over the first opaque ancestor beneath it), so they never sit as a bright block over a dark header or a scrim. They are repainted when that changes: theme, direction, view, Settings section, Catch up, Focus, and a dialog opening or closing. The first frame uses `#1b1b1f` symbols on `#ffffff` in light and `#f4f5f6` on `#08090a` in dark.
+- **Settings on Windows (left to right):** a solid, opaque 38px strip (at least; it grows to the buttons' height) sits above the scroller, so content and the scrollbar never run under the buttons.
+- **Linux:** the system's own frame; no band, no inset.
+
+Decided 2026-12-19: panes stay opaque on Windows. No Mica or acrylic.
 
 ### Right to left
 
@@ -423,7 +439,7 @@ In a sync account the sidebar keeps its shape but drops what can't work there: t
 
 ### Sidebar Brand Row and Account Switcher
 
-A 44px row under the macOS drag strip, 14px in from the left, with a 28px ghost icon Add feed (17px plus) at the far right. While Local is the only account it is Raven's own mark at 22px and "Raven" in Title type. Once any sync account exists the same spot becomes the account switcher: a 32px button with 6px sides pulled back so the mark keeps its place, the account's 22px mark, its name in the same 15px/600 Title type (truncating), and a 14px muted up-down chevron; it takes the Hover tone on hover and while its menu is open, and is labelled "{name} account. Switch account". The menu is a 288px popover of radio items, so a screen reader hears which account is open as checked: each row is an 18px mark, the name at 13px over a 12px muted subtitle ("On this computer" for Local, "user · host" or the host for a sync account), a 12px tabular muted unread count with a screen-reader-only "unread", and a 14px Ink check in a fixed right-hand slot on the open account. A separator, then "Add account…" (plus) and "Manage accounts…" (sliders), both opening Settings › Accounts. The account switcher is the one place where the brand row changes; it never grows past the wordmark's size.
+A 44px row under the window-button band (on macOS in left to right, and on Windows in right to left), 14px in from the left, with a 28px ghost icon Add feed (17px plus) at the far right. While Local is the only account it is Raven's own mark at 22px and "Raven" in Title type. Once any sync account exists the same spot becomes the account switcher: a 32px button with 6px sides pulled back so the mark keeps its place, the account's 22px mark, its name in the same 15px/600 Title type (truncating), and a 14px muted up-down chevron; it takes the Hover tone on hover and while its menu is open, and is labelled "{name} account. Switch account". The menu is a 288px popover of radio items, so a screen reader hears which account is open as checked: each row is an 18px mark, the name at 13px over a 12px muted subtitle ("On this computer" for Local, "user · host" or the host for a sync account), a 12px tabular muted unread count with a screen-reader-only "unread", and a 14px Ink check in a fixed right-hand slot on the open account. A separator, then "Add account…" (plus) and "Manage accounts…" (sliders), both opening Settings › Accounts. The account switcher is the one place where the brand row changes; it never grows past the wordmark's size.
 
 ### Account Mark
 
@@ -431,7 +447,7 @@ The picture of an account, wherever accounts are listed: 22px in the switcher, 1
 
 ### Settings Navigation
 
-The Settings sidebar keeps the sidebar's tone, rows and type: a 38px macOS drag strip, a 30px muted "Back to reading" row with a left arrow, a 12px muted "Settings" label, then seven 30px items, each a 16px muted lucide icon and a 14px label: Feeds & folders (Rss), Import & export (ArrowDownUp), Accounts (CircleUserRound), Refresh schedule (Clock), Appearance (Palette), AI (Sparkles), Proxy (Network). The current item takes the Active tone, Ink and 500; the others sit in Sidebar Ink at 85%. Escape returns to reading when no dialog or menu is open.
+The Settings sidebar keeps the sidebar's tone, rows and type: a 38px window-button band (macOS, and Settings on Windows), a 30px muted "Back to reading" row with a left arrow, a 12px muted "Settings" label, then seven 30px items, each a 16px muted lucide icon and a 14px label: Feeds & folders (Rss), Import & export (ArrowDownUp), Accounts (CircleUserRound), Refresh schedule (Clock), Appearance (Palette), AI (Sparkles), Proxy (Network). The current item takes the Active tone, Ink and 500; the others sit in Sidebar Ink at 85%. Escape returns to reading when no dialog or menu is open.
 
 ### List Header
 
@@ -614,3 +630,4 @@ State changes only. The default transition is 160ms on an exponential ease-out, 
 - **Don't** use physical `left`/`right` utilities, or mirror media controls, brand marks and addresses.
 - **Don't** put `text-transform`, italics or letter-spacing on translated strings.
 - **Don't** truncate a button label, an error or a description to make a translation fit.
+- **Don't** set Mica or acrylic; panes stay opaque.
