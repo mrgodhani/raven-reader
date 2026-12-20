@@ -16,6 +16,10 @@ describe('keychainUsable', () => {
     ).toBe(true)
   })
 
+  it('is true on Windows when encryption is available', () => {
+    expect(keychainUsable({ platform: 'win32', encryptionAvailable: true })).toBe(true)
+  })
+
   it('on Linux refuses the fixed-password basic_text backend', () => {
     expect(
       keychainUsable({ platform: 'linux', encryptionAvailable: true, linuxBackend: 'basic_text' })

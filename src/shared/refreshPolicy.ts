@@ -46,3 +46,27 @@ export function linuxTraySupported(env: Record<string, string | undefined>): boo
   if (!desktop) return true
   return !(desktop.includes('GNOME') && !desktop.includes('UBUNTU'))
 }
+
+/**
+ * Whether this platform can show the tray or menu-bar icon that keeps Raven running with no window.
+ * macOS and Windows always have one; Linux depends on the desktop.
+ */
+export function trayAvailableFor(
+  platform: NodeJS.Platform,
+  env: Record<string, string | undefined>
+): boolean {
+  if (platform === 'darwin' || platform === 'win32') return true
+  if (platform === 'linux') return linuxTraySupported(env)
+  return false
+}
+
+/**
+ * Which image the tray uses. Windows takes the multi-frame .ico as it is and picks the frame for the
+ * DPI; elsewhere the png is resized to `size` px.
+ */
+export function trayImageSpec(platform: NodeJS.Platform): {
+  asset: 'ico' | 'png'
+  size: number | null
+} {
+  return platform === 'win32' ? { asset: 'ico', size: null } : { asset: 'png', size: 18 }
+}
