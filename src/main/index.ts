@@ -536,7 +536,8 @@ app.whenReady().then(async () => {
     updateKind = detectInstallKind({
       platform: process.platform,
       isPackaged: app.isPackaged,
-      env: process.env
+      env: process.env,
+      windowsStore: process.windowsStore === true
     })
   } catch {
     updateKind = 'unpackaged'

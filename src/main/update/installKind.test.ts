@@ -5,14 +5,16 @@ import { detectInstallKind } from './installKind'
 const linux = (
   env: Record<string, string | undefined>,
   isPackaged = true
-): ReturnType<typeof detectInstallKind> => detectInstallKind({ platform: 'linux', isPackaged, env })
+): ReturnType<typeof detectInstallKind> =>
+  detectInstallKind({ platform: 'linux', isPackaged, env, windowsStore: false })
 
 describe('detectInstallKind', () => {
   it('finds a packaged macOS app', () => {
     const kind = detectInstallKind({
       platform: 'darwin',
       isPackaged: true,
-      env: {}
+      env: {},
+      windowsStore: false
     })
     expect(kind).toBe('mac')
   })
@@ -35,7 +37,14 @@ describe('detectInstallKind', () => {
 
   it('is unpackaged when running from source', () => {
     expect(linux({ APPIMAGE: '/tmp/x.AppImage' }, false)).toBe('unpackaged')
-    expect(detectInstallKind({ platform: 'darwin', isPackaged: false, env: {} })).toBe('unpackaged')
+    expect(
+      detectInstallKind({
+        platform: 'darwin',
+        isPackaged: false,
+        env: {},
+        windowsStore: false
+      })
+    ).toBe('unpackaged')
   })
 
   it('treats a development build as its platform’s self-updating kind under RAVEN_UPDATE_DEV', () => {
@@ -44,14 +53,38 @@ describe('detectInstallKind', () => {
       detectInstallKind({
         platform: 'darwin',
         isPackaged: false,
-        env: { RAVEN_UPDATE_DEV: '1' }
+        env: { RAVEN_UPDATE_DEV: '1' },
+        windowsStore: false
       })
     ).toBe('mac')
   })
 
+  it('finds a Microsoft Store install on Windows', () => {
+    expect(
+      detectInstallKind({ platform: 'win32', isPackaged: true, env: {}, windowsStore: true })
+    ).toBe('store')
+  })
+
+  it('treats a packaged Windows build outside the Store as unpackaged', () => {
+    expect(
+      detectInstallKind({ platform: 'win32', isPackaged: true, env: {}, windowsStore: false })
+    ).toBe('unpackaged')
+  })
+
+  it('stays unpackaged on Windows from source, even under RAVEN_UPDATE_DEV', () => {
+    expect(
+      detectInstallKind({
+        platform: 'win32',
+        isPackaged: false,
+        env: { RAVEN_UPDATE_DEV: '1' },
+        windowsStore: false
+      })
+    ).toBe('unpackaged')
+  })
+
   it('refuses a platform Raven does not support', () => {
-    expect(() => detectInstallKind({ platform: 'win32', isPackaged: true, env: {} })).toThrow(
-      /macOS and Linux/
-    )
+    expect(() =>
+      detectInstallKind({ platform: 'freebsd', isPackaged: true, env: {}, windowsStore: false })
+    ).toThrow(/macOS, Linux and Windows/)
   })
 })

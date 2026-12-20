@@ -2,8 +2,8 @@
 // renderer, and the pure rules behind them (spec/SPEC-auto-update.md). No Electron imports.
 import type { CodedError } from './errors'
 
-/** How this copy of Raven Reader was installed. macOS and Linux only. */
-export type InstallKind = 'mac' | 'appimage' | 'deb' | 'snap' | 'unpackaged'
+/** How this copy of Raven Reader was installed. `store` is a Microsoft Store (MSIX) install. */
+export type InstallKind = 'mac' | 'appimage' | 'deb' | 'snap' | 'store' | 'unpackaged'
 
 /**
  * `auto`: electron-updater downloads and installs. `notify`: Raven only says a new version
@@ -54,6 +54,7 @@ export function updateModeFor(kind: InstallKind): UpdateMode {
     case 'deb':
     case 'snap':
       return 'notify'
+    case 'store':
     case 'unpackaged':
       return 'none'
   }

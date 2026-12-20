@@ -5,13 +5,19 @@ import type { InstallKind } from '../../shared/update'
 export interface InstallFacts {
   platform: NodeJS.Platform
   isPackaged: boolean
+  /** `process.windowsStore`: true inside an MSIX package. */
+  windowsStore: boolean
   env: Record<string, string | undefined>
 }
 
 export function detectInstallKind(facts: InstallFacts): InstallKind {
   const { platform, env } = facts
+  if (platform === 'win32') {
+    // The Store installs and updates a Windows build; any other Windows build never checks.
+    return facts.isPackaged && facts.windowsStore ? 'store' : 'unpackaged'
+  }
   if (platform !== 'darwin' && platform !== 'linux') {
-    throw new Error('Raven Reader updates itself on macOS and Linux only')
+    throw new Error('Raven Reader runs on macOS, Linux and Windows only')
   }
   // RAVEN_UPDATE_DEV lets a development build check against the real releases.
   if (!facts.isPackaged) {
