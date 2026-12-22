@@ -68,6 +68,26 @@ describe('ArticleView', () => {
     expect(srcs(w.html(), 'https://img.example/lead.jpg')).toBe(1)
   })
 
+  it('never enlarges a lead image smaller than the column', async () => {
+    const article = { ...base, thumbnail: 'https://img.example/small.jpg' }
+    const w = mount(ArticleView, { props: { article, feed } })
+    const img = w.get('figure img')
+    const sized = (natural: number): void => {
+      Object.defineProperty(img.element, 'naturalWidth', { value: natural, configurable: true })
+      Object.defineProperty(img.element, 'clientWidth', { value: 658, configurable: true })
+    }
+    sized(1200)
+    await img.trigger('load')
+    expect(img.classes()).toContain('w-full')
+    sized(150)
+    await img.trigger('load')
+    expect(img.classes()).not.toContain('w-full')
+    expect(img.classes()).not.toContain('object-cover')
+    // Another article’s image starts at full width again.
+    await w.setProps({ article: { ...article, thumbnail: 'https://img.example/next.jpg' } })
+    expect(w.get('figure img').classes()).toContain('w-full')
+  })
+
   it('does not repeat the lead image when the article body already shows it', () => {
     const article = {
       ...base,
@@ -480,6 +500,31 @@ describe('ArticleView full article', () => {
     expect(document.activeElement).toBe(w.get('[role="status"]').element)
   })
 
+  it('shows the failure under the byline, before the article, not after it', async () => {
+    fetchFullArticle.mockResolvedValue({ ok: false, error: { code: 'timeout' } })
+    const w = mount(ArticleView, { props: { article: plain, feed } })
+    await useFullArticleStore().request(plain)
+    await flushPromises()
+    const alert = w.get('[role="alert"]').element
+    const follows = Node.DOCUMENT_POSITION_FOLLOWING
+    expect(w.get('time').element.compareDocumentPosition(alert) & follows).toBeTruthy()
+    expect(alert.compareDocumentPosition(w.get('.article-body').element) & follows).toBeTruthy()
+  })
+
+  it('says so quietly when the page has no more text, and keeps the feed text', async () => {
+    fetchFullArticle.mockResolvedValue({ ok: true, html: null })
+    const w = mount(ArticleView, { props: { article: plain, feed } })
+    await useFullArticleStore().request(plain)
+    await flushPromises()
+    const note = w.get('[role="status"]')
+    expect(note.text()).toContain('The article’s page has no more text than this feed.')
+    expect(w.find('[role="alert"]').exists()).toBe(false)
+    expect(w.text()).toContain('Feed excerpt')
+    expect(note.findAll('button').map((b) => b.text())).toEqual(['Open in browser'])
+    await note.get('button').trigger('click')
+    expect(openExternalMock).toHaveBeenCalledWith(plain.url)
+  })
+
   it('uses the failure’s own reason, not the feed’s', async () => {
     fetchFullArticle.mockResolvedValue({ ok: false, error: { code: 'http', status: 404 } })
     const w = mount(ArticleView, {
@@ -500,15 +545,49 @@ describe('ArticleView full article', () => {
     })
 
     // The pane's own scroller, as ReaderPane provides it; the toolbar sits outside it.
-    function mountInScroller() {
+    function mountInScroller(article: Article = withFull) {
       const box = document.createElement('div')
       box.style.overflowY = 'auto'
       box.getBoundingClientRect = () => ({ top: 52 }) as DOMRect
       box.scrollTop = 500
       document.body.append(box)
-      const w = mount(ArticleView, { props: { article: withFull, feed }, attachTo: box })
+      const w = mount(ArticleView, { props: { article, feed }, attachTo: box })
       return { w, box }
     }
+
+    it.each([
+      ['a failure', { ok: false, error: { code: 'timeout' } }],
+      ['nothing more', { ok: true, html: null }]
+    ])(
+      'brings the notice into view for %s when the reader has scrolled past it',
+      async (_, result) => {
+        fetchFullArticle.mockResolvedValue(result)
+        const { w, box } = mountInScroller(plain)
+        const rect = vi
+          .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+          .mockImplementation(() => ({ top: -248 }) as DOMRect)
+        await useFullArticleStore().request(plain)
+        await flushPromises()
+        rect.mockRestore()
+        // 16px of room above it.
+        expect(box.scrollTop).toBe(500 - 300 - 16)
+        w.unmount()
+      }
+    )
+
+    it('leaves the pane alone when an article is opened with an old notice', async () => {
+      fetchFullArticle.mockResolvedValue({ ok: false, error: { code: 'timeout' } })
+      await useFullArticleStore().request(plain)
+      const { w, box } = mountInScroller({ ...plain, id: 'another' })
+      const rect = vi
+        .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+        .mockImplementation(() => ({ top: -248 }) as DOMRect)
+      await w.setProps({ article: plain })
+      await flushPromises()
+      rect.mockRestore()
+      expect(w.find('[role="alert"]').exists()).toBe(true)
+      expect(box.scrollTop).toBe(500)
+    })
 
     it('scrolls only the pane’s scroller back to the body when the text swaps', async () => {
       const { w, box } = mountInScroller()

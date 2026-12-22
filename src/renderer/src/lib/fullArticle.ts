@@ -9,17 +9,23 @@ import { isSafeExternalUrl } from '@shared/url'
 import { bridge } from './bridge/port'
 import type { Fetcher } from './discovery'
 import { readCodeHints } from './codeHints'
-import { removeFurniture, tidyExtract } from './pageFurniture'
+import { bodyShowsImage } from './leadImage'
+import { mainFigure, removeFurniture, tidyExtract } from './pageFurniture'
 import { sanitizeArticleHtml } from './sanitize'
 import { mapSrcsetUrls } from './srcset'
+import { feedStoryLength, hasMore, textLength } from './storyText'
 
-export type FullArticleResult = { ok: true; html: string } | { ok: false; error: CodedError }
+/** `html` is null when the page has nothing more to read than the feed's own text. */
+export type FullArticleResult = { ok: true; html: string | null } | { ok: false; error: CodedError }
 
 /** The most full text one article may keep, the same cap the library applies when saving. */
 export const MAX_FULL_ARTICLE = 2 * 1024 * 1024
 
 /** Less text than this isn't an article, whatever Readability thinks. */
 const MIN_TEXT = 200
+
+/** A page with less than this share of the feed's text is the wrong part of the page. */
+const MIN_SHARE = 0.7
 
 const HTML_TYPES = new Set(['text/html', 'application/xhtml+xml'])
 
@@ -30,13 +36,6 @@ const fail = (error: CodedError): FullArticleResult => ({ ok: false, error })
 
 function parseHtml(html: string): Document {
   return new DOMParser().parseFromString(html, 'text/html')
-}
-
-/** The length of an HTML fragment's visible text, with runs of whitespace counted once. */
-function textLength(html: string): number {
-  const doc = parseHtml(html)
-  for (const el of doc.querySelectorAll('script, style, noscript, template')) el.remove()
-  return (doc.body?.textContent ?? '').replace(/\s+/g, ' ').trim().length
 }
 
 function resolve(value: string, base: string): string {
@@ -96,16 +95,22 @@ function extract(html: string, pageUrl: string, author: string | undefined): str
   setBase(doc, base)
   // Readability drops classes, where most language hints live, so they're read first.
   readCodeHints(doc)
+  const figure = mainFigure(doc, base)
   removeFurniture(doc, pageUrl)
   const read = new Readability<Element>(doc, { serializer: (node) => node as Element }).parse()
   const content = read?.content
   if (!content) return null
   tidyExtract(content, [author ?? '', read.byline ?? ''])
+  const src = figure?.querySelector('img')?.getAttribute('src')
+  if (figure && src && !bodyShowsImage(content.innerHTML, src, base)) content.prepend(figure)
   absolutise(content, base)
   return sanitizeArticleHtml(content.innerHTML)
 }
 
-/** Fetches an article's page and returns its readable body, sanitised and with absolute addresses. */
+/**
+ * Fetches an article's page and returns its readable body, sanitised and with absolute addresses,
+ * or null for the body when the feed's text already has all of it.
+ */
 export async function fetchFullArticle(
   article: Pick<Article, 'url' | 'contentHtml' | 'author'>,
   deps: { fetchText: Fetcher } = {
@@ -128,7 +133,11 @@ export async function fetchFullArticle(
     const pageUrl = isSafeExternalUrl(res.url) ? res.url : article.url
     const html = extract(res.body, pageUrl, article.author)
     const length = html === null ? 0 : textLength(html)
-    if (html === null || length < MIN_TEXT || length < textLength(article.contentHtml)) {
+    if (html !== null && length >= MIN_TEXT && !hasMore(html, article.contentHtml)) {
+      return { ok: true, html: null }
+    }
+    const least = Math.max(MIN_TEXT, MIN_SHARE * feedStoryLength(article.contentHtml, article.url))
+    if (html === null || length < least) {
       // A cut-off page may simply have lost its article to the size cap.
       return fail({ code: res.truncated ? 'too-large' : 'no-article' })
     }

@@ -589,7 +589,9 @@ A square with 4px corners at the size the context asks for (14px in meta lines, 
 
 ### Article Images
 
-Images in the article body take 8px corners and the Muted ground while they load, so a loading image holds a quiet tone rather than a hole. The lead image is skipped when the body already contains it; an article never shows the same picture twice.
+Images in the article body take 8px corners and the Muted ground while they load, so a loading image holds a quiet tone rather than a hole. The lead image is skipped when the body already contains it, at any size; an article never shows the same picture twice. A picture is never enlarged: one narrower than the column shows whole, at its own size.
+
+Full article answers under the byline, never after the text, in a hairline box with 8px corners and 13px muted text. A failure has the amber alert icon, Try again and Open in browser. A page with no more text than the feed is not a failure: it has a muted info icon and Open in browser. When the reader has scrolled past it, the pane goes to the notice.
 
 ### Code Block
 

@@ -621,6 +621,7 @@
       "checkFeedSettings": "フィードの設定を確認",
       "fetching": "全文を取得しています",
       "fullFailed": "全文を取得できませんでした。{reason}",
+      "nothingMore": "記事のページには、このフィード以上の本文はありません。",
       "tryAgain": "もう一度試す",
       "readOn": "{host} で続きを読む",
       "copyCode": "コードをコピー",

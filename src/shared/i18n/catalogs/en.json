@@ -650,6 +650,7 @@
       "checkFeedSettings": "Check feed settings",
       "fetching": "Fetching the full article",
       "fullFailed": "Couldn’t fetch the full article. {reason}",
+      "nothingMore": "The article’s page has no more text than this feed.",
       "tryAgain": "Try again",
       "readOn": "Read on {host}",
       "copyCode": "Copy code",

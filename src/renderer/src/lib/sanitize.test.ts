@@ -18,6 +18,18 @@ describe('sanitizeArticleHtml', () => {
     expect(out).not.toContain('javascript:')
   })
 
+  it('keeps a picture’s own size, so a thumbnail isn’t enlarged, and no other size', () => {
+    const out = sanitizeArticleHtml(
+      '<img src="https://x.dev/a.jpg" width="150" height="100"><img src="https://x.dev/b.jpg" width="100%">' +
+        '<table width="900"><tr><td width="450">x</td></tr></table>'
+    )
+    expect(out).toContain('width="150"')
+    expect(out).toContain('height="100"')
+    expect(out).not.toContain('100%')
+    expect(out).not.toContain('900')
+    expect(out).not.toContain('450')
+  })
+
   it('removes iframes, forms and inline styles', () => {
     const out = sanitizeArticleHtml(
       '<iframe src="https://evil.example"></iframe><form><input></form><p style="color:red">t</p>'

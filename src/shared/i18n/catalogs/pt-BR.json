@@ -679,6 +679,7 @@
       "checkFeedSettings": "Verificar as configurações do feed",
       "fetching": "Buscando o artigo completo",
       "fullFailed": "Não foi possível buscar o artigo completo. {reason}",
+      "nothingMore": "A página do artigo não tem mais texto do que este feed.",
       "tryAgain": "Tentar de novo",
       "readOn": "Ler em {host}",
       "copyCode": "Copiar código",

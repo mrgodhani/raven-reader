@@ -650,6 +650,7 @@
       "checkFeedSettings": "Feedinstellingen controleren",
       "fetching": "Volledig artikel ophalen",
       "fullFailed": "Kon het volledige artikel niet ophalen. {reason}",
+      "nothingMore": "De pagina van het artikel heeft niet meer tekst dan deze feed.",
       "tryAgain": "Opnieuw proberen",
       "readOn": "Verder lezen op {host}",
       "copyCode": "Code kopiëren",

@@ -184,6 +184,12 @@ export const useAiSummaryStore = defineStore('aiSummary', () => {
       close(id)
       return
     }
+    if (fullArticle.stateFor(id) === 'nothing-more') {
+      // The feed's text was too short to summarise, and the page has no more.
+      owners.delete(id)
+      reset(id, 'short')
+      return
+    }
     const html = fullArticle.fullHtmlFor(article)
     if (html === undefined) {
       close(id)

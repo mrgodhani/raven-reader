@@ -708,6 +708,7 @@
       "checkFeedSettings": "Sprawdź ustawienia kanału",
       "fetching": "Pobieranie pełnego artykułu",
       "fullFailed": "Nie udało się pobrać pełnego artykułu. {reason}",
+      "nothingMore": "Strona artykułu nie zawiera więcej tekstu niż ten kanał.",
       "tryAgain": "Spróbuj ponownie",
       "readOn": "Czytaj dalej na {host}",
       "copyCode": "Kopiuj kod",

@@ -5,9 +5,10 @@ import type { Article } from '@shared/types'
 import { fetchFullArticle } from '@/lib/fullArticle'
 import { useLibraryStore } from './library'
 
-export type FullArticleState = 'idle' | 'loading' | 'error'
+/** `nothing-more`: the page was read, and the feed's text already has all of it. */
+export type FullArticleState = 'idle' | 'loading' | 'error' | 'nothing-more'
 
-type Fetch = { state: 'loading' } | { state: 'error'; error: CodedError }
+type Fetch = { state: 'loading' | 'nothing-more' } | { state: 'error'; error: CodedError }
 
 /**
  * Full article: each article's fetch state, kept here rather than in a component so a fetch
@@ -53,6 +54,10 @@ export const useFullArticleStore = defineStore('fullArticle', () => {
       fetches.set(id, { state: 'error', error: result.error })
       return
     }
+    if (result.html === null) {
+      fetches.set(id, { state: 'nothing-more' })
+      return
+    }
     fetched.set(id, result.html)
     // The object the request was made with: the open article if the reader is still on it, and
     // a copy nobody shows if they've moved on.
@@ -90,17 +95,17 @@ export const useFullArticleStore = defineStore('fullArticle', () => {
 
   /**
    * Development preview only: sets an article's fetch state without a network call or a save.
-   * `loading` and a coded error go in the fetch map; `{ html }` is full text for this session,
+   * `loading`, `nothing-more` and a coded error go in the fetch map; `{ html }` is full text for this session,
    * the same as a fetch that succeeded but couldn't be saved, and the article and library are
    * left alone. Does nothing outside a development build.
    */
   function seedPreview(
     id: string,
-    state: 'loading' | { code: Exclude<ErrorCode, 'http'> } | { html: string }
+    state: 'loading' | 'nothing-more' | { code: Exclude<ErrorCode, 'http'> } | { html: string }
   ): void {
     if (!import.meta.env.DEV) return
-    if (state === 'loading') {
-      fetches.set(id, { state: 'loading' })
+    if (state === 'loading' || state === 'nothing-more') {
+      fetches.set(id, { state })
       return
     }
     if ('code' in state) {

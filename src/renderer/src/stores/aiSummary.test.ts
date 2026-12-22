@@ -480,6 +480,18 @@ describe('ai summary store: excerpt-only articles', () => {
     expect(bridge.start).not.toHaveBeenCalled()
   })
 
+  it('a page with nothing more than the short feed text ends short, with no job', async () => {
+    const { summary, full, bridge } = await setup()
+    const a = excerpt()
+    summary.press(a, a.contentHtml, true)
+    await settle()
+    answer(a.url, { ok: true, html: null })
+    await settle()
+    expect(full.stateFor('a1')).toBe('nothing-more')
+    expect(summary.stateFor('a1').phase).toBe('short')
+    expect(bridge.start).not.toHaveBeenCalled()
+  })
+
   it('fetched text still too short ends short, with no job', async () => {
     const { summary, bridge } = await setup()
     const a = excerpt()

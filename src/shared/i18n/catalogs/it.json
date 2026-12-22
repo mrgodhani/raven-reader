@@ -679,6 +679,7 @@
       "checkFeedSettings": "Controlla le impostazioni del feed",
       "fetching": "Recupero dell’articolo completo",
       "fullFailed": "Impossibile recuperare l’articolo completo. {reason}",
+      "nothingMore": "La pagina dell’articolo non ha più testo di questo feed.",
       "tryAgain": "Riprova",
       "readOn": "Leggi su {host}",
       "copyCode": "Copia codice",

@@ -63,6 +63,10 @@ describe('parseFullParam', () => {
     expect(parseFullParam('?full=loading')).toBe('loading')
   })
 
+  it('opens the nothing-more note for full=same', () => {
+    expect(parseFullParam('?full=same')).toBe('nothing-more')
+  })
+
   it('opens shown with a fixture that has prose and a TypeScript code block', () => {
     const state = parseFullParam('?full=shown')
     expect(state).toEqual({ html: expect.stringContaining('<pre><code class="language-ts">') })
