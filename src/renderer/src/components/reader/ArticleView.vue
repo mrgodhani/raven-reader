@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { AlertCircle, ArrowLeft, ExternalLink } from '@lucide/vue'
+import { AlertCircle, ArrowLeft, ExternalLink, Info } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import type { Article, Feed } from '@shared/types'
 import { errorMessage } from '@shared/errors'
@@ -34,6 +34,7 @@ const { t, locale, format } = useI18n()
 const fullArticle = useFullArticleStore()
 const loading = computed(() => fullArticle.stateFor(props.article.id) === 'loading')
 const fullError = computed(() => fullArticle.errorFor(props.article.id))
+const nothingMore = computed(() => fullArticle.stateFor(props.article.id) === 'nothing-more')
 const showFull = computed(() => fullArticle.showingFull(props.article))
 const sourceHtml = computed(() =>
   showFull.value
@@ -87,6 +88,25 @@ watch(
   },
   { flush: 'post' }
 )
+
+// The button is always on screen and the notice is not, so when a fetch ends without new text the
+// pane goes to the notice. Only for a fetch that just ended: opening an article with an older
+// notice leaves the pane where it is.
+const notice = ref<HTMLElement | null>(null)
+const NOTICE_ROOM = 16
+watch(
+  [() => props.article.id, () => fullArticle.stateFor(props.article.id)] as const,
+  ([id, state], [oldId, oldState]) => {
+    if (id !== oldId || oldState !== 'loading' || state === 'idle') return
+    const el = notice.value
+    const scroller = el && scrollerOf(el)
+    if (!el || !scroller) return
+    const offset = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top
+    if (offset < 0) scroller.scrollTop += offset - NOTICE_ROOM
+  },
+  { flush: 'post' }
+)
+
 const announcement = ref('')
 let colouring: AbortController | null = null
 let resizeWatch: ResizeObserver | null = null
@@ -142,7 +162,7 @@ async function retryFull(): Promise<void> {
   await nextTick()
   const target =
     document.querySelector<HTMLElement>('button[data-action="full-article"]') ?? skeleton.value
-  target?.focus()
+  target?.focus({ preventScroll: true })
 }
 
 const COPIED_MS = 1500
@@ -210,6 +230,14 @@ const leadImage = computed(() =>
     ? cover.value
     : undefined
 )
+// A picture smaller than the column shows at its own size, whole: stretched and cropped to fill the
+// lead image's shape, a feed's 150px thumbnail is a blur.
+const smallLead = ref(false)
+watch(leadImage, () => (smallLead.value = false))
+function sizeLead(event: Event): void {
+  const img = event.target as HTMLImageElement
+  if (!smallLead.value) smallLead.value = img.naturalWidth < img.clientWidth
+}
 const audioSrc = computed(() =>
   props.article.media?.kind === 'audio' ? resolveAsset(props.article.media.src) : undefined
 )
@@ -298,6 +326,50 @@ function onBodyClick(event: MouseEvent): void {
       </span>
     </p>
 
+    <p
+      v-if="fullError"
+      ref="notice"
+      class="mt-5 flex items-start gap-2 rounded-lg border border-border p-3 text-[13px] text-muted-foreground"
+      role="alert"
+    >
+      <AlertCircle class="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
+      <span>
+        {{ t('reader.article.fullFailed', { reason: t(errorMessage(fullError)) }) }}
+        <button
+          type="button"
+          class="ms-1 font-medium text-foreground underline underline-offset-2"
+          @click="retryFull"
+        >
+          {{ t('reader.article.tryAgain') }}
+        </button>
+        <button
+          type="button"
+          class="ms-2 font-medium text-foreground underline underline-offset-2"
+          @click="bridge().shell.openExternal(article.url)"
+        >
+          {{ t('list.menu.openInBrowser') }}
+        </button>
+      </span>
+    </p>
+    <p
+      v-else-if="nothingMore"
+      ref="notice"
+      class="mt-5 flex items-start gap-2 rounded-lg border border-border p-3 text-[13px] text-muted-foreground"
+      role="status"
+    >
+      <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      <span>
+        {{ t('reader.article.nothingMore') }}
+        <button
+          type="button"
+          class="ms-1 font-medium text-foreground underline underline-offset-2"
+          @click="bridge().shell.openExternal(article.url)"
+        >
+          {{ t('list.menu.openInBrowser') }}
+        </button>
+      </span>
+    </p>
+
     <SummaryBlock
       v-if="showSummary"
       :key="article.id"
@@ -340,7 +412,9 @@ function onBodyClick(event: MouseEvent): void {
         <img
           :src="leadImage"
           alt=""
-          class="aspect-[2/1] max-h-[320px] w-full rounded-md bg-muted object-cover"
+          class="max-h-[320px] rounded-md bg-muted"
+          :class="smallLead ? 'mx-auto max-w-full' : 'aspect-[2/1] w-full object-cover'"
+          @load="sizeLead"
         />
         <figcaption v-if="article.thumbnailCredit" class="mt-2 text-[12px] text-muted-foreground">
           {{ article.thumbnailCredit }}
@@ -383,30 +457,6 @@ function onBodyClick(event: MouseEvent): void {
         :style="{ width: w }"
       />
     </div>
-    <p
-      v-else-if="fullError"
-      class="mt-6 flex items-start gap-2 rounded-lg border border-border p-3 text-[13px] text-muted-foreground"
-      role="alert"
-    >
-      <AlertCircle class="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
-      <span>
-        {{ t('reader.article.fullFailed', { reason: t(errorMessage(fullError)) }) }}
-        <button
-          type="button"
-          class="ms-1 font-medium text-foreground underline underline-offset-2"
-          @click="retryFull"
-        >
-          {{ t('reader.article.tryAgain') }}
-        </button>
-        <button
-          type="button"
-          class="ms-2 font-medium text-foreground underline underline-offset-2"
-          @click="bridge().shell.openExternal(article.url)"
-        >
-          {{ t('list.menu.openInBrowser') }}
-        </button>
-      </span>
-    </p>
 
     <div class="mt-12 border-t border-border pt-5">
       <button

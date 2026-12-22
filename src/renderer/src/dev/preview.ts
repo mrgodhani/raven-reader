@@ -6,7 +6,8 @@
 // languages or a pseudo-locale for this session only (nothing is saved), e.g.
 // /?lang=ar-XB&theme=dark (en-XA is the long accented English).
 // With &select=<articleId>, &full=loading opens the article with its full-article fetch under way,
-// &full=shown shows a fixture of full text for this session, and &full=error opens a failed fetch
+// &full=shown shows a fixture of full text for this session, &full=same the note that the page has
+// no more text than the feed, and &full=error opens a failed fetch
 // with the error named by &fullerror=<code> (any error code except http; default no-article).
 // Nothing is fetched or saved for these.
 // &refresh=running shows the sidebar footer mid-refresh (12 of 40 feeds), &refresh=updated shows it
@@ -142,7 +143,7 @@ console.log(greeting)</code></pre>
 <p>This fixture is shown for this session only and is never saved.</p>`
 
 export type FullPreview =
-  'loading' | { html: string } | { code: Exclude<CodedError['code'], 'http'> }
+  'loading' | 'nothing-more' | { html: string } | { code: Exclude<CodedError['code'], 'http'> }
 
 /**
  * The full-article state asked for by &full=, or null. `fullerror` names an error code; `http`
@@ -153,6 +154,8 @@ export function parseFullParam(search: string): FullPreview | null {
   switch (params.get('full')) {
     case 'loading':
       return 'loading'
+    case 'same':
+      return 'nothing-more'
     case 'shown':
       return { html: PREVIEW_FULL_HTML }
     case 'error': {

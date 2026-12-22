@@ -650,6 +650,7 @@
       "checkFeedSettings": "Besleme ayarlarını denetle",
       "fetching": "Tam makale getiriliyor",
       "fullFailed": "Tam makale getirilemedi. {reason}",
+      "nothingMore": "Makalenin sayfasında bu beslemedekinden fazla metin yok.",
       "tryAgain": "Yeniden dene",
       "readOn": "Şurada oku: {host}",
       "copyCode": "Kodu kopyala",

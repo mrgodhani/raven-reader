@@ -621,6 +621,7 @@
       "checkFeedSettings": "檢查訂閱源設定",
       "fetching": "正在取得全文",
       "fullFailed": "無法取得全文。{reason}",
+      "nothingMore": "文章網頁的內文不比此訂閱源多。",
       "tryAgain": "重試",
       "readOn": "在 {host} 繼續閱讀",
       "copyCode": "拷貝程式碼",

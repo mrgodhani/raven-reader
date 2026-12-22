@@ -132,6 +132,27 @@ describe('the full-article store', () => {
     expect((await backend.get(id))?.contentHtml).toBe(article.contentHtml)
   })
 
+  it('keeps the feed text and saves nothing when the page has nothing more', async () => {
+    const [id] = await plainIds(1)
+    const article = await open(id)
+    const store = useFullArticleStore()
+    const done = store.request(article)
+    answer(article.url, { ok: true, html: null })
+    await done
+    await useLibraryStore().settled()
+
+    expect(store.stateFor(id)).toBe('nothing-more')
+    expect(store.errorFor(id)).toBeUndefined()
+    expect(store.showingFull(article)).toBe(false)
+    expect(store.fullHtmlFor(article)).toBeUndefined()
+    expect((await backend.get(id))?.fullContentHtml).toBeUndefined()
+
+    // Pressing again looks again: the page may have changed.
+    store.toggle(article)
+    expect(store.stateFor(id)).toBe('loading')
+    expect(fetchFullArticle).toHaveBeenCalledTimes(2)
+  })
+
   it('records the coded error on failure and saves nothing', async () => {
     const [id] = await plainIds(1)
     const article = await open(id)

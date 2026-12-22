@@ -679,6 +679,7 @@
       "checkFeedSettings": "Revisa la configuració del canal",
       "fetching": "Obtenint l’article complet",
       "fullFailed": "No s’ha pogut obtenir l’article complet. {reason}",
+      "nothingMore": "La pàgina de l’article no té més text que aquest canal.",
       "tryAgain": "Torna-ho a provar",
       "readOn": "Llegeix a {host}",
       "copyCode": "Copiar el codi",

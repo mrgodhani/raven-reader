@@ -45,7 +45,9 @@ async function extract(
   article = excerpt
 ): Promise<string> {
   const result = await fetchFullArticle(article, { fetchText: stub(served(html, extra)) })
-  if (!result.ok) throw new Error(`Expected an article, got ${JSON.stringify(result.error)}`)
+  if (!result.ok || result.html === null) {
+    throw new Error(`Expected an article, got ${JSON.stringify(result)}`)
+  }
   return result.html
 }
 
@@ -350,7 +352,120 @@ describe('fetchFullArticle: page furniture on real templates', () => {
     expect(text).not.toMatch(/[A-Z]+-MARKER|hours ago/)
     // The author’s name inside the story is the story’s own.
     expect(text.match(/Robin Vale/g)).toHaveLength(1)
+    expect(dom(html).querySelectorAll('img')).toHaveLength(1)
     expect(dom(html).querySelector('hr')).toBeNull()
+  })
+})
+
+describe('fetchFullArticle: the page’s main picture', () => {
+  const story = `<p>${'A long enough paragraph of article text, with commas, to be read. '.repeat(20)}</p>`
+  const withHero = (hero: string, inStory = ''): string =>
+    `<html><head><title>T</title><meta property="og:image" content="/i/hero.jpg?w=1200"></head>
+     <body>${hero}<div><article>${inStory}${story}</article></div></body></html>`
+
+  it('puts back the picture and caption the extraction dropped', async () => {
+    const hero =
+      '<div><figure><img src="/i/hero-1024x683.jpg" alt="A hull"><figcaption>By a gull</figcaption></figure></div>'
+    const root = dom(await extract(withHero(hero)))
+    const first = root.firstElementChild
+    expect(first?.nodeName).toBe('FIGURE')
+    expect(first?.querySelector('img')?.getAttribute('src')).toBe(
+      'https://example.com/i/hero-1024x683.jpg'
+    )
+    expect(first?.querySelector('img')?.getAttribute('alt')).toBe('A hull')
+    expect(first?.querySelector('figcaption')?.textContent).toBe('By a gull')
+    expect(root.querySelectorAll('img')).toHaveLength(1)
+  })
+
+  it('shows it once when the story already has it', async () => {
+    const root = dom(await extract(withHero('', '<figure><img src="/i/hero.jpg" alt=""></figure>')))
+    expect(root.querySelectorAll('img')).toHaveLength(1)
+  })
+
+  it('adds no picture the page only names, or shows in its menu, footer or as an icon', async () => {
+    for (const hero of [
+      '',
+      '<nav><img src="/i/hero.jpg"></nav>',
+      '<footer><img src="/i/hero.jpg"></footer>',
+      '<div><img src="/i/hero.jpg" width="48" height="48"></div>'
+    ]) {
+      expect(dom(await extract(withHero(hero))).querySelector('img')).toBeNull()
+    }
+  })
+
+  it('uses the page’s own address for a picture that loads late', async () => {
+    const hero = '<div><img src="data:image/gif;base64,R0lG" data-src="/i/hero.jpg" alt=""></div>'
+    const img = dom(await extract(withHero(hero))).querySelector('img')
+    expect(img?.getAttribute('src')).toBe('https://example.com/i/hero.jpg?w=1200')
+  })
+})
+
+describe('fetchFullArticle: against the feed’s own text', () => {
+  const sentence = (n: number): string =>
+    `Sentence number ${n} says that boat ${n * 7} sailed past marker ${n * 13} before noon.`
+  const paras = (from: number, to: number): string =>
+    Array.from(
+      { length: to - from },
+      (_, i) => `<p>${sentence(from + i)} ${sentence(from + i + 500)}</p>`
+    ).join('')
+  const pageOf = (body: string): string =>
+    `<html><head><title>T</title></head><body><article>${body}</article></body></html>`
+  const read = (body: string, contentHtml: string) =>
+    fetchFullArticle({ url: PAGE_URL, contentHtml }, { fetchText: stub(served(pageOf(body))) })
+
+  it('says there is nothing more when the feed already has the page’s text', async () => {
+    expect(await read(paras(0, 20), paras(0, 20))).toEqual({ ok: true, html: null })
+  })
+
+  it('is not misled by the related links and footer a feed adds', async () => {
+    const extras =
+      '<aside><p>More on boats</p><ul><li><a href="/a/">A long headline about another boat entirely</a></li></ul></aside>' +
+      '<p>The post <a href="https://example.com/blog/2026/post.html">T</a> first appeared on <a href="https://example.com">Example</a>.</p>'
+    expect(await read(paras(0, 20), paras(0, 20) + extras)).toEqual({ ok: true, html: null })
+  })
+
+  it('counts a deck or a caption as nothing more', async () => {
+    const deck = '<p>A short standfirst about fifteen boats.</p>'
+    expect(await read(deck + paras(0, 20), paras(0, 20))).toEqual({ ok: true, html: null })
+  })
+
+  it('compares text written without spaces', async () => {
+    const story = (n: number): string =>
+      `<p>${Array.from({ length: n }, (_, i) => `港の${i}番目の船は、正午までに${i * 7}番の浮標を通り過ぎた。`).join('')}</p>`
+    expect(await read(story(40), story(40))).toEqual({ ok: true, html: null })
+    expect((await read(story(80), story(20))) as { html: string }).toHaveProperty(
+      'html',
+      expect.any(String)
+    )
+  })
+
+  it('shows the page when it has a section the feed left out, however long the story', async () => {
+    const section =
+      '<h2>What the harbour master says</h2>' +
+      '<p>Nobody asked the harbour master, who keeps a ledger in pencil and has opinions about all of it. The tide tables are wrong by a quarter of an hour, she says, and have been since the new breakwater went in.</p>' +
+      '<p>Her own corrections are taped inside the office window, where visiting skippers copy them on to the backs of envelopes. She would rather they bought a chart, but a chart cannot tell you which mooring drags in a westerly.</p>' +
+      '<p>Asked whether the lab will change anything, she looks at the water for a while, then goes back to sharpening her pencil and mentions rain.</p>'
+    const result = await read(paras(0, 200) + section, paras(0, 200))
+    expect(result.ok && result.html).toContain('sharpening her pencil')
+  })
+
+  it('shows the page when it has pictures the feed left out', async () => {
+    const pictures =
+      '<figure><img src="/i/a.jpg" alt=""></figure><figure><img src="/i/b.jpg" alt=""></figure>'
+    const result = await read(paras(0, 10) + pictures + paras(10, 20), paras(0, 20))
+    expect(result.ok && result.html).toContain('/i/b.jpg')
+  })
+
+  it('takes a page a little shorter than the feed when its text is new', async () => {
+    const result = await read(paras(100, 118), paras(0, 20))
+    expect(result.ok && result.html).toContain(sentence(100))
+  })
+
+  it('still refuses a page with much less text than the feed', async () => {
+    expect(await read(paras(100, 105), paras(0, 20))).toEqual({
+      ok: false,
+      error: { code: 'no-article' }
+    })
   })
 })
 

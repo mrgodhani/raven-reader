@@ -5,6 +5,8 @@
 // Losing part of a story is worse than keeping some furniture, so each rule needs clear evidence:
 // a role or element that is never prose, or two independent signs that agree.
 
+import { bodyShowsImage, imageIdentity } from './leadImage'
+
 /** Text this long is the story, not a label, a byline or a card's headline. */
 const PROSE = 80
 const CARD_TEXT = 200
@@ -177,4 +179,41 @@ export function tidyExtract(root: Element, authors: readonly string[]): void {
   }
   trimEnd(root, 'firstElementChild')
   trimEnd(root, 'lastElementChild')
+}
+
+/** A picture this small on the page is an icon, whatever the page says about it. */
+const MIN_MAIN_IMAGE = 300
+
+/**
+ * The page's main picture, with its caption: the one its metadata names, when the page also shows
+ * it outside its menus. A copy, taken before the page is cut down. Null when there is none.
+ */
+export function mainFigure(doc: Document, base: string): Element | null {
+  const named = doc
+    .querySelector('meta[property="og:image"], meta[name="og:image"], meta[name="twitter:image"]')
+    ?.getAttribute('content')
+  const target = named && imageIdentity(named, base)
+  if (!target) return null
+  for (const img of doc.body.querySelectorAll('img')) {
+    if (img.closest('nav, footer, aside, dialog')) continue
+    const width = Number(img.getAttribute('width') ?? '')
+    if (width > 0 && width < MIN_MAIN_IMAGE) continue
+    if (!bodyShowsImage(img.outerHTML, named, base)) continue
+    const around = img.closest('figure')
+    if (around && around.querySelectorAll('img').length === 1) {
+      return withSource(around.cloneNode(true) as Element, named)
+    }
+    const figure = doc.createElement('figure')
+    figure.append((img.closest('picture') ?? img).cloneNode(true))
+    return withSource(figure, named)
+  }
+  return null
+}
+
+// A picture that loads late has a placeholder for an address until the page's script runs.
+function withSource(figure: Element, address: string): Element {
+  const img = figure.querySelector('img')
+  const src = img?.getAttribute('src') ?? ''
+  if (img && (!src || /^data:/i.test(src))) img.setAttribute('src', address)
+  return figure
 }

@@ -621,6 +621,7 @@
       "checkFeedSettings": "检查订阅源设置",
       "fetching": "正在获取全文",
       "fullFailed": "无法获取全文。{reason}",
+      "nothingMore": "文章网页的正文不比此订阅源多。",
       "tryAgain": "重试",
       "readOn": "在 {host} 继续阅读",
       "copyCode": "复制代码",

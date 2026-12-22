@@ -679,6 +679,7 @@
       "checkFeedSettings": "Vérifier les paramètres du flux",
       "fetching": "Récupération de l’article complet",
       "fullFailed": "Impossible de récupérer l’article complet. {reason}",
+      "nothingMore": "La page de l’article ne contient pas plus de texte que ce flux.",
       "tryAgain": "Réessayer",
       "readOn": "Lire sur {host}",
       "copyCode": "Copier le code",

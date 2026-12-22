@@ -59,7 +59,20 @@ function guardSrcset(node: Element): void {
   else node.setAttribute('srcset', kept.map((c) => `${c.url} ${c.descriptor}`.trim()).join(', '))
 }
 
+// A picture keeps the size it gives itself, in pixels, so a feed's 150px thumbnail isn't stretched
+// across the column. A size on anything else is page layout, and would push tables off the column.
+function guardSize(node: Element): void {
+  for (const name of ['width', 'height']) {
+    const value = node.getAttribute(name)
+    if (value === null) continue
+    if (node.nodeName.toLowerCase() !== 'img' || !/^\d{1,5}$/.test(value)) {
+      node.removeAttribute(name)
+    }
+  }
+}
+
 function afterAttributes(node: Element): void {
+  guardSize(node)
   markDirection(node)
   guardSrcset(node)
   guardLanguageHint(node)
@@ -73,8 +86,9 @@ export function sanitizeArticleHtml(html: string): string {
       USE_PROFILES: { html: true },
       // The URL pattern below is tested against every attribute DOMPurify doesn't know to be
       // URL-free, which would strip `dir="rtl"` and `lang="ar"` as "not a URL". A direction or
-      // language the feed itself set is content, so these two are marked safe to keep.
-      ADD_URI_SAFE_ATTR: ['dir', 'lang'],
+      // language the feed itself set is content, so these two are marked safe to keep. So are
+      // sizes, which `guardSize` then checks.
+      ADD_URI_SAFE_ATTR: ['dir', 'lang', 'width', 'height'],
       FORBID_TAGS: [
         'style',
         'iframe',
