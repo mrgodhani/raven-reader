@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { Readability } from '@mozilla/readability'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { FetchOptions, FetchResult } from '@shared/types'
+import type { Article, FetchOptions, FetchResult } from '@shared/types'
 import { MAX_FULL_ARTICLE, fetchFullArticle } from './fullArticle'
 
 const pages = import.meta.glob<string>('./__fixtures__/pages/*.html', {
@@ -34,7 +34,10 @@ function stub(result: FetchResult | (() => Promise<FetchResult>)) {
   )
 }
 
-const excerpt = { url: PAGE_URL, contentHtml: '<p>A short excerpt.</p>' }
+const excerpt: Pick<Article, 'url' | 'contentHtml' | 'author'> = {
+  url: PAGE_URL,
+  contentHtml: '<p>A short excerpt.</p>'
+}
 
 async function extract(
   html: string,
@@ -328,6 +331,26 @@ describe('fetchFullArticle: page fixtures', () => {
     expect(root.querySelector('a')?.getAttribute('href')).toBe(
       'https://example.com/blog/about.html'
     )
+  })
+})
+
+describe('fetchFullArticle: page furniture on real templates', () => {
+  it('leaves out the kicker, its tooltip, the topic links and the photo viewer', async () => {
+    const text = words(await extract(page('kicker-topics')))
+    expect(text).toContain('one very determined inland lake')
+    expect(text).toContain('sailing whatever they have made across the bay')
+    expect(text).not.toMatch(/[A-Z]+-MARKER/)
+  })
+
+  it('leaves out the repeated byline and the grid of other stories', async () => {
+    const html = await extract(page('byline-latest'), {}, { ...excerpt, author: 'Robin Vale' })
+    const text = words(html)
+    expect(text).toContain('Bread may be getting cheaper')
+    expect(text).toContain('a secret about the coming winter')
+    expect(text).not.toMatch(/[A-Z]+-MARKER|hours ago/)
+    // The author’s name inside the story is the story’s own.
+    expect(text.match(/Robin Vale/g)).toHaveLength(1)
+    expect(dom(html).querySelector('hr')).toBeNull()
   })
 })
 

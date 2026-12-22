@@ -9,6 +9,7 @@ import { isSafeExternalUrl } from '@shared/url'
 import { bridge } from './bridge/port'
 import type { Fetcher } from './discovery'
 import { readCodeHints } from './codeHints'
+import { removeFurniture, tidyExtract } from './pageFurniture'
 import { sanitizeArticleHtml } from './sanitize'
 import { mapSrcsetUrls } from './srcset'
 
@@ -89,22 +90,24 @@ function isPage(contentType: string, body: string): boolean {
 }
 
 // The page's readable body, sanitised, or null when Readability finds none.
-function extract(html: string, pageUrl: string): string | null {
+function extract(html: string, pageUrl: string, author: string | undefined): string | null {
   const doc = parseHtml(html)
   const base = baseAddress(doc, pageUrl)
   setBase(doc, base)
   // Readability drops classes, where most language hints live, so they're read first.
   readCodeHints(doc)
-  const content = new Readability<Element>(doc, { serializer: (node) => node as Element }).parse()
-    ?.content
+  removeFurniture(doc, pageUrl)
+  const read = new Readability<Element>(doc, { serializer: (node) => node as Element }).parse()
+  const content = read?.content
   if (!content) return null
+  tidyExtract(content, [author ?? '', read.byline ?? ''])
   absolutise(content, base)
   return sanitizeArticleHtml(content.innerHTML)
 }
 
 /** Fetches an article's page and returns its readable body, sanitised and with absolute addresses. */
 export async function fetchFullArticle(
-  article: Pick<Article, 'url' | 'contentHtml'>,
+  article: Pick<Article, 'url' | 'contentHtml' | 'author'>,
   deps: { fetchText: Fetcher } = {
     // Asked at call time, so a preview or test that swaps the bridge is heard.
     fetchText: (url, options) => bridge().net.fetchText(url, options)
@@ -123,7 +126,7 @@ export async function fetchFullArticle(
     if (!isPage(res.contentType, res.body)) return fail({ code: 'not-a-page' })
 
     const pageUrl = isSafeExternalUrl(res.url) ? res.url : article.url
-    const html = extract(res.body, pageUrl)
+    const html = extract(res.body, pageUrl, article.author)
     const length = html === null ? 0 : textLength(html)
     if (html === null || length < MIN_TEXT || length < textLength(article.contentHtml)) {
       // A cut-off page may simply have lost its article to the size cap.
