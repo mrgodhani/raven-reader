@@ -91,6 +91,8 @@
   "productName": "Raven Reader",
   "overrides": {
     "tar": "^8.1.2",
+    "plist": "^5.2.2",
+    "semver@~7.7.3": "^7.8.6",
     "@esbuild-kit/core-utils": {
       "esbuild": "^0.25.12"
     },
