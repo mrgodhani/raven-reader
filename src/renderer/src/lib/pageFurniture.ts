@@ -5,7 +5,7 @@
 // Losing part of a story is worse than keeping some furniture, so each rule needs clear evidence:
 // a role or element that is never prose, or two independent signs that agree.
 
-import { bodyShowsImage, imageIdentity } from './leadImage'
+import { bodyShowsImage, imageIdentity, imageSources } from './leadImage'
 
 /** Text this long is the story, not a label, a byline or a card's headline. */
 const PROSE = 80
@@ -105,6 +105,66 @@ function removeStoryGrids(doc: Document, page: URL): void {
   }
 }
 
+/** A sign-up is a heading, a line or two and its small print. */
+const SIGN_UP_TEXT = 600
+const SMALL_PRINT = 'a[href*="privacy" i], a[href*="terms" i]'
+
+const isPageRoot = (el: Element): boolean => /^(?:body|main|article)$/i.test(el.nodeName)
+
+// Whether a block of the story's own prose sits in `el`, outside `except`. A form's terms aren't.
+const hasProse = (el: Element, except?: Element): boolean =>
+  [...el.querySelectorAll('p, div')].some(
+    (block) =>
+      !except?.contains(block) &&
+      textOf(block).length >= PROSE &&
+      !block.querySelector('p, div') &&
+      !block.querySelector(SMALL_PRINT)
+  )
+
+// A newsletter sign-up: the field for an address, and the heading and line that go with it.
+function removeSignUps(doc: Document): void {
+  for (const field of doc.body.querySelectorAll('input[type="email"]')) {
+    if (!field.isConnected) continue
+    const form = field.closest('form')
+    // Some sites wrap the whole page in one form.
+    let block: Element =
+      form && textOf(form).length <= SIGN_UP_TEXT && !hasProse(form) ? form : field
+    for (let p = block.parentElement; p && !isPageRoot(p); p = p.parentElement) {
+      if (
+        textOf(p).length > SIGN_UP_TEXT ||
+        p.querySelector('h1, figure, video, audio, iframe') ||
+        hasProse(p, block)
+      )
+        break
+      block = p
+    }
+    block.remove()
+  }
+}
+
+const POPUP_BUTTON = '[role="button"][aria-haspopup], button[aria-haspopup]'
+
+// A list in which every item is a button that opens a menu, such as topics to follow, and the line
+// that introduces it. A word in a sentence can open a popup too, so only whole lists count.
+function removeButtonLists(doc: Document): void {
+  for (const list of doc.body.querySelectorAll('ul, ol')) {
+    const items = [...list.children]
+    const allButtons =
+      items.length > 0 &&
+      items.every((item) => {
+        const button = item.querySelector(POPUP_BUTTON)
+        return button !== null && !hasProse(item, button)
+      })
+    if (!allButtons) continue
+    const around = list.parentElement
+    const label = around ? textOf(around).length - textOf(list).length : 0
+    const alone =
+      around && !isPageRoot(around) && label <= CARD_TEXT && !around.querySelector('p, img, h1')
+    if (alone) around.remove()
+    else list.remove()
+  }
+}
+
 /** Removes what is never part of the story from a parsed page, before Readability reads it. */
 export function removeFurniture(doc: Document, pageUrl: string): void {
   for (const el of doc.querySelectorAll(NEVER_PROSE)) {
@@ -115,6 +175,8 @@ export function removeFurniture(doc: Document, pageUrl: string): void {
       details.remove()
     }
   }
+  removeSignUps(doc)
+  removeButtonLists(doc)
   if (URL.canParse(pageUrl)) removeStoryGrids(doc, new URL(pageUrl))
 }
 
@@ -154,28 +216,159 @@ function trimEnd(root: Element, end: 'firstElementChild' | 'lastElementChild'): 
   }
 }
 
+/** A picture this small, by its own account, is a portrait or an icon. */
+const SMALL_PICTURE = 120
+/** How far into the story an author's card can come: after a standfirst, not after a section. */
+const OPENING = 600
+const CARD_BIO = 600
+// Asked of a decoded address.
+const NAMES_PORTRAIT =
+  /(?:^|[^a-z])(?:avatars?|gravatar|authors?|profiles?|headshots?|bylines?)(?:[^a-z]|$)/i
+
+const plain = (s: string): string =>
+  s
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^by\s+/i, '')
+    .toLowerCase()
+
+function decoded(address: string): string {
+  try {
+    return decodeURIComponent(address)
+  } catch {
+    return address
+  }
+}
+
+function isSmall(img: Element): boolean {
+  const own = Number(img.getAttribute('width'))
+  if (own > 0) return own <= SMALL_PICTURE
+  return imageSources(img).some((source) => {
+    const asked = /[?&](?:w|width|s|size)=(\d+)(?:&|$)/i.exec(source)?.[1]
+    return asked !== undefined && Number(asked) <= SMALL_PICTURE
+  })
+}
+
+// The author's portrait, and the byline and biography beside it, above the story. Two signs: the
+// picture is small, and it carries the author's name or an address that says it is a portrait.
+function removeAuthorCards(root: Element, names: ReadonlySet<string>): void {
+  const nameWords = [...names].flatMap((name) => name.split(' ')).filter((w) => w.length > 2)
+  const isBio = (text: string): boolean => {
+    const words = new Set(text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])
+    // Readability can drop the name a biography starts with, leaving "is a reporter who…".
+    return nameWords.some((w) => words.has(w)) || /^\p{Ll}/u.test(text)
+  }
+  for (const img of root.querySelectorAll('img')) {
+    const before = root.ownerDocument.createRange()
+    before.setStart(root, 0)
+    before.setEndBefore(img)
+    if (textOf(before.cloneContents()).length > OPENING) return
+    const named = names.has(plain(img.getAttribute('alt') ?? ''))
+    if (!isSmall(img) || !(named || imageSources(img).some((s) => NAMES_PORTRAIT.test(decoded(s)))))
+      continue
+    let card: Element = img.closest('picture') ?? img
+    for (let p = card.parentElement; p && p !== root; p = p.parentElement) {
+      const text = textOf(p)
+      const paragraphs = [...p.querySelectorAll('p')].map(textOf).filter((t) => t.length >= PROSE)
+      if (text.length > CARD_BIO || p.querySelectorAll('img').length > 1) break
+      if (p.querySelector('h1, h2, h3, h4, h5, h6')) break
+      if (paragraphs.length > 1 || !paragraphs.every(isBio)) break
+      if (paragraphs.length === 0 && text.length >= PROSE) break
+      card = p
+    }
+    prune(card, root)
+  }
+}
+
+/** "By" with the author's name run on, or with nothing after it once Readability took the name. */
+const isByline = (text: string, names: ReadonlySet<string>): boolean =>
+  names.has(plain(text)) || /^by:?$/i.test(text) || names.has(plain(text.replace(/^by/i, '')))
+
+/** A standfirst can be shorter than a paragraph; a line this short may be said twice on purpose. */
+const STANDFIRST = 40
+
+const DAY = 24 * 60 * 60 * 1000
+/** Room for "Published on" in any language, not for a sentence. */
+const DATE_LABEL = 24
+
+// A line that only gives the date the article was published, which Raven shows itself.
+function isOwnDate(el: Element, names: ReadonlySet<string>, published: number): boolean {
+  const times = el.matches('time') ? [el] : [...el.querySelectorAll('time')]
+  if (times.length === 0) return false
+  // A time inside a sentence is the sentence's.
+  if (el.matches('time, span')) {
+    const parent = el.parentElement
+    const loose = parent && [...parent.childNodes].some((n) => n.nodeType === 3 && textOf(n))
+    if (parent?.matches('p, li') && loose) return false
+  }
+  const own = times.every((time) => {
+    const at = Date.parse(time.getAttribute('datetime') ?? textOf(time))
+    return Math.abs(at - published) <= DAY
+  })
+  if (!own) return false
+  let rest = textOf(el).toLowerCase()
+  for (const known of [...times.map((t) => textOf(t).toLowerCase()), ...names]) {
+    rest = rest.replace(known, '')
+  }
+  return rest.trim().length <= DATE_LABEL
+}
+
+export interface PageFacts {
+  /** When the article was published, as an ISO date. */
+  published?: string
+}
+
 /**
- * Tidies the extracted story in place: before its first real paragraph, the byline and date Raven
- * shows itself and rows of category links; at either end, empty blocks and rules.
+ * Tidies the extracted story in place: before its first real paragraph, the author's card, byline
+ * and date Raven shows itself, a standfirst given twice and rows of category links; at either end,
+ * empty blocks and rules.
  */
-export function tidyExtract(root: Element, authors: readonly string[]): void {
-  const plain = (s: string): string =>
-    s
-      .replace(/\s+/g, ' ')
-      .trim()
-      .replace(/^by\s+/i, '')
-      .toLowerCase()
+export function tidyExtract(
+  root: Element,
+  authors: readonly string[],
+  { published = '' }: PageFacts = {}
+): void {
   const names = new Set(authors.map(plain).filter(Boolean))
-  for (const el of root.querySelectorAll('p, div, span, header, address, time, ul')) {
+  const publishedAt = Date.parse(published)
+  removeAuthorCards(root, names)
+  const blocks = [...root.querySelectorAll('p, div, span, header, address, time, ul')]
+  const isLeaf = (el: Element): boolean => !el.querySelector('p, div, header, ul')
+  // The same words in the next block that isn't a label: a standfirst for phones and for desktops.
+  // Side by side they are the story's own, as a refrain is.
+  const saidAgain = (el: Element, text: string): boolean => {
+    const next = blocks
+      .slice(blocks.indexOf(el) + 1)
+      .find((b) => !el.contains(b) && isLeaf(b) && textOf(b).length >= STANDFIRST)
+    return next !== undefined && textOf(next) === text && next.parentElement !== el.parentElement
+  }
+  let standfirst: string | null = null
+  for (const el of blocks) {
     if (!root.contains(el)) continue
     const text = textOf(el)
+    if (text.length >= STANDFIRST && isLeaf(el)) {
+      if (standfirst === text) {
+        prune(el, root)
+        continue
+      }
+      if (standfirst === null && saidAgain(el, text)) {
+        standfirst = text
+        continue
+      }
+    }
     if (text.length >= PROSE) {
       // A long wrapper holds the opening; a long block with no blocks in it is the opening.
-      if (el.querySelector('p, div, header, ul')) continue
-      break
+      if (isLeaf(el)) break
+      continue
     }
     if (!text || el.querySelector(MEDIA)) continue
-    if (names.has(plain(text)) || RELATIVE_DATE.test(text) || isTagRow(el)) prune(el, root)
+    if (
+      isByline(text, names) ||
+      RELATIVE_DATE.test(text) ||
+      isTagRow(el) ||
+      isOwnDate(el, names, publishedAt)
+    ) {
+      prune(el, root)
+    }
   }
   trimEnd(root, 'firstElementChild')
   trimEnd(root, 'lastElementChild')

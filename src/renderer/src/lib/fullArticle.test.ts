@@ -34,7 +34,8 @@ function stub(result: FetchResult | (() => Promise<FetchResult>)) {
   )
 }
 
-const excerpt: Pick<Article, 'url' | 'contentHtml' | 'author'> = {
+const excerpt: Pick<Article, 'url' | 'contentHtml' | 'author'> &
+  Partial<Pick<Article, 'publishedAt'>> = {
   url: PAGE_URL,
   contentHtml: '<p>A short excerpt.</p>'
 }
@@ -354,6 +355,26 @@ describe('fetchFullArticle: page furniture on real templates', () => {
     expect(text.match(/Robin Vale/g)).toHaveLength(1)
     expect(dom(html).querySelectorAll('img')).toHaveLength(1)
     expect(dom(html).querySelector('hr')).toBeNull()
+  })
+})
+
+describe('fetchFullArticle: a page made for phones and desktops at once', () => {
+  it('shows each picture once, without the author’s card, date or follow buttons', async () => {
+    const html = await extract(
+      page('twin-pictures'),
+      {},
+      { ...excerpt, author: 'Robin Vale', publishedAt: '2026-12-22T15:19:00Z' }
+    )
+    const sources = [...dom(html).querySelectorAll('img')].map((img) => img.getAttribute('src'))
+    expect(sources).toEqual([
+      'https://example.com/i/harbour.jpg?crop=0%2C0%2C100%2C100&w=2400',
+      'https://example.com/i/winch.jpg?crop=0%2C0%2C100%2C100&w=2400'
+    ])
+    const text = words(html)
+    expect(text.match(/promises made about the breakwater/g)).toHaveLength(1)
+    expect(text).toContain('The winch costs')
+    expect(text).toContain('back before the tide turned')
+    expect(text).not.toMatch(/[A-Z]+-MARKER|Robin Vale|Dec 22/)
   })
 })
 
