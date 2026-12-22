@@ -257,6 +257,20 @@
   margin-top: 1.05em;
 }
 /*
+ * The same space inside wrappers: a fetched page's story arrives two to four elements deep. A div
+ * counts only when it holds paragraphs, because some feeds write each line as a div of its own.
+ * `:where` keeps this as weak as the rule above, so headings, lists and code keep their own space.
+ */
+.article-body
+  :where(
+    :where(div, section, article, main, header, blockquote, details)
+      > *
+      + :where(p, ul, ol, dl, blockquote, section, article, details, h4, h5, h6, div:has(p))
+  ),
+.article-body :where(li > p + p) {
+  margin-top: 1.05em;
+}
+/*
  * Blocks that are heavier than a line of prose (figures, code, tables, embeds) get more room
  * than a paragraph does, above and below. Vertical margins collapse, so the larger one wins
  * against a neighbour's 1.05em. They match anywhere in the body: feeds wrap them in div or
