@@ -11,9 +11,13 @@ const cleaned = (body: string): HTMLElement => {
   return doc.body
 }
 
-const tidied = (body: string, authors: string[] = []): HTMLElement => {
+const tidied = (
+  body: string,
+  authors: string[] = [],
+  facts: Parameters<typeof tidyExtract>[2] = {}
+): HTMLElement => {
   const doc = parse(body)
-  tidyExtract(doc.body, authors)
+  tidyExtract(doc.body, authors, facts)
   return doc.body
 }
 
@@ -92,6 +96,154 @@ describe('removeFurniture', () => {
     )
     expect(body.textContent).toContain('ordinary prose')
     expect(body.querySelectorAll('img')).toHaveLength(0)
+  })
+})
+
+describe('removeFurniture: forms and follow buttons', () => {
+  const signup =
+    '<div><div><h2>Harbour Weekly</h2><p>Fresh news every day</p></div><form><label>Email (required)</label><input type="email"></form></div>'
+
+  it('drops a newsletter sign-up with its heading', () => {
+    const body = cleaned(`<article>${PROSE}${signup}${PROSE}</article>`)
+    expect(body.textContent).not.toMatch(/Harbour Weekly|Fresh news|Email/)
+    expect(body.querySelectorAll('p')).toHaveLength(2)
+  })
+
+  it('drops the sign-up’s small print with it', () => {
+    const terms =
+      '<div>By providing your information, you agree to our <a href="/terms-of-use">Terms</a> and <a href="/privacy-policy">Privacy Policy</a>.</div>'
+    const body = cleaned(
+      `${PROSE}<form><h2>Harbour Weekly</h2><input type="email"><div>${terms}</div></form>`
+    )
+    expect(body.textContent).not.toMatch(/Harbour Weekly|agree/)
+    expect(body.textContent).toContain('ordinary prose')
+  })
+
+  it('keeps a story inside a form that wraps the whole page', () => {
+    const body = cleaned(`<form><article>${PROSE.repeat(8)}</article>${signup}</form>`)
+    expect(body.querySelectorAll('article p')).toHaveLength(8)
+    expect(body.textContent).not.toContain('Harbour Weekly')
+  })
+
+  it('keeps a photo or video that shares a block with a sign-up', () => {
+    for (const media of ['<figure><img src="/a.jpg"></figure>', '<iframe src="/v"></iframe>']) {
+      const body = cleaned(`<div><div>${media}</div>${signup}</div>${PROSE}`)
+      expect(body.querySelector('img, iframe')).not.toBeNull()
+      expect(body.textContent).not.toContain('Harbour Weekly')
+    }
+  })
+
+  it('keeps a short story that shares a block with a sign-up', () => {
+    const body = cleaned(`<div>${PROSE}<form><input type="email"></form></div>`)
+    expect(body.textContent).toContain('ordinary prose')
+  })
+
+  const follow = (name: string): string =>
+    `<li><span role="button" aria-haspopup="true">${name}</span></li>`
+
+  it('drops a list of follow buttons with the line that introduces it', () => {
+    const body = cleaned(
+      `${PROSE}<div><span>Follow topics from this story.</span><ul>${follow('Boats')}${follow('Robin Vale')}</ul></div>`
+    )
+    expect(body.textContent).not.toMatch(/Follow|Boats|Robin/)
+    expect(body.textContent).toContain('ordinary prose')
+  })
+
+  it('keeps a word in the story that opens a popup, and a list that is not all buttons', () => {
+    const body = cleaned(
+      `<p>The <span role="button" aria-haspopup="true">bilge</span> filled.</p><ul>${follow('One')}<li>Two</li></ul>`
+    )
+    expect(body.textContent).toContain('The bilge filled.')
+    expect(body.textContent).toContain('Two')
+  })
+})
+
+describe('tidyExtract: the author’s card', () => {
+  const avatar =
+    '<p><a href="/u"><img src="/people/rv.jpg?w=96" width="36" alt="Robin Vale"></a></p>'
+  const bio =
+    '<div><p>Robin Vale is a senior correspondent who has covered harbours, ferries and the people who run them since 2009.</p></div>'
+
+  it('drops a portrait and the biography beside it', () => {
+    const body = tidied(
+      `<figure><img src="/a.jpg"></figure><div><div>${avatar}${bio}</div>${PROSE}${PROSE}</div>`,
+      ['Robin Vale']
+    )
+    expect(body.querySelectorAll('img')).toHaveLength(1)
+    expect(body.textContent).not.toContain('Robin Vale')
+    expect(body.querySelectorAll('p')).toHaveLength(2)
+  })
+
+  it('drops only the portrait when the text beside it is the story', () => {
+    const body = tidied(`<div>${avatar}${PROSE}</div><p>And then it ended.</p>`, ['Robin Vale'])
+    expect(body.querySelector('img')).toBeNull()
+    expect(body.querySelectorAll('p')).toHaveLength(2)
+  })
+
+  it('knows a portrait by its address when the feed names no author', () => {
+    for (const src of ['/uploads/author-photos/9.jpg', '/up%2Fauthors%2F9.jpg']) {
+      const body = tidied(`<p><img src="${src}" width="48"></p>${PROSE}`)
+      expect(body.querySelector('img')).toBeNull()
+    }
+  })
+
+  it.each([
+    ['a small picture with no sign of an author', '<p><img src="/i/key.png" width="48"></p>'],
+    ['a large portrait', '<p><img src="/people/rv.jpg" width="900" alt="Robin Vale"></p>'],
+    ['a portrait of no stated size', '<p><img src="/people/rv.jpg" alt="Robin Vale"></p>']
+  ])('keeps %s', (_, html) => {
+    expect(tidied(html + PROSE, ['Robin Vale']).querySelector('img')).not.toBeNull()
+  })
+
+  it('keeps a portrait further into the story', () => {
+    const body = tidied(PROSE.repeat(8) + avatar, ['Robin Vale'])
+    expect(body.querySelector('img')).not.toBeNull()
+  })
+})
+
+describe('tidyExtract: the date and the standfirst', () => {
+  const published = '2026-12-22T15:19:00Z'
+  const deck =
+    '<p>Harbour masters say the promises made about the new breakwater were empty ones from the start.</p>'
+
+  it.each([
+    '<p><time datetime="2026-12-22T15:19:00Z">Dec 22, 2026, 3:19 PM UTC</time></p>',
+    '<p><time>December 22, 2026</time> by <a href="/u">Robin Vale</a></p>',
+    '<p><span>Veröffentlicht am</span> <time datetime="2026-12-22">22. Dezember</time></p>'
+  ])('drops the article’s own date: %s', (html) => {
+    expect(tidied(html + PROSE, ['Robin Vale'], { published }).querySelector('time')).toBeNull()
+  })
+
+  it.each([
+    '<p><time datetime="2027-03-01">1 March 2027</time></p>',
+    '<p>Doors open for the regatta, and the long queue forms, at <time datetime="2026-12-22">noon</time></p>'
+  ])('keeps a date that is news: %s', (html) => {
+    expect(tidied(html + PROSE, [], { published }).querySelector('time')).not.toBeNull()
+  })
+
+  it('shows a standfirst once when the page repeats it, and still drops the byline after it', () => {
+    const body = tidied(`<div>${deck}</div><div>${deck}<p>By Robin Vale</p></div>${PROSE}`, [
+      'Robin Vale'
+    ])
+    expect(body.querySelectorAll('p')).toHaveLength(2)
+    expect(body.textContent).not.toContain('Robin Vale')
+  })
+
+  it('shows a short standfirst once too', () => {
+    const short = '<p>The promises made about the breakwater were empty ones.</p>'
+    const body = tidied(`<div>${short}</div><div>${short}</div>${PROSE}`)
+    expect(body.querySelectorAll('p')).toHaveLength(2)
+  })
+
+  it.each([
+    ['with the name run on', '<p><span>by</span><span>Robin Vale</span></p>'],
+    ['whose name is gone', '<p><span>by<span></span></span></p>']
+  ])('drops a byline %s', (_, html) => {
+    expect(tidied(html + PROSE, ['Robin Vale']).querySelectorAll('p')).toHaveLength(1)
+  })
+
+  it('keeps a line the story itself repeats', () => {
+    expect(tidied(PROSE + deck + deck).querySelectorAll('p')).toHaveLength(3)
   })
 })
 

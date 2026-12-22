@@ -31,7 +31,7 @@ describe('bodyShowsImage', () => {
     ).toBe(true)
     expect(
       bodyShowsImage(
-        '<img srcset="https://img.example/p/lead.jpg 2x, https://img.example/s.jpg 1x">',
+        '<img srcset="https://img.example/w_9,c_fit/p/lead.jpg 2x, https://img.example/s.jpg 1x">',
         cover,
         base
       )
@@ -41,7 +41,14 @@ describe('bodyShowsImage', () => {
     ['a WordPress size', 'p/lead-150x150.webp', 'p/lead.webp'],
     ['two sizes of one picture', 'p/lead-150x150.jpg', 'p/lead-1024x683.jpg'],
     ['WordPress’s scaled copy', 'p/lead-150x150.jpg', 'p/lead-scaled.jpg'],
-    ['a converted copy', 'p/lead-300x200.jpg.webp', 'p/lead.jpg']
+    ['a converted copy', 'p/lead-300x200.jpg.webp', 'p/lead.jpg'],
+    ['a size in the path', 'p/w_400,c_limit/lead.jpg', 'p/w_1600,c_limit/lead.jpg'],
+    ['a shape and an escaped size', 'p/16:9/w_9,c_limit/lead.gif', 'p/1:1/w_99%2Cc_limit/lead.gif'],
+    ['a size folder', 'p/1200x800/lead.jpg', 'p/640x480/lead.jpg'],
+    ['Blogger’s sizes', 'p/s1600/lead.jpg', 'p/w400-h300/lead.jpg'],
+    ['Cloudflare’s sizes', 'cdn-cgi/image/width=400,q=80/p/lead.jpg', 'p/lead.jpg'],
+    ['a copy through an image proxy', '_next/image?url=%2Fp%2Flead.jpg&w=640', 'p/lead.jpg'],
+    ['a copy through a CDN', 'fetch/w_400/https%3A%2F%2Fimg.example%2Fp%2Flead.jpg', 'p/lead.jpg']
   ])('finds %s', (_, thumb, full) => {
     expect(
       bodyShowsImage(
@@ -57,6 +64,8 @@ describe('bodyShowsImage', () => {
     expect(shows('p/lead-2.jpg', 'p/lead.jpg')).toBe(false)
     expect(shows('p/lead.png', 'p/lead.jpg')).toBe(false)
     expect(shows('a/lead-150x150.jpg', 'b/lead.jpg')).toBe(false)
+    expect(shows('image.php?id=1&w=300', 'image.php?id=2&w=300')).toBe(false)
+    expect(shows('image.php?id=1&w=300', 'image.php?id=1&w=900')).toBe(true)
   })
   it('does not match a different picture or a body without images', () => {
     expect(bodyShowsImage('<img src="https://img.example/p/other.jpg">', cover, base)).toBe(false)

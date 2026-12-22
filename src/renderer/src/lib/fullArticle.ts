@@ -11,6 +11,7 @@ import type { Fetcher } from './discovery'
 import { readCodeHints } from './codeHints'
 import { bodyShowsImage } from './leadImage'
 import { mainFigure, removeFurniture, tidyExtract } from './pageFurniture'
+import { showPicturesOnce } from './repeatedPictures'
 import { sanitizeArticleHtml } from './sanitize'
 import { mapSrcsetUrls } from './srcset'
 import { feedStoryLength, hasMore, textLength } from './storyText'
@@ -89,7 +90,11 @@ function isPage(contentType: string, body: string): boolean {
 }
 
 // The page's readable body, sanitised, or null when Readability finds none.
-function extract(html: string, pageUrl: string, author: string | undefined): string | null {
+function extract(
+  html: string,
+  pageUrl: string,
+  { author, publishedAt }: Partial<Pick<Article, 'author' | 'publishedAt'>>
+): string | null {
   const doc = parseHtml(html)
   const base = baseAddress(doc, pageUrl)
   setBase(doc, base)
@@ -100,9 +105,12 @@ function extract(html: string, pageUrl: string, author: string | undefined): str
   const read = new Readability<Element>(doc, { serializer: (node) => node as Element }).parse()
   const content = read?.content
   if (!content) return null
-  tidyExtract(content, [author ?? '', read.byline ?? ''])
+  tidyExtract(content, [author ?? '', read.byline ?? ''], {
+    published: publishedAt || (read.publishedTime ?? '')
+  })
   const src = figure?.querySelector('img')?.getAttribute('src')
   if (figure && src && !bodyShowsImage(content.innerHTML, src, base)) content.prepend(figure)
+  showPicturesOnce(content, base)
   absolutise(content, base)
   return sanitizeArticleHtml(content.innerHTML)
 }
@@ -112,7 +120,7 @@ function extract(html: string, pageUrl: string, author: string | undefined): str
  * or null for the body when the feed's text already has all of it.
  */
 export async function fetchFullArticle(
-  article: Pick<Article, 'url' | 'contentHtml' | 'author'>,
+  article: Pick<Article, 'url' | 'contentHtml' | 'author'> & Partial<Pick<Article, 'publishedAt'>>,
   deps: { fetchText: Fetcher } = {
     // Asked at call time, so a preview or test that swaps the bridge is heard.
     fetchText: (url, options) => bridge().net.fetchText(url, options)
@@ -131,7 +139,7 @@ export async function fetchFullArticle(
     if (!isPage(res.contentType, res.body)) return fail({ code: 'not-a-page' })
 
     const pageUrl = isSafeExternalUrl(res.url) ? res.url : article.url
-    const html = extract(res.body, pageUrl, article.author)
+    const html = extract(res.body, pageUrl, article)
     const length = html === null ? 0 : textLength(html)
     if (html !== null && length >= MIN_TEXT && !hasMore(html, article.contentHtml)) {
       return { ok: true, html: null }
