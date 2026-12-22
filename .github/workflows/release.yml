@@ -156,6 +156,17 @@ jobs:
           # shellcheck disable=SC2086
           npx electron-builder $BUILDER_ARGS --publish never
 
+      # Without app-update.yml the app never checks for updates (src/main/update/installKind.ts), so
+      # its readers would stay on this version.
+      - name: Check the macOS app can update itself
+        if: matrix.platform == 'mac'
+        run: |
+          config=$(find dist -path '*/Raven Reader.app/Contents/Resources/app-update.yml')
+          if [ -z "$config" ]; then
+            echo "::error::The macOS app has no app-update.yml, so it could never update itself."
+            exit 1
+          fi
+
       - name: Build (Linux)
         if: matrix.platform == 'linux'
         env:

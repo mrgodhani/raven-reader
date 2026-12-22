@@ -254,6 +254,21 @@ describe('release.yml', () => {
     }
   })
 
+  // A macOS app without app-update.yml never checks for updates (installKind.ts), so a release that
+  // lost the file would leave its readers on that version for good.
+  it('refuses to upload a macOS app that has no app-update.yml', () => {
+    const steps = stepsOf('build')
+    const at = (name: string): number => steps.findIndex((step) => step.name === name)
+    const check = at('Check the macOS app can update itself')
+    expect(check).toBeGreaterThan(at('Build, sign and notarize (macOS)'))
+    expect(check).toBeLessThan(
+      steps.findIndex((step) => /dist\/\*\.dmg/.test(JSON.stringify(step)))
+    )
+    expect(steps[check].if).toBe("matrix.platform == 'mac'")
+    expect(steps[check].run).toContain('Contents/Resources/app-update.yml')
+    expect(steps[check].run).toContain('exit 1')
+  })
+
   it('pins every action to a full commit SHA', () => {
     expect(uses().length).toBeGreaterThan(0)
     for (const u of uses()) expect(u).toMatch(/^[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/)
