@@ -15,6 +15,7 @@ import {
   shell,
   Tray
 } from 'electron'
+import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
@@ -680,7 +681,8 @@ app.whenReady().then(async () => {
       platform: process.platform,
       isPackaged: app.isPackaged,
       env: process.env,
-      windowsStore: process.windowsStore === true
+      windowsStore: process.windowsStore === true,
+      hasUpdateConfig: existsSync(join(process.resourcesPath, 'app-update.yml'))
     })
   } catch {
     updateKind = 'unpackaged'

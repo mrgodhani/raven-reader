@@ -6,7 +6,13 @@ const linux = (
   env: Record<string, string | undefined>,
   isPackaged = true
 ): ReturnType<typeof detectInstallKind> =>
-  detectInstallKind({ platform: 'linux', isPackaged, env, windowsStore: false })
+  detectInstallKind({
+    platform: 'linux',
+    isPackaged,
+    env,
+    windowsStore: false,
+    hasUpdateConfig: false
+  })
 
 describe('detectInstallKind', () => {
   it('finds a packaged macOS app', () => {
@@ -14,9 +20,23 @@ describe('detectInstallKind', () => {
       platform: 'darwin',
       isPackaged: true,
       env: {},
-      windowsStore: false
+      windowsStore: false,
+      hasUpdateConfig: true
     })
     expect(kind).toBe('mac')
+  })
+
+  // `electron-builder --dir` (npm run build:unpack) writes no app-update.yml, so electron-updater
+  // could only fail with ENOENT on every check.
+  it('treats a macOS build with no update config as unpackaged, so it never checks', () => {
+    const kind = detectInstallKind({
+      platform: 'darwin',
+      isPackaged: true,
+      env: {},
+      windowsStore: false,
+      hasUpdateConfig: false
+    })
+    expect(kind).toBe('unpackaged')
   })
 
   it('finds an AppImage by the APPIMAGE variable its runtime sets', () => {
@@ -42,7 +62,8 @@ describe('detectInstallKind', () => {
         platform: 'darwin',
         isPackaged: false,
         env: {},
-        windowsStore: false
+        windowsStore: false,
+        hasUpdateConfig: false
       })
     ).toBe('unpackaged')
   })
@@ -54,20 +75,33 @@ describe('detectInstallKind', () => {
         platform: 'darwin',
         isPackaged: false,
         env: { RAVEN_UPDATE_DEV: '1' },
-        windowsStore: false
+        windowsStore: false,
+        hasUpdateConfig: false
       })
     ).toBe('mac')
   })
 
   it('finds a Microsoft Store install on Windows', () => {
     expect(
-      detectInstallKind({ platform: 'win32', isPackaged: true, env: {}, windowsStore: true })
+      detectInstallKind({
+        platform: 'win32',
+        isPackaged: true,
+        env: {},
+        windowsStore: true,
+        hasUpdateConfig: false
+      })
     ).toBe('store')
   })
 
   it('treats a packaged Windows build outside the Store as unpackaged', () => {
     expect(
-      detectInstallKind({ platform: 'win32', isPackaged: true, env: {}, windowsStore: false })
+      detectInstallKind({
+        platform: 'win32',
+        isPackaged: true,
+        env: {},
+        windowsStore: false,
+        hasUpdateConfig: false
+      })
     ).toBe('unpackaged')
   })
 
@@ -77,14 +111,21 @@ describe('detectInstallKind', () => {
         platform: 'win32',
         isPackaged: false,
         env: { RAVEN_UPDATE_DEV: '1' },
-        windowsStore: false
+        windowsStore: false,
+        hasUpdateConfig: false
       })
     ).toBe('unpackaged')
   })
 
   it('refuses a platform Raven does not support', () => {
     expect(() =>
-      detectInstallKind({ platform: 'freebsd', isPackaged: true, env: {}, windowsStore: false })
+      detectInstallKind({
+        platform: 'freebsd',
+        isPackaged: true,
+        env: {},
+        windowsStore: false,
+        hasUpdateConfig: false
+      })
     ).toThrow(/macOS, Linux and Windows/)
   })
 })
