@@ -8,11 +8,9 @@ import {
   type DigestRequest
 } from '@shared/ai/digest'
 import { cited, parseDigest, uncovered, type DigestTree } from '@shared/ai/digestFormat'
-import type { AiJobEvent } from '@shared/ai/types'
 import type { CodedError } from '@shared/errors'
-import { isLocaleCode } from '@shared/i18n/locales'
 import type { SourceView } from '@shared/types'
-import { useI18n } from '@/composables/useI18n'
+import { createAiRuns, isRunning, type AiRunEvent } from '@/lib/aiRuns'
 import { localDayRange } from '@/lib/time'
 import { useAiStore } from './ai'
 import { useLibraryStore } from './library'
@@ -24,7 +22,6 @@ export type DigestItems = DigestRecord['items']
 
 export interface DigestState {
   phase: DigestPhase
-  jobId: string | null
   request: DigestRequest | null
   text: string
   items: DigestItems
@@ -42,7 +39,6 @@ export interface DigestState {
 
 const idleState = (request: DigestRequest | null = null): DigestState => ({
   phase: 'idle',
-  jobId: null,
   request,
   text: '',
   items: [],
@@ -68,8 +64,7 @@ export const useAiDigestStore = defineStore('aiDigest', () => {
   const library = useLibraryStore()
   const settings = useSettingsStore()
   const states = reactive(new Map<string, DigestState>())
-  const jobs = new Map<string, string>() // jobId → key
-  let subscribed = false
+  const runs = createAiRuns(ai)
 
   function requestFor(source: SourceView): DigestRequest {
     const request: DigestRequest = { account: settings.state.account, source }
@@ -80,12 +75,6 @@ export const useAiDigestStore = defineStore('aiDigest', () => {
   const keyFor = (source: SourceView): string => digestKey(requestFor(source))
   const stateByKey = (key: string): DigestState => states.get(key) ?? IDLE
   const stateFor = (source: SourceView): DigestState => stateByKey(keyFor(source))
-
-  function language(): DigestLanguage {
-    if (ai.outputLanguage === 'article') return 'article'
-    const code = useI18n().uiLocale.value
-    return isLocaleCode(code) ? code : 'en'
-  }
 
   function adopt(key: string, record: DigestRecord): void {
     const state = states.get(key)
@@ -120,18 +109,13 @@ export const useAiDigestStore = defineStore('aiDigest', () => {
     }
   }
 
-  function onEvent(event: AiJobEvent): void {
-    const key = jobs.get(event.jobId)
-    if (key === undefined) return
-    const state = states.get(key)
-    if (!state || state.jobId !== event.jobId) return
-    if (state.phase === 'stopped') return
+  function onEvent(key: string, state: DigestState, event: AiRunEvent): void {
     if (event.type === 'meta') {
       const meta = parseDigestMeta(event.meta)
       if (!meta) {
         state.phase = 'error'
         state.error = { code: 'check-failed' }
-        void ai.cancel(event.jobId)
+        runs.stop(key)
         return
       }
       state.items = meta.items.map((item) => ({
@@ -157,7 +141,8 @@ export const useAiDigestStore = defineStore('aiDigest', () => {
       const truncated = event.truncated === true
       void (async () => {
         const record = request ? await saved(request) : null
-        if (state.jobId !== event.jobId || state.phase === 'stopped') return
+        // Stopped, or built again, while the saved briefing was read.
+        if (states.get(key) !== state || state.phase === 'stopped') return
         if (record) adopt(key, record)
         else {
           state.phase = 'done'
@@ -170,40 +155,14 @@ export const useAiDigestStore = defineStore('aiDigest', () => {
     }
   }
 
-  function subscribe(): void {
-    if (subscribed) return
-    subscribed = true
-    ai.onJob(onEvent)
-  }
-
   async function build(request: DigestRequest, key: string): Promise<void> {
-    subscribe()
-    // Typed, not narrowed: Stop may change the phase while the start is awaited.
     const state: DigestState = reactive({ ...idleState(request), phase: 'loading' })
     states.set(key, state)
-    let result: Awaited<ReturnType<typeof ai.start>>
-    try {
-      result = await ai.start({ kind: 'digest', args: { ...request, language: language() } })
-    } catch {
-      // The bridge itself broke: say so rather than loading forever.
-      result = { ok: false, error: { code: 'check-failed' } }
-    }
-    if (states.get(key) !== state) return
-    if (result.ok) {
-      state.jobId = result.jobId
-      jobs.set(result.jobId, key)
-      // Stop came while the job was being started: it had no id to cancel until now.
-      if (state.phase === 'stopped') void ai.cancel(result.jobId)
-    } else if (state.phase !== 'stopped') {
-      state.phase = 'error'
-      state.error = result.error
-    }
+    const args = { ...request, language: ai.jobLanguage() }
+    await runs.begin(key, { kind: 'digest', args }, (event) => onEvent(key, state, event))
   }
 
-  const running = (key: string): boolean => {
-    const phase = stateByKey(key).phase
-    return phase === 'loading' || phase === 'streaming'
-  }
+  const running = (key: string): boolean => isRunning(stateByKey(key).phase)
 
   /** Shows what the reader should see for a source: the running job, the saved briefing, or a new build. */
   function open(source: SourceView): Promise<string> {
@@ -259,7 +218,7 @@ export const useAiDigestStore = defineStore('aiDigest', () => {
     const state = states.get(key)
     if (!state || !running(key)) return
     state.phase = 'stopped'
-    if (state.jobId) void ai.cancel(state.jobId)
+    runs.stop(key)
   }
 
   /** The reader left the briefing: a stopped or failed one is dropped, a finished one stays. */

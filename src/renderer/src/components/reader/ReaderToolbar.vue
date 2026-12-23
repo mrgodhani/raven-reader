@@ -41,6 +41,7 @@ import SegmentedControl from './SegmentedControl.vue'
 import Trans from '@/components/i18n/Trans.vue'
 import { useI18n } from '@/composables/useI18n'
 import { useWindowControls } from '@/composables/useWindowControls'
+import { isRunning } from '@/lib/aiRuns'
 import { bridge } from '@/lib/bridge/port'
 import { useAiStore } from '@/stores/ai'
 import { useAiSummaryStore } from '@/stores/aiSummary'
@@ -87,12 +88,7 @@ const summaryAvailable = computed(
 )
 const summaryPhase = computed(() => summary.stateFor(props.article.id).phase)
 const summaryPressed = computed(() => summary.visible(props.article.id))
-const summaryBusy = computed(
-  () =>
-    summaryPhase.value === 'fetching' ||
-    summaryPhase.value === 'loading' ||
-    summaryPhase.value === 'streaming'
-)
+const summaryBusy = computed(() => isRunning(summaryPhase.value))
 const listenOffer = computed(() => narration.available(props.article))
 const listenUnsupported = computed(() => listenOffer.value === 'unsupported')
 const listenPressed = computed(() => narration.isOpenFor(props.article.id))
