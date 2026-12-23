@@ -62,7 +62,7 @@ Confirmed capabilities:
 
 Constraints:
 
-- Platforms: macOS, Linux and Windows (Microsoft Store) (decided 2026-12-19; see `spec/SPEC-windows-store.md`). Windows ships through the Microsoft Store only, as x64 and arm64 packages: the Store signs and updates them, so there is no Windows installer on GitHub Releases, no signing certificate to hold and no Windows update code.
+- Platforms: macOS, Linux and Windows (Microsoft Store) (decided 2026-12-19; see `spec/SPEC-windows-store.md`). Windows ships through the Microsoft Store only, as x64 and arm64 packages: the Store signs and updates them, so there is no Windows installer on GitHub Releases, no signing certificate to hold and no Windows update code. Each release is uploaded to Partner Center by hand (decided 2026-12-23): submitting from CI needs a Microsoft Entra app, which the publisher account can’t link.
 - Local-first. No Raven-hosted backend.
 - AI is opt-in and uses the reader's own key. V1 ships Summarise and Catch up, both on demand (decided 2026-12-02), and Listen, also on demand (decided 2026-12-15).
 

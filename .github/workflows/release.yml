@@ -6,8 +6,8 @@ name: Release
 # Alongside them, `build-windows` builds the Microsoft Store packages (.appx, x64 and arm64) on
 # native Windows runners and keeps them as workflow artifacts (store-win-x64, store-win-arm64),
 # not Release assets; stable releases only, and a failed leg never blocks the Release.
-# `bundle-windows` joins them into one .msixbundle (store-bundle), and `microsoft-store` submits
-# that to the Store once the Release exists (spec/SPEC-windows-store.md).
+# `bundle-windows` joins them into one .msixbundle (store-bundle), which is uploaded to Partner
+# Center by hand (spec/SPEC-windows-store.md).
 # If the tag exists, only the `version` job runs. See spec/SPEC-release-pipeline.md.
 on:
   push:
@@ -267,8 +267,7 @@ jobs:
           if-no-files-found: error
           path: dist/*.appx
 
-  # Both Store packages in one .msixbundle, the file the microsoft-store job submits. The Store CLI
-  # takes one file per submission, and a second call would drop the first package from the draft.
+  # Both Store packages in one .msixbundle, the one file to upload to Partner Center.
   # No condition of its own: it is skipped when build-windows is, so a dry run bundles too.
   bundle-windows:
     needs: [version, build-windows]
@@ -298,7 +297,7 @@ jobs:
             Write-Error "Expected two .appx packages (x64 and arm64), found $($packages.Count)."
             exit 1
           }
-          # An .appx and an .msix are the same format; the Store CLI submits only .msix bundles.
+          # An .appx and an .msix are the same format; an .msixbundle holds .msix packages.
           New-Item -ItemType Directory -Force bundle-input | Out-Null
           foreach ($p in $packages) {
             Copy-Item $p.FullName (Join-Path bundle-input "$($p.BaseName).msix")
@@ -433,87 +432,3 @@ jobs:
           else
             snapcraft upload --release=stable "${files[0]}"
           fi
-
-  # Submits the bundle to the Microsoft Store (spec/SPEC-windows-store.md, W16) once the GitHub
-  # Release exists, into certification; Partner Center decides whether a certified build goes live
-  # on its own. Never on a dry run, and pre-releases never get here (build-windows skips them).
-  # A failure leaves the GitHub Release and the snap alone; re-run this job. The first submission
-  # was made by hand in Partner Center, which the Store requires before the CLI can submit.
-  # Secrets: a Partner Center Entra app's tenant, client ID and secret, and the seller ID; the
-  # product ID is public and a repository variable (see docs/releasing.md).
-  microsoft-store:
-    needs: [version, release, bundle-windows]
-    if: ${{ !inputs.dry_run }}
-    runs-on: windows-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: store-bundle
-          path: store-bundle
-
-      # A pinned release, checked against the SHA-256 GitHub records for it, rather than
-      # Microsoft's setup action, which installs whatever release is latest.
-      - name: Install the Microsoft Store CLI
-        shell: pwsh
-        env:
-          MSSTORE_CLI_VERSION: v0.4.5
-          MSSTORE_CLI_SHA256: a47aac4fc8e48ea7a46d9ac6e99988a881000eb9750ecdc9632b90cd05389060
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $zip = Join-Path $env:RUNNER_TEMP 'msstore.zip'
-          Invoke-WebRequest "https://github.com/microsoft/msstore-cli/releases/download/$env:MSSTORE_CLI_VERSION/MSStoreCLI-win-x64.zip" -OutFile $zip
-          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ($hash -ne $env:MSSTORE_CLI_SHA256) {
-            Write-Error "MSStoreCLI-win-x64.zip has SHA-256 $hash, expected $env:MSSTORE_CLI_SHA256."
-            exit 1
-          }
-          $dir = Join-Path $env:RUNNER_TEMP 'msstore'
-          Expand-Archive $zip -DestinationPath $dir
-          $exe = Get-ChildItem $dir -Recurse -Filter msstore.exe | Select-Object -First 1
-          if (-not $exe) { Write-Error 'The CLI archive has no msstore.exe.'; exit 1 }
-          # The CLI sends telemetry by default and `msstore settings` needs a configured CLI, so
-          # the setting is written before its first command.
-          $settings = Join-Path $env:LOCALAPPDATA 'Microsoft\MSStore.CLI'
-          New-Item -ItemType Directory -Force $settings | Out-Null
-          '{"TelemetryEnabled": false}' | Set-Content -Encoding utf8 (Join-Path $settings 'telemetrySettings.json')
-          $exe.DirectoryName | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
-
-      - name: Submit to the Microsoft Store
-        shell: pwsh
-        env:
-          MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID }}
-          MSSTORE_SELLER_ID: ${{ secrets.MSSTORE_SELLER_ID }}
-          MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
-          MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
-          MSSTORE_PRODUCT_ID: ${{ vars.MSSTORE_PRODUCT_ID }}
-        run: |
-          foreach ($name in 'MSSTORE_TENANT_ID', 'MSSTORE_SELLER_ID', 'MSSTORE_CLIENT_ID', 'MSSTORE_CLIENT_SECRET') {
-            if (-not [Environment]::GetEnvironmentVariable($name)) {
-              Write-Output "::error::Repository secret $name is not set; nothing was submitted to the Microsoft Store."
-              exit 1
-            }
-          }
-          if (-not $env:MSSTORE_PRODUCT_ID) {
-            Write-Output '::error::Repository variable MSSTORE_PRODUCT_ID is not set; nothing was submitted to the Microsoft Store.'
-            exit 1
-          }
-          $bundles = @(Get-ChildItem store-bundle -Filter *.msixbundle)
-          if ($bundles.Count -ne 1) {
-            Write-Output "::error::Expected exactly one .msixbundle, found $($bundles.Count)."
-            exit 1
-          }
-          $bundle = $bundles[0].FullName
-          msstore reconfigure --tenantId $env:MSSTORE_TENANT_ID --sellerId $env:MSSTORE_SELLER_ID --clientId $env:MSSTORE_CLIENT_ID --clientSecret $env:MSSTORE_CLIENT_SECRET
-          if ($LASTEXITCODE -ne 0) {
-            Write-Output '::error::The Store CLI could not sign in to Partner Center; check the MSSTORE_* secrets.'
-            exit 1
-          }
-          # --replacePackages leaves the bundle as the submission's only package. A submission still
-          # pending is deleted and this one started from the last published submission; the CLI then
-          # commits it and waits until Partner Center has processed it.
-          msstore publish $bundle --appId $env:MSSTORE_PRODUCT_ID --replacePackages
-          if ($LASTEXITCODE -ne 0) {
-            Write-Output '::error::The Microsoft Store submission failed; the GitHub Release is unchanged. Re-run this job.'
-            exit 1
-          }
