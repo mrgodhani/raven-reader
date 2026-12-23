@@ -114,6 +114,14 @@ describe('fetchFullArticle: fetching', () => {
     expect(result).toEqual({ ok: false, error: { code: 'http', status: 404 } })
   })
 
+  it('says a page is behind a human check rather than giving its status', async () => {
+    const error = { code: 'human-check' } as const
+    const result = await fetchFullArticle(excerpt, {
+      fetchText: stub(served('<p>Just a moment</p>', { ok: false, status: 403, error }))
+    })
+    expect(result).toEqual({ ok: false, error })
+  })
+
   it('reports a failed fetch with no reason as a network error', async () => {
     const result = await fetchFullArticle(excerpt, {
       fetchText: stub({ ok: false, status: 0, url: PAGE_URL, contentType: '', body: '' })

@@ -96,6 +96,7 @@
     "not-web-address": "Adres bir web adresi değil.",
     "no-feed-address": "Besleme adresi yok.",
     "http": "Site HTTP {status} koduyla yanıt verdi.",
+    "human-check": "Site, ziyaretçilerin insan olup olmadığını denetliyor ve Raven bu denetimi geçemiyor. Sayfa yine de tarayıcınızda açılabilir.",
     "not-a-feed": "Bu adres bir besleme değil.",
     "network": "Siteye ulaşılamadı.",
     "check-failed": "Denetim başarısız oldu.",

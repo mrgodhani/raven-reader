@@ -192,6 +192,11 @@ export async function fetchText(url: string, options: FetchOptions = {}): Promis
         body: decoder.decode(bytes)
       }
       if (truncated) result.truncated = true
+      // Cloudflare marks a page it answered with a JavaScript challenge. Raven doesn't try to get
+      // past it; the code lets the reader be told why the page can't be fetched.
+      if (!res.ok && expect === 'page' && res.headers.get('cf-mitigated') === 'challenge') {
+        result.error = { code: 'human-check' }
+      }
       if (res.ok && etag) result.etag = etag
       if (res.ok && lastModified) result.lastModified = lastModified
       return result

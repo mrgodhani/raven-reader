@@ -15,6 +15,8 @@ export const ERROR_CODES = [
   'no-feed-address',
   /** The site answered with an HTTP error status (carries `status`). */
   'http',
+  /** The site puts a human check (a JavaScript challenge) in front of its pages. */
+  'human-check',
   /** The site answered, but not with a feed. */
   'not-a-feed',
   /** The site couldn't be reached at all (DNS, connection, TLS, …). */

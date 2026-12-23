@@ -106,6 +106,55 @@ describe('fetchText', () => {
     })
   })
 
+  describe('a site that checks for a human visitor', () => {
+    const challenged = (mitigated?: string, status = 403) =>
+      vi.fn().mockResolvedValue(
+        new Response('<title>Just a moment...</title>', {
+          status,
+          headers: {
+            'content-type': 'text/html',
+            ...(mitigated ? { 'cf-mitigated': mitigated } : {})
+          }
+        })
+      )
+
+    it('names the check when a page is refused with one, and keeps the status', async () => {
+      const result = await fetchText('https://site.example/post', {
+        fetchImpl: challenged('challenge'),
+        expect: 'page'
+      })
+      expect(result).toMatchObject({ ok: false, status: 403, error: { code: 'human-check' } })
+    })
+
+    it('leaves any other refusal as its HTTP status', async () => {
+      for (const mitigated of [undefined, 'block']) {
+        const result = await fetchText('https://site.example/post', {
+          fetchImpl: challenged(mitigated),
+          expect: 'page'
+        })
+        expect(result).toMatchObject({ ok: false, status: 403 })
+        expect(result).not.toHaveProperty('error')
+      }
+    })
+
+    it('does not call a page that loaded a refusal', async () => {
+      const result = await fetchText('https://site.example/post', {
+        fetchImpl: challenged('challenge', 200),
+        expect: 'page'
+      })
+      expect(result.ok).toBe(true)
+      expect(result).not.toHaveProperty('error')
+    })
+
+    it('leaves a feed’s refusal as its HTTP status', async () => {
+      const result = await fetchText('https://site.example/feed', {
+        fetchImpl: challenged('challenge')
+      })
+      expect(result).toMatchObject({ ok: false, status: 403 })
+      expect(result).not.toHaveProperty('error')
+    })
+  })
+
   describe('decoding a page', () => {
     const bytes = (...values: number[]): Uint8Array => Uint8Array.from(values)
     const page = (head: string, tail: Uint8Array, contentType: string): Response => {

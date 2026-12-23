@@ -22,6 +22,7 @@ describe('ERROR_CODES', () => {
       'not-web-address',
       'no-feed-address',
       'http',
+      'human-check',
       'not-a-feed',
       'network',
       'check-failed',
