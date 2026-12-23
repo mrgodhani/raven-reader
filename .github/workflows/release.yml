@@ -397,7 +397,7 @@ jobs:
   # Pushes the x64 snap that the release job just attached to the GitHub Release to the Snap
   # Store, so snap installs get store-managed updates. Runs only after the Release exists, and
   # never on a dry run. A failure here leaves the GitHub Release intact; re-run this job.
-  # The only secret is SNAPCRAFT_STORE_CREDENTIALS, limited to this one snap (see README).
+  # The only secret is SNAPCRAFT_STORE_CREDENTIALS, limited to this one snap (see docs/releasing.md).
   snap-store:
     needs: [version, release]
     if: ${{ !inputs.dry_run }}
@@ -440,7 +440,7 @@ jobs:
   # A failure leaves the GitHub Release and the snap alone; re-run this job. The first submission
   # was made by hand in Partner Center, which the Store requires before the CLI can submit.
   # Secrets: a Partner Center Entra app's tenant, client ID and secret, and the seller ID; the
-  # product ID is public and a repository variable (see README).
+  # product ID is public and a repository variable (see docs/releasing.md).
   microsoft-store:
     needs: [version, release, bundle-windows]
     if: ${{ !inputs.dry_run }}
