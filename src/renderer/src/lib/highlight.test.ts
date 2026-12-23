@@ -183,8 +183,11 @@ describe('language table', () => {
   })
 
   it('guesses only among the common set', async () => {
+    const before = new Set(hljs.listLanguages())
     const common = ((await import('highlight.js/lib/common')) as { default: typeof hljs }).default
     const listed = new Set(common.listLanguages())
+    // It registers its grammars on the instance Raven uses, which would then skip its own loading.
+    for (const name of listed) if (!before.has(name)) hljs.unregisterLanguage(name)
     for (const name of GUESS_LANGUAGES) expect(listed.has(name), name).toBe(true)
   })
 })
@@ -224,6 +227,35 @@ describe('colourCodeBlocks', () => {
     expect(labelOf(root)).toBe('')
     expect(tokensIn(root)).toBe(0)
     expect(codeText(root)).toBe(text)
+  })
+
+  it('gives no weight to numbers, calls and properties when it guesses', async () => {
+    await colourCodeBlocks(render(block('load the guessing set')))
+    const relevance = (language: string, text: string): number =>
+      hljs.highlight(text, { language }).relevance
+    for (const language of ['css', 'scss', 'less', 'kotlin']) {
+      expect(relevance(language, '09:30 4 10 22 57'), language).toBe(0)
+    }
+    for (const language of ['swift', 'python']) {
+      expect(relevance(language, 'a.b.c\nd.e(f)'), language).toBe(0)
+    }
+    expect(relevance('cpp', 'd(f)\ng(h)')).toBe(0)
+  })
+
+  it.each([
+    ['CSS', 'body { margin: 0; }\n.nav { display: flex; gap: 8px; }\n.nav a { color: #333; }\n'],
+    [
+      'Less',
+      '@pad: 12px;\n.card {\n  .rounded(8px);\n  padding: @pad;\n  &:hover { top: 0; }\n}\n'
+    ],
+    [
+      'SCSS',
+      '$brand: #1a73e8;\n@mixin rounded($r: 4px) { border-radius: $r; }\n.card {\n  @include rounded(8px);\n  padding: 12px;\n  color: darken($brand, 10%);\n  &:hover { background: rgba($brand, 0.2); }\n  .title { font-size: 16px; margin: 0 auto; }\n}\n'
+    ]
+  ])('tells %s from the other stylesheet languages', async (name, text) => {
+    const root = render(block(text))
+    await colourCodeBlocks(root)
+    expect(labelOf(root)).toBe(name)
   })
 
   it('leaves a block over 2,000 lines plain, keeping its label', async () => {
