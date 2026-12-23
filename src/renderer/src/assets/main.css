@@ -279,7 +279,7 @@
 .article-body figure,
 .article-body picture,
 .article-body pre,
-.article-body table,
+.article-body .table-scroll,
 .article-body video,
 .article-body iframe,
 .article-body .code-block,
@@ -501,6 +501,76 @@
 .article-body .hljs-quote {
   font-weight: 400;
   font-style: normal;
+}
+/*
+ * Tables. The box scrolls sideways, so a wide table never pushes past the column. Only data tables
+ * get the look: a newsletter's layout tables stay invisible, as their authors meant them.
+ */
+.article-body .table-scroll {
+  overflow-x: auto;
+}
+.article-body .table-scroll:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.article-body figure > .table-scroll {
+  margin-block: 0;
+}
+.article-body .data-table {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.article-body .data-table table {
+  width: 100%;
+  font-size: 0.84em;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  hyphens: manual;
+}
+.article-body .data-table th,
+.article-body .data-table td {
+  padding: 0.7em 1em;
+  text-align: start;
+  vertical-align: top;
+}
+.article-body .data-table th {
+  color: var(--foreground);
+  font-weight: 600;
+}
+.article-body .data-table thead th {
+  vertical-align: bottom;
+}
+.article-body .data-table thead {
+  background: var(--muted);
+}
+/* The header is already the chip's colour, so there only the padding would show, as an indent. */
+.article-body .data-table thead code {
+  padding: 0;
+  background: none;
+}
+.article-body .data-table tr + tr > *,
+.article-body .data-table :is(thead, tbody, tfoot) + :is(tbody, tfoot) > tr:first-child > * {
+  border-block-start: 1px solid var(--border);
+}
+.article-body .data-table .cell-long {
+  min-width: 10em;
+}
+/* An author's left and right are sides of the page, whichever way the cell's own text runs. */
+.article-body .data-table [data-align='center'] {
+  text-align: center;
+}
+.article-body .data-table [data-align='right']:dir(ltr),
+.article-body .data-table [data-align='left']:dir(rtl) {
+  text-align: end;
+}
+.article-body .data-table :is(th, td) > * + * {
+  margin-block-start: 0.5em;
+}
+.article-body .data-table caption {
+  padding: 0.7em 1em;
+  border-block-end: 1px solid var(--border);
+  text-align: start;
+  color: var(--muted-foreground);
 }
 .article-body figure img,
 .article-body picture img,

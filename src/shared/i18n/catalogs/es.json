@@ -685,7 +685,8 @@
       "readOn": "Leer en {host}",
       "copyCode": "Copiar código",
       "copied": "Copiado",
-      "codeScrollable": "Bloque de código desplazable"
+      "codeScrollable": "Bloque de código desplazable",
+      "tableScrollable": "Tabla desplazable"
     },
     "player": {
       "back": "Retroceder 15 segundos",

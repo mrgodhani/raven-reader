@@ -1,5 +1,6 @@
 import DOMPurify from 'dompurify'
 import { parseSrcset } from './srcset'
+import { isCellAlign } from './tables'
 
 // Blocks of article text. Each one is marked `dir="auto"` so it takes the direction of its own
 // first strong character: an Arabic paragraph between English ones, or the reverse, reads and
@@ -71,11 +72,49 @@ function guardSize(node: Element): void {
   }
 }
 
+// A table's own colours, borders and floats belong to the page it came from: a white cell would hold
+// Raven's light text in the dark theme. Alignment comes back as `data-align` (`readTableHints`).
+const TABLE_PARTS = new Set([
+  'table',
+  'caption',
+  'colgroup',
+  'col',
+  'thead',
+  'tbody',
+  'tfoot',
+  'tr',
+  'th',
+  'td'
+])
+const TABLE_LOOKS = [
+  'align',
+  'valign',
+  'bgcolor',
+  'background',
+  'border',
+  'bordercolor',
+  'cellpadding',
+  'cellspacing',
+  'frame',
+  'rules',
+  'nowrap'
+]
+
+function guardTable(node: Element): void {
+  const name = node.nodeName.toLowerCase()
+  if (TABLE_PARTS.has(name)) for (const attr of TABLE_LOOKS) node.removeAttribute(attr)
+  const align = node.getAttribute('data-align')
+  if (align !== null && !((name === 'th' || name === 'td') && isCellAlign(align))) {
+    node.removeAttribute('data-align')
+  }
+}
+
 function afterAttributes(node: Element): void {
   guardSize(node)
   markDirection(node)
   guardSrcset(node)
   guardLanguageHint(node)
+  guardTable(node)
 }
 
 // Feed HTML is untrusted input from the open web. Everything rendered with v-html passes here first.
@@ -87,8 +126,9 @@ export function sanitizeArticleHtml(html: string): string {
       // The URL pattern below is tested against every attribute DOMPurify doesn't know to be
       // URL-free, which would strip `dir="rtl"` and `lang="ar"` as "not a URL". A direction or
       // language the feed itself set is content, so these two are marked safe to keep. So are
-      // sizes, which `guardSize` then checks.
-      ADD_URI_SAFE_ATTR: ['dir', 'lang', 'width', 'height'],
+      // sizes, which `guardSize` then checks, and a table's merged cells and header scopes, without
+      // which its values land under the wrong column.
+      ADD_URI_SAFE_ATTR: ['dir', 'lang', 'width', 'height', 'colspan', 'rowspan', 'scope'],
       FORBID_TAGS: [
         'style',
         'iframe',

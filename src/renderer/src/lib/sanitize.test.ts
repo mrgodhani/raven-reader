@@ -30,6 +30,25 @@ describe('sanitizeArticleHtml', () => {
     expect(out).not.toContain('450')
   })
 
+  it('drops a table’s own colours, borders and floats, which would fight the theme', () => {
+    const out = sanitizeArticleHtml(
+      '<table align="right" bgcolor="#fff" border="1" cellpadding="4"><tr bgcolor="#eee">' +
+        '<th scope="row">h</th><td nowrap background="https://x.dev/bg.png" colspan="2" rowspan="3">x</td></tr></table>'
+    )
+    expect(out).not.toMatch(/align=|bgcolor|border|cellpadding|nowrap|background/)
+    expect(out).toContain('colspan="2"')
+    expect(out).toContain('rowspan="3"')
+    expect(out).toContain('scope="row"')
+  })
+
+  it('keeps data-align only on a cell, and only in the hint’s shape', () => {
+    const out = sanitizeArticleHtml(
+      '<p data-align="right">p</p><table><tr><td data-align="right">1</td><td data-align="x">2</td></tr></table>'
+    )
+    expect(out.match(/data-align/g)).toHaveLength(1)
+    expect(out).toContain('data-align="right"')
+  })
+
   it('removes iframes, forms and inline styles', () => {
     const out = sanitizeArticleHtml(
       '<iframe src="https://evil.example"></iframe><form><input></form><p style="color:red">t</p>'

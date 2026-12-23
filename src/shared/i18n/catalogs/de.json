@@ -656,7 +656,8 @@
       "readOn": "Weiterlesen auf {host}",
       "copyCode": "Code kopieren",
       "copied": "Kopiert",
-      "codeScrollable": "Scrollbarer Codeblock"
+      "codeScrollable": "Scrollbarer Codeblock",
+      "tableScrollable": "Scrollbare Tabelle"
     },
     "player": {
       "back": "15 Sekunden zurück",

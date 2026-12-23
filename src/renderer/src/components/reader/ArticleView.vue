@@ -111,17 +111,24 @@ const announcement = ref('')
 let colouring: AbortController | null = null
 let resizeWatch: ResizeObserver | null = null
 
-// A code block is only a tab stop (and a named region) while it actually scrolls sideways.
+const SCROLLABLE = '.code-block > pre, .table-scroll'
+
+// A code block or table is only a tab stop (and a named region) while it actually scrolls sideways.
 function syncScrollable(root: HTMLElement): void {
-  for (const pre of root.querySelectorAll<HTMLElement>('.code-block > pre')) {
-    if (pre.scrollWidth > pre.clientWidth) {
-      pre.setAttribute('tabindex', '0')
-      pre.setAttribute('role', 'region')
-      pre.setAttribute('aria-label', t('reader.article.codeScrollable'))
+  for (const box of root.querySelectorAll<HTMLElement>(SCROLLABLE)) {
+    if (box.scrollWidth > box.clientWidth) {
+      box.setAttribute('tabindex', '0')
+      box.setAttribute('role', 'region')
+      box.setAttribute(
+        'aria-label',
+        box.tagName === 'PRE'
+          ? t('reader.article.codeScrollable')
+          : t('reader.article.tableScrollable')
+      )
     } else {
-      pre.removeAttribute('tabindex')
-      pre.removeAttribute('role')
-      pre.removeAttribute('aria-label')
+      box.removeAttribute('tabindex')
+      box.removeAttribute('role')
+      box.removeAttribute('aria-label')
     }
   }
 }
@@ -132,10 +139,10 @@ function watchScrollable(root: HTMLElement): void {
   syncScrollable(root)
   if (typeof ResizeObserver === 'undefined') return
   resizeWatch = new ResizeObserver(() => syncScrollable(root))
-  for (const pre of root.querySelectorAll('.code-block > pre')) resizeWatch.observe(pre)
+  for (const box of root.querySelectorAll(SCROLLABLE)) resizeWatch.observe(box)
 }
 
-// After each render, colour the code blocks. A newer render, another
+// After each render, make what scrolls focusable and colour the code blocks. A newer render, another
 // article or unmounting aborts the run in flight; coloured results are cached by code text.
 watch(
   bodyHtml,

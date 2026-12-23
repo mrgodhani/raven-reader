@@ -656,7 +656,8 @@
       "readOn": "Şurada oku: {host}",
       "copyCode": "Kodu kopyala",
       "copied": "Kopyalandı",
-      "codeScrollable": "Kaydırılabilir kod bloğu"
+      "codeScrollable": "Kaydırılabilir kod bloğu",
+      "tableScrollable": "Kaydırılabilir tablo"
     },
     "player": {
       "back": "15 saniye geri",

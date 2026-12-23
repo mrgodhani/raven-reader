@@ -685,7 +685,8 @@
       "readOn": "Lire sur {host}",
       "copyCode": "Copier le code",
       "copied": "Copié",
-      "codeScrollable": "Bloc de code défilant"
+      "codeScrollable": "Bloc de code défilant",
+      "tableScrollable": "Tableau défilant"
     },
     "player": {
       "back": "Reculer de 15 secondes",

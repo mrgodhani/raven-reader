@@ -63,6 +63,17 @@ describe('renderArticleBody', () => {
     expect(kids[2].querySelector('code')!.textContent).toBe('two')
   })
 
+  it('sets a table in its scroller with its alignment, and keeps both under bionic reading', () => {
+    const html =
+      '<table><tr><th>Item</th><th style="text-align:right">Price</th></tr><tr><td>Bread</td><td align="right">3</td></tr></table>'
+    for (const bionic of [false, true]) {
+      const body = parse(renderArticleBody(html, { bionic, labels }))
+      const table = body.querySelector('.table-scroll.data-table > table')!
+      expect(table.querySelectorAll('[data-align="right"]')).toHaveLength(2)
+      expect(table.querySelector('[style], [align]')).toBeNull()
+    }
+  })
+
   it('returns an empty string for empty input', () => {
     expect(renderArticleBody('', { bionic: true, labels })).toBe('')
   })

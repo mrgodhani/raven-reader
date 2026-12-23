@@ -685,7 +685,8 @@
       "readOn": "Llegeix a {host}",
       "copyCode": "Copiar el codi",
       "copied": "Copiat",
-      "codeScrollable": "Bloc de codi amb desplaçament"
+      "codeScrollable": "Bloc de codi amb desplaçament",
+      "tableScrollable": "Taula amb desplaçament"
     },
     "player": {
       "back": "Enrere 15 segons",
