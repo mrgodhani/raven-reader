@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { contractFixture } from '../../shared/backendContract'
 import type { Feed, MetaChange } from '../../shared/types'
+import { applyServiceChange } from './library'
 import { memoryDb, repoFor } from './testing'
 import { createLibraryRepository } from './repository'
 
@@ -89,6 +90,18 @@ describe('library metadata', () => {
     const f3 = (await repo.loadMeta()).feeds.find((f) => f.id === 'f3')!
     await repo.applyMetaChange({ ...none, upsertFeeds: [{ ...f3, title: 'Renamed' }] })
     expect((await repo.loadMeta()).feeds.find((f) => f.id === 'f3')?.title).toBe('Renamed')
+  })
+
+  it('a sync service sets every field of its own feed, the site and icon included', async () => {
+    const { db, repo } = repoFor(contractFixture())
+    const s1 = (await repo.loadMeta()).feeds.find((f) => f.id === 's1')!
+    const next = {
+      ...s1,
+      siteUrl: 'https://moved.example/',
+      iconUrl: 'https://moved.example/i.png'
+    }
+    applyServiceChange(db, { ...none, upsertFeeds: [next] })
+    expect((await repo.loadMeta()).feeds.find((f) => f.id === 's1')).toEqual(next)
   })
 
   it('deleting a feed cascades its articles; deleting a folder unfiles its feeds', async () => {

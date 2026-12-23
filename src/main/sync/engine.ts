@@ -26,7 +26,7 @@ import {
 } from '../../shared/sync/types'
 import type { ArticleMedia } from '../../shared/types'
 import type { Db } from '../db/index'
-import { applyMetaChange, chunks, loadMeta } from '../db/library'
+import { applyServiceChange, chunks, loadMeta } from '../db/library'
 import { articles, feeds, syncOutbox } from '../db/schema'
 import { pendingChanges, pendingKeys, readSyncState, writeSyncState } from '../db/sync'
 import { entryRow } from './articles'
@@ -382,7 +382,7 @@ export function createSyncEngine({ db, now = () => new Date() }: SyncEngineDeps)
               change.deleteFeedIds.length +
               change.upsertFolders.length +
               change.deleteFolderIds.length
-            if (touched > 0) applyMetaChange(db, change)
+            if (touched > 0) applyServiceChange(db, change)
           }
           writeSyncState(db, accountId, { validators: ctx.validators })
           return touched > 0
