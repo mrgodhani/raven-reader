@@ -714,7 +714,8 @@
       "readOn": "Czytaj dalej na {host}",
       "copyCode": "Kopiuj kod",
       "copied": "Skopiowano",
-      "codeScrollable": "Przewijany blok kodu"
+      "codeScrollable": "Przewijany blok kodu",
+      "tableScrollable": "Przewijana tabela"
     },
     "player": {
       "back": "Cofnij o 15 sekund",

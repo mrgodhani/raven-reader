@@ -15,6 +15,7 @@ import { showPicturesOnce } from './repeatedPictures'
 import { sanitizeArticleHtml } from './sanitize'
 import { mapSrcsetUrls } from './srcset'
 import { feedStoryLength, hasMore, textLength } from './storyText'
+import { readTableHints } from './tables'
 
 /** `html` is null when the page has nothing more to read than the feed's own text. */
 export type FullArticleResult = { ok: true; html: string | null } | { ok: false; error: CodedError }
@@ -98,8 +99,10 @@ function extract(
   const doc = parseHtml(html)
   const base = baseAddress(doc, pageUrl)
   setBase(doc, base)
-  // Readability drops classes, where most language hints live, so they're read first.
+  // Readability drops classes and styles, where most language hints and a table's alignment live,
+  // so they're read first.
   readCodeHints(doc)
+  readTableHints(doc)
   const figure = mainFigure(doc, base)
   removeFurniture(doc, pageUrl)
   const read = new Readability<Element>(doc, { serializer: (node) => node as Element }).parse()

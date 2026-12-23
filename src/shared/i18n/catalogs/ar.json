@@ -772,7 +772,8 @@
       "readOn": "القراءة على {host}",
       "copyCode": "نسخ الشيفرة",
       "copied": "تم النسخ",
-      "codeScrollable": "مقطع شيفرة قابل للتمرير"
+      "codeScrollable": "مقطع شيفرة قابل للتمرير",
+      "tableScrollable": "جدول قابل للتمرير"
     },
     "player": {
       "back": "رجوع 15 ثانية",

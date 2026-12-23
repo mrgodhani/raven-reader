@@ -627,7 +627,8 @@
       "readOn": "{host} で続きを読む",
       "copyCode": "コードをコピー",
       "copied": "コピーしました",
-      "codeScrollable": "スクロールできるコードブロック"
+      "codeScrollable": "スクロールできるコードブロック",
+      "tableScrollable": "スクロールできる表"
     },
     "player": {
       "back": "15秒戻る",

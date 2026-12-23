@@ -656,7 +656,8 @@
       "readOn": "Verder lezen op {host}",
       "copyCode": "Code kopiëren",
       "copied": "Gekopieerd",
-      "codeScrollable": "Scrollbaar codeblok"
+      "codeScrollable": "Scrollbaar codeblok",
+      "tableScrollable": "Scrollbare tabel"
     },
     "player": {
       "back": "15 seconden terug",

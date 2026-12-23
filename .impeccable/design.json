@@ -1004,6 +1004,14 @@
       "css": ".ds-code{background:var(--muted,#f1f1f3);border:1px solid var(--border,#e6e6e9);border-radius:8px;overflow:hidden}.ds-code-strip{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 0 1.1em;font:500 12px 'Inter Variable',system-ui,sans-serif;color:var(--muted-foreground,#63666d)}.ds-code-copy{width:28px;height:28px;border:0;border-radius:6px;background:transparent;color:inherit;opacity:0;display:inline-flex;align-items:center;justify-content:center}.ds-code:hover .ds-code-copy,.ds-code-copy:focus-visible{opacity:1}.ds-code pre{margin:0;padding:.9em 1.1em;font:13px ui-monospace,'SF Mono','JetBrains Mono',Menlo,'Cascadia Mono',Consolas,monospace;overflow-x:auto;white-space:pre}.ds-code .k{color:var(--syntax-keyword,#6b4fb8)}.ds-code .d{color:var(--syntax-number,#1f6f78)}.ds-code .c{color:var(--syntax-comment,#63666d)}"
     },
     {
+      "name": "Article Table",
+      "kind": "container",
+      "refersTo": "article-table",
+      "description": "Tables that hold data, in article bodies: a hairline box with 8px corners, hairlines between rows and none between columns, a Muted header row in semibold Ink, cells at 0.84em aligned to the top and the start with tabular numerals. The author's own column alignment and merged cells are kept; the author's colours are not. A caption sits inside the box above the header in Muted Ink. A table wider than the column scrolls sideways inside its box, which is then keyboard-focusable with a visible 2px ring. Tables used for page layout get none of this.",
+      "html": "<div class=\"ds-table\"><table><thead><tr><th>Device</th><th class=\"n\">Hidden</th></tr></thead><tbody><tr><td>iPhone 16</td><td class=\"n\">82px</td></tr><tr><td>Pixel 9</td><td class=\"n\">56px</td></tr></tbody></table></div>",
+      "css": ".ds-table{overflow-x:auto;border:1px solid var(--border,#e6e6e9);border-radius:8px}.ds-table table{width:100%;border-collapse:collapse;font:400 15px/1.5 'Inter Variable',system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--foreground,#1b1b1f)}.ds-table th,.ds-table td{padding:.7em 1em;text-align:start;vertical-align:top}.ds-table th{font-weight:600}.ds-table thead{background:var(--muted,#f1f1f3)}.ds-table tbody td{border-block-start:1px solid var(--border,#e6e6e9)}.ds-table .n{text-align:end}"
+    },
+    {
       "name": "Catch-up Briefing",
       "kind": "custom",
       "refersTo": "catch-up-briefing",

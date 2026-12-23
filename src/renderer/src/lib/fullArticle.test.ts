@@ -78,6 +78,22 @@ describe('Readability and language hints', () => {
 })
 
 describe('fetchFullArticle: fetching', () => {
+  it('keeps a table with its headers, merged cells and alignment', async () => {
+    const prose =
+      '<p>' + 'A long paragraph about browsers, dates and toolbars. '.repeat(12) + '</p>'
+    const html =
+      `<html><body><article><h1>T</h1>${prose}<table><thead><tr><th>Device</th>` +
+      '<th style="text-align:right">Height</th></tr></thead><tbody><tr><td>iPhone</td>' +
+      '<td align="right">659</td></tr><tr><td colspan="2">Same elsewhere</td></tr></tbody></table>' +
+      `${prose}</article></body></html>`
+    const result = await fetchFullArticle(excerpt, { fetchText: stub(served(html)) })
+    if (!result.ok || !result.html) throw new Error('expected an article')
+    const body = new DOMParser().parseFromString(result.html, 'text/html').body
+    expect(body.querySelectorAll('table th')).toHaveLength(2)
+    expect(body.querySelectorAll('[data-align="right"]')).toHaveLength(2)
+    expect(body.querySelector('td[colspan="2"]')!.textContent).toBe('Same elsewhere')
+  })
+
   it('asks for a page, never with allowPrivate', async () => {
     const fetchText = stub(served(page('blog')))
     await fetchFullArticle(excerpt, { fetchText })

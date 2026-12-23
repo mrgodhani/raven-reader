@@ -296,6 +296,21 @@ describe('ArticleView code blocks', () => {
       expect((w.get('button[data-copy]').element as HTMLButtonElement).tabIndex).toBe(0)
     })
 
+    it('makes an overflowing table a focusable, named region, and one that fits plain', async () => {
+      const table = '<table><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table>'
+      widths = { scroll: 400, client: 100 }
+      const w = mountCode({ ...codeArticle, contentHtml: table })
+      const box = w.get('.table-scroll')
+      await vi.waitFor(() => expect(box.attributes('tabindex')).toBe('0'))
+      expect(box.attributes('role')).toBe('region')
+      expect(box.attributes('aria-label')).toBe('Scrollable table')
+      widths = { scroll: 100, client: 100 }
+      resize!()
+      expect(box.attributes('tabindex')).toBeUndefined()
+      expect(box.attributes('role')).toBeUndefined()
+      expect(box.attributes('aria-label')).toBeUndefined()
+    })
+
     it('follows a resize both ways, and stops watching on unmount', async () => {
       const w = mountCode()
       const pre = w.get('.code-block pre')

@@ -1,5 +1,5 @@
-// The reading pane's body pipeline: read language hints, sanitise, decorate code blocks, then
-// (optionally) bionic reading. The order matters: hints live on markup the sanitiser would drop,
+// The reading pane's body pipeline: read language and table hints, sanitise, decorate code blocks and
+// tables, then (optionally) bionic reading. The order matters: hints live on markup the sanitiser would drop,
 // decoration needs sanitised input, and bionic must not touch Raven's own code blocks.
 
 import { toBionicHtml } from './bionic'
@@ -7,6 +7,7 @@ import { readCodeHints } from './codeHints'
 import { absoluteBody } from './feedbody'
 import { decorateCodeBlocks } from './highlight'
 import { sanitizeArticleHtml } from './sanitize'
+import { decorateTables, readTableHints } from './tables'
 
 export interface ArticleBodyOptions {
   bionic: boolean
@@ -18,9 +19,10 @@ export interface ArticleBodyOptions {
 const PLACEHOLDER = 'data-raven-code'
 
 function withHints(html: string): string {
-  if (!/<pre[\s>/]/i.test(html)) return html
+  if (!/<(?:pre|table)[\s>/]/i.test(html)) return html
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html')
   readCodeHints(doc.body)
+  readTableHints(doc.body)
   return doc.body.innerHTML
 }
 
@@ -53,8 +55,8 @@ export function renderArticleBody(html: string, options: ArticleBodyOptions): st
   // Sync providers send bodies as written, so their relative addresses are resolved here; the
   // sanitiser then refuses any `//host` that is left (no base, or a base that isn't a web address).
   const resolved = options.base ? absoluteBody(html, options.base) : html
-  const decorated = decorateCodeBlocks(sanitizeArticleHtml(withHints(resolved)), {
-    copy: options.labels.copy
-  })
+  const decorated = decorateTables(
+    decorateCodeBlocks(sanitizeArticleHtml(withHints(resolved)), { copy: options.labels.copy })
+  )
   return options.bionic ? bionicAroundCode(decorated) : decorated
 }

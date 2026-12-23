@@ -27,7 +27,7 @@ describe('article body rhythm', () => {
     '.article-body figure',
     '.article-body picture',
     '.article-body pre',
-    '.article-body table',
+    '.article-body .table-scroll',
     '.article-body video',
     '.article-body iframe',
     '.article-body .code-block'
@@ -67,5 +67,19 @@ describe('article body rhythm', () => {
 
   it('gives a blockquote room inside its rule', () => {
     expect(declarations('.article-body blockquote')).toMatch(/padding-block:\s*0\.25em/)
+  })
+
+  it('sets a data table with room in its cells, rules between rows and headers over their text', () => {
+    const cell = declarations('.article-body .data-table td')
+    expect(cell).toMatch(/padding:\s*[\d.]+em/)
+    expect(cell).toMatch(/vertical-align:\s*top/)
+    expect(cell).toMatch(/text-align:\s*start/)
+    expect(declarations('.article-body .data-table tr + tr > *')).toMatch(
+      /border-block-start:\s*1px/
+    )
+  })
+
+  it('lets a wide table scroll inside the column instead of pushing past it', () => {
+    expect(css).toMatch(/\.article-body \.table-scroll\s*\{\s*overflow-x:\s*auto/)
   })
 })
