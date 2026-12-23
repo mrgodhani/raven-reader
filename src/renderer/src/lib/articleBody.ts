@@ -1,19 +1,30 @@
-// The reading pane's body pipeline: read language and table hints, sanitise, decorate code blocks and
-// tables, then (optionally) bionic reading. The order matters: hints live on markup the sanitiser would drop,
-// decoration needs sanitised input, and bionic must not touch Raven's own code blocks.
+// What the reading pane shows of an article's text: the body, and whether its cover goes above it.
+// The order matters: late pictures get their address before addresses are resolved, hints live on
+// markup the sanitiser would drop, decoration needs sanitised input, and bionic must not touch
+// Raven's own code blocks. The cover is judged last, against what will really be on screen.
 
 import { toBionicHtml } from './bionic'
 import { readCodeHints } from './codeHints'
 import { absoluteBody } from './feedbody'
 import { decorateCodeBlocks } from './highlight'
+import { loadLazyPictures, loadsPicture } from './leadImage'
 import { sanitizeArticleHtml } from './sanitize'
 import { decorateTables, readTableHints } from './tables'
 
-export interface ArticleBodyOptions {
+export interface DisplayOptions {
   bionic: boolean
   labels: { copy: string }
   /** The article's web address; relative and protocol-relative addresses in the body resolve against it. */
   base?: string
+  /** The article's cover picture, if it has one. */
+  cover?: string
+}
+
+export interface DisplayedArticle {
+  /** The body, ready for `v-html`. */
+  html: string
+  /** The cover to show above the body; undefined when there is none or the body shows it. */
+  cover: string | undefined
 }
 
 const PLACEHOLDER = 'data-raven-code'
@@ -47,16 +58,32 @@ function bionicAroundCode(html: string): string {
   return out.body.innerHTML
 }
 
-/**
- * Article HTML ready for `v-html`: addresses → hints → sanitise → decorate → bionic.
- */
-export function renderArticleBody(html: string, options: ArticleBodyOptions): string {
-  if (!html) return ''
+// Late pictures → addresses → hints → sanitise → decorate.
+function safeBody(html: string, { base, labels }: DisplayOptions): string {
+  const loaded = loadLazyPictures(html, base)
   // Sync providers send bodies as written, so their relative addresses are resolved here; the
   // sanitiser then refuses any `//host` that is left (no base, or a base that isn't a web address).
-  const resolved = options.base ? absoluteBody(html, options.base) : html
-  const decorated = decorateTables(
-    decorateCodeBlocks(sanitizeArticleHtml(withHints(resolved)), { copy: options.labels.copy })
+  const resolved = base ? absoluteBody(loaded, base) : loaded
+  return decorateTables(
+    decorateCodeBlocks(sanitizeArticleHtml(withHints(resolved)), { copy: labels.copy })
   )
-  return options.bionic ? bionicAroundCode(decorated) : decorated
+}
+
+// Feeds often take the cover from the article's own first picture; it is shown once, not twice.
+function showsCover(body: string, cover: string, base: string | undefined): boolean {
+  if (!/<img[\s/>]/i.test(body)) return false
+  const doc = new DOMParser().parseFromString(`<body>${body}</body>`, 'text/html')
+  return loadsPicture(doc.body, cover, base)
+}
+
+/** An article's text as the reading pane shows it, from its HTML as the publisher wrote it. */
+export function displayArticle(html: string, options: DisplayOptions): DisplayedArticle {
+  const { base, bionic } = options
+  const cover = options.cover || undefined
+  if (!html) return { html: '', cover }
+  const body = safeBody(html, options)
+  return {
+    html: bionic ? bionicAroundCode(body) : body,
+    cover: cover && !showsCover(body, cover, base) ? cover : undefined
+  }
 }

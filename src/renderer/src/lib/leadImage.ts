@@ -1,10 +1,12 @@
-// Whether an article body already shows its cover image. Feeds usually take the thumbnail from the
-// body's own first image, but the body may write the same address another way (relative,
-// protocol-relative, `&amp;`, a lazy-load attribute or a `srcset`), so a text search is not enough.
+// What Raven knows about a picture in an article: the address it will load, every address it names,
+// and whether two addresses are copies of one picture. Feeds and pages write the same address many
+// ways (relative, protocol-relative, `&amp;`, a lazy-load attribute or a `srcset`), so a text search
+// is not enough.
 
 import { parseSrcset } from './srcset'
 
-const SOURCE_ATTRS = ['src', 'data-src', 'data-lazy-src', 'data-original'] as const
+// Where a page keeps the address of a picture its script loads late.
+const LAZY_ATTRS = ['data-src', 'data-lazy-src', 'data-original'] as const
 
 // Copies of one upload: WordPress adds `-150x150` or `-scaled` before the extension, and image
 // optimisers add their own extension after it (`photo-300x200.jpg.webp`).
@@ -61,20 +63,79 @@ export function imageIdentity(value: string, base: string): string {
   }
 }
 
-/** Every address an image gives for itself, the one it shows first. */
-export function imageSources(img: Element): string[] {
+/** No address of its own: an empty `src`, or a `data:` placeholder until a script runs. */
+export function isPlaceholder(img: Element): boolean {
+  const src = img.getAttribute('src')?.trim() ?? ''
+  return !src || /^data:/i.test(src)
+}
+
+/** A declared size of 1 (`1`, `1px`): a tracking pixel, not a picture. */
+export const isPixel = (el: Element): boolean =>
+  ['width', 'height'].some((name) => /^\s*1(?:px)?\s*$/i.test(el.getAttribute(name) ?? ''))
+
+/** The late addresses of a picture that has only a placeholder; none when it has its own `src`. */
+export function lazySources(img: Element): string[] {
+  if (!isPlaceholder(img)) return []
+  return LAZY_ATTRS.map((name) => img.getAttribute(name) ?? '').filter(Boolean)
+}
+
+/** The addresses that load without a script. */
+function loadedSources(img: Element): string[] {
   return [
-    ...SOURCE_ATTRS.map((name) => img.getAttribute(name) ?? ''),
+    img.getAttribute('src') ?? '',
     ...parseSrcset(img.getAttribute('srcset') ?? '').map(({ url }) => url)
   ].filter(Boolean)
 }
 
-export function bodyShowsImage(html: string, cover: string, base = ''): boolean {
-  if (!/<img[\s/>]/i.test(html)) return false
-  const target = imageIdentity(cover, base)
+/** Every address an image gives for itself, the one it shows first. */
+export function imageSources(img: Element): string[] {
+  return [
+    ...['src', ...LAZY_ATTRS].map((name) => img.getAttribute(name) ?? ''),
+    ...parseSrcset(img.getAttribute('srcset') ?? '').map(({ url }) => url)
+  ].filter(Boolean)
+}
+
+function holds(
+  root: Element,
+  address: string,
+  base: string,
+  sourcesOf: (img: Element) => string[]
+): boolean {
+  const target = imageIdentity(address, base)
   if (!target) return false
-  const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html')
-  return [...doc.body.querySelectorAll('img')].some((img) =>
-    imageSources(img).some((source) => imageIdentity(source, base) === target)
+  const images = root.matches('img') ? [root] : [...root.querySelectorAll('img')]
+  return images.some((img) =>
+    sourcesOf(img).some((source) => imageIdentity(source, base) === target)
   )
+}
+
+/** Whether a page being read names a picture anywhere, a late address included. */
+export const namesPicture = (root: Element, address: string, base = ''): boolean =>
+  holds(root, address, base, imageSources)
+
+/** Whether markup ready for the screen will really load a picture. */
+export const loadsPicture = (root: Element, address: string, base = ''): boolean =>
+  holds(root, address, base, loadedSources)
+
+/**
+ * A body whose late pictures load at once: Raven runs no page script, so each would stay blank. A
+ * `<noscript>` copy of one goes: the sanitiser drops those, except at the very start of a body, where
+ * the parser lifts the picture out and it would show twice. A tracking pixel stays unloaded. A body
+ * with nothing to load is returned as written.
+ */
+export function loadLazyPictures(html: string, base = ''): string {
+  if (!LAZY_ATTRS.some((name) => html.toLowerCase().includes(name))) return html
+  const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html')
+  let changed = false
+  for (const img of doc.body.querySelectorAll('img')) {
+    const [address] = isPixel(img) ? [] : lazySources(img)
+    if (!address) continue
+    img.setAttribute('src', address)
+    for (const name of LAZY_ATTRS) img.removeAttribute(name)
+    for (const spare of doc.body.querySelectorAll('noscript img')) {
+      if (spare !== img && namesPicture(spare, address, base)) spare.remove()
+    }
+    changed = true
+  }
+  return changed ? doc.body.innerHTML : html
 }

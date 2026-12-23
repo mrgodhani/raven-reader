@@ -104,15 +104,9 @@ export const useNarrationStore = defineStore('narration', () => {
   let owner: symbol | null = null
   let textMode: NarrationArgs['text'] = 'feed'
 
-  /** The HTML on screen, the rule the article body and the toolbar use. */
-  const shownHtml = (article: Article): string =>
-    fullArticle.showingFull(article)
-      ? (fullArticle.fullHtmlFor(article) ?? article.contentHtml)
-      : article.contentHtml
-
   function available(article: Article): NarrationAvailability {
     if (!ai.ready || article.media) return 'hidden'
-    if (articleText(shownHtml(article)) === '') return 'hidden'
+    if (articleText(fullArticle.shown(article).html) === '') return 'hidden'
     return canSpeak(ai.provider) ? 'ready' : 'unsupported'
   }
 
@@ -237,7 +231,7 @@ export const useNarrationStore = defineStore('narration', () => {
     stop()
     if (available(article) !== 'ready') return
     articleId.value = article.id
-    textMode = fullArticle.showingFull(article) ? 'full' : 'feed'
+    textMode = fullArticle.shown(article).text
     open.value = true
     phase.value = 'preparing'
     playback = createNarrationPlayback({

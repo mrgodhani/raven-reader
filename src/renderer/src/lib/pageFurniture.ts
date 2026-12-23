@@ -5,7 +5,7 @@
 // Losing part of a story is worse than keeping some furniture, so each rule needs clear evidence:
 // a role or element that is never prose, or two independent signs that agree.
 
-import { bodyShowsImage, imageIdentity, imageSources } from './leadImage'
+import { imageIdentity, imageSources, isPlaceholder, namesPicture } from './leadImage'
 
 /** Text this long is the story, not a label, a byline or a card's headline. */
 const PROSE = 80
@@ -391,7 +391,7 @@ export function mainFigure(doc: Document, base: string): Element | null {
     if (img.closest('nav, footer, aside, dialog')) continue
     const width = Number(img.getAttribute('width') ?? '')
     if (width > 0 && width < MIN_MAIN_IMAGE) continue
-    if (!bodyShowsImage(img.outerHTML, named, base)) continue
+    if (!namesPicture(img, named, base)) continue
     const around = img.closest('figure')
     if (around && around.querySelectorAll('img').length === 1) {
       return withSource(around.cloneNode(true) as Element, named)
@@ -406,7 +406,6 @@ export function mainFigure(doc: Document, base: string): Element | null {
 // A picture that loads late has a placeholder for an address until the page's script runs.
 function withSource(figure: Element, address: string): Element {
   const img = figure.querySelector('img')
-  const src = img?.getAttribute('src') ?? ''
-  if (img && (!src || /^data:/i.test(src))) img.setAttribute('src', address)
+  if (img && isPlaceholder(img)) img.setAttribute('src', address)
   return figure
 }

@@ -413,13 +413,13 @@ describe('ReaderToolbar Summarise button', () => {
     expect(button(w).find('svg').classes()).toContain('animate-spin')
   })
 
-  it('presses with the article, the shown text and whether a page can be fetched', async () => {
+  it('presses with the article', async () => {
     aiReady()
     const a = longText()
     const w = mountWith(a)
     const press = vi.spyOn(useAiSummaryStore(), 'press').mockImplementation(() => {})
     await button(w).trigger('click')
-    expect(press).toHaveBeenCalledWith(a, a.contentHtml, true)
+    expect(press).toHaveBeenCalledWith(a)
   })
 })
 

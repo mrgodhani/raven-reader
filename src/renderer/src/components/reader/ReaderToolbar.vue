@@ -21,8 +21,6 @@ import {
 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import type { Article } from '@shared/types'
-import { summaryOffer } from '@shared/ai/articleText'
-import { isSafeExternalUrl } from '@shared/url'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -75,17 +73,8 @@ const favourite = computed(() => library.stateFor(props.article.id).favourite)
 const bionic = computed(() => ui.isBionic(props.article.id))
 const loading = computed(() => fullArticle.stateFor(props.article.id) === 'loading')
 const showingFull = computed(() => fullArticle.showingFull(props.article))
-// Podcasts and videos have no article page to fetch; anything else needs a web address.
-const canFetchFull = computed(() => !props.article.media && isSafeExternalUrl(props.article.url))
-// The text on screen, the same rule the article body uses.
-const shownHtml = computed(() =>
-  showingFull.value
-    ? (fullArticle.fullHtmlFor(props.article) ?? props.article.contentHtml)
-    : props.article.contentHtml
-)
-const summaryAvailable = computed(
-  () => ai.ready && summaryOffer(props.article, shownHtml.value, canFetchFull.value) !== null
-)
+const canFetchFull = computed(() => fullArticle.canFetch(props.article))
+const summaryAvailable = computed(() => ai.ready && summary.offer(props.article) !== null)
 const summaryPhase = computed(() => summary.stateFor(props.article.id).phase)
 const summaryPressed = computed(() => summary.visible(props.article.id))
 const summaryBusy = computed(() => isRunning(summaryPhase.value))
@@ -166,7 +155,7 @@ function toggleFullArticle(): void {
 }
 
 function pressSummarise(): void {
-  summary.press(props.article, shownHtml.value, canFetchFull.value)
+  summary.press(props.article)
 }
 
 function pressListen(): void {

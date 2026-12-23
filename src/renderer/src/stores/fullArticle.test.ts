@@ -111,6 +111,32 @@ describe('the full-article store', () => {
     expect(fetchFullArticle).not.toHaveBeenCalled()
   })
 
+  it('says which text is on screen, and its HTML, as the reader switches', async () => {
+    const [id] = await plainIds(1)
+    const article = await open(id)
+    const store = useFullArticleStore()
+    expect(store.shown(article)).toEqual({ text: 'feed', html: article.contentHtml })
+    article.fullContentHtml = fullHtml('A')
+    expect(store.shown(article)).toEqual({ text: 'full', html: fullHtml('A') })
+    store.toggle(article)
+    expect(store.shown(article)).toEqual({ text: 'feed', html: article.contentHtml })
+  })
+
+  it('can fetch an article with a web address, but not a podcast or video', async () => {
+    const [id] = await plainIds(1)
+    const article = { ...(await open(id)), url: 'https://example.com/a' }
+    const store = useFullArticleStore()
+    expect(store.canFetch(article)).toBe(true)
+    expect(store.canFetch({ ...article, url: 'file:///a' })).toBe(false)
+    const media = {
+      kind: 'audio',
+      src: 'https://e.example/a.mp3',
+      type: '',
+      durationSec: 0
+    } as const
+    expect(store.canFetch({ ...article, media })).toBe(false)
+  })
+
   it('loads, then saves a success, updates the open article and shows it', async () => {
     const [id] = await plainIds(1)
     const article = await open(id)
