@@ -410,105 +410,11 @@ describe('release.yml', () => {
     })
   })
 
-  describe('Microsoft Store', () => {
-    const job = () => wf.jobs['microsoft-store']
-    const steps = (): Array<{
-      name?: string
-      uses?: string
-      run?: string
-      env?: Record<string, string>
-      with?: Record<string, string>
-    }> => job().steps
-    const SECRETS = [
-      'MSSTORE_TENANT_ID',
-      'MSSTORE_SELLER_ID',
-      'MSSTORE_CLIENT_ID',
-      'MSSTORE_CLIENT_SECRET'
-    ]
-
-    // Like the Snap Store: only a version that has a GitHub Release goes to the Store, and a
-    // re-run of the failed jobs submits it once the Release exists.
-    it('runs after the GitHub Release and the bundle, never on a dry run', () => {
-      expect(job().needs).toEqual(expect.arrayContaining(['version', 'release', 'bundle-windows']))
-      expect(job().if).toContain('dry_run')
-      expect(job()['runs-on']).toBe('windows-latest')
-    })
-
-    it('never holds up the GitHub Release or the Snap Store', () => {
-      for (const other of ['release', 'snap-store']) {
-        expect(wf.jobs[other].needs).not.toContain('microsoft-store')
-      }
-    })
-
-    it('has read-only repository access and takes no GitHub token', () => {
-      expect(job().permissions ?? wf.permissions).toEqual({ contents: 'read' })
-      expect(JSON.stringify(job())).not.toMatch(/GH_TOKEN|GITHUB_TOKEN/)
-    })
-
-    it('submits the bundle bundle-windows uploaded', () => {
-      const download = steps().find((s) => s.uses?.startsWith('actions/download-artifact@'))
-      expect(download?.with?.name).toBe('store-bundle')
-    })
-
-    it('installs a pinned msstore release and checks its SHA-256 before running it', () => {
-      const install = steps().find((s) => s.run?.includes('msstore-cli/releases/download'))
-      expect(install?.env?.MSSTORE_CLI_VERSION).toMatch(/^v\d+\.\d+\.\d+$/)
-      expect(install?.env?.MSSTORE_CLI_SHA256).toMatch(/^[0-9a-f]{64}$/)
-      expect(install?.run).toContain('Get-FileHash')
-      expect(install?.run).not.toContain('releases/latest')
-      const runs = steps().map((s) => s.run ?? '')
-      const installAt = runs.findIndex((r) => r.includes('msstore-cli/releases/download'))
-      const firstUse = runs.findIndex((r) => /^\s*msstore /m.test(r))
-      expect(firstUse).toBeGreaterThan(installAt)
-    })
-
-    // The CLI sends telemetry unless told not to, and `msstore settings` only works once it is
-    // configured, so the setting is written before its first command.
-    it('turns the CLI’s telemetry off before its first command', () => {
-      const runs = steps().map((s) => s.run ?? '')
-      const off = runs.findIndex((r) => /telemetrySettings\.json/.test(r))
-      const firstUse = runs.findIndex((r) => /^\s*msstore /m.test(r))
-      expect(runs[off]).toMatch(/"TelemetryEnabled"\s*:\s*false/)
-      expect(off).toBeGreaterThanOrEqual(0)
-      expect(firstUse).toBeGreaterThan(off)
-    })
-
-    it('hands the Partner Center credentials to the submit step alone', () => {
-      const withSecrets = steps().filter((s) => JSON.stringify(s).includes('secrets.'))
-      expect(withSecrets).toHaveLength(1)
-      for (const name of SECRETS) {
-        expect(withSecrets[0].env?.[name]).toBe(`\${{ secrets.${name} }}`)
-      }
-      // Only this job may see them.
-      for (const other of ['verify', 'build', 'build-windows', 'bundle-windows', 'release']) {
-        expect(JSON.stringify(wf.jobs[other])).not.toContain('MSSTORE_')
-      }
-    })
-
-    it('names a missing secret or product ID before submitting anything', () => {
-      const submit = steps().find((s) => s.run?.includes('msstore publish'))
-      const run = submit?.run ?? ''
-      for (const name of SECRETS) expect(run).toContain(`'${name}'`)
-      expect(submit?.env?.MSSTORE_PRODUCT_ID).toBe('${{ vars.MSSTORE_PRODUCT_ID }}')
-      expect(run).toContain('MSSTORE_PRODUCT_ID')
-      expect(run.indexOf('::error::')).toBeLessThan(run.indexOf('msstore reconfigure'))
-    })
-
-    it('signs in without a prompt and replaces the submission’s packages with the bundle', () => {
-      const run = steps().find((s) => s.run?.includes('msstore publish'))?.run ?? ''
-      for (const flag of ['--tenantId', '--sellerId', '--clientId', '--clientSecret']) {
-        expect(run).toContain(flag)
-      }
-      expect(run).toMatch(/msstore publish .*\.msixbundle|msstore publish \$bundle/)
-      expect(run).toContain('--appId $env:MSSTORE_PRODUCT_ID')
-      expect(run).toContain('--replacePackages')
-      expect(run).not.toContain('--noCommit')
-    })
-
-    it('fails the job when either CLI command fails', () => {
-      const run = steps().find((s) => s.run?.includes('msstore publish'))?.run ?? ''
-      expect(run.match(/\$LASTEXITCODE -ne 0/g)?.length).toBeGreaterThanOrEqual(2)
-    })
+  // The Store bundle is uploaded to Partner Center by hand: submitting from CI needs an Entra app,
+  // which the publisher account can’t link.
+  it('submits nothing to the Microsoft Store', () => {
+    expect(Object.keys(wf.jobs)).not.toContain('microsoft-store')
+    expect(JSON.stringify(wf.jobs)).not.toMatch(/MSSTORE_|msstore/)
   })
 
   it('stops before tagging on a dry run and checks the file set first', () => {
