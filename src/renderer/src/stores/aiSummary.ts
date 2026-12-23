@@ -108,9 +108,12 @@ export const useAiSummaryStore = defineStore('aiSummary', () => {
     await runs.begin(id, { kind: 'summary', args }, (event) => onEvent(id, state, event))
   }
 
-  /** The column the reader is looking at: full text when it's shown, else the feed's text. */
-  const shownText = (article: Article): SummaryText =>
-    fullArticle.showingFull(article) ? 'full' : 'feed'
+  /**
+   * Whether the text on screen can be summarised: `ready`, `needs-full` when the full article must
+   * be fetched first, or null when there is nothing to offer.
+   */
+  const offer = (article: Article): ReturnType<typeof summaryOffer> =>
+    summaryOffer(article, fullArticle.shown(article).html, fullArticle.canFetch(article))
 
   async function fetchThenBegin(article: Article): Promise<void> {
     const id = article.id
@@ -145,17 +148,17 @@ export const useAiSummaryStore = defineStore('aiSummary', () => {
    * one keeps running). Otherwise starts one from the shown text, fetching the full article first
    * when the shown text is too short and it can be fetched.
    */
-  function press(article: Article, shownHtml: string, canFetchFull: boolean): void {
+  function press(article: Article): void {
     const id = article.id
     if (stateFor(id).phase !== 'idle') {
       if (hidden.has(id)) hidden.delete(id)
       else hidden.add(id)
       return
     }
-    const offer = summaryOffer(article, shownHtml, canFetchFull)
-    if (offer === null) return
+    const offered = offer(article)
+    if (offered === null) return
     hidden.delete(id)
-    if (offer === 'ready') void begin(id, shownText(article))
+    if (offered === 'ready') void begin(id, fullArticle.shown(article).text)
     else void fetchThenBegin(article)
   }
 
@@ -164,12 +167,12 @@ export const useAiSummaryStore = defineStore('aiSummary', () => {
    * summary stays in the database until the new one completes. Ignored while one is running or
    * fetching, and when the shown text is too short.
    */
-  function again(article: Article, shownHtml: string): void {
+  function again(article: Article): void {
     const id = article.id
     if (isRunning(stateFor(id).phase)) return
-    if (summaryOffer(article, shownHtml, false) !== 'ready') return
+    if (offer(article) !== 'ready') return
     hidden.delete(id)
-    void begin(id, shownText(article))
+    void begin(id, fullArticle.shown(article).text)
   }
 
   function stop(id: string): void {
@@ -278,5 +281,5 @@ export const useAiSummaryStore = defineStore('aiSummary', () => {
     if (preview === 'hidden') hidden.add(id)
   }
 
-  return { stateFor, visible, treeFor, load, press, again, stop, seedPreview }
+  return { stateFor, visible, treeFor, load, offer, press, again, stop, seedPreview }
 })

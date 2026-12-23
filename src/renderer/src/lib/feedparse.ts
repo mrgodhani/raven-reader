@@ -17,6 +17,7 @@ import {
 } from './feedbody'
 import { parseFeedDate } from './feeddate'
 import { NS, parseXml } from './feedrepair'
+import { isPixel, isPlaceholder, lazySources } from './leadImage'
 import { largestSrcsetUrl } from './srcset'
 
 export type { ParsedItem }
@@ -181,7 +182,6 @@ function personName(value: string): string {
 }
 
 const IMAGE_FILE = /\.(?:jpe?g|png|gif|webp|avif|svg|bmp)(?:[?#]|$)/i
-const LAZY_ATTRS = ['data-src', 'data-lazy-src', 'data-original'] as const
 
 /** An address as a web address: relative ones resolve against `base`, `//host` takes its scheme (https by default). */
 function webAddress(value: string, base: string): string {
@@ -191,10 +191,6 @@ function webAddress(value: string, base: string): string {
   const resolved = resolveUrl(full, base)
   return /^https?:\/\//i.test(resolved) ? resolved : ''
 }
-
-/** A declared size of 1 (`1`, `1px`): a tracking pixel, not a picture. */
-const isPixel = (el: Element): boolean =>
-  ['width', 'height'].some((name) => /^\s*1(?:px)?\s*$/i.test(el.getAttribute(name) ?? ''))
 
 /**
  * The first usable image of a body: its `src`, or, when that is empty or a `data:` placeholder, a
@@ -206,14 +202,9 @@ function firstImage(html: string, base = ''): string | undefined {
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html')
   for (const img of doc.body.querySelectorAll('img')) {
     if (isPixel(img)) continue
-    const src = img.getAttribute('src')?.trim() ?? ''
-    const candidates =
-      /^data:/i.test(src) || !src
-        ? [
-            ...LAZY_ATTRS.map((name) => img.getAttribute(name) ?? ''),
-            largestSrcsetUrl(img.getAttribute('srcset') ?? '')
-          ]
-        : [src]
+    const candidates = isPlaceholder(img)
+      ? [...lazySources(img), largestSrcsetUrl(img.getAttribute('srcset') ?? '')]
+      : [img.getAttribute('src') ?? '']
     const found = candidates.map((c) => webAddress(c, base)).find(Boolean)
     if (found) return found
   }

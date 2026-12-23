@@ -17,7 +17,7 @@ import { useUiStore } from '@/stores/ui'
 // The article summary above the body: a hairline box with a label line and the model's text. The
 // text only ever reaches the page as text nodes built from the parsed tree, never as markup.
 
-const props = defineProps<{ article: Article; shownHtml: string }>()
+const props = defineProps<{ article: Article }>()
 
 const ai = useAiStore()
 const summary = useAiSummaryStore()
@@ -110,7 +110,7 @@ async function focusToolbar(): Promise<void> {
 }
 
 function again(): void {
-  summary.again(props.article, props.shownHtml)
+  summary.again(props.article)
   void focusToolbar()
 }
 

@@ -30,7 +30,7 @@ function setup(
 }
 
 const mountBlock = (): VueWrapper =>
-  mount(SummaryBlock, { props: { article, shownHtml: '<p>x</p>' }, attachTo: document.body })
+  mount(SummaryBlock, { props: { article }, attachTo: document.body })
 
 beforeEach(() => {
   document.body.innerHTML = ''
@@ -274,7 +274,7 @@ describe('SummaryBlock', () => {
       expect(buttons).toHaveLength(1)
       expect(buttons[0].text()).toBe('Try again')
       await buttons[0].trigger('click')
-      expect(again).toHaveBeenCalledWith(article, '<p>x</p>')
+      expect(again).toHaveBeenCalledWith(article)
     })
 
     it('shows partial text before the error and keeps Copy', () => {
@@ -358,7 +358,7 @@ describe('SummaryBlock', () => {
       const again = vi.spyOn(store, 'again').mockImplementation(() => undefined)
       const w = mountBlock()
       await w.get('[data-action="again"]').trigger('click')
-      expect(again).toHaveBeenCalledWith(article, '<p>x</p>')
+      expect(again).toHaveBeenCalledWith(article)
     })
   })
 

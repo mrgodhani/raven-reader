@@ -9,7 +9,7 @@ import { isSafeExternalUrl } from '@shared/url'
 import { bridge } from './bridge/port'
 import type { Fetcher } from './discovery'
 import { readCodeHints } from './codeHints'
-import { bodyShowsImage } from './leadImage'
+import { namesPicture } from './leadImage'
 import { mainFigure, removeFurniture, tidyExtract } from './pageFurniture'
 import { showPicturesOnce } from './repeatedPictures'
 import { sanitizeArticleHtml } from './sanitize'
@@ -112,7 +112,7 @@ function extract(
     published: publishedAt || (read.publishedTime ?? '')
   })
   const src = figure?.querySelector('img')?.getAttribute('src')
-  if (figure && src && !bodyShowsImage(content.innerHTML, src, base)) content.prepend(figure)
+  if (figure && src && !namesPicture(content, src, base)) content.prepend(figure)
   showPicturesOnce(content, base)
   absolutise(content, base)
   return sanitizeArticleHtml(content.innerHTML)

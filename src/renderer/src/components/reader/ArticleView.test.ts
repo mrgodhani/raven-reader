@@ -108,6 +108,18 @@ describe('ArticleView', () => {
     expect(w.html().match(/img\.example\/lead\.jpg/g)).toHaveLength(1)
   })
 
+  it('shows a picture the body loads late, once, instead of a blank space', () => {
+    const lead = 'https://img.example/lead.jpg'
+    const article = {
+      ...base,
+      thumbnail: lead,
+      contentHtml: `<p><img src="data:image/gif;base64,R0lG" data-src="${lead}" alt=""></p>`
+    }
+    const w = mount(ArticleView, { props: { article, feed } })
+    expect(srcs(w.html(), lead)).toBe(1)
+    expect(w.find('figure').exists()).toBe(false)
+  })
+
   it('resolves a relative image in the body against the article address', () => {
     const article = { ...base, contentHtml: '<p><img src="/a.png" alt=""></p>' }
     const w = mount(ArticleView, { props: { article, feed } })

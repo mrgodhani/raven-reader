@@ -298,7 +298,7 @@ describe('ReaderToolbar fits its own width', () => {
       await openMenu(w)
       item('summarise')!.click()
       await flushPromises()
-      expect(press).toHaveBeenCalledWith(long, long.contentHtml, true)
+      expect(press).toHaveBeenCalledWith(long)
       useAiSummaryStore().seedPreview(long.id, 'streaming')
       await flushPromises()
       await openMenu(w)

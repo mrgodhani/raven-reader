@@ -8,9 +8,8 @@ import { hostnameOf } from '@shared/url'
 import FeedIcon from '@/components/shell/FeedIcon.vue'
 import { useI18n } from '@/composables/useI18n'
 import { resolveAsset } from '@/lib/assets'
-import { bodyShowsImage } from '@/lib/leadImage'
 import { bridge } from '@/lib/bridge/port'
-import { renderArticleBody } from '@/lib/articleBody'
+import { displayArticle } from '@/lib/articleBody'
 import { describeStoredError } from '@/lib/errorText'
 import { colourCodeBlocks } from '@/lib/highlight'
 import { formatDuration, formatLongDate, readingMinutes } from '@/lib/time'
@@ -36,19 +35,19 @@ const loading = computed(() => fullArticle.stateFor(props.article.id) === 'loadi
 const fullError = computed(() => fullArticle.errorFor(props.article.id))
 const nothingMore = computed(() => fullArticle.stateFor(props.article.id) === 'nothing-more')
 const showFull = computed(() => fullArticle.showingFull(props.article))
-const sourceHtml = computed(() =>
-  showFull.value
-    ? (fullArticle.fullHtmlFor(props.article) ?? props.article.contentHtml)
-    : props.article.contentHtml
-)
-// hints → sanitise → decorate → bionic; the labels make it follow a language switch.
-const bodyHtml = computed(() =>
-  renderArticleBody(sourceHtml.value, {
+const sourceHtml = computed(() => fullArticle.shown(props.article).html)
+const cover = computed(() => resolveAsset(props.article.thumbnail))
+// The labels make it follow a language switch.
+const displayed = computed(() =>
+  displayArticle(sourceHtml.value, {
     bionic: ui.isBionic(props.article.id),
     labels: { copy: t('reader.article.copyCode') },
-    base: props.article.url
+    base: props.article.url,
+    cover: cover.value
   })
 )
+const bodyHtml = computed(() => displayed.value.html)
+const leadImage = computed(() => displayed.value.cover)
 
 // The summary, saved or being written, shows only while AI is ready. Opening an article reads its
 // saved summary from the database once per session: a local read, never a provider call.
@@ -230,13 +229,6 @@ onBeforeUnmount(() => {
   window.clearTimeout(announceTimer)
 })
 
-const cover = computed(() => resolveAsset(props.article.thumbnail))
-// Feeds often take the thumbnail from the article's own first image; show it once, not twice.
-const leadImage = computed(() =>
-  cover.value && !bodyShowsImage(sourceHtml.value, cover.value, props.article.url)
-    ? cover.value
-    : undefined
-)
 // A picture smaller than the column shows at its own size, whole: stretched and cropped to fill the
 // lead image's shape, a feed's 150px thumbnail is a blur.
 const smallLead = ref(false)
@@ -377,13 +369,7 @@ function onBodyClick(event: MouseEvent): void {
       </span>
     </p>
 
-    <SummaryBlock
-      v-if="showSummary"
-      :key="article.id"
-      class="mt-6"
-      :article="article"
-      :shown-html="sourceHtml"
-    />
+    <SummaryBlock v-if="showSummary" :key="article.id" class="mt-6" :article="article" />
 
     <div class="mt-7">
       <VideoEmbed

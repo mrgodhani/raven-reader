@@ -1,6 +1,6 @@
 // Item bodies: whether a feed's body element holds HTML, text or inline markup, turned into one
 // HTML string, with its relative addresses made absolute. Bodies stay untrusted: they are
-// sanitised at render time (`renderArticleBody`), never here.
+// sanitised at render time (`displayArticle`), never here.
 import { mapSrcsetUrls } from './srcset'
 
 const hasScheme = (href: string): boolean => /^[a-z][a-z0-9+.-]*:/i.test(href)

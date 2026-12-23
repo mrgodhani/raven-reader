@@ -1,7 +1,9 @@
 import { defineStore } from 'pinia'
 import { reactive } from 'vue'
+import type { SummaryText } from '@shared/ai/summary'
 import type { CodedError, ErrorCode } from '@shared/errors'
 import type { Article } from '@shared/types'
+import { isSafeExternalUrl } from '@shared/url'
 import { fetchFullArticle } from '@/lib/fullArticle'
 import { useLibraryStore } from './library'
 
@@ -40,6 +42,17 @@ export const useFullArticleStore = defineStore('fullArticle', () => {
 
   const showingFull = (article: Article): boolean =>
     fullHtmlFor(article) !== undefined && !feedText.has(article.id)
+
+  /** The text on screen and its HTML: what the pane shows, Summarise reads and Listen speaks. */
+  function shown(article: Article): { text: SummaryText; html: string } {
+    const full = fullHtmlFor(article)
+    return full !== undefined && showingFull(article)
+      ? { text: 'full', html: full }
+      : { text: 'feed', html: article.contentHtml }
+  }
+
+  /** Podcasts and videos have no article page to fetch; anything else needs a web address. */
+  const canFetch = (article: Article): boolean => !article.media && isSafeExternalUrl(article.url)
 
   async function run(article: Article): Promise<void> {
     const id = article.id
@@ -117,5 +130,15 @@ export const useFullArticleStore = defineStore('fullArticle', () => {
     feedText.delete(id)
   }
 
-  return { stateFor, errorFor, showingFull, fullHtmlFor, request, toggle, seedPreview }
+  return {
+    stateFor,
+    errorFor,
+    showingFull,
+    fullHtmlFor,
+    shown,
+    canFetch,
+    request,
+    toggle,
+    seedPreview
+  }
 })
