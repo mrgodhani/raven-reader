@@ -88,6 +88,15 @@ Download the latest macOS or Linux build from [**Releases**](https://github.com/
 
 **Windows** (Windows 10 version 1809 or later, and Windows 11; x64 and arm64) is distributed through the Microsoft Store only, so there is no Windows installer on Releases. The Store installs Raven Reader and keeps it up to date. The Store listing comes with the first certified release; until then there is nothing to install on Windows, and the packages haven't yet been run on real Windows hardware.
 
+### Still on version 1?
+
+Version 1 (1.0.80 and earlier) is no longer maintained and gets no fixes, including security fixes. Please move to the latest version by hand rather than relying on version 1’s built-in updater:
+
+1. In version 1, export your feeds as OPML.
+2. Quit version 1 and remove it. On Linux, delete the old `.AppImage` file.
+3. Install the latest version from [Releases](https://github.com/mrgodhani/raven-reader/releases/latest).
+4. Import the OPML file in Settings › Import & export.
+
 ## Status
 
 Raven 2 is a rewrite and is new. Feed discovery, refresh, full article, OPML, the proxy and the AI features are built and covered by tests. Sync with Feedbin, Miniflux and FreshRSS, the proxy against real corporate and SOCKS5 proxies, the AI features with real keys, and in-place updates between real builds have not yet been checked against live services; [PRODUCT.md](PRODUCT.md) tracks exactly what has and hasn't. Expect rough edges and please [open an issue](https://github.com/mrgodhani/raven-reader/issues). Raven 2 doesn't read data from the earlier app: move your feeds with OPML export and import.
