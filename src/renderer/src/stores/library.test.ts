@@ -297,6 +297,18 @@ describe('adding articles', () => {
     })
   })
 
+  it('records when a feed was checked, in what the reader sees too', async () => {
+    const library = useLibraryStore()
+    const feed = library.lib.feeds.find((f) => f.status === 'ok')!
+    await library.recordCheck({
+      feedId: feed.id,
+      ok: false,
+      url: feed.url,
+      error: { code: 'timeout' }
+    })
+    expect(library.feedsById.get(feed.id)?.lastCheckedAt).toBeTruthy()
+  })
+
   it('subscribes to discovered feeds with their articles', async () => {
     const library = useLibraryStore()
     const result = await library.subscribe(
@@ -393,6 +405,22 @@ describe('after a refresh ran outside the store', () => {
     expect(now.status).toBe('error')
     expect(now.lastError).toBe('timeout')
     expect(now.lastCheckedAt).toBeTruthy()
+  })
+
+  it('keeps a failure found mid-run when the reader renames that feed before the run ends', async () => {
+    const library = useLibraryStore()
+    const feed = library.lib.feeds.find((f) => f.status === 'ok')!
+    await backend.applyFeedCheck({
+      feedId: feed.id,
+      ok: false,
+      url: feed.url,
+      error: { code: 'http', status: 500 }
+    })
+    library.updateFeed(feed.id, { title: 'Renamed mid-run' })
+    await library.reloadAfterRefresh()
+    const expected = { title: 'Renamed mid-run', status: 'error', lastError: 'http:500' }
+    expect(library.lib.feeds.find((f) => f.id === feed.id)).toMatchObject(expected)
+    expect((await backend.loadMeta()).feeds.find((f) => f.id === feed.id)).toMatchObject(expected)
   })
 
   it('does not bring back a feed the reader deleted meanwhile', async () => {

@@ -511,13 +511,9 @@ export function runBackendContract(name: string, make: MakeBackend): void {
       })
 
       it('lists the Local feeds that are not paused, and no sync account feed', async () => {
-        const b = await make(contractFixture())
-        await b.applyMetaChange({
-          upsertFolders: [],
-          deleteFolderIds: [],
-          upsertFeeds: [feed('f2', { title: 'Beta Cast', kind: 'podcast', status: 'paused' })],
-          deleteFeedIds: []
-        })
+        const fixture = contractFixture()
+        fixture.feeds = fixture.feeds.map((f) => (f.id === 'f2' ? { ...f, status: 'paused' } : f))
+        const b = await make(fixture)
         const list = await b.refreshableFeeds()
         expect(list.map((f) => f.id).sort()).toEqual(['f1', 'f3'])
         expect(list.find((f) => f.id === 'f1')?.url).toMatch(/^https:/)
@@ -569,6 +565,46 @@ export function runBackendContract(name: string, make: MakeBackend): void {
           deleteFeedIds: []
         })
         expect((await b.refreshableFeeds()).find((f) => f.id === 'f1')?.etag).toBe('"v1"')
+      })
+
+      it('editing a feed from an older copy keeps what a check found since', async () => {
+        const b = await make(contractFixture())
+        const before = (await b.loadMeta()).feeds.find((f) => f.id === 'f1')!
+        await b.applyFeedCheck({
+          ...good('f1'),
+          feed: { siteUrl: 'https://found.example/', kind: 'podcast', items: [] }
+        } as FeedCheckResult)
+        await b.applyFeedCheck(
+          {
+            feedId: 'f1',
+            ok: false,
+            url: 'https://f1.example/feed.xml',
+            error: { code: 'http', status: 500 }
+          },
+          '2026-12-01T09:00:00.000Z'
+        )
+        const checked = (await b.loadMeta()).feeds.find((f) => f.id === 'f1')!
+        await b.applyMetaChange({
+          upsertFolders: [],
+          deleteFolderIds: [],
+          upsertFeeds: [
+            { ...before, title: 'Renamed', url: 'https://f1.example/new.xml', folderId: null }
+          ],
+          deleteFeedIds: []
+        })
+        expect((await b.loadMeta()).feeds.find((f) => f.id === 'f1')).toEqual({
+          ...checked,
+          title: 'Renamed',
+          url: 'https://f1.example/new.xml',
+          folderId: null
+        })
+        expect(checked).toMatchObject({
+          status: 'error',
+          lastError: 'http:500',
+          kind: 'podcast',
+          siteUrl: 'https://found.example/',
+          lastCheckedAt: '2026-12-01T09:00:00.000Z'
+        })
       })
 
       it('a 304 is a good check: status ok, error cleared, nothing added, checked time set', async () => {
@@ -717,7 +753,7 @@ export function runBackendContract(name: string, make: MakeBackend): void {
           upsertFolders: [],
           deleteFolderIds: [],
           upsertFeeds: [
-            feed('f3', { status: 'error', lastError: 'The site answered with HTTP 500.' })
+            feed('f9', { status: 'error', lastError: 'The site answered with HTTP 500.' })
           ],
           deleteFeedIds: []
         })
@@ -726,7 +762,7 @@ export function runBackendContract(name: string, make: MakeBackend): void {
           status: 'error',
           lastError: legacy
         })
-        expect(feeds.find((f) => f.id === 'f3')?.lastError).toBe('The site answered with HTTP 500.')
+        expect(feeds.find((f) => f.id === 'f9')?.lastError).toBe('The site answered with HTTP 500.')
       })
 
       it('clears a stored error, coded or not, when a later check succeeds', async () => {

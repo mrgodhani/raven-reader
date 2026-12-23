@@ -1,5 +1,6 @@
 // Folders and feeds: loading them, applying a MetaChange, and the row mapping both repositories share.
 import { eq, inArray } from 'drizzle-orm'
+import { CHECK_OWNED } from '../../shared/feedOwnership'
 import type { Feed, Folder, LibraryMeta, MetaChange } from '../../shared/types'
 import type { Db } from './index'
 import { feeds, folders } from './schema'
@@ -35,8 +36,7 @@ export const folderToRow = (f: Folder): FolderRow => ({
   accountId: f.accountId ?? null
 })
 
-// Check metadata (etag, last-modified, last-checked) is left out on purpose: editing a feed must
-// not overwrite it. Only `applyFeedCheck` writes those columns.
+// etag, last-modified and last-checked are left out: only `applyFeedCheck` writes those columns.
 export const feedToRow = (f: Feed): typeof feeds.$inferInsert => ({
   id: f.id,
   title: f.title,
@@ -66,12 +66,38 @@ export function loadMeta(db: Db): LibraryMeta {
   }
 }
 
+type NewFeedRow = ReturnType<typeof feedToRow>
+
+/** The columns an edit may change on a feed already stored: all but the ones a check owns. */
+function editedColumns(row: NewFeedRow): Partial<NewFeedRow> {
+  const set: Partial<NewFeedRow> = { ...row }
+  for (const field of CHECK_OWNED) delete set[field]
+  return set
+}
+
 /**
- * Applies a MetaChange in one transaction: if any row is refused (a duplicate feed address in
- * one account, say) nothing changes. Deleting a feed deletes its articles; deleting a folder
- * leaves its feeds unfiled. Both come from the schema's foreign keys.
+ * Applies the reader's MetaChange in one transaction: if any row is refused (a duplicate feed
+ * address in one account, say) nothing changes. A feed already stored keeps what a check found
+ * (`CHECK_OWNED`), because the edit may come from an older copy. Deleting a feed deletes its
+ * articles; deleting a folder leaves its feeds unfiled. Both come from the schema's foreign keys.
  */
 export function applyMetaChange(db: Db, change: MetaChange): void {
+  writeMeta(db, change, editedColumns)
+}
+
+/**
+ * Applies a sync service's structure the same way, but writes every field: no check runs on a
+ * synced feed, so its service is what says its site and icon.
+ */
+export function applyServiceChange(db: Db, change: MetaChange): void {
+  writeMeta(db, change, (row) => row)
+}
+
+function writeMeta(
+  db: Db,
+  change: MetaChange,
+  toUpdate: (row: NewFeedRow) => Partial<NewFeedRow>
+): void {
   db.transaction((tx) => {
     for (const f of change.upsertFolders) {
       const row = folderToRow(f)
@@ -79,7 +105,10 @@ export function applyMetaChange(db: Db, change: MetaChange): void {
     }
     for (const f of change.upsertFeeds) {
       const row = feedToRow(f)
-      tx.insert(feeds).values(row).onConflictDoUpdate({ target: feeds.id, set: row }).run()
+      tx.insert(feeds)
+        .values(row)
+        .onConflictDoUpdate({ target: feeds.id, set: toUpdate(row) })
+        .run()
     }
     for (const ids of chunks(change.deleteFeedIds))
       tx.delete(feeds).where(inArray(feeds.id, ids)).run()

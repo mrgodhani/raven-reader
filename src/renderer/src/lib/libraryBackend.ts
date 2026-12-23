@@ -2,6 +2,7 @@
 // It saves through a StorageBackend (JSON in Electron until SQLite takes over, localStorage in
 // dev:web) and is what renderer tests run against.
 import { feedAfterCheck, newArticles, readingMinutes } from '@shared/articles'
+import { mergeFeed } from '@shared/feedOwnership'
 import type {
   Article,
   ArticleState,
@@ -145,11 +146,16 @@ export async function createMemoryLibrary(options: MemoryLibraryOptions): Promis
         const have = new Set(list.map((i) => i.id))
         return [...merged, ...items.filter((i) => !have.has(i.id))]
       }
+      // An edit may come from an older copy, so a stored feed keeps what a check found.
+      const stored = new Map(state.feeds.map((f) => [f.id, f]))
       const feeds = upsert(
         state.feeds
           .filter((f) => !goneFeeds.has(f.id))
           .map((f) => (f.folderId && goneFolders.has(f.folderId) ? { ...f, folderId: null } : f)),
-        structuredClone(change.upsertFeeds)
+        structuredClone(change.upsertFeeds).map((edited) => {
+          const checked = stored.get(edited.id)
+          return checked ? mergeFeed({ edited, checked }) : edited
+        })
       )
       commit({
         ...state,

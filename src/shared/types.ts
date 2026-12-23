@@ -281,6 +281,10 @@ export interface MetaChange {
 /** What the renderer asks of the library. SQLite in Electron, memory in `dev:web` and tests. */
 export interface LibraryBackend {
   loadMeta(): Promise<LibraryMeta>
+  /**
+   * Applies the reader's edit. A feed already stored keeps what a check found (`CHECK_OWNED` in
+   * `feedOwnership.ts`), whatever older copy of it the edit carries.
+   */
   applyMetaChange(change: MetaChange): Promise<void>
   counts(query: CountsQuery): Promise<Counts>
   page(query: ArticleQuery): Promise<ArticlePage>

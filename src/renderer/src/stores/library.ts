@@ -12,6 +12,7 @@ import type {
   LibraryMeta,
   SourceView
 } from '@shared/types'
+import { mergeFeed } from '@shared/feedOwnership'
 import { useI18n } from '@/composables/useI18n'
 import { defaultLibraryBackend } from '@/lib/backend'
 import * as ops from '@/lib/library'
@@ -335,45 +336,27 @@ export const useLibraryStore = defineStore('library', () => {
     return added
   }
 
+  /**
+   * Shows what checks found. A feed the reader edited or deleted since keeps their change: the
+   * library stores the two sides the same way (`mergeFeed`), so nothing is written back.
+   */
+  function takeFindings(checkedFeeds: Feed[]): void {
+    const byId = new Map(checkedFeeds.map((f) => [f.id, f]))
+    lib.value = {
+      ...lib.value,
+      feeds: lib.value.feeds.map((edited) => {
+        const checked = byId.get(edited.id)
+        return checked ? mergeFeed({ edited, checked }) : edited
+      })
+    }
+  }
+
   /** Records a feed check: the feed's new state and any new articles. Returns how many were added. */
   async function recordCheck(check: FeedCheckResult): Promise<number> {
     const result = await enqueue((b) => b.applyFeedCheck(check))
     if (!result) return 0
     const { feed, added } = result
-    const current = lib.value.feeds.find((f) => f.id === feed?.id)
-    if (feed && current) {
-      // Keep the check's findings, but not its older copy of what the reader may have edited
-      // while it ran.
-      const merged: Feed = {
-        ...current,
-        status: feed.status,
-        kind: feed.kind,
-        siteUrl: feed.siteUrl
-      }
-      if (feed.lastError) merged.lastError = feed.lastError
-      else delete merged.lastError
-      if (feed.iconUrl) merged.iconUrl = feed.iconUrl
-      else delete merged.iconUrl
-      lib.value = {
-        ...lib.value,
-        feeds: lib.value.feeds.map((f) => (f.id === feed.id ? merged : f))
-      }
-      // The edit was saved after the check, over its findings: save them again on top of it.
-      if (
-        current.title !== feed.title ||
-        current.url !== feed.url ||
-        current.folderId !== feed.folderId
-      ) {
-        void enqueue((b) =>
-          b.applyMetaChange({
-            upsertFolders: [],
-            deleteFolderIds: [],
-            upsertFeeds: [merged],
-            deleteFeedIds: []
-          })
-        )
-      }
-    }
+    if (feed) takeFindings([feed])
     if (added) {
       articlesVersion.value++
       void refreshCounts()
@@ -383,31 +366,12 @@ export const useLibraryStore = defineStore('library', () => {
 
   /**
    * A refresh ran in the main process, which wrote new articles and each feed's new status. Reads them
-   * in after every write made so far. Only what a check owns (status, error, kind, site, icon, when it
-   * was checked) is taken: a feed the reader edited or deleted meanwhile keeps their change.
+   * in after every write made so far.
    */
   async function reloadAfterRefresh(): Promise<void> {
     const fresh = await enqueue((b) => b.loadMeta())
     if (!fresh) return
-    const byId = new Map(fresh.feeds.map((f) => [f.id, f]))
-    lib.value = {
-      ...lib.value,
-      feeds: lib.value.feeds.map((current) => {
-        const checked = byId.get(current.id)
-        if (!checked) return current
-        const merged: Feed = {
-          ...current,
-          status: checked.status,
-          kind: checked.kind,
-          siteUrl: checked.siteUrl
-        }
-        for (const key of ['lastError', 'iconUrl', 'lastCheckedAt'] as const) {
-          if (checked[key] !== undefined) merged[key] = checked[key]
-          else delete merged[key]
-        }
-        return merged
-      })
-    }
+    takeFindings(fresh.feeds)
     articlesVersion.value++
     await refreshCounts()
   }
