@@ -26,9 +26,9 @@ import { useUiStore } from '@/stores/ui'
 // The values are CSS lengths and logical, never physical: the composable has already turned the
 // buttons' physical corner into the inline side for the current direction.
 //
-//   darwin ltr: band 38px; start 80px only in Focus (the sidebar is hidden and the bar starts at
+//   darwin ltr: band 38px; start 96px only in Focus (the sidebar is hidden and the bar starts at
 //               the window's left edge); end nothing.
-//   darwin rtl: end 80px, Focus or not (the bar's end is at the window's left edge); no band. The
+//   darwin rtl: end 96px, Focus or not (the bar's end is at the window's left edge); no band. The
 //               Settings strip's own 38 px already clears the traffic lights, so no header.
 //   win32 ltr:  end and header from the overlay, Focus or not (the buttons are over the reading
 //               pane's bar, or the Settings content header); no band, no start.
@@ -50,8 +50,12 @@ export interface WindowInset {
   header: string | undefined
 }
 
-/** The traffic lights' room: 80 px across, 38 px down. */
-const MAC_WIDTH = '80px'
+/**
+ * The traffic lights' room: 96 px across, 38 px down. From macOS 26 the three lights are 14 px wide
+ * and span 60 px (12 px and 52 px before), so from `trafficLightPosition`'s 18 px they end at 78 px.
+ * The same 18 px again on the far side keeps the bar's first button from crowding them.
+ */
+const MAC_WIDTH = '96px'
 const MAC_HEIGHT = '38px'
 
 /** The caption buttons' width at the physical right, from the area the overlay leaves free. */

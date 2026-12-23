@@ -891,7 +891,7 @@ describe('CatchUpView: window-controls inset', () => {
   // top-left) and in left to right on Windows (the caption buttons, top-right).
   // Focus needs an open article, so it never shows with Catch up; the bar ignores the flag.
   const expected = (c: (typeof WINDOW_CASES)[number]) => {
-    if (c.platform === 'darwin' && c.dir === 'rtl') return { start: null, end: '80px' }
+    if (c.platform === 'darwin' && c.dir === 'rtl') return { start: null, end: '96px' }
     if (c.platform === 'win32' && c.dir === 'ltr') return { start: null, end: WIN32_INLINE }
     return { start: null, end: null }
   }

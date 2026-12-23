@@ -38,11 +38,11 @@ describe('isMac and isWindows', () => {
 describe('windowControlsInset', () => {
   const expected = ({ platform, dir, focus }: (typeof WINDOW_CASES)[number]): WindowInset => {
     if (platform === 'darwin') {
-      // The macOS traffic lights sit at the physical top-left and need 80 px across, 38 px down.
+      // The macOS traffic lights sit at the physical top-left and need 96 px across, 38 px down.
       // Right to left: the reading pane's top bar ends at that corner, Focus or not.
-      if (dir === 'rtl') return { ...NONE, end: '80px' }
+      if (dir === 'rtl') return { ...NONE, end: '96px' }
       // Left to right: the sidebar is under them, until Focus hides it and the bar starts there.
-      return { ...NONE, band: '38px', start: focus ? '80px' : undefined }
+      return { ...NONE, band: '38px', start: focus ? '96px' : undefined }
     }
     if (platform === 'win32') {
       // Windows' caption buttons sit at the physical top-right in both directions.
@@ -93,11 +93,11 @@ describe('useWindowControls', () => {
 
     useUiStore().focus = true
     await nextTick()
-    expect(inset.value).toEqual({ band: '38px', start: '80px', end: undefined })
+    expect(inset.value).toEqual({ band: '38px', start: '96px', end: undefined })
 
     await setSessionLanguage('ar')
     await nextTick()
-    expect(inset.value).toEqual({ band: undefined, start: undefined, end: '80px' })
+    expect(inset.value).toEqual({ band: undefined, start: undefined, end: '96px' })
   })
 
   it('gives Linux nothing, whatever the direction or Focus', async () => {
