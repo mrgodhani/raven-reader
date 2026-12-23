@@ -89,6 +89,7 @@
     "not-web-address": "這個位址不是網址。",
     "no-feed-address": "沒有訂閱源位址。",
     "http": "網站回傳了 HTTP 狀態碼 {status}。",
+    "human-check": "該網站會驗證訪客是否為真人，而 Raven 無法通過這項驗證。該頁面或許仍可在瀏覽器中開啟。",
     "not-a-feed": "這個位址不是訂閱源。",
     "network": "無法連線到網站。",
     "check-failed": "檢查失敗。",

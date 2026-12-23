@@ -96,6 +96,7 @@
     "not-web-address": "Het adres is geen webadres.",
     "no-feed-address": "Er is geen feedadres.",
     "http": "De website antwoordde met HTTP-code {status}.",
+    "human-check": "De website controleert of bezoekers mensen zijn, en Raven kan die controle niet doorstaan. De pagina kan mogelijk wel in je browser worden geopend.",
     "not-a-feed": "Dit adres is geen feed.",
     "network": "De website kon niet worden bereikt.",
     "check-failed": "De controle is mislukt.",

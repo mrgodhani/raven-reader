@@ -41,6 +41,7 @@ const CORPUS: Site[] = [
   { site: 'npr.org', expect: 'feed' },
   { site: 'openai.com/news', expect: 'feed' },
   { site: 'paulgraham.com', expect: 'feed' },
+  { site: 'politico.com', expect: 'feed' },
   { site: 'producthunt.com', expect: 'feed' },
   { site: 'simonwillison.net', expect: 'feed' },
   { site: 'smashingmagazine.com', expect: 'feed' },

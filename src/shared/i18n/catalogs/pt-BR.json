@@ -103,6 +103,7 @@
     "not-web-address": "O endereço não é um endereço web.",
     "no-feed-address": "Não há endereço de feed.",
     "http": "O site respondeu com o código HTTP {status}.",
+    "human-check": "O site verifica se os visitantes são humanos, e o Raven não consegue passar por essa verificação. A página ainda pode abrir no navegador.",
     "not-a-feed": "Este endereço não é um feed.",
     "network": "Não foi possível acessar o site.",
     "check-failed": "A verificação falhou.",

@@ -604,6 +604,59 @@ describe('discoverFeeds: Vimeo', () => {
   })
 })
 
+describe('discoverFeeds: POLITICO rule', () => {
+  const feedAt = (section: string): string => `https://rss.politico.com/${section}.xml`
+  const rss = (title: string): string => RSS.replace('Example News', title)
+
+  it.each([
+    'politico.com',
+    'https://www.politico.com/',
+    'https://www.politico.com/news/2026/12/22/some-story-01224483'
+  ])('lists the feeds on the feed host for %s without loading a page', async (input) => {
+    const fetchText = fetcher({
+      [feedAt('politics-news')]: rss('Politics'),
+      [feedAt('congress')]: rss('Congress'),
+      [feedAt('defense')]: rss('Defense')
+    })
+    const result = await discoverFeeds(input, fetchText)
+    if (!result.ok) throw new Error(result.error)
+    expect(result.feeds.map((f) => [f.url, f.title])).toEqual([
+      [feedAt('politics-news'), 'Politics'],
+      [feedAt('congress'), 'Congress'],
+      [feedAt('defense'), 'Defense']
+    ])
+    expect(result.site.url).toBe('https://www.politico.com/')
+    expect(asked(fetchText).every((u) => new URL(u).hostname === 'rss.politico.com')).toBe(true)
+  })
+
+  it('leaves other sites with a similar name to normal discovery', async () => {
+    for (const host of ['www.politico.eu', 'notpolitico.com']) {
+      const fetchText = fetcher({})
+      await discoverFeeds(`https://${host}/`, fetchText)
+      expect(asked(fetchText)[0]).toBe(`https://${host}/`)
+      expect(asked(fetchText).some((u) => u.includes('rss.politico.com'))).toBe(false)
+    }
+  })
+
+  it('carries on as for any other site when no feed loads', async () => {
+    const fetchText = fetcher({
+      'https://www.politico.com/': (url) => ({
+        ok: false,
+        status: 403,
+        url,
+        contentType: 'text/html',
+        body: '',
+        error: { code: 'human-check' }
+      })
+    })
+    expect(await discoverFeeds('https://www.politico.com/', fetchText)).toEqual({
+      ok: false,
+      error: 'refused',
+      detail: 'HTTP 403'
+    })
+  })
+})
+
 describe('discoverFeeds: GitHub and Medium rules (D2)', () => {
   const atom = (title: string) => `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom">
 <title>${title}</title><id>x</id><updated>2026-01-01T00:00:00Z</updated>

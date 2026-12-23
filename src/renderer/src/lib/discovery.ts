@@ -113,6 +113,14 @@ const MEDIUM_RESERVED = new Set([
 ])
 const MEDIUM_SUBDOMAIN = /^[A-Za-z0-9_-]{1,100}$/
 const MEDIUM_NAME = /^[A-Za-z0-9._-]{1,100}$/
+const POLITICO_HOSTS = new Set(['politico.com', 'www.politico.com'])
+/**
+ * POLITICO's pages sit behind a bot check, but its feeds are on an open host of their own. Kept
+ * short: that host answers 429 to a burst of requests.
+ */
+const POLITICO_FEEDS = ['politics-news', 'congress', 'healthcare', 'defense', 'energy'].map(
+  (section) => `https://rss.politico.com/${section}.xml`
+)
 /** A content type that names a feed outright; plain `application/xml` and `application/json` don't. */
 const FEED_ONLY_TYPE =
   /^application\/(rss|atom|rdf|feed)\+(xml|json)$|^application\/(x-)?rss(\+xml)?$/i
@@ -369,7 +377,7 @@ function mediumRule(hostname: string, pathname: string): { site: string; feed: s
   return { site: `https://medium.com/${first}`, feed: `https://medium.com/feed/${first}` }
 }
 
-/** YouTube channel and Apple Podcasts addresses name their feed outright, or can be looked up. */
+/** Addresses whose feeds are known, or can be looked up, without loading the page. */
 async function bySiteRule(start: string, fetchText: Fetcher): Promise<DiscoveryResult | null> {
   const url = new URL(start)
   const channel = /^\/channel\/(UC[\w-]{22})(?:\/|$)/.exec(url.pathname)?.[1]
@@ -399,6 +407,13 @@ async function bySiteRule(start: string, fetchText: Fetcher): Promise<DiscoveryR
         iconUrl: 'https://github.com/favicon.ico'
       })
     }
+  }
+  if (POLITICO_HOSTS.has(url.hostname)) {
+    return viaRule(fetchText, POLITICO_FEEDS, {
+      url: 'https://www.politico.com/',
+      title: 'POLITICO',
+      iconUrl: 'https://www.politico.com/favicon.ico'
+    })
   }
   const medium = mediumRule(url.hostname, url.pathname)
   if (medium) {

@@ -103,6 +103,7 @@
     "not-web-address": "L’adreça no és una adreça web.",
     "no-feed-address": "No hi ha cap adreça de canal.",
     "http": "El lloc web ha respost amb el codi HTTP {status}.",
+    "human-check": "El lloc web comprova que els visitants siguin humans i Raven no pot superar aquesta comprovació. És possible que la pàgina s’obri al navegador.",
     "not-a-feed": "Aquesta adreça no és un canal.",
     "network": "No s’ha pogut accedir al lloc web.",
     "check-failed": "La comprovació ha fallat.",

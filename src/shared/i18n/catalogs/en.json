@@ -96,6 +96,7 @@
     "not-web-address": "The address isn’t a web address.",
     "no-feed-address": "There’s no feed address.",
     "http": "The site answered with HTTP {status}.",
+    "human-check": "The site checks that visitors are human, and Raven can’t pass that check. The page may still open in your browser.",
     "not-a-feed": "This address isn’t a feed.",
     "network": "Couldn’t reach the site.",
     "check-failed": "The check failed.",

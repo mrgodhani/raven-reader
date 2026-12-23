@@ -110,6 +110,7 @@
     "not-web-address": "Adres nie jest adresem internetowym.",
     "no-feed-address": "Brak adresu kanału.",
     "http": "Witryna odpowiedziała kodem HTTP {status}.",
+    "human-check": "Witryna sprawdza, czy odwiedza ją człowiek, a Raven nie może przejść tego sprawdzenia. Strona może mimo to otworzyć się w przeglądarce.",
     "not-a-feed": "Ten adres nie jest kanałem.",
     "network": "Nie udało się połączyć z witryną.",
     "check-failed": "Sprawdzanie nie powiodło się.",

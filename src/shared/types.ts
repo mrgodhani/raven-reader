@@ -360,7 +360,10 @@ export interface FetchResult {
   notModified?: boolean
   etag?: string
   lastModified?: string
-  /** Why nothing usable came back. An HTTP error status leaves it out: `status` says it. */
+  /**
+   * Why nothing usable came back. An HTTP error status leaves it out (`status` says it), except
+   * for a page behind a human check, which carries both.
+   */
   error?: CodedError
 }
 
