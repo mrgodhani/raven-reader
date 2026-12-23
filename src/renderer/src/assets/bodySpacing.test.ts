@@ -11,18 +11,20 @@ const rules = (
   css.replace(/\/\*[\s\S]*?\*\//g, '').match(/^\.article-body[^{}]*\{[^{}]*\}/gm) ?? []
 ).join('\n')
 
-/** The top margin, in em of an 18px body, of each element marked `data-gap`. */
+// Tailwind's preflight clears the browser's own margins before these rules apply.
+const RESET = '* { margin: 0; }'
+
+/** The top margin, in em of its own font size, of each element marked `data-gap`. */
 function gaps(html: string): number[] {
   const style = document.createElement('style')
-  style.textContent = rules
+  style.textContent = `${RESET}\n${rules}`
   const body = document.createElement('div')
   body.className = 'article-body'
   body.innerHTML = html
   document.body.append(style, body)
   return [...body.querySelectorAll('[data-gap]')].map((el) => {
-    const { marginTop } = getComputedStyle(el)
-    const value = parseFloat(marginTop) || 0
-    return marginTop.endsWith('px') ? Math.round((value / 18) * 100) / 100 : value
+    const { marginTop, fontSize } = getComputedStyle(el)
+    return Math.round((parseFloat(marginTop) / parseFloat(fontSize)) * 100) / 100
   })
 }
 

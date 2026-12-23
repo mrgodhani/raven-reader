@@ -5,7 +5,7 @@
 // never reaches the page, and the only classes in the output are Raven's own and `hljs-*`.
 
 import hljs from 'highlight.js/lib/core'
-import type { LanguageFn } from 'highlight.js'
+import type { LanguageFn, Mode } from 'highlight.js'
 
 type Grammar = () => Promise<{ default: LanguageFn }>
 
@@ -45,7 +45,7 @@ const GRAMMARS: Record<string, [name: string, load: Grammar]> = {
   clojure: ['Clojure', () => import('highlight.js/lib/languages/clojure')],
   cmake: ['CMake', () => import('highlight.js/lib/languages/cmake')],
   coffeescript: ['CoffeeScript', () => import('highlight.js/lib/languages/coffeescript')],
-  coq: ['Coq', () => import('highlight.js/lib/languages/coq')],
+  coq: ['Rocq', () => import('highlight.js/lib/languages/coq')],
   cos: ['Caché Object Script', () => import('highlight.js/lib/languages/cos')],
   cpp: ['C++', () => import('highlight.js/lib/languages/cpp')],
   crmsh: ['crmsh', () => import('highlight.js/lib/languages/crmsh')],
@@ -137,6 +137,7 @@ const GRAMMARS: Record<string, [name: string, load: Grammar]> = {
   nsis: ['NSIS', () => import('highlight.js/lib/languages/nsis')],
   objectivec: ['Objective-C', () => import('highlight.js/lib/languages/objectivec')],
   ocaml: ['OCaml', () => import('highlight.js/lib/languages/ocaml')],
+  odin: ['Odin', () => import('highlight.js/lib/languages/odin')],
   openscad: ['OpenSCAD', () => import('highlight.js/lib/languages/openscad')],
   oxygene: ['Oxygene', () => import('highlight.js/lib/languages/oxygene')],
   parser3: ['Parser3', () => import('highlight.js/lib/languages/parser3')],
@@ -414,6 +415,49 @@ function remember(key: string, result: Colouring): Colouring {
   return result
 }
 
+// Tokens nearly every language has, so they say nothing about which one a block is in. Some
+// highlight.js grammars give them a point each (11.13 began to in CSS, Kotlin, Swift, C++ and
+// Python), enough for a timetable to pass as CSS and Go as Swift.
+const SHARED_SCOPES = new Set(['number', 'property', 'title.function.invoke', 'function.dispatch'])
+
+/**
+ * Whether a mode says nothing about the language: a shared token, or an unnamed wrapper that only
+ * looks ahead (`returnBegin`) and whose contents are then scored themselves. Counting both made
+ * plain CSS score higher as Less.
+ */
+function isNoEvidence(mode: Mode): boolean {
+  const scope: unknown = mode.scope ?? mode.className
+  if (!scope) return Boolean(mode.returnBegin) && !mode.beginScope
+  const names = typeof scope === 'object' ? Object.values(scope) : [scope]
+  return names.every((name) => SHARED_SCOPES.has(name))
+}
+
+/**
+ * The grammar with no relevance for modes that are no evidence, unless it sets one itself. Only
+ * guessing reads relevance, so the colouring is the same. Modes highlight.js shares between
+ * grammars are frozen, and already weigh what they should.
+ */
+function weighedForGuessing(grammar: LanguageFn): LanguageFn {
+  return (api) => {
+    const language = grammar(api)
+    const seen = new Set<unknown>()
+    const visit = (value: unknown): void => {
+      if (!value || typeof value !== 'object' || seen.has(value)) return
+      seen.add(value)
+      if (Array.isArray(value)) return value.forEach(visit)
+      const mode = value as Mode
+      if (mode.relevance === undefined && !Object.isFrozen(mode) && isNoEvidence(mode)) {
+        mode.relevance = 0
+      }
+      visit(mode.contains)
+      visit(mode.variants)
+      visit(mode.starts)
+    }
+    visit(language)
+    return language
+  }
+}
+
 const loading = new Map<string, Promise<boolean>>()
 
 /** Loads and registers a grammar once. Resolves false if its chunk can't be loaded. */
@@ -423,7 +467,7 @@ function loadGrammar(language: string): Promise<boolean> {
   if (!pending) {
     pending = GRAMMARS[language][1]().then(
       (mod) => {
-        hljs.registerLanguage(language, mod.default)
+        hljs.registerLanguage(language, weighedForGuessing(mod.default))
         return true
       },
       () => {
