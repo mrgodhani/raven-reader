@@ -1,8 +1,9 @@
 import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia, type Pinia } from 'pinia'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryBackend } from '@/lib/persist'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
+import { useAiStore } from '@/stores/ai'
 import { useAiDigestStore } from '@/stores/aiDigest'
 import { useLibraryStore } from '@/stores/library'
 import { useSettingsStore } from '@/stores/settings'
@@ -119,11 +120,12 @@ describe('applyCatchUpPreview', () => {
   })
 
   it('done: opens a saved briefing without a request', async () => {
+    const start = vi.spyOn(useAiStore(pinia), 'start')
     const { ui, state } = await run('?catchup=done')
     expect(ui.catchUp).toEqual({ kind: 'all' })
     expect(ui.catchUpKey).toBeTruthy()
     expect(state.phase).toBe('done')
-    expect(state.jobId).toBeNull()
+    expect(start).not.toHaveBeenCalled()
     expect(state.items.length).toBeGreaterThan(3)
     expect(state.newer).toBe(0)
     expect(state.sent).toBe(state.total)

@@ -321,6 +321,24 @@ describe('ai digest store: events', () => {
     expect(digest.stateByKey(key).phase).toBe('stopped')
   })
 
+  it.each(['leaves the pane', 'builds again'])(
+    'stop pressed before the job has an id still cancels it when the reader then %s',
+    async (then) => {
+      const { digest, bridge } = await setup()
+      let started: (r: { ok: true; jobId: string }) => void = () => undefined
+      bridge.start.mockImplementationOnce(() => new Promise((resolve) => (started = resolve)))
+      const opening = digest.open(feedSource)
+      await tick()
+      const key = digest.keyFor(feedSource)
+      digest.stop(key)
+      if (then === 'builds again') await digest.again(key)
+      else digest.release(key)
+      started({ ok: true, jobId: 'late' })
+      await opening
+      expect(bridge.cancel).toHaveBeenCalledExactlyOnceWith('late')
+    }
+  )
+
   it('stop pressed before a start that then fails stays stopped, with no error', async () => {
     const { digest, bridge } = await setup()
     let started: (r: { ok: false; error: { code: 'ai-overloaded' } }) => void = () => undefined

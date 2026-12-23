@@ -10,9 +10,12 @@ import {
   type AiResult,
   type AiStatus
 } from '@shared/ai/types'
+import type { AiOutputLanguage } from '@shared/ai/language'
 import type { NARRATION_SPEEDS } from '@shared/ai/narration'
 import type { DigestRecord, DigestRequest } from '@shared/ai/digest'
 import type { CodedError } from '@shared/errors'
+import { isLocaleCode } from '@shared/i18n/locales'
+import { useI18n } from '@/composables/useI18n'
 import { bridge, isDesktop } from '@/lib/bridge/port'
 import { mirrorSetting, type MirroredSetting } from '@/lib/mirrorSetting'
 import { useSettingsStore } from './settings'
@@ -256,6 +259,14 @@ export const useAiStore = defineStore('ai', () => {
   }
 
   // For features that start jobs: the bridge's events, fanned out.
+  /** The language a job begun now should write in: the interface's, or each article's own. */
+  function jobLanguage(): AiOutputLanguage {
+    if (outputLanguage.value === 'article') return 'article'
+    // A development pseudo-locale isn't a language to write in.
+    const code = useI18n().uiLocale.value
+    return isLocaleCode(code) ? code : 'en'
+  }
+
   function start(job: AiJob): Promise<AiResult<{ jobId: string }>> {
     return bridge().ai.start(job)
   }
@@ -298,6 +309,7 @@ export const useAiStore = defineStore('ai', () => {
     chooseProvider,
     chooseModel,
     setOutputLanguage,
+    jobLanguage,
     setNarrationVoice,
     setNarrationSpeed,
     start,

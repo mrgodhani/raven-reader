@@ -14,8 +14,7 @@ import { AlertCircle, Copy, RotateCw, Square } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import { MAX_CHIPS_SHOWN } from '@shared/ai/digest'
 import { cited, digestPlainText, type DigestPart } from '@shared/ai/digestFormat'
-import { errorMessage, type ErrorCode } from '@shared/errors'
-import { isLocaleCode } from '@shared/i18n/locales'
+import { errorMessage } from '@shared/errors'
 import type { Feed, SourceView } from '@shared/types'
 import FeedIcon from '@/components/shell/FeedIcon.vue'
 import { Button } from '@/components/ui/button'
@@ -23,6 +22,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useSourceTitle } from '@/composables/useApp'
 import { useI18n } from '@/composables/useI18n'
 import { useWindowControls } from '@/composables/useWindowControls'
+import { fixedInAiSettings, isRunning } from '@/lib/aiRuns'
 import { modelLabel } from '@/lib/modelLabel'
 import { formatAgo, formatDateTime } from '@/lib/time'
 import { useAiStore } from '@/stores/ai'
@@ -52,7 +52,7 @@ const windowControls = useWindowControls()
 const key = computed(() => props.briefingKey)
 const state = computed(() => aiDigest.stateByKey(key.value))
 const phase = computed(() => state.value.phase)
-const running = computed(() => phase.value === 'loading' || phase.value === 'streaming')
+const running = computed(() => isRunning(phase.value))
 const settled = computed(
   () => phase.value === 'done' || phase.value === 'stopped' || phase.value === 'error'
 )
@@ -88,13 +88,7 @@ const metaParts = computed(() => {
 // The language the briefing was written in: one locale, or each article's own (no lang). Before
 // main says (a new build), the setting it was asked with.
 const briefingLang = computed(() => {
-  const language =
-    state.value.language ??
-    (ai.outputLanguage === 'article'
-      ? 'article'
-      : isLocaleCode(uiLocale.value)
-        ? uiLocale.value
-        : 'en')
+  const language = state.value.language ?? ai.jobLanguage()
   return language === 'article' ? undefined : language
 })
 
@@ -208,17 +202,7 @@ async function markRead(): Promise<void> {
   region.value?.focus({ preventScroll: true })
 }
 
-// Codes the reader fixes in Settings › AI; anything else is worth another attempt.
-const SETTINGS_CODES: ReadonlySet<ErrorCode> = new Set<ErrorCode>([
-  'ai-no-key',
-  'ai-auth',
-  'ai-quota',
-  'ai-model-unavailable'
-])
-const fixInSettings = computed(() => {
-  const error = state.value.error
-  return error !== null && SETTINGS_CODES.has(error.code)
-})
+const fixInSettings = computed(() => fixedInAiSettings(state.value.error))
 
 // ---- Accessibility: one announcement when the briefing is ready ----
 

@@ -1,14 +1,12 @@
 import { defineStore } from 'pinia'
 import { reactive } from 'vue'
 import { MIN_SUMMARY_TEXT, articleText, summaryOffer } from '@shared/ai/articleText'
-import type { AiOutputLanguage } from '@shared/ai/language'
 import { parseSummaryMeta, type SummaryMeta, type SummaryText } from '@shared/ai/summary'
 import { parseSummary, type SummaryTree } from '@shared/ai/summaryFormat'
-import type { AiJobEvent, AiProvider } from '@shared/ai/types'
+import type { AiProvider } from '@shared/ai/types'
 import type { CodedError, ErrorCode } from '@shared/errors'
-import { isLocaleCode } from '@shared/i18n/locales'
 import type { Article } from '@shared/types'
-import { useI18n } from '@/composables/useI18n'
+import { createAiRuns, isRunning, type AiRunEvent } from '@/lib/aiRuns'
 import { bridge } from '@/lib/bridge/port'
 import { useAiStore } from './ai'
 import { useFullArticleStore } from './fullArticle'
@@ -51,9 +49,6 @@ const idleState = (): SummaryState => ({
 
 const IDLE: SummaryState = Object.freeze(idleState()) as SummaryState
 
-const busy = (phase: SummaryPhase): boolean =>
-  phase === 'fetching' || phase === 'loading' || phase === 'streaming'
-
 /**
  * Article summaries, one state per article id. A run belongs to its article, not to what is on
  * screen, so it keeps going when the reader opens another article, and each event reaches only the
@@ -69,22 +64,10 @@ export const useAiSummaryStore = defineStore('aiSummary', () => {
   const hidden = reactive(new Set<string>())
   /** Articles whose saved summary was read (or written by a run) this session. */
   const loaded = new Set<string>()
-  const jobs = new Map<string, string>() // jobId → article id
-  const jobOf = new Map<string, string>() // article id → its running job's id
-  /**
-   * The fetch or start that owns each article's state. Stop deletes it, so a fetch or start that
-   * lands afterwards knows nobody is waiting for it.
-   */
-  const owners = new Map<string, symbol>()
+  const runs = createAiRuns(ai)
 
   const stateFor = (id: string): SummaryState => states.get(id) ?? IDLE
   const visible = (id: string): boolean => stateFor(id).phase !== 'idle' && !hidden.has(id)
-
-  function language(): AiOutputLanguage {
-    if (ai.outputLanguage === 'article') return 'article'
-    const code = useI18n().uiLocale.value
-    return isLocaleCode(code) ? code : 'en'
-  }
 
   /** A fresh state for `id` in `phase`, replacing whatever it had. */
   function reset(id: string, phase: SummaryPhase): SummaryState {
@@ -94,24 +77,11 @@ export const useAiSummaryStore = defineStore('aiSummary', () => {
   }
 
   function close(id: string): void {
-    owners.delete(id)
     states.delete(id)
     hidden.delete(id)
   }
 
-  /** The job is over (done, failed or cancelled): nothing more is expected from it. */
-  function forget(id: string): void {
-    const jobId = jobOf.get(id)
-    if (jobId !== undefined) jobs.delete(jobId)
-    jobOf.delete(id)
-    owners.delete(id)
-  }
-
-  function onEvent(event: AiJobEvent): void {
-    const id = jobs.get(event.jobId)
-    if (id === undefined) return
-    const state = states.get(id)
-    if (!state) return
+  function onEvent(id: string, state: SummaryState, event: AiRunEvent): void {
     if (event.type === 'meta') {
       const meta = parseSummaryMeta(event.meta)
       if (meta) state.meta = meta
@@ -119,14 +89,12 @@ export const useAiSummaryStore = defineStore('aiSummary', () => {
       state.output += event.text
       state.phase = 'streaming'
     } else if (event.type === 'done') {
-      forget(id)
       state.phase = 'done'
       state.truncated = event.truncated === true
       state.createdAt = new Date().toISOString()
       // Main saved it: what a read would return is on screen already.
       loaded.add(id)
     } else {
-      forget(id)
       state.phase = 'error'
       state.error = event.error
       // Nothing new was saved: a later read gets the saved summary, if any, back.
@@ -134,38 +102,10 @@ export const useAiSummaryStore = defineStore('aiSummary', () => {
     }
   }
 
-  // One subscription for the store's life; it outlives every article and every run.
-  ai.onJob(onEvent)
-
   async function begin(id: string, text: SummaryText): Promise<void> {
-    const owner = Symbol(id)
-    owners.set(id, owner)
     const state = reset(id, 'loading')
-    let result: Awaited<ReturnType<typeof ai.start>>
-    try {
-      result = await ai.start({
-        kind: 'summary',
-        args: { articleId: id, text, language: language() }
-      })
-    } catch (error) {
-      // The bridge itself broke: say so rather than loading forever.
-      console.error(error)
-      result = { ok: false, error: { code: 'check-failed' } }
-    }
-    if (owners.get(id) !== owner) {
-      // Stopped while starting: it had no id to cancel until now, and nobody is waiting for it.
-      if (result.ok) void ai.cancel(result.jobId)
-      return
-    }
-    if (result.ok) {
-      jobs.set(result.jobId, id)
-      jobOf.set(id, result.jobId)
-    } else {
-      owners.delete(id)
-      state.phase = 'error'
-      state.error = result.error
-      loaded.delete(id)
-    }
+    const args = { articleId: id, text, language: ai.jobLanguage() }
+    await runs.begin(id, { kind: 'summary', args }, (event) => onEvent(id, state, event))
   }
 
   /** The column the reader is looking at: full text when it's shown, else the feed's text. */
@@ -174,11 +114,10 @@ export const useAiSummaryStore = defineStore('aiSummary', () => {
 
   async function fetchThenBegin(article: Article): Promise<void> {
     const id = article.id
-    const owner = Symbol(id)
-    owners.set(id, owner)
-    reset(id, 'fetching')
+    const state = reset(id, 'fetching')
     await fullArticle.request(article)
-    if (owners.get(id) !== owner) return
+    // Stopped, or pressed again, while the page was fetched: nobody waits for this one.
+    if (states.get(id) !== state) return
     if (fullArticle.errorFor(id)) {
       // Full article's own error shows in the body, with its own recovery.
       close(id)
@@ -186,7 +125,6 @@ export const useAiSummaryStore = defineStore('aiSummary', () => {
     }
     if (fullArticle.stateFor(id) === 'nothing-more') {
       // The feed's text was too short to summarise, and the page has no more.
-      owners.delete(id)
       reset(id, 'short')
       return
     }
@@ -196,7 +134,6 @@ export const useAiSummaryStore = defineStore('aiSummary', () => {
       return
     }
     if (articleText(html).length < MIN_SUMMARY_TEXT) {
-      owners.delete(id)
       reset(id, 'short')
       return
     }
@@ -229,7 +166,7 @@ export const useAiSummaryStore = defineStore('aiSummary', () => {
    */
   function again(article: Article, shownHtml: string): void {
     const id = article.id
-    if (busy(stateFor(id).phase)) return
+    if (isRunning(stateFor(id).phase)) return
     if (summaryOffer(article, shownHtml, false) !== 'ready') return
     hidden.delete(id)
     void begin(id, shownText(article))
@@ -243,10 +180,8 @@ export const useAiSummaryStore = defineStore('aiSummary', () => {
       close(id)
       return
     }
-    if (state.phase !== 'loading' && state.phase !== 'streaming') return
-    const jobId = jobOf.get(id)
-    forget(id)
-    if (jobId !== undefined) void ai.cancel(jobId)
+    if (!isRunning(state.phase)) return
+    runs.stop(id)
     state.phase = 'stopped'
     loaded.delete(id)
   }
@@ -319,8 +254,7 @@ export const useAiSummaryStore = defineStore('aiSummary', () => {
       'The city will close three branch libraries next year.\n\n- The three branches clo'
     const createdAt = '2026-12-06T09:30:00.000Z'
 
-    jobOf.delete(id)
-    owners.delete(id)
+    runs.stop(id)
     hidden.delete(id)
     loaded.add(id)
     const phase: SummaryPhase =

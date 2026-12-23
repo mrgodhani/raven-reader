@@ -3,11 +3,12 @@ import { computed, h, nextTick, ref, watch, type FunctionalComponent } from 'vue
 import { AlertCircle } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import { summaryPlainText } from '@shared/ai/summaryFormat'
-import { errorMessage, type ErrorCode } from '@shared/errors'
+import { errorMessage } from '@shared/errors'
 import { isLocaleCode } from '@shared/i18n/locales'
 import type { Article } from '@shared/types'
 import { Button } from '@/components/ui/button'
 import { useI18n } from '@/composables/useI18n'
+import { fixedInAiSettings, isRunning } from '@/lib/aiRuns'
 import { modelLabel } from '@/lib/modelLabel'
 import { useAiStore } from '@/stores/ai'
 import { useAiSummaryStore } from '@/stores/aiSummary'
@@ -26,9 +27,7 @@ const { t } = useI18n()
 const state = computed(() => summary.stateFor(props.article.id))
 const phase = computed(() => state.value.phase)
 const tree = computed(() => summary.treeFor(props.article.id))
-const busy = computed(
-  () => phase.value === 'fetching' || phase.value === 'loading' || phase.value === 'streaming'
-)
+const busy = computed(() => isRunning(phase.value))
 const settled = computed(
   () => phase.value === 'done' || phase.value === 'stopped' || phase.value === 'error'
 )
@@ -91,17 +90,7 @@ const Caret: FunctionalComponent = () =>
 
 // ---- Errors ----
 
-// Codes the reader fixes in Settings › AI; anything else is worth another attempt.
-const SETTINGS_CODES: ReadonlySet<ErrorCode> = new Set<ErrorCode>([
-  'ai-no-key',
-  'ai-auth',
-  'ai-quota',
-  'ai-model-unavailable'
-])
-const fixInSettings = computed(() => {
-  const error = state.value.error
-  return error !== null && SETTINGS_CODES.has(error.code)
-})
+const fixInSettings = computed(() => fixedInAiSettings(state.value.error))
 
 // ---- Actions ----
 
