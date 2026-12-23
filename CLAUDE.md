@@ -91,7 +91,7 @@ Read the matching file before changing that area. Each was moved word for word o
 
 ## Releasing
 
-A release is a version bump merged to `master`; `.github/workflows/release.yml` tags and publishes it (README › Releasing has the detail). To cut one:
+A release is a version bump merged to `master`; `.github/workflows/release.yml` tags and publishes it (`docs/releasing.md` has the detail). To cut one:
 
 1. Branch off `master`, then run `npm run release:patch`, `release:minor` or `release:major` (`release:pre` gives `x.y.z-beta.n`, published as a pre-release). These only edit `package.json` and `package-lock.json`: no commit and no tag, because the workflow creates the tag on the built commit. Never run `git tag` or `npm version` without `--no-git-tag-version`.
 2. Commit the two files (message: `chore(release): <version>`), open a PR into `master` and merge it once CI passes. Never reuse a version.

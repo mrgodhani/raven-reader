@@ -1,6 +1,6 @@
 # Contributing to Raven Reader
 
-Thanks for helping. Raven is a local-first desktop feed reader for macOS and Linux, built with Electron, Vue 3 and TypeScript. This page is the short version of how to get a change merged. The [README](README.md) has the commands, CI and release detail; [CLAUDE.md](CLAUDE.md) has the architecture.
+Thanks for helping. Raven is a local-first desktop feed reader for macOS and Linux, built with Electron, Vue 3 and TypeScript. This page is the short version of how to get a change merged. [docs/development.md](docs/development.md) has the commands and CI detail, and [docs/releasing.md](docs/releasing.md) how releases work; [CLAUDE.md](CLAUDE.md) has the architecture.
 
 ## Before you start
 
@@ -68,9 +68,9 @@ Commits and pull request titles follow [Conventional Commits](https://www.conven
 - Mark a breaking change with `!` after the type or scope, or a `BREAKING CHANGE:` footer.
 - A Husky hook checks each commit message. Don't bypass it with `--no-verify`.
 
-Pull requests are **squash-merged**, so the PR title becomes the commit on `master`; CI checks the title. In the description, say what changed and why, how you verified it, and attach a screenshot for any interface change. A `?theme=dark&select=<articleId>`-style [dev preview URL](README.md#run-it-from-source) is a good way to show a state. Add the `skip-changelog` label only if the change shouldn't appear in release notes.
+Pull requests are **squash-merged**, so the PR title becomes the commit on `master`; CI checks the title. In the description, say what changed and why, how you verified it, and attach a screenshot for any interface change. A `?theme=dark&select=<articleId>`-style [dev preview URL](docs/development.md#run-it-from-source) is a good way to show a state. Add the `skip-changelog` label only if the change shouldn't appear in release notes.
 
-Don't bump the version or create tags. Releases are cut by maintainers; see [Releasing](README.md#releasing).
+Don't bump the version or create tags. Releases are cut by maintainers; see [Releasing](docs/releasing.md).
 
 ## Security
 
