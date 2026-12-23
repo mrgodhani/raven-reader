@@ -190,7 +190,7 @@ describe('macOS traffic lights stay top-left, whatever the direction', () => {
     const { setSessionLanguage } = await import('@/composables/useI18n')
     await setSessionLanguage('ar')
     const w = mount(ReaderToolbar, { props: { article }, global: { stubs: { teleport: true } } })
-    expect(toolbarInset(w, 'rtl').end).toBe('80px')
+    expect(toolbarInset(w, 'rtl').end).toBe('96px')
   })
 
   describe('Focus inset', () => {
@@ -204,7 +204,7 @@ describe('macOS traffic lights stay top-left, whatever the direction', () => {
 
     it('left to right on a Mac with Focus on clears the traffic lights at the start', async () => {
       mac()
-      expect((await bar()).start).toBe('80px')
+      expect((await bar()).start).toBe('96px')
     })
 
     it('does not add the start inset with Focus off', () => {
@@ -220,7 +220,7 @@ describe('macOS traffic lights stay top-left, whatever the direction', () => {
       await setSessionLanguage('ar')
       const inset = await bar('rtl')
       expect(inset.start).toBeNull()
-      expect(inset.end).toBe('80px')
+      expect(inset.end).toBe('96px')
     })
 
     it('on Linux with Focus on has no start inset', async () => {

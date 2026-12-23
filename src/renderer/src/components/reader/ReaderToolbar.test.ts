@@ -555,8 +555,8 @@ describe('ReaderToolbar window-controls inset', () => {
       return { start: c.focus ? WIN32_INLINE : null, end: null }
     }
     if (c.platform !== 'darwin') return { start: null, end: null }
-    if (c.dir === 'rtl') return { start: null, end: '80px' }
-    return { start: c.focus ? '80px' : null, end: null }
+    if (c.dir === 'rtl') return { start: null, end: '96px' }
+    return { start: c.focus ? '96px' : null, end: null }
   }
 
   it.each(WINDOW_CASES)('$platform $dir, Focus $focus', async (c) => {
@@ -579,6 +579,6 @@ describe('ReaderToolbar window-controls inset', () => {
     expect(bar().start).toBeNull()
     ui.toggleFocus()
     await flushPromises()
-    expect(bar().start).toBe('80px')
+    expect(bar().start).toBe('96px')
   })
 })

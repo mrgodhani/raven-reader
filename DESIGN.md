@@ -265,7 +265,7 @@ Elevation:
 - Segment lift: 0 1px 2px rgb(0 0 0 / 0.12)
 - Media badge: 0 8px 24px rgb(0 0 0 / 0.35)
 - (+1 more)
-Window controls: the window's own buttons are never drawn by Raven. macOS keeps a 38px band above the sidebar (80px start inset in Focus); Windows' 51px caption buttons sit top-right, painted in the colour of the header beneath and repainted when it changes, with the inset read from the overlay (`env(titlebar-area-*)`); in right to left Windows puts the band over the sidebar and macOS an 80px end inset; Settings gets a solid 38px strip on Windows; Linux keeps the system frame.
+Window controls: the window's own buttons are never drawn by Raven. macOS keeps a 38px band above the sidebar (96px start inset in Focus); Windows' 51px caption buttons sit top-right, painted in the colour of the header beneath and repainted when it changes, with the inset read from the overlay (`env(titlebar-area-*)`); in right to left Windows puts the band over the sidebar and macOS a 96px end inset; Settings gets a solid 38px strip on Windows; Linux keeps the system frame.
 Don't:
 - Don't put shadows on panes, rows, cards or notices; only floating overlays cast one.
 - Don't lighten the dark theme to grey; the reader stays at `reader-dark`.
