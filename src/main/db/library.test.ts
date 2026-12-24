@@ -104,6 +104,37 @@ describe('library metadata', () => {
     expect((await repo.loadMeta()).feeds.find((f) => f.id === 's1')).toEqual(next)
   })
 
+  it('a sync service can replace a feed with a new one at the same address', async () => {
+    const { db, repo } = repoFor(contractFixture())
+    const s1 = (await repo.loadMeta()).feeds.find((f) => f.id === 's1')!
+    applyServiceChange(db, {
+      ...none,
+      upsertFeeds: [{ ...s1, id: 's1-again' }],
+      deleteFeedIds: ['s1']
+    })
+    const same = (await repo.loadMeta()).feeds.filter(
+      (f) => f.url === s1.url && f.accountId === s1.accountId
+    )
+    expect(same.map((f) => f.id)).toEqual(['s1-again'])
+  })
+
+  it('two feeds of a service can trade addresses', async () => {
+    const { db, repo } = repoFor(contractFixture())
+    const x = newFeed('x', { accountId: 'acct1' })
+    const y = newFeed('y', { accountId: 'acct1' })
+    applyServiceChange(db, { ...none, upsertFeeds: [x, y] })
+    applyServiceChange(db, {
+      ...none,
+      upsertFeeds: [
+        { ...x, url: y.url },
+        { ...y, url: x.url }
+      ]
+    })
+    const { feeds } = await repo.loadMeta()
+    expect(feeds.find((f) => f.id === 'x')?.url).toBe(y.url)
+    expect(feeds.find((f) => f.id === 'y')?.url).toBe(x.url)
+  })
+
   it('deleting a feed cascades its articles; deleting a folder unfiles its feeds', async () => {
     const { db, repo } = repoFor(contractFixture())
     await repo.applyMetaChange({ ...none, deleteFolderIds: ['fo-tech'], deleteFeedIds: ['f3'] })

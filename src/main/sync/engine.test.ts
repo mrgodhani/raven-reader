@@ -495,6 +495,23 @@ describe.each(MODES)('sync engine ($stateMode, multiFolder $multiFolder)', (mode
     expect(db.select().from(articles).where(eq(articles.feedId, goneId)).all()).toEqual([])
   })
 
+  it('a feed unsubscribed and followed again under a new id syncs, once, and keeps syncing', async () => {
+    const account = createMockAccount({ start: '2026-11-20T00:00:00.000Z' })
+    const old = account.addFeed({ folderNames: ['Tech'] })
+    account.addEntries(old.remoteId, 2)
+    const db = memoryDb()
+    await run(db, createFakeProvider(account, options()))
+    account.removeFeed(old.remoteId)
+    const again = account.addFeed({ feedUrl: old.feedUrl, folderNames: ['Tech'] })
+    expect(again.remoteId).not.toBe(old.remoteId)
+    account.addEntries(again.remoteId, 1)
+    expect(await run(db, createFakeProvider(account, options()))).toMatchObject({ ok: true })
+    expect(await run(db, createFakeProvider(account, options()))).toMatchObject({ ok: true })
+    const local = snapshotOf(db)
+    expect(local.feeds.map((f) => f.id)).toEqual([localFeedId(ACCOUNT, again.remoteId)])
+    expect(local.articles).toHaveLength(1)
+  })
+
   it('a renamed folder moves its feeds and the old folder goes', async () => {
     const account = createMockAccount({ start: '2026-11-20T00:00:00.000Z' })
     const a = account.addFeed({ folderNames: ['Tech'] })

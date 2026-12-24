@@ -410,6 +410,37 @@ describe('Sidebar sync account foot', () => {
     await add.trigger('click')
     expect(useUiStore().addFeedOpen).toBe(false)
   })
+
+  describe('the folder menu', () => {
+    const itemsOf = async (accountId?: string): Promise<string[]> => {
+      const library = useLibraryStore()
+      const folder = library.lib.folders[0]
+      if (accountId) {
+        const settings = useSettingsStore()
+        settings.state.accounts.push(feedbin)
+        settings.state.account = accountId
+        folder.accountId = accountId
+      }
+      const w = mount(Sidebar, { attachTo: document.body })
+      await flushPromises()
+      await w.get(`[aria-label="${folder.name} options"]`).trigger('keydown', { key: 'Enter' })
+      await flushPromises()
+      const items = [...document.querySelectorAll('[role="menuitem"]')].map((el) =>
+        el.textContent!.trim()
+      )
+      w.unmount()
+      document.body.innerHTML = ''
+      return items
+    }
+
+    it('offers Rename and Delete in Local', async () => {
+      expect(await itemsOf()).toEqual(['Mark all as read', 'Rename…', 'Delete folder…'])
+    })
+
+    it('leaves them out in a synced account, where they would not reach the service', async () => {
+      expect(await itemsOf('feedbin-1')).toEqual(['Mark all as read'])
+    })
+  })
 })
 
 describe('Sidebar update line', () => {

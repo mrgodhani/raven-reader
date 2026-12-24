@@ -195,6 +195,97 @@ describe('structureChange', () => {
     )
   })
 
+  describe('feeds sharing one address (FreshRSS allows it)', () => {
+    const url = 'https://example.com/same.xml'
+    const a = rf('1', { feedUrl: url })
+    const b = rf('2', { feedUrl: url })
+    const ids = (feeds: Feed[]): string[] => feeds.map((f) => f.id)
+
+    it('a feed followed again under a new id replaces the old one', () => {
+      const c = structureChange(acc, { folders: [], feeds: [feedOf(a)] }, [b], now)
+      expect(ids(c.upsertFeeds)).toEqual([localFeedId(acc, '2')])
+      expect(c.deleteFeedIds).toEqual([localFeedId(acc, '1')])
+    })
+
+    it('takes the first when neither is stored, without its twin’s folder', () => {
+      const c = structureChange(acc, empty, [a, { ...b, folderNames: ['Twin'] }], now)
+      expect(ids(c.upsertFeeds)).toEqual([localFeedId(acc, '1')])
+      expect(c.upsertFolders).toEqual([])
+    })
+
+    it.each([
+      ['first', [b, a]],
+      ['second', [a, b]]
+    ])('keeps the stored one when it is listed %s', (_, remote) => {
+      const c = structureChange(acc, { folders: [], feeds: [feedOf(b)] }, remote, now)
+      expect(c.upsertFeeds).toEqual([])
+      expect(c.deleteFeedIds).toEqual([])
+    })
+
+    it.each([
+      ['first', (x: RemoteFeed, y: RemoteFeed) => [x, y]],
+      ['second', (x: RemoteFeed, y: RemoteFeed) => [y, x]]
+    ])('a stored feed moved onto a stored address, listed %s, stays as it was', (_, order) => {
+      const old = rf('1', { folderNames: ['A'] })
+      const cur: LibraryMeta = { folders: [folderOf('A')], feeds: [feedOf(old), feedOf(b)] }
+      const c = structureChange(acc, cur, order({ ...a, folderNames: ['A'] }, b), now)
+      expect(c).toEqual({
+        upsertFolders: [],
+        deleteFolderIds: [],
+        upsertFeeds: [],
+        deleteFeedIds: []
+      })
+    })
+
+    it('a stored feed that moved wins over a new one, listed after it', () => {
+      const c = structureChange(acc, { folders: [], feeds: [feedOf(rf('1'))] }, [b, a], now)
+      expect(ids(c.upsertFeeds)).toEqual([localFeedId(acc, '1')])
+      expect(c.deleteFeedIds).toEqual([])
+    })
+
+    it('leaves out a new feed whose address a kept stored feed still holds', () => {
+      const cur: LibraryMeta = { folders: [], feeds: [feedOf(rf('1')), feedOf(b)] }
+      const c = structureChange(acc, cur, [a, b, rf('3', { feedUrl: rf('1').feedUrl })], now)
+      expect(c.upsertFeeds).toEqual([])
+      expect(c.deleteFeedIds).toEqual([])
+    })
+
+    it('a stored feed that can’t take its new address still takes its name and folder', () => {
+      const cur: LibraryMeta = { folders: [], feeds: [feedOf(rf('1')), feedOf(b)] }
+      const c = structureChange(acc, cur, [{ ...a, title: 'New', folderNames: ['A'] }, b], now)
+      expect(c.upsertFeeds).toEqual([
+        { ...cur.feeds[0], title: 'New', folderId: localFolderId(acc, 'A') }
+      ])
+      expect(c.upsertFolders).toEqual([folderOf('A')])
+    })
+
+    it('one feed that can’t move stops another from taking its old address', () => {
+      // 3 wants 1's address, 1 wants 2's, and 2 stays: listed so that 3 is settled first.
+      const cur: LibraryMeta = { folders: [], feeds: [feedOf(rf('1')), feedOf(b), feedOf(rf('3'))] }
+      const c = structureChange(acc, cur, [rf('3', { feedUrl: rf('1').feedUrl }), a, b], now)
+      expect(c.upsertFeeds).toEqual([])
+      expect(c.deleteFeedIds).toEqual([])
+    })
+  })
+
+  it('a moved feed listed twice still moves', () => {
+    const cur: LibraryMeta = { folders: [], feeds: [feedOf(rf('1'))] }
+    const moved = rf('1', { feedUrl: 'https://example.com/new.xml' })
+    const c = structureChange(acc, cur, [moved, moved], now)
+    expect(c.upsertFeeds.map((f) => f.url)).toEqual(['https://example.com/new.xml'])
+  })
+
+  it('two feeds that traded addresses both move', () => {
+    const cur: LibraryMeta = { folders: [], feeds: [feedOf(rf('1')), feedOf(rf('2'))] }
+    const c = structureChange(
+      acc,
+      cur,
+      [rf('1', { feedUrl: rf('2').feedUrl }), rf('2', { feedUrl: rf('1').feedUrl })],
+      now
+    )
+    expect(c.upsertFeeds.map((f) => f.url)).toEqual([rf('2').feedUrl, rf('1').feedUrl])
+  })
+
   it('never touches Local or other accounts', () => {
     const r = rf('1')
     const cur: LibraryMeta = {
