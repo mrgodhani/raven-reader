@@ -1,5 +1,5 @@
 // Folders and feeds: loading them, applying a MetaChange, and the row mapping both repositories share.
-import { eq, inArray } from 'drizzle-orm'
+import { eq, inArray, sql } from 'drizzle-orm'
 import { CHECK_OWNED } from '../../shared/feedOwnership'
 import type { Feed, Folder, LibraryMeta, MetaChange } from '../../shared/types'
 import type { Db } from './index'
@@ -99,6 +99,15 @@ function writeMeta(
   toUpdate: (row: NewFeedRow) => Partial<NewFeedRow>
 ): void {
   db.transaction((tx) => {
+    // An address is unique in an account and SQLite checks it row by row, so addresses are freed
+    // first: a feed followed again has the address of the one it replaces, and two may trade.
+    for (const ids of chunks(change.deleteFeedIds))
+      tx.delete(feeds).where(inArray(feeds.id, ids)).run()
+    for (const ids of chunks(change.upsertFeeds.map((f) => f.id)))
+      tx.update(feeds)
+        .set({ url: sql`'moving:' || ${feeds.id}` })
+        .where(inArray(feeds.id, ids))
+        .run()
     for (const f of change.upsertFolders) {
       const row = folderToRow(f)
       tx.insert(folders).values(row).onConflictDoUpdate({ target: folders.id, set: row }).run()
@@ -110,8 +119,6 @@ function writeMeta(
         .onConflictDoUpdate({ target: feeds.id, set: toUpdate(row) })
         .run()
     }
-    for (const ids of chunks(change.deleteFeedIds))
-      tx.delete(feeds).where(inArray(feeds.id, ids)).run()
     for (const ids of chunks(change.deleteFolderIds))
       tx.delete(folders).where(inArray(folders.id, ids)).run()
   })

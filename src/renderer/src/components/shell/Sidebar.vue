@@ -448,16 +448,19 @@ const feedTip = (feed: Feed): string =>
                 <DropdownMenuItem @select="markFolderRead(folder.id, folder.name)">
                   <CheckCheck /> {{ t('shell.sidebar.markAllRead') }}
                 </DropdownMenuItem>
-                <DropdownMenuItem @select="openFolderDialog(folder.id)"
-                  ><Pencil /> {{ t('shell.sidebar.rename') }}</DropdownMenuItem
-                >
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  variant="destructive"
-                  @select="confirmDelete = { id: folder.id, name: folder.name }"
-                >
-                  <Trash2 /> {{ t('shell.sidebar.deleteFolder') }}
-                </DropdownMenuItem>
+                <!-- A synced folder is its service's: a change made here would never reach it. -->
+                <template v-if="canAddFeeds">
+                  <DropdownMenuItem @select="openFolderDialog(folder.id)"
+                    ><Pencil /> {{ t('shell.sidebar.rename') }}</DropdownMenuItem
+                  >
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    variant="destructive"
+                    @select="confirmDelete = { id: folder.id, name: folder.name }"
+                  >
+                    <Trash2 /> {{ t('shell.sidebar.deleteFolder') }}
+                  </DropdownMenuItem>
+                </template>
               </DropdownMenuContent>
             </DropdownMenu>
             <span

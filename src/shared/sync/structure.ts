@@ -22,6 +22,51 @@ function firstFolderName(names: string[]): string | null {
   return best
 }
 
+/**
+ * The address each listed feed gets, by local id. An account holds an address once, but a service
+ * may list it twice (FreshRSS allows it): a stored feed goes before a new one, then the first
+ * listed. A new feed that loses is left out; a stored one keeps the address it had.
+ */
+function addressesOf(
+  accountId: string,
+  stored: Map<string, Feed>,
+  remote: RemoteFeed[]
+): Map<string, string> {
+  const out = new Map<string, string>()
+  const taken = new Set<string>()
+  const settle = (id: string, url: string): void => {
+    out.set(id, url)
+    taken.add(url)
+  }
+  const added: Array<{ id: string; url: string }> = []
+  let moving: Array<{ id: string; url: string; old: string }> = []
+  const seen = new Set<string>()
+  for (const r of remote) {
+    const id = localFeedId(accountId, r.remoteId)
+    if (seen.has(id)) continue
+    seen.add(id)
+    const old = stored.get(id)?.url
+    if (old === undefined) added.push({ id, url: r.feedUrl })
+    else if (old === r.feedUrl) settle(id, old)
+    else moving.push({ id, url: r.feedUrl, old })
+  }
+  // A feed that can't move holds on to its old address, which may stop another from moving there.
+  for (;;) {
+    const wanted = new Set(taken)
+    const stuck = moving.find((m) => {
+      if (wanted.has(m.url)) return true
+      wanted.add(m.url)
+      return false
+    })
+    if (!stuck) break
+    settle(stuck.id, stuck.old)
+    moving = moving.filter((m) => m.id !== stuck.id)
+  }
+  for (const m of moving) settle(m.id, m.url)
+  for (const a of added) if (!taken.has(a.url)) settle(a.id, a.url)
+  return out
+}
+
 export function structureChange(
   accountId: string,
   current: LibraryMeta,
@@ -35,6 +80,7 @@ export function structureChange(
     current.folders.filter((f) => f.accountId === accountId).map((f) => [f.id, f])
   )
 
+  const addresses = addressesOf(accountId, ownFeeds, remote)
   const wantedFolders = new Map<string, Folder>()
   const upsertFeeds: Feed[] = []
   const seenFeeds = new Set<string>()
@@ -42,6 +88,8 @@ export function structureChange(
   for (const r of remote) {
     const id = localFeedId(accountId, r.remoteId)
     if (seenFeeds.has(id)) continue
+    const url = addresses.get(id)
+    if (url === undefined) continue
     seenFeeds.add(id)
     const name = firstFolderName(r.folderNames)
     let folderId: string | null = null
@@ -52,14 +100,14 @@ export function structureChange(
     }
     const existing = ownFeeds.get(id)
     const next: Feed = existing
-      ? { ...existing, title: r.title, url: r.feedUrl, siteUrl: r.siteUrl, folderId, accountId }
+      ? { ...existing, title: r.title, url, siteUrl: r.siteUrl, folderId, accountId }
       : {
           id,
           title: r.title,
-          url: r.feedUrl,
+          url,
           siteUrl: r.siteUrl,
           folderId,
-          color: colorFor(hostnameOf(r.feedUrl)),
+          color: colorFor(hostnameOf(url)),
           kind: 'article',
           status: 'ok',
           addedAt: now,
