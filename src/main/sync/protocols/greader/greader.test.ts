@@ -88,7 +88,6 @@ describe('greader: registration and capabilities (spec 16)', () => {
       stateMode: 'snapshot',
       multiFolder: true,
       icons: true,
-      structureWrite: [],
       maxPushBatch: 250,
       maxFetchByIds: 250
     })

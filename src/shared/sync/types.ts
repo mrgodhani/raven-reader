@@ -10,16 +10,11 @@ export interface ProviderCapabilities {
   /** A feed may sit in several folders on the service. */
   multiFolder: boolean
   icons: boolean
-  /** V1: empty for every adapter. */
-  structureWrite: readonly StructureOp[]
   /** Ids per write request. */
   maxPushBatch: number
   /** Ids per entriesByIds call (0 when not needed in delta mode). */
   maxFetchByIds: number
 }
-
-/** Reserved; V1 uses none. */
-export type StructureOp = 'subscribe' | 'unsubscribe' | 'rename' | 'move' | 'folders'
 
 /** Remote ids are always strings at the port. An adapter whose ids can exceed 2^53 parses them losslessly. */
 export interface RemoteFeed {

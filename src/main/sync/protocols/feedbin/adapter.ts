@@ -51,7 +51,6 @@ const CAPABILITIES: ProviderCapabilities = Object.freeze({
   stateMode: 'snapshot',
   multiFolder: true,
   icons: true,
-  structureWrite: Object.freeze([]),
   maxPushBatch: MAX_IDS_PER_WRITE,
   maxFetchByIds: MAX_IDS_PER_FETCH
 })

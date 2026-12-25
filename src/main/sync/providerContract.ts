@@ -288,7 +288,6 @@ export function runProviderContract(name: string, makeHarness: MakeHarness): voi
         expect(caps.maxPushBatch).toBeGreaterThanOrEqual(1)
         if (caps.stateMode === 'snapshot') expect(caps.maxFetchByIds).toBeGreaterThanOrEqual(1)
         expect(caps.maxFetchByIds).toBeGreaterThanOrEqual(0)
-        expect(caps.structureWrite).toEqual([])
       })
     })
 
