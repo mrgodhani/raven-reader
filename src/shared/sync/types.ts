@@ -24,6 +24,8 @@ export interface RemoteFeed {
   siteUrl: string
   folderNames: string[]
   iconUrl?: string
+  /** The reader's unsubscribe waits to be sent: the service has the feed, Raven doesn't show it. */
+  hidden?: true
 }
 
 export interface RemoteEntry {

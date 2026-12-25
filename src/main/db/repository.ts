@@ -6,7 +6,7 @@ import * as articleOps from './articles'
 import { deleteAccountDigests } from './digest'
 import type { Db } from './index'
 import * as libraryOps from './library'
-import { feeds, folders, syncOutbox, syncState } from './schema'
+import { feeds, folders, syncEdits, syncOutbox, syncState } from './schema'
 
 export interface LibraryRepositoryOptions {
   /**
@@ -61,6 +61,7 @@ export function createLibraryRepository(
         deleteAccountDigests(tx, accountId)
         tx.delete(syncState).where(eq(syncState.accountId, accountId)).run()
         tx.delete(syncOutbox).where(eq(syncOutbox.accountId, accountId)).run()
+        tx.delete(syncEdits).where(eq(syncEdits.accountId, accountId)).run()
       })
     }
   }

@@ -25,6 +25,8 @@ export const feeds = sqliteTable(
     lastError: text('last_error'),
     addedAt: text('added_at'),
     accountId: text('account_id'),
+    /** Waiting to be unsubscribed on its sync service, which still has it. */
+    hidden: integer('hidden', { mode: 'boolean' }).notNull().default(false),
     // Written only by a feed check, never by editing the feed.
     etag: text('etag'),
     lastModified: text('last_modified'),
@@ -124,8 +126,28 @@ export const syncState = sqliteTable('sync_state', {
   validatorsJson: text('validators_json').notNull().default('{}'),
   lastSyncAt: text('last_sync_at'),
   lastError: text('last_error'),
-  retryAfter: text('retry_after')
+  retryAfter: text('retry_after'),
+  /** The service's feeds and folders as last read. Null: never stored, which isn't an empty list. */
+  listJson: text('list_json'),
+  /** Feeds whose own articles are still to be read. */
+  refetchJson: text('refetch_json'),
+  /** A folder rename that still has to be checked on the service. */
+  checkJson: text('check_json')
 })
+
+// Feed and folder changes waiting to be sent, or refused: one row per feed or folder. The shape of
+// `edit_json` belongs to `src/shared/sync/edits/types.ts`, which reads it back from known fields.
+export const syncEdits = sqliteTable(
+  'sync_edits',
+  {
+    accountId: text('account_id').notNull(),
+    id: text('id').notNull(),
+    /** The order the reader made them in, which is the order they are sent in. */
+    position: integer('position').notNull(),
+    editJson: text('edit_json').notNull()
+  },
+  (t) => [primaryKey({ columns: [t.accountId, t.id] })]
+)
 
 // Local changes waiting to be sent, one row per article and field holding the target value. No foreign
 // keys: rows are dropped explicitly, and an article id may outlive or precede its rows.
