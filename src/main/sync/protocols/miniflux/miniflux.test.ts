@@ -112,7 +112,6 @@ describe('miniflux: registration and capabilities (spec 5–6)', () => {
       stateMode: 'delta',
       multiFolder: false,
       icons: false,
-      structureWrite: [],
       maxPushBatch: 1000,
       maxFetchByIds: 0
     })

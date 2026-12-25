@@ -73,8 +73,8 @@ const confirm = ref<
 const settings = useSettingsStore()
 const { accounts, current, hasSyncAccounts, canAddFeeds } = useAccounts()
 
-// A syncable account's structure belongs to its service: V1 adapters write none of it
-// (capabilities.structureWrite is empty), so the table is for looking, not editing.
+// A syncable account's structure belongs to its service, and none can be managed from Raven yet
+// (`manage` is null in every SERVICES row), so the table is for looking, not editing.
 const service = computed(() =>
   current.value.kind === 'sync' && isSyncable(current.value.account.service)
     ? SERVICES[current.value.account.service]

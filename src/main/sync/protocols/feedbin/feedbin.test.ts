@@ -149,7 +149,6 @@ describe('feedbin: registry and capabilities', () => {
       stateMode: 'snapshot',
       multiFolder: true,
       icons: true,
-      structureWrite: [],
       maxPushBatch: 1000,
       maxFetchByIds: 100
     })

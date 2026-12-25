@@ -65,6 +65,18 @@ export const ERROR_CODES = [
   'sync-bad-response',
   /** Nothing at the address speaks the service's protocol (a 404, or a page that isn't the API). */
   'sync-not-found',
+  /** The sync service couldn't add a feed: it can't read it, or has it under another address. */
+  'sync-feed-refused',
+  /** The sync service can't use a folder name. */
+  'sync-folder-name',
+  /** The sync account already has a folder with that name. */
+  'sync-folder-exists',
+  /** The sync service kept a folder that was to be deleted or renamed, or it still has feeds. */
+  'sync-folder-kept',
+  /** A feed to be moved is in folders the reader wasn't asked about. */
+  'sync-folders-changed',
+  /** The sync service accepted a change, but its list shows it wasn't made. */
+  'sync-not-applied',
   /** The proxy the reader chose couldn't be reached (refused, reset or timed out). */
   'proxy-unreachable',
   /** The proxy refused the sign-in (a 407, or SOCKS5 authentication refused). */

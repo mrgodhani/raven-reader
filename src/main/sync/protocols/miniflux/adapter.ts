@@ -63,7 +63,6 @@ const CAPABILITIES: ProviderCapabilities = Object.freeze({
   stateMode: 'delta',
   multiFolder: false,
   icons: false,
-  structureWrite: Object.freeze([]),
   maxPushBatch: MAX_IDS_PER_WRITE,
   maxFetchByIds: 0
 })

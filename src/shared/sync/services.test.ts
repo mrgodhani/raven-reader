@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import en from '../i18n/catalogs/en.json'
-import { SERVICES, isSyncable, serviceOf } from './services'
+import { MANAGE_RULES, SERVICES, isSyncable, serviceOf } from './services'
 
 describe('SERVICES', () => {
   it('describes the three products', () => {
@@ -28,6 +28,18 @@ describe('SERVICES', () => {
     expect(isSyncable('feedbin')).toBe(true)
     expect(isSyncable('miniflux')).toBe(true)
     expect(isSyncable('freshrss')).toBe(true)
+  })
+
+  it('keeps every service read-only until managing it works', () => {
+    expect(Object.values(SERVICES).map((s) => s.manage)).toEqual([null, null, null])
+  })
+
+  it('says what each service allows', () => {
+    // Only Miniflux deletes a folder's feeds with it, so only there does the reader choose.
+    expect(MANAGE_RULES.miniflux).toMatchObject({ deletedFolderFeeds: 'ask', emptyFolders: true })
+    expect(MANAGE_RULES.freshrss).toMatchObject({ unfiled: false, keepsStarred: false })
+    expect(MANAGE_RULES.feedbin).toMatchObject({ unfiled: true, keepsStarred: true })
+    expect(MANAGE_RULES.feedbin.folderName).toMatchObject({ max: 255, commas: false })
   })
 
   it('refers only to keys that exist in the English catalog', () => {

@@ -107,7 +107,6 @@ export function createFakeProvider(
     stateMode,
     multiFolder,
     icons,
-    structureWrite: Object.freeze([]),
     maxPushBatch: options.maxPushBatch ?? 50,
     maxFetchByIds: options.maxFetchByIds ?? (stateMode === 'snapshot' ? 25 : 0)
   })
