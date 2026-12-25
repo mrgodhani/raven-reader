@@ -6,6 +6,7 @@ import type { ErrorCode } from '../../shared/errors'
 import {
   markSending,
   nextEdit,
+  noteFollowed,
   refuseRename,
   resumeEdits,
   settleAnswer,
@@ -95,7 +96,7 @@ interface Attempt {
 }
 
 /** Makes one change, and says what became of it when no answer about the change itself came. */
-async function attempt(sync: EditSync, edit: RemoteEdit): Promise<Attempt> {
+async function attempt(sync: EditSync, id: string, edit: RemoteEdit): Promise<Attempt> {
   const { db, accountId, provider, ctx } = sync
   let wasPartlyMade = false
   const editing: EditContext = {
@@ -110,6 +111,10 @@ async function attempt(sync: EditSync, edit: RemoteEdit): Promise<Attempt> {
     saveCheck: (check) => {
       throwIfAborted(ctx.signal)
       writeFolderCheck(db, accountId, check)
+    },
+    saveFollowed: (remoteId) => {
+      throwIfAborted(ctx.signal)
+      save(sync, noteFollowed(readQueue(db, accountId).edits, id, remoteId))
     }
   }
   try {
@@ -192,7 +197,7 @@ export async function sendEdits(sync: EditSync): Promise<boolean> {
 
     forgetValidators(sync)
     save(sync, markSending(state, next.id))
-    const { answer, error } = await attempt(sync, next.edit)
+    const { answer, error } = await attempt(sync, next.id, next.edit)
     // The row stays marked as sent, and the next sync looks in the list for what became of it.
     throwIfAborted(ctx.signal)
     save(sync, settleAnswer(read(), next.id, answer))

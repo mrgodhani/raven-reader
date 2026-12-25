@@ -8,6 +8,7 @@
 // fraction; they become UTC ISO with milliseconds, and `changed_at` becomes whole Unix seconds.
 import type { RemoteEntry, RemoteFeed } from '../../../../shared/sync/types'
 import { SyncHttpError } from '../../transport'
+import type { RemoteStructure } from '../types'
 
 export const badResponse = (): SyncHttpError => new SyncHttpError({ code: 'sync-bad-response' })
 export const notFound = (): SyncHttpError => new SyncHttpError({ code: 'sync-not-found' })
@@ -27,6 +28,17 @@ export function idOf(value: unknown): string {
 }
 
 export const isId = (value: string): boolean => DIGITS.test(value)
+
+type RawJson = (text: string) => unknown
+const rawJSON = (JSON as unknown as { rawJSON?: RawJson }).rawJSON
+
+/** An id as a bare JSON number, exact at any size. */
+export function jsonId(id: string): unknown {
+  const n = Number(id)
+  if (Number.isSafeInteger(n)) return n
+  if (typeof rawJSON !== 'function') throw new SyncHttpError({ code: 'check-failed' })
+  return rawJSON(id)
+}
 
 /** Orders two decimal ids of any size. */
 export function compareIds(a: string, b: string): number {
@@ -77,24 +89,87 @@ export function parseMe(body: unknown): WireUser {
   }
 }
 
-/** `GET /v1/feeds`: each feed's folder is its category's title (every feed has one). */
-export function parseFeeds(body: unknown): RemoteFeed[] {
+/** A folder: Miniflux calls them categories. */
+export interface WireCategory {
+  id: string
+  title: string
+}
+
+export interface WireFeed extends Omit<RemoteFeed, 'folderNames'> {
+  category: WireCategory | null
+}
+
+/** One category, as a list holds it and as creating one answers. */
+export function parseCategory(body: unknown): WireCategory {
+  if (!isObject(body)) throw badResponse()
+  return { id: idOf(body.id), title: text(body.title) }
+}
+
+/** `GET /v1/categories`: every category, the empty ones too, by title. */
+export function parseCategories(body: unknown): WireCategory[] {
+  if (!Array.isArray(body)) throw badResponse()
+  return body.map(parseCategory)
+}
+
+/** `GET /v1/feeds`, and `GET /v1/categories/{id}/feeds` for those in one category. */
+export function parseFeeds(body: unknown): WireFeed[] {
   if (!Array.isArray(body)) throw badResponse()
   return body.map((o) => {
     if (!isObject(o)) throw badResponse()
     const feedUrl = text(o.feed_url)
-    const category = o.category
-    if (category !== null && category !== undefined && !isObject(category)) throw badResponse()
-    const folder = category ? textOrNull(category.title) : null
     return {
       remoteId: idOf(o.id),
       title: textOrNull(o.title) ?? feedUrl,
       feedUrl,
       siteUrl: textOrNull(o.site_url) ?? '',
-      folderNames: folder === null ? [] : [folder]
+      category: o.category ? parseCategory(o.category) : null
     }
   })
 }
+
+/**
+ * The feeds in their folders. The two lists are read one after the other, so a feed's category is
+ * looked up by its id: another app may have renamed it in between. One that isn't in the list any
+ * more is added as the feed has it, because the structure must name every folder a feed is in.
+ */
+export function structureOf(feeds: WireFeed[], categories: WireCategory[]): RemoteStructure {
+  const titles = new Map(categories.map((c) => [c.id, c.title]))
+  for (const { category } of feeds) {
+    if (category && !titles.has(category.id)) titles.set(category.id, category.title)
+  }
+  return {
+    feeds: feeds.map(({ category, ...feed }) => {
+      const title = category && titles.get(category.id)
+      return { ...feed, folderNames: title ? [title] : [] }
+    }),
+    folders: [...titles]
+      .filter(([, title]) => title !== '')
+      .map(([remoteId, name]) => ({ remoteId, name }))
+  }
+}
+
+/** `POST /v1/feeds`: the new feed's id. */
+export function parseCreatedFeed(body: unknown): string {
+  if (!isObject(body)) throw badResponse()
+  return idOf(body.feed_id)
+}
+
+/** Some writes answer 204 with no body; anything else there is not the Miniflux API. */
+export function expectNoContent(body: unknown): void {
+  if (body !== null && !(typeof body === 'string' && body.trim() === '')) throw badResponse()
+}
+
+/** Other writes answer with the feed or category as it is now. */
+export function expectId(body: unknown, id: string): void {
+  if (!isObject(body) || idOf(body.id) !== id) throw badResponse()
+}
+
+/**
+ * True when a refusal is Miniflux's own, which always carries a message. The message is in the
+ * server's words and can name an address, so it isn't read any further.
+ */
+export const isErrorAnswer = (body: unknown): boolean =>
+  isObject(body) && typeof body.error_message === 'string'
 
 /** An entry as Miniflux sends it, checked: the port's entry plus what paging needs. */
 export interface WireEntry {

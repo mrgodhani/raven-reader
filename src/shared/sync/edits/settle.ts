@@ -188,6 +188,12 @@ function send(edit: Edit, by?: string): void {
   edit.due = false
 }
 
+/** The service has added the feed a follow is about, though the follow isn't finished yet. */
+export const noteFollowed = (edits: readonly Edit[], id: string, remoteId: string): Edit[] =>
+  edits.map((e) =>
+    e.id === id && e.subject === 'feed' && e.sent?.wish.kind === 'follow' ? { ...e, remoteId } : e
+  )
+
 // --- What an answer means
 
 /** The queue after an answer. An accepted change stays until a list confirms it (rule 7). */
