@@ -1,9 +1,10 @@
 // The article summary's database side: the text a summary is built from, and the saved summary.
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { isAiProvider } from '../../shared/ai/types'
 import type { SummaryRecord, SummarySource } from '../../shared/ai/summary'
 import { isLocaleCode } from '../../shared/i18n/locales'
 import type { Db } from './index'
+import { isShown } from './library'
 import { aiSummaries, articles, feeds } from './schema'
 
 /** The article's own text, its full text if saved, and its feed's title; null when it's gone. */
@@ -18,7 +19,7 @@ export function articleForSummary(db: Db, id: string): SummarySource | null {
     })
     .from(articles)
     .innerJoin(feeds, eq(articles.feedId, feeds.id))
-    .where(eq(articles.id, id))
+    .where(and(eq(articles.id, id), isShown))
     .get()
   if (!row) return null
   const { media, ...rest } = row

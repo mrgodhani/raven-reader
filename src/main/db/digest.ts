@@ -13,7 +13,7 @@ import {
 import type { ArticleFilter } from '../../shared/types'
 import { filterCondition } from './articles'
 import type { Db } from './index'
-import { chunks } from './library'
+import { chunks, isShown } from './library'
 import { aiDigests, articles, feeds } from './schema'
 
 /** Any database or open transaction. */
@@ -124,7 +124,8 @@ export function latestDigest(db: Db, request: DigestRequest): DigestRecord | nul
     for (const r of db
       .select({ id: articles.id, isRead: articles.isRead, isFavourite: articles.isFavourite })
       .from(articles)
-      .where(inArray(articles.id, part))
+      .innerJoin(feeds, eq(articles.feedId, feeds.id))
+      .where(and(inArray(articles.id, part), isShown))
       .all()) {
       state.set(r.id, { read: r.isRead, favourite: r.isFavourite })
     }

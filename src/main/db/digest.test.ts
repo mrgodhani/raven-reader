@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import {
   MAX_SAVED_DIGESTS,
@@ -9,7 +10,7 @@ import {
 import { TODAY, contractFixture } from '../../shared/backendContract'
 import type { Article, ArticleFilter, LibraryState } from '../../shared/types'
 import { latestDigest, saveDigest, unreadForDigest } from './digest'
-import { aiDigests } from './schema'
+import { aiDigests, feeds } from './schema'
 import { page } from './articles'
 import { memoryDb, repoFor } from './testing'
 
@@ -260,6 +261,33 @@ describe('latestDigest', () => {
       favourite: false,
       missing: true
     })
+  })
+
+  it('leaves out a feed waiting to be unsubscribed, as if its articles were gone', () => {
+    const { db } = repoFor(fixture())
+    const synced: DigestRequest = { account: 'acct1', source: { kind: 'all' } }
+    const { items } = unreadForDigest(db, synced, 10)
+    const [newest, ...older] = items
+    expect(older.length).toBeGreaterThan(0)
+    // A briefing from before the unsubscribe, with one article that came in after it.
+    const cited = older.map((i, at) => ({
+      n: at + 1,
+      id: i.id,
+      feedId: i.feedId,
+      title: i.title,
+      publishedAt: i.publishedAt
+    }))
+    saveDigest(db, digestKey(synced), saved({ accountId: 'acct1', items: cited }))
+    expect(latestDigest(db, synced)).toMatchObject({ newer: 1, items: [{ missing: false }, {}] })
+
+    db.update(feeds).set({ hidden: true }).where(eq(feeds.id, newest.feedId)).run()
+    expect(unreadForDigest(db, synced, 10)).toEqual({ items: [], total: 0 })
+    const after = latestDigest(db, synced)
+    expect(after?.newer).toBe(0)
+    expect(after?.items.every((i) => i.missing)).toBe(true)
+
+    db.update(feeds).set({ hidden: false }).run()
+    expect(unreadForDigest(db, synced, 10).items).toEqual(items)
   })
 
   it('counts unread articles newer than item 1, in the same source only', () => {
