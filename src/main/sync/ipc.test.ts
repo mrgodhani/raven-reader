@@ -6,6 +6,7 @@ import type { AccountSyncStatus, SyncAccountRef } from '../../shared/sync/types'
 import { createSettingsMirror, type SettingsMirror } from '../settings/mirror'
 import { defaultMainSettings } from '../settings/testing'
 import { createSyncHandlers, type SyncHandlerDeps } from './ipc'
+import type { EditManager } from './manage'
 import type { SyncService } from './service'
 
 // A row whose adapter hasn't shipped: FreshRSS stands in for one here, whatever the real table says.
@@ -35,6 +36,8 @@ function fakeService(verify: VerifyResult | (() => Promise<VerifyResult>) = { ok
     syncAll: async () => note('syncAll', []),
     syncNow: async (id) => note('syncNow', [id]),
     onQueued: (ids) => note('onQueued', [ids]),
+    onEdited: async (id) => (note('onEdited', [id]), new Map()),
+    cameOnline: () => note('cameOnline', []),
     status: () => [
       {
         accountId: 'feedbin-1',
@@ -42,6 +45,8 @@ function fakeService(verify: VerifyResult | (() => Promise<VerifyResult>) = { ok
         lastSyncAt: '2026-12-01T10:00:00.000Z',
         error: { code: 'http', status: 502 },
         pending: 3,
+        waitingEdits: 2,
+        refusedEdits: 1,
         // a field the contract doesn't have must not cross the bridge
         extra: 'x'
       } as AccountSyncStatus
@@ -81,6 +86,7 @@ function setup(
     verify?: VerifyResult | (() => Promise<VerifyResult>)
     secret?: SecretResult
     accounts?: SyncAccountRef[]
+    edits?: EditManager
     keychainUsable?: () => boolean
   } = {}
 ): {
@@ -103,6 +109,7 @@ function setup(
     binding: { bind: async (name, scope) => void bound.set(name, scope) },
     accounts: () => mirror.get('accounts'),
     setAccounts: (value) => mirror.set('accounts', value),
+    edits: options.edits ?? null,
     keychainUsable: options.keychainUsable
   })
   return { h, calls, map, bound, mirror }
@@ -277,7 +284,8 @@ describe('sync:verifyAndSave', () => {
       },
       binding: { bind: async () => {} },
       accounts: () => [],
-      setAccounts: () => undefined
+      setAccounts: () => undefined,
+      edits: null
     })
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const result = await h.verifyAndSave(feedbinInput)
@@ -400,7 +408,9 @@ describe('sync:status', () => {
         phase: 'failed',
         lastSyncAt: '2026-12-01T10:00:00.000Z',
         error: { code: 'http', status: 502 },
-        pending: 3
+        pending: 3,
+        waitingEdits: 2,
+        refusedEdits: 1
       }
     ])
   })
@@ -499,7 +509,8 @@ describe('handler replies and secrecy (characterisation)', () => {
       secrets: fakeSecrets().secrets,
       binding: { bind: async () => {} },
       accounts: () => [],
-      setAccounts: () => undefined
+      setAccounts: () => undefined,
+      edits: null
     })
     const result = await h.status()
     expect(result.map((s) => s.error)).toStrictEqual([
@@ -518,7 +529,8 @@ describe('handler replies and secrecy (characterisation)', () => {
       secrets: fakeSecrets().secrets,
       binding: { bind: async () => {} },
       accounts: () => [],
-      setAccounts: () => undefined
+      setAccounts: () => undefined,
+      edits: null
     })
     expect(await h.status()).toEqual([])
   })
@@ -569,7 +581,8 @@ describe('handler replies and secrecy (characterisation)', () => {
       },
       binding: { bind: async () => {} },
       accounts: () => [],
-      setAccounts: () => undefined
+      setAccounts: () => undefined,
+      edits: null
     })
     await run(throwing, feedbinInput)
     expect(replies).toContainEqual({ ok: false, error: { code: 'save-failed' } })
@@ -589,7 +602,8 @@ describe('handler replies and secrecy (characterisation)', () => {
       },
       binding: { bind: async () => {} },
       accounts: () => [],
-      setAccounts: () => undefined
+      setAccounts: () => undefined,
+      edits: null
     })
     await h.verifyAndSave(feedbinInput)
     expect(warn).toHaveBeenCalledTimes(1)
@@ -609,5 +623,145 @@ describe('handler replies and secrecy (characterisation)', () => {
   it('setAccounts resolves with nothing', async () => {
     const { h } = setup()
     expect(await h.setAccounts([])).toBeUndefined()
+  })
+})
+
+describe('changes to an account’s feeds and folders', () => {
+  const ID = 'feedbin-a1'
+  const ACCOUNT: SyncAccountRef = { id: ID, service: 'feedbin', serverUrl: '', username: 'me' }
+  const FEED = `${ID}:f:12`
+  const FOLDER = `${ID}:d:Tech`
+
+  function managed() {
+    const manager = {
+      edit: vi.fn<EditManager['edit']>(async () => ({ kind: 'made', results: [] })),
+      retry: vi.fn<EditManager['retry']>(async () => ({ kind: 'made', results: [] })),
+      undo: vi.fn<EditManager['undo']>(() => ({ ok: true })),
+      discard: vi.fn<EditManager['discard']>(() => ({ ok: true })),
+      list: vi.fn<EditManager['list']>(() => [])
+    }
+    return { ...setup({ accounts: [ACCOUNT], edits: manager }), manager }
+  }
+
+  it('rebuilds each change from its known fields', async () => {
+    const { h, manager } = managed()
+    const extra = { secret: SECRET, accountId: 'other' }
+    const changes = [
+      { kind: 'follow', url: 'https://a.example/feed', title: ' A ', folder: { name: 'New' } },
+      { kind: 'follow', url: 'http://b.example/feed' },
+      { kind: 'unsubscribe', feedId: FEED },
+      { kind: 'edit-feed', feedId: FEED, title: 'B', folder: null, leaves: ['Daily'] },
+      { kind: 'new-folder', name: 'New' },
+      { kind: 'rename-folder', folderId: FOLDER, name: 'Gadgets' },
+      { kind: 'delete-folder', folderId: FOLDER, to: { id: `${ID}:d:News` } }
+    ]
+    await h.edit(
+      ID,
+      changes.map((c) => ({ ...c, ...extra }))
+    )
+    const [id, sent] = manager.edit.mock.calls[0]
+    expect(id).toBe(ID)
+    expect(sent).toStrictEqual([{ ...changes[0], title: 'A' }, ...changes.slice(1)])
+
+    await h.retryEdit(ID, 'e1', { name: 'N', folder: { id: FOLDER, name: 'Tech' }, ...extra })
+    expect(manager.retry).toHaveBeenCalledExactlyOnceWith(ID, 'e1', {
+      name: 'N',
+      folder: { id: FOLDER }
+    })
+    await h.retryEdit(ID, 'e1')
+    expect(manager.retry).toHaveBeenLastCalledWith(ID, 'e1', {})
+    await h.undoEdit(ID, 'e2')
+    await h.discardEdit(ID, 'e3')
+    expect([manager.undo.mock.calls, manager.discard.mock.calls]).toEqual([
+      [[ID, 'e2']],
+      [[ID, 'e3']]
+    ])
+  })
+
+  it('reaches the manager before the call first waits', () => {
+    const { h, manager } = managed()
+    void h.edit(ID, [{ kind: 'unsubscribe', feedId: FEED }])
+    void h.retryEdit(ID, 'e1')
+    expect(manager.edit).toHaveBeenCalledOnce()
+    expect(manager.retry).toHaveBeenCalledOnce()
+  })
+
+  it('refuses the whole call when any of it is wrong, without repeating what was sent', async () => {
+    const { h, manager } = managed()
+    const url = `https://a.example/${SECRET}`
+    const good = { kind: 'follow', url }
+    const bad: unknown[] = [
+      null,
+      'follow',
+      { kind: 'other', url },
+      { kind: 'follow' },
+      ...[
+        'file:///etc/passwd',
+        'feed://a.example',
+        'javascript:alert(1)',
+        ' https://a.example'
+      ].map((address) => ({ kind: 'follow', url: address })),
+      { kind: 'follow', url: `${url}${'x'.repeat(9000)}` },
+      { kind: 'follow', url, title: ' ' },
+      { kind: 'follow', url, folder: 'Tech' },
+      { kind: 'follow', url, folder: {} },
+      // Another account's, a folder's, a Local feed's and a damaged id.
+      { kind: 'unsubscribe', feedId: 'feedbin-b2:f:12' },
+      { kind: 'unsubscribe', feedId: FOLDER },
+      { kind: 'unsubscribe', feedId: 'f_abc' },
+      { kind: 'unsubscribe', feedId: `${ID}:f:%zz` },
+      { kind: 'edit-feed', feedId: FEED },
+      { kind: 'edit-feed', feedId: FEED, folder: { id: 'feedbin-b2:d:Tech' } },
+      { kind: 'edit-feed', feedId: FEED, title: 'A', leaves: 'Daily' },
+      { kind: 'edit-feed', feedId: FEED, title: 'A', leaves: [1] },
+      { kind: 'new-folder', name: 7 },
+      { kind: 'rename-folder', folderId: FEED, name: 'A' },
+      { kind: 'delete-folder', folderId: FOLDER, to: { id: FEED } }
+    ]
+    const calls = [...bad.map((change) => [good, change]), [], good, undefined]
+    for (const changes of calls) {
+      const error = await h.edit(ID, changes).then(
+        () => null,
+        (e: Error) => e
+      )
+      expect(error?.message, JSON.stringify(changes)?.slice(-80)).toBe('Invalid change')
+    }
+    for (const id of ['', 5, 'x'.repeat(201)]) {
+      await expect(h.undoEdit(ID, id)).rejects.toThrow('Invalid change')
+      await expect(h.discardEdit(ID, id)).rejects.toThrow('Invalid change')
+      await expect(h.retryEdit(ID, id)).rejects.toThrow('Invalid change')
+    }
+    await expect(h.retryEdit(ID, 'e1', null)).rejects.toThrow('Invalid change')
+    for (const fn of Object.values(manager)) expect(fn).not.toHaveBeenCalled()
+  })
+
+  it('refuses an account main doesn’t know', async () => {
+    const { h, manager } = managed()
+    for (const id of ['feedbin-b2', 'local', '', undefined, { id: ID }]) {
+      await expect(h.edit(id, [{ kind: 'new-folder', name: 'A' }])).rejects.toThrow(
+        'Invalid account'
+      )
+      await expect(h.edits(id)).rejects.toThrow('Invalid account')
+      await expect(h.undoEdit(id, 'e1')).rejects.toThrow('Invalid account')
+      await expect(h.retryEdit(id, 'e1')).rejects.toThrow('Invalid account')
+      await expect(h.discardEdit(id, 'e1')).rejects.toThrow('Invalid account')
+    }
+    for (const fn of Object.values(manager)) expect(fn).not.toHaveBeenCalled()
+  })
+
+  it('says a change can’t be saved when the library couldn’t be opened', async () => {
+    const { h } = setup({ accounts: [ACCOUNT] })
+    const change = [{ kind: 'unsubscribe', feedId: FEED }]
+    expect(await h.edit(ID, change)).toEqual({ kind: 'failed', why: 'save-failed' })
+    expect(await h.retryEdit(ID, 'e1')).toEqual({ kind: 'failed', why: 'save-failed' })
+    expect(await h.undoEdit(ID, 'e1')).toEqual({ ok: false, why: 'save-failed' })
+    expect(await h.discardEdit(ID, 'e1')).toEqual({ ok: false, why: 'save-failed' })
+    expect(await h.edits(ID)).toEqual([])
+  })
+
+  it('tells the service when the computer is back online', async () => {
+    const { h, calls } = setup()
+    expect(await h.online()).toBeUndefined()
+    expect(calls.cameOnline).toHaveLength(1)
   })
 })

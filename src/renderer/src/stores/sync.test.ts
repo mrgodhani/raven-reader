@@ -3,6 +3,7 @@ import { nextTick, reactive } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AccountSyncStatus } from '@shared/sync/types'
 import { setBridge } from '@/lib/bridge/port'
+import { WEB } from '@/lib/bridge/web'
 import { createMemoryBackend } from '@/lib/persist'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
 import { useLibraryStore } from './library'
@@ -15,12 +16,15 @@ const status = (over: Partial<AccountSyncStatus> = {}): AccountSyncStatus => ({
   lastSyncAt: null,
   error: null,
   pending: 0,
+  waitingEdits: 0,
+  refusedEdits: 0,
   ...over
 })
 
 function fakeBridge(initial: AccountSyncStatus[] = []) {
   let listener: (s: AccountSyncStatus) => void = () => {}
   const sync = {
+    ...WEB.sync,
     verifyAndSave: vi.fn(async () => ({ ok: true as const })),
     syncNow: vi.fn(async () => undefined),
     status: vi.fn(async () => initial),

@@ -85,6 +85,19 @@ describe('what is sent', () => {
     expect(nextEdit({ ...account.state, edits })).toBeNull()
   })
 
+  it('isn’t sent again by the sync that lost its answer, and nor is what needs it', () => {
+    const account = new Account('miniflux', withIds)
+    const folder = account.do({ kind: 'new-folder', name: 'D' })
+    account.do({ kind: 'edit-feed', url: url(1), folder })
+    account.send({ kind: 'lost' })
+    account.read(withIds)
+    const lost = new Set([account.edits[0].id])
+    expect(nextEdit(account.state, lost)).toBeNull()
+    expect(nextEdit(account.state)).toMatchObject({ edit: { kind: 'create-folder' } })
+    account.do({ kind: 'rename-folder', ref: folder, name: 'E' })
+    expect(nextEdit(account.state, lost)).toMatchObject({ edit: { name: 'E' } })
+  })
+
   it('is never sent again after Raven stopped in the middle, before a list is read', () => {
     const account = new Account('feedbin', list)
     account.do({ kind: 'follow', url: url(9) })

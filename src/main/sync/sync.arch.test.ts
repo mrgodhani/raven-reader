@@ -40,15 +40,17 @@ const AUTH_TEST = 'src/main/sync/auth/auth.test.ts'
 const DISTINCTIVE_WIRE: ReadonlyArray<{ homes: readonly string[]; pattern: RegExp }> = [
   {
     homes: [FEEDBIN_DIR],
-    pattern: /\/v2\/|\bunread_entries\b|\bstarred_entries\b|\btaggings\b/
+    pattern: /\/v2\/|\bunread_entries\b|\bstarred_entries\b|\btaggings\b|\bold_name\b|\bnew_name\b/
   },
   {
     homes: [MINIFLUX_DIR],
-    pattern: /\/v1\/(?:entries|feeds|me)\b|\bchanged_after\b|\bentry_ids\b|\bafter_entry_id\b/
+    pattern:
+      /\/v1\/(?:entries|feeds|categories|me)\b|\bchanged_after\b|\bentry_ids\b|\bafter_entry_id\b|\bcategory_id\b/
   },
   {
     homes: [GREADER_DIR, CLIENT_LOGIN, AUTH_TEST],
-    pattern: /\/reader\/api\/0\/|\bClientLogin\b|\bGoogleLogin\b|\bcom\.google\b|\bitemRefs\b/
+    pattern:
+      /\/reader\/api\/0\/|\bClientLogin\b|\bGoogleLogin\b|\bcom\.google\b|\bitemRefs\b|\bquickadd\b|\brename-tag\b|\bdisable-tag\b/
   }
 ]
 
@@ -96,6 +98,10 @@ const ID_COMPARISON = new RegExp(
 const NO_COMPARE: readonly string[] = [
   'src/main/sync/engine.ts',
   'src/main/sync/service.ts',
+  'src/main/sync/sendEdits.ts',
+  'src/main/sync/manage.ts',
+  'src/main/sync/editInput.ts',
+  'src/main/sync/ipc.ts',
   'src/main/db/',
   'src/renderer/src/stores/',
   'src/renderer/src/components/'
@@ -269,6 +275,20 @@ describe('the rules themselves', () => {
     )
     expect(wireLeaks('src/main/sync/auth/clientLogin.ts', "'/accounts/ClientLogin'")).toEqual([])
     expect(wireLeaks('src/main/sync/auth/basic.ts', 'GoogleLogin')).toHaveLength(1)
+    // Those of the changes to feeds and folders.
+    const sending = 'src/main/sync/sendEdits.ts'
+    for (const wire of [
+      '{ old_name, name }',
+      '{ new_name: name }',
+      "'/v1/categories'",
+      '{ category_id: 1 }',
+      "'subscription/quickadd'",
+      "'rename-tag'",
+      "'disable-tag'"
+    ]) {
+      expect(wireLeaks(sending, wire), wire).toHaveLength(1)
+    }
+    expect(wireLeaks(`${MINIFLUX_DIR}adapter.ts`, "'/v1/categories' category_id")).toEqual([])
   })
 
   it('flags id comparisons in every spelling and ignores other uses', () => {

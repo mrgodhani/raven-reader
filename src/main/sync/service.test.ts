@@ -14,9 +14,13 @@ import type { Db } from '../db/index'
 import { createLibraryRepository } from '../db/repository'
 import { articles, feeds } from '../db/schema'
 import { readSyncState, writeSyncState } from '../db/sync'
+import { readQueue, saveQueue } from '../db/syncEdits'
 import { memoryDb } from '../db/testing'
+import { applyWish, type ReaderChange } from '../../shared/sync/edits/wishes'
+import { MANAGE_RULES } from '../../shared/sync/services'
 import type { SyncContext, SyncHttp, SyncProvider } from './protocols/types'
 import { createSyncService, defaultTransportFor, type SyncServiceDeps } from './service'
+import { SyncHttpError } from './transport'
 import {
   createFakeProvider,
   type FakeProvider,
@@ -43,6 +47,14 @@ const M: SyncAccountRef = {
   username: ''
 }
 const SECRET = 'hunter2-very-secret'
+const IDLE = {
+  phase: 'idle',
+  lastSyncAt: null,
+  error: null,
+  pending: 0,
+  waitingEdits: 0,
+  refusedEdits: 0
+}
 const OPTIONS: FakeProviderOptions = { stateMode: 'snapshot', pageSize: 5, maxFetchByIds: 4 }
 
 beforeEach(() => {
@@ -63,6 +75,9 @@ function seeded(seed: number): MockAccount {
     opaqueIds: true
   })
 }
+
+/** The one path the tests' transport answers, with the account's id. */
+const WHOSE = '/whose'
 
 /** The account's transport in tests: it only says whose it is (the fake sends no HTTP). */
 interface TaggedHttp extends SyncHttp {
@@ -107,12 +122,19 @@ function routed(remotes: Map<string, Remote>): SyncProvider {
     entries: (ctx, cursor, from) => pick(ctx).provider.entries(ctx, cursor, from),
     entriesByIds: (ctx, ids) => pick(ctx).provider.entriesByIds(ctx, ids),
     state: (ctx, token) => pick(ctx).provider.state(ctx, token),
-    push: (ctx, changes) => pick(ctx).provider.push(ctx, changes)
+    push: (ctx, changes) => pick(ctx).provider.push(ctx, changes),
+    // The engine hands `edit` its own transport over the account's, so that one is asked whose it is.
+    async edit(ctx, change) {
+      const { body } = await ctx.http.request({ method: 'GET', path: WHOSE })
+      return remotes.get(body as string)!.provider.edit!(ctx, change)
+    }
   }
 }
 
 function setup(
   options: {
+    /** The accounts' feeds and folders can be changed. */
+    managed?: boolean
     /** Accounts with a remote and a secret; the service starts with these unless `initial` says otherwise. */
     accounts?: SyncAccountRef[]
     initial?: SyncAccountRef[]
@@ -126,7 +148,10 @@ function setup(
   const remotes = new Map<string, Remote>()
   accounts.forEach((ref, i) => {
     const account = seeded(i + 3)
-    const fake = createFakeProvider(account, OPTIONS)
+    const fake = createFakeProvider(account, {
+      ...OPTIONS,
+      ...(options.managed && { manage: MANAGE_RULES.feedbin })
+    })
     remotes.set(ref.id, { account, fake, provider: fake, hold: null })
   })
   const secrets = new Map(
@@ -136,8 +161,9 @@ function setup(
   const transportFor = vi.fn<SyncServiceDeps['transportFor']>((ref) => {
     const http: TaggedHttp = {
       accountId: ref.id,
-      async request(): Promise<never> {
-        throw new Error('no http in service tests')
+      async request({ path }) {
+        if (path !== WHOSE) throw new Error('no http in service tests')
+        return { status: 200, headers: {}, body: ref.id, notModified: false }
       }
     }
     return http
@@ -155,6 +181,7 @@ function setup(
     clearTimer: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
     broadcast: (s) => broadcasts.push(s),
     initialAccounts: options.initial ?? accounts,
+    manageRules: () => (options.managed ? MANAGE_RULES.feedbin : null),
     ...options.deps
   })
   const calls = (id: string, path: string): number =>
@@ -202,17 +229,16 @@ describe('sync service', () => {
   it('starts idle, then a sync goes syncing → synced with the last-sync time', async () => {
     const { service, db, phases, statusOf } = setup()
     expect(service.status()).toEqual([
-      { accountId: A.id, phase: 'idle', lastSyncAt: null, error: null, pending: 0 },
-      { accountId: B.id, phase: 'idle', lastSyncAt: null, error: null, pending: 0 }
+      { ...IDLE, accountId: A.id },
+      { ...IDLE, accountId: B.id }
     ])
     await service.syncNow(A.id)
     expect(phases(A.id)).toEqual(['syncing', 'synced'])
     expect(statusOf(A.id)).toEqual({
+      ...IDLE,
       accountId: A.id,
       phase: 'synced',
-      lastSyncAt: new Date().toISOString(),
-      error: null,
-      pending: 0
+      lastSyncAt: new Date().toISOString()
     })
     expect(someArticle(db, A.id)).toBeDefined()
     expect(phases(B.id)).toEqual([])
@@ -588,5 +614,277 @@ describe('defaultTransportFor', () => {
       new AbortController().signal
     )
     expect(typeof http.request).toBe('function')
+  })
+})
+
+describe('sync service: the reader’s feed and folder changes', () => {
+  /** An account that has synced once, and how the reader changes its feeds. */
+  async function managed(accounts = [A]) {
+    const run = setup({ managed: true, accounts })
+    for (const { id } of accounts) await run.service.syncNow(id)
+    let made = 0
+    const queue = (id = A.id) => readQueue(run.db, id)
+    return {
+      ...run,
+      queue,
+      remote: run.remotes.get(A.id)!,
+      feedOf: (id: string, n: number) => queue(id).list!.feeds[n],
+      /** Saves a change; `onEdited` is left to the caller. */
+      save(change: ReaderChange, id = A.id): void {
+        const rules = MANAGE_RULES.feedbin
+        const result = applyWish({ rules, ...queue(id) }, change, `e${++made}`)
+        if (!result.ok) throw new Error(result.why)
+        saveQueue(run.db, id, rules, { edits: result.edits })
+      },
+      paths: (id = A.id) => run.remotes.get(id)!.fake.requests.map((r) => r.path)
+    }
+  }
+  const forever = (signal: AbortSignal): Promise<void> => waitFor(new Promise(() => {}), signal)
+  const titles = (remote: Remote): string[] => remote.account.feedList().map((f) => f.title)
+
+  it('a change starts a sync, which sends it', async () => {
+    const { service, save, feedOf, remote, queue, broadcasts } = await managed()
+    save({ kind: 'edit-feed', url: feedOf(A.id, 0).url, title: 'Renamed' })
+    const before = broadcasts.length
+    await service.onEdited(A.id)
+    expect(titles(remote)).toContain('Renamed')
+    expect(queue().edits).toEqual([])
+    expect(broadcasts.slice(before).map((s) => [s.phase, s.waitingEdits])).toEqual([
+      ['synced', 1],
+      ['syncing', 1],
+      ['syncing', 0]
+    ])
+  })
+
+  it('made during any step, it goes out without waiting for that sync to finish', async () => {
+    for (const step of ['/push', '/edit', '/structure', '/entries', '/state']) {
+      const { service, save, feedOf, remote, queue, db, phases } = await managed()
+      const { url } = feedOf(A.id, 0)
+      const article = someArticle(db, A.id)
+      await createLibraryRepository(db).setRead([article.id], !article.isRead)
+      if (step === '/edit') save({ kind: 'edit-feed', url: feedOf(A.id, 1).url, title: 'Other' })
+      const isSending = step === '/push' || step === '/edit'
+      let settled: Promise<unknown> | undefined
+      remote.fake.during = async (path, signal) => {
+        if (path !== step || settled) return
+        save({ kind: 'edit-feed', url, title: 'Renamed' })
+        settled = service.onEdited(A.id)
+        // Past the sending step the sync would never end by itself.
+        if (!isSending) await forever(signal)
+      }
+      const phasesBefore = phases(A.id).length
+      await service.syncNow(A.id)
+      await settled
+      expect(titles(remote), step).toContain('Renamed')
+      expect(queue().edits, step).toEqual([])
+      const steps = remote.fake.requests.filter((r) => r.path === '/push').length
+      expect(steps, step).toBe(1)
+      // The one who asked for the first sync gets the end of the second, and sees one sync.
+      const seen = phases(A.id).slice(phasesBefore)
+      const changes = seen.filter((phase, i) => phase !== seen[i - 1])
+      if (changes[0] === 'synced') changes.shift() // the change was counted before the sync began
+      expect(changes, step).toEqual(['syncing', 'synced'])
+      service.stop()
+    }
+  })
+
+  it('is settled once the list is saved, before the articles are read', async () => {
+    const { service, save, feedOf, remote, statusOf } = await managed()
+    let release!: () => void
+    const reading = new Promise<void>((resolve) => (release = resolve))
+    remote.fake.during = (path) => (path === '/entries' ? reading : undefined)
+    save({ kind: 'unsubscribe', url: feedOf(A.id, 0).url })
+    await service.onEdited(A.id)
+    expect(statusOf(A.id)).toMatchObject({ phase: 'syncing', waitingEdits: 0 })
+    release()
+    await service.syncNow(A.id)
+    expect(statusOf(A.id)!.phase).toBe('synced')
+  })
+
+  it('one made in every page of a first sync leaves no article out', async () => {
+    const run = setup({ managed: true, accounts: [A] })
+    const { service, db, remotes } = run
+    const remote = remotes.get(A.id)!
+    remote.account.addEntries(remote.account.feedList()[0].remoteId, 30)
+    let made = 0
+    remote.fake.during = (path) => {
+      const { list, edits } = readQueue(db, A.id)
+      if (path !== '/entries' || !list || made === 5) return
+      const rules = MANAGE_RULES.feedbin
+      const change = {
+        kind: 'edit-feed',
+        url: list.feeds[0].url,
+        title: `Title ${++made}`
+      } as const
+      const result = applyWish({ rules, list, edits }, change, `e${made}`)
+      if (result.ok) saveQueue(db, A.id, rules, { edits: result.edits })
+      void service.onEdited(A.id)
+    }
+    await service.syncNow(A.id)
+    expect(made).toBe(5)
+    expect(titles(remote)[0]).toBe('Title 5')
+    const held = db.select({ id: articles.id }).from(articles).all().length
+    expect(held).toBe(remote.account.entryList().length)
+  })
+
+  it('waits, unsent, after a rate limit, without a sign-in, and with nothing to send', async () => {
+    const { service, save, feedOf, db, paths, secrets, statusOf } = await managed([A, B])
+    const url = feedOf(A.id, 0).url
+    const sentBefore = paths().length
+    await service.onEdited(A.id)
+    expect(paths()).toHaveLength(sentBefore)
+
+    writeSyncState(db, A.id, { retryAfter: '2026-12-01T10:05:00.000Z' })
+    save({ kind: 'unsubscribe', url })
+    await service.onEdited(A.id)
+    expect(paths()).toHaveLength(sentBefore)
+    expect(statusOf(A.id)).toMatchObject({ phase: 'synced', waitingEdits: 1 })
+
+    secrets.delete(B.id)
+    await service.syncNow(B.id)
+    save({ kind: 'unsubscribe', url: feedOf(B.id, 0).url }, B.id)
+    const before = paths(B.id).length
+    await service.onEdited(B.id)
+    expect(paths(B.id)).toHaveLength(before)
+    // Signing in again sends it.
+    secrets.set(B.id, SECRET)
+    service.signedIn(B.id)
+    await service.syncNow(B.id)
+    expect(statusOf(B.id)).toMatchObject({ phase: 'synced', waitingEdits: 0 })
+  })
+
+  it('back online: only accounts with waiting changes sync, and a rate limit is respected', async () => {
+    const C = { ...A, id: 'feedbin-c4' }
+    const { service, save, feedOf, db, paths, queue } = await managed([A, B, C])
+    save({ kind: 'unsubscribe', url: feedOf(A.id, 0).url })
+    save({ kind: 'unsubscribe', url: feedOf(C.id, 0).url }, C.id)
+    writeSyncState(db, C.id, { retryAfter: '2026-12-01T10:05:00.000Z' })
+    const before = [B.id, C.id].map((id) => paths(id).length)
+    service.cameOnline()
+    await service.syncAll()
+    expect(queue(A.id).edits).toEqual([])
+    expect(queue(C.id).edits).toHaveLength(1)
+    // syncAll runs B itself, so what coming online did is told by the requests before it.
+    expect(paths(C.id)).toHaveLength(before[1])
+  })
+
+  it('back online asks nothing of an account with nothing waiting', async () => {
+    const { service, paths } = await managed()
+    const before = paths().length
+    service.cameOnline()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(paths()).toHaveLength(before)
+  })
+
+  it('back online while a sync is failing: it runs again after', async () => {
+    const { service, save, feedOf, remote, queue } = await managed()
+    save({ kind: 'unsubscribe', url: feedOf(A.id, 0).url })
+    remote.fake.breakEdits({ kind: 'offline' })
+    remote.fake.during = () => service.cameOnline()
+    await service.onEdited(A.id)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(remote.fake.edits).toHaveLength(2)
+    expect(queue().edits).toEqual([])
+    // That one went well, so coming online during it asks for no other.
+    expect(remote.fake.requests.filter((r) => r.path === '/state')).toHaveLength(2)
+  })
+
+  it('back online while a sync ends well: a change with a lost answer waits for the next', async () => {
+    const { service, save, remote, paths, statusOf } = await managed()
+    save({ kind: 'follow', url: 'https://new.example/feed', folder: null })
+    // The answer is lost, so the change still waits when the sync has ended well.
+    remote.fake.breakEdits({ kind: 'lost' })
+    remote.fake.during = () => service.cameOnline()
+    await service.onEdited(A.id)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(statusOf(A.id)).toMatchObject({ phase: 'synced', waitingEdits: 1 })
+    expect(paths().filter((path) => path === '/edit')).toHaveLength(1)
+  })
+
+  it('counts refusals, now and after a restart', async () => {
+    const { service, save, remote, statusOf, db } = await managed()
+    remote.account.unreadable.add('https://broken.example/feed')
+    save({ kind: 'follow', url: 'https://broken.example/feed', folder: null })
+    await service.onEdited(A.id)
+    expect(statusOf(A.id)).toMatchObject({ waitingEdits: 0, refusedEdits: 1 })
+    expect(setup({ managed: true, accounts: [A], db }).statusOf(A.id)).toMatchObject({
+      waitingEdits: 0,
+      refusedEdits: 1
+    })
+    // An account that can't be managed says nothing of them.
+    expect(setup({ accounts: [A], db }).statusOf(A.id)!.refusedEdits).toBe(0)
+  })
+
+  it('stopped after it had started again, it rests as it did before', async () => {
+    const { service, save, feedOf, remote, statusOf } = await managed()
+    const { url } = feedOf(A.id, 0)
+    let round = 0
+    remote.fake.during = async (path, signal) => {
+      if (path !== '/structure') return
+      if (++round === 1) {
+        save({ kind: 'edit-feed', url, title: 'Renamed' })
+        void service.onEdited(A.id)
+      } else service.stop()
+      await forever(signal)
+    }
+    await service.syncNow(A.id)
+    expect(round).toBe(2)
+    expect(statusOf(A.id)!.phase).toBe('synced')
+  })
+
+  it('removing the account or quitting ends a sync that was to start again', async () => {
+    for (const end of ['remove', 'stop'] as const) {
+      const { service, save, feedOf, remote, db, paths } = await managed()
+      const { url } = feedOf(A.id, 0)
+      const library = createLibraryRepository(db)
+      let ended: Promise<unknown> | undefined
+      remote.fake.during = async (path, signal) => {
+        if (path !== '/structure') return
+        save({ kind: 'unsubscribe', url })
+        ended = service.onEdited(A.id)
+        if (end === 'stop') service.stop()
+        else {
+          await library.removeAccountData(A.id)
+          service.setAccounts([])
+        }
+        await forever(signal).catch(() => {})
+      }
+      const before = paths().length
+      await service.syncNow(A.id)
+      await ended
+      expect(paths().length, end).toBe(before + 1)
+      if (end === 'stop') expect(readQueue(db, A.id).edits, end).toHaveLength(1)
+      else expect(readSyncState(db, A.id), end).toBeNull()
+    }
+  })
+
+  it('fetches what it couldn’t place again once a feed is added', async () => {
+    const { service, save, remote, calls, statusOf } = await managed()
+    const hidden = remote.account.addFeed()
+    remote.account.addEntries(hidden.remoteId, [{ starred: true }])
+    const { fake } = remote
+    remote.provider = {
+      ...fake,
+      structure: async (ctx) => {
+        const read = await fake.structure(ctx)
+        if (read === 'not-modified') return read
+        return { feeds: read.feeds.filter((f) => f.remoteId !== hidden.remoteId) }
+      }
+    }
+    await service.syncNow(A.id)
+    const fetched = calls(A.id, '/entriesByIds')
+    await service.syncNow(A.id)
+    expect(calls(A.id, '/entriesByIds')).toBe(fetched)
+    // The sync that adds the feed ends before it gets to them, so the next one has to.
+    fake.during = (path) => {
+      if (path === '/state') throw new SyncHttpError({ code: 'timeout' })
+    }
+    save({ kind: 'follow', url: 'https://new.example/feed', folder: null })
+    await service.onEdited(A.id)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(statusOf(A.id)!.phase).toBe('failed')
+    fake.during = null
+    await service.syncNow(A.id)
+    expect(calls(A.id, '/entriesByIds')).toBe(fetched + 1)
   })
 })

@@ -137,6 +137,12 @@ export type RemoteEditResult =
   /** `partly` when some of the change was made before the refusal. */
   | { kind: 'refused'; code: ErrorCode; partly?: boolean }
 
+/** A folder rename that still has to be looked at on the service, by the folder's two names. */
+export interface FolderCheck {
+  from: string
+  to: string
+}
+
 type Fields = Record<string, unknown>
 
 const fieldsOf = (value: unknown): Fields | null =>

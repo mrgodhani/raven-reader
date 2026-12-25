@@ -5,6 +5,7 @@ import { reactive } from 'vue'
 import type { AccountSyncStatus } from '@shared/sync/types'
 import type { SyncAccount } from '@shared/types'
 import { setBridge } from '@/lib/bridge/port'
+import { WEB } from '@/lib/bridge/web'
 import { createMemoryBackend } from '@/lib/persist'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
 import { useLibraryStore } from '@/stores/library'
@@ -42,6 +43,8 @@ const setStatus = (s: Partial<AccountSyncStatus> & { accountId: string }): void 
     lastSyncAt: null,
     error: null,
     pending: 0,
+    waitingEdits: 0,
+    refusedEdits: 0,
     ...s
   }) as AccountSyncStatus
 }
@@ -187,6 +190,7 @@ describe('AccountsSettings', () => {
     delete (window as unknown as { api?: unknown }).api
     setBridge({
       sync: {
+        ...WEB.sync,
         verifyAndSave: async () => ({ ok: true }),
         syncNow: async () => undefined,
         status: async () => [],

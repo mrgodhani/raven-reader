@@ -63,6 +63,8 @@ export interface StateChange {
 
 export const FIRST_SYNC_DAYS = 30
 export const SYNC_TIMEOUT_MS = 15_000
+/** A service fetches a feed while it answers a subscribe, which can take far longer. */
+export const SUBSCRIBE_TIMEOUT_MS = 60_000
 export const SYNC_MAX_BODY_BYTES = 20 * 1024 * 1024
 export const PUSH_DEBOUNCE_MS = 5_000
 export const DEFAULT_RETRY_AFTER_MS = 5 * 60_000
@@ -74,7 +76,12 @@ export interface AccountSyncStatus {
   phase: SyncPhase
   lastSyncAt: string | null
   error: CodedError | null
+  /** Read and starred changes not sent yet. */
   pending: number
+  /** Feed and folder changes the service hasn't confirmed yet. */
+  waitingEdits: number
+  /** Feed and folder changes it refused, which wait for the reader. */
+  refusedEdits: number
 }
 
 /** What the main process needs to know about an account; never the secret. */

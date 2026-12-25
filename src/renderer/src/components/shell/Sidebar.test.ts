@@ -355,6 +355,8 @@ describe('Sidebar sync account foot', () => {
           lastSyncAt: null,
           error: null,
           pending: 0,
+          waitingEdits: 0,
+          refusedEdits: 0,
           ...status
         }
       }

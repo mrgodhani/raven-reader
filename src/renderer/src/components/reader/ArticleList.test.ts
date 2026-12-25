@@ -68,7 +68,9 @@ describe('ArticleList across accounts', () => {
       phase: 'synced',
       lastSyncAt: '2026-12-01T10:00:00Z',
       error: null,
-      pending: 0
+      pending: 0,
+      waitingEdits: 0,
+      refusedEdits: 0
     }
     const w = mount(ArticleList, { global: { stubs: { teleport: true } } })
     await flushPromises()

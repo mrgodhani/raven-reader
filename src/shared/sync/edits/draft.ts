@@ -52,8 +52,12 @@ export class Draft {
     this.edits = this.edits.filter((e) => e !== edit)
   }
 
+  /** Built once: it goes through the whole list, and is asked about every change in turn. */
+  private find?: ReturnType<typeof feedFinder>
+
   listedFeed(edit: FeedEdit): ListedFeed | undefined {
-    return feedFinder(this.list)(edit)
+    this.find ??= feedFinder(this.list)
+    return this.find(edit)
   }
 
   /** The edit that decides what becomes of a folder. A refused one still does for a new folder. */

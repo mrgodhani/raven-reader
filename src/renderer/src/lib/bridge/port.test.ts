@@ -441,6 +441,13 @@ describe('web fallbacks', () => {
     ).toStrictEqual({ ok: false, error: { code: 'needs-desktop' } })
     expect(await web.syncNow('a')).toBeUndefined()
     expect(await web.setAccounts([])).toBeUndefined()
+    const failed = { kind: 'failed', why: 'needs-desktop' }
+    expect(await web.edit('a', [{ kind: 'new-folder', name: 'A' }])).toStrictEqual(failed)
+    expect(await web.retryEdit('a', 'e1')).toStrictEqual(failed)
+    expect(await web.undoEdit('a', 'e1')).toStrictEqual({ ok: false, why: 'needs-desktop' })
+    expect(await web.discardEdit('a', 'e1')).toStrictEqual({ ok: false, why: 'needs-desktop' })
+    expect(await web.edits('a')).toStrictEqual([])
+    expect(await web.online()).toBeUndefined()
     expect(web.onStatus(() => undefined)()).toBeUndefined()
   })
 

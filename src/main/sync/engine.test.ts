@@ -176,7 +176,8 @@ describe.each(MODES)('sync engine ($stateMode, multiFolder $multiFolder)', (mode
       ok: true,
       added: expected.length,
       changed: true,
-      unplaceable: []
+      unplaceable: [],
+      feedsAdded: true
     })
     const local = snapshotOf(db)
     expect(local.articles.map((a) => a.id)).toEqual(expected)
@@ -249,7 +250,13 @@ describe.each(MODES)('sync engine ($stateMode, multiFolder $multiFolder)', (mode
     const fresh = account.addEntries(feed.remoteId, 3)
 
     const outcome = await run(db, createFakeProvider(account, options()))
-    expect(outcome).toEqual({ ok: true, added: 3, changed: true, unplaceable: [] })
+    expect(outcome).toEqual({
+      ok: true,
+      added: 3,
+      changed: true,
+      unplaceable: [],
+      feedsAdded: false
+    })
     for (const e of fresh) expect(articleRow(db, e.remoteId)).toBeDefined()
     expect(articleRow(db, target.remoteId)!.isRead).toBe(true)
     expect(articleRow(db, toStar.remoteId)!.isFavourite).toBe(true)
@@ -266,7 +273,8 @@ describe.each(MODES)('sync engine ($stateMode, multiFolder $multiFolder)', (mode
       ok: true,
       added: 0,
       changed: false,
-      unplaceable: []
+      unplaceable: [],
+      feedsAdded: false
     })
     expect(snapshotOf(db)).toEqual(before)
     expect(provider.requests.map((r) => r.path)).toEqual(['/structure', '/entries', '/state'])
@@ -566,7 +574,8 @@ describe.each(MODES)('sync engine ($stateMode, multiFolder $multiFolder)', (mode
       retryAfterMs: 120_000,
       added: 0,
       changed: false,
-      unplaceable: []
+      unplaceable: [],
+      feedsAdded: false
     })
     const state = readSyncState(db, ACCOUNT)!
     expect(state.lastError).toEqual({ code: 'sync-rate-limit' })
@@ -670,7 +679,8 @@ describe('sync engine (edges)', () => {
       cancelled: true,
       added: 0,
       changed: false,
-      unplaceable: []
+      unplaceable: [],
+      feedsAdded: false
     })
     expect(snapshotOf(db).feeds).toEqual([])
     expect(readSyncState(db, ACCOUNT)?.lastError ?? null).toBeNull()

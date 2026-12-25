@@ -11,7 +11,9 @@
 // So a harness must serve the account LIVE, reading it at request time, never a copy made at
 // construction. `dispose` (when given) runs after each test.
 import { afterEach, describe, expect, it } from 'vitest'
+import type { ManageRules } from '../../shared/sync/services'
 import type { RemoteEntry, RemoteFeed, StateChange } from '../../shared/sync/types'
+import { describeEdits } from './editContract'
 import type { SyncContext, SyncProvider } from './protocols/types'
 import {
   ABOVE_SAFE_INTEGER,
@@ -68,6 +70,8 @@ export interface ProviderHarness {
    * feed the account holds outside any folder is expected in this one.
    */
   defaultFolder?: string
+  /** What the service lets Raven change. Left out until the adapter can, which skips those cases. */
+  manage?: ManageRules
 }
 
 export type MakeHarness = (account: MockAccount) => ProviderHarness | Promise<ProviderHarness>
@@ -619,6 +623,13 @@ export function runProviderContract(name: string, makeHarness: MakeHarness): voi
         expect(h.requestLog().length).toBe(count)
       })
     })
+
+    it('a harness that can write has an adapter that can, and the other way round', async () => {
+      const { h, provider } = await setup()
+      expect(h.manage !== undefined).toBe(provider.edit !== undefined)
+    })
+
+    describeEdits(setup)
 
     describe('failures', () => {
       type Op = 'verify' | 'structure' | 'entries' | 'state' | 'push' | 'entriesByIds'

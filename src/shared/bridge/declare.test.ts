@@ -13,6 +13,13 @@ import type {
 } from '../ai/types'
 import type { CodedError } from '../errors'
 import type { LocaleCode } from '../i18n/locales'
+import type {
+  ManageAnswer,
+  ManageChange,
+  ManagedEdit,
+  ManageReply,
+  TakeBackReply
+} from '../sync/manage'
 import type { AccountSyncStatus, SyncAccountRef, VerifyInput } from '../sync/types'
 import type {
   FetchOptions,
@@ -107,6 +114,12 @@ interface HandWritten {
     status(): Promise<AccountSyncStatus[]>
     /** Tells the main process which sync accounts exist, at startup and whenever they change. */
     setAccounts(accounts: SyncAccountRef[]): Promise<void>
+    edit(accountId: string, changes: ManageChange[]): Promise<ManageReply>
+    edits(accountId: string): Promise<ManagedEdit[]>
+    undoEdit(accountId: string, id: string): Promise<TakeBackReply>
+    retryEdit(accountId: string, id: string, answer?: ManageAnswer): Promise<ManageReply>
+    discardEdit(accountId: string, id: string): Promise<TakeBackReply>
+    online(): Promise<void>
     /** Calls back on every status change; returns the way to stop listening. */
     onStatus(listener: (status: AccountSyncStatus) => void): () => void
   }
@@ -187,7 +200,18 @@ describe('the declaration form at run time', () => {
       .filter((m) => m !== 'onStatus')
       .map((m) => channelOf(sync, m as keyof typeof sync.members))
     expect(calls.sort()).toEqual(
-      ['sync:setAccounts', 'sync:status', 'sync:syncNow', 'sync:verifyAndSave'].sort()
+      [
+        'sync:discardEdit',
+        'sync:edit',
+        'sync:edits',
+        'sync:online',
+        'sync:retryEdit',
+        'sync:setAccounts',
+        'sync:status',
+        'sync:syncNow',
+        'sync:undoEdit',
+        'sync:verifyAndSave'
+      ].sort()
     )
     expect(channelOf(sync, 'onStatus')).toBe('sync:status')
   })
