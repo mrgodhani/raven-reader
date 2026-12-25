@@ -8,6 +8,7 @@ import {
   remoteFolderOf,
   type Edit,
   type FeedEdit,
+  type FolderCheck,
   type FolderEdit,
   type FolderRef,
   type ListedFeed,
@@ -19,7 +20,7 @@ import {
 } from './types'
 
 /** Syncs in which a change may lose its answer or meet a server error before it is refused. */
-const TRIES = 3
+export const TRIES = 3
 
 export type EditAnswer =
   | RemoteEditResult
@@ -208,6 +209,10 @@ export function settleAnswer(state: QueueState, id: string, answer: EditAnswer):
   }
   /** The reader changed it while it was being sent, and the newer wish is still to go out. */
   const hasNewerWish = edit.due
+  /** It may or may not have been made. A newer wish starts counting its tries anew. */
+  const countLost = (): void => {
+    if (!hasNewerWish) edit.lost = true
+  }
 
   switch (answer.kind) {
     case 'done':
@@ -216,10 +221,10 @@ export function settleAnswer(state: QueueState, id: string, answer: EditAnswer):
       break
     case 'lost':
       mark('unknown')
-      edit.lost = true
+      countLost()
       break
     case 'stopped':
-      if (answer.cause === 'server-error') edit.lost = true
+      if (answer.cause === 'server-error') countLost()
       if (answer.partly || answer.cause === 'server-error') {
         mark('unknown')
         break
@@ -238,7 +243,7 @@ export function settleAnswer(state: QueueState, id: string, answer: EditAnswer):
       // A follow can't meet this before the feed was added, so the list decides about it.
       if (edit.sent.wish.kind === 'follow') {
         mark('unknown')
-        edit.lost = true
+        countLost()
         break
       }
       unsend()
@@ -325,6 +330,33 @@ export function settleList(state: QueueState, list: ServiceList): Edit[] {
     countTry(draft, edit)
   }
   draft.dropUnusedFolders()
+  if (draft.rules.emptyFolders) keepLostNames(draft, state.list)
+  return draft.edits
+}
+
+/** Known by an id only, a folder that has gone has no name but the one the last list gave it. */
+function keepLostNames(draft: Draft, before: ServiceList | null): void {
+  const gone = (before?.folders ?? []).filter(({ ref }) => !isListed(draft, ref))
+  for (const edit of draft.edits)
+    for (const { ref, name } of gone)
+      if (foldersOf(edit).includes(ref)) edit.lostNames = { ...edit.lostNames, [ref]: name }
+}
+
+function foldersOf(edit: Edit): Array<FolderRef | null | undefined> {
+  if (edit.subject === 'folder')
+    return [edit.ref, edit.wish.kind === 'gone' ? edit.wish.to : undefined]
+  return [edit.wish.kind === 'gone' ? edit.wish.before?.folder : edit.wish.folder]
+}
+
+/** Refuses a rename that Raven couldn't look at on the service, if it still waits (rule 5). */
+export function refuseRename(state: QueueState, { from, to }: FolderCheck): Edit[] {
+  if (!state.list) return [...state.edits]
+  const draft = new Draft(state, state.list)
+  const edit = draft.folderEdits.find(
+    ({ ref, wish, due }) =>
+      ref === listedFolder(from) && due && wish.kind === 'name' && wish.name === to
+  )
+  if (edit) draft.refuse(edit, 'sync-server')
   return draft.edits
 }
 

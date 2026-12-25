@@ -8,6 +8,8 @@ import type { ProtocolId } from './types'
 export interface ManageRules {
   /** A feed may be in no folder. */
   unfiled: boolean
+  /** A feed may be in several folders at once. Raven shows one of them. */
+  severalFolders: boolean
   /** Folders exist on their own. Where they don't, one exists only while it holds a feed. */
   emptyFolders: boolean
   /** Where a deleted folder's feeds go: no folder, the server's default, or where the reader says. */
@@ -21,6 +23,7 @@ export interface ManageRules {
 export const MANAGE_RULES: Record<SyncService, ManageRules> = {
   feedbin: {
     unfiled: true,
+    severalFolders: true,
     emptyFolders: false,
     deletedFolderFeeds: 'unfiled',
     keepsStarred: true,
@@ -28,6 +31,7 @@ export const MANAGE_RULES: Record<SyncService, ManageRules> = {
   },
   miniflux: {
     unfiled: false,
+    severalFolders: false,
     emptyFolders: true,
     deletedFolderFeeds: 'ask',
     keepsStarred: false,
@@ -35,6 +39,7 @@ export const MANAGE_RULES: Record<SyncService, ManageRules> = {
   },
   freshrss: {
     unfiled: false,
+    severalFolders: false,
     emptyFolders: false,
     deletedFolderFeeds: 'default-folder',
     keepsStarred: false,

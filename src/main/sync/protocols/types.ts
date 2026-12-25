@@ -98,7 +98,11 @@ export interface SyncProvider {
    * ids it has to look up are read once and kept for the sync: a provider is made for each one.
    */
   edit?(ctx: EditContext, change: RemoteEdit): Promise<RemoteEditResult>
-  /** Looks at a folder rename that an earlier sync was stopped in (see `saveCheck`). */
+  /**
+   * Looks at a folder rename that an earlier sync was stopped in (see `saveCheck`). Until it
+   * returns no other change is sent. What it throws is tried again by the next sync, and three
+   * failures of a service that can be read end the check and refuse the rename.
+   */
   finishCheck?(ctx: EditContext, check: FolderCheck): Promise<void>
   /**
    * For a listing remembered by page number: the cursor that starts an unfinished one again from

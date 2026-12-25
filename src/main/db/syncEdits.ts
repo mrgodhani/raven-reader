@@ -129,10 +129,14 @@ function remoteFeeds(view: QueueView): RemoteFeed[] {
 const isTextList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((v) => typeof v === 'string')
 
-function parseCheck(value: unknown): FolderCheck | null {
+/** `tries` counts the syncs that couldn't finish it. */
+export type StoredCheck = FolderCheck & { tries: number }
+
+function parseCheck(value: unknown): StoredCheck | null {
   if (typeof value !== 'object' || value === null) return null
-  const { from, to } = value as Partial<Record<keyof FolderCheck, unknown>>
-  return typeof from === 'string' && typeof to === 'string' ? { from, to } : null
+  const { from, to, tries = 0 } = value as Partial<Record<keyof StoredCheck, unknown>>
+  if (typeof from !== 'string' || typeof to !== 'string') return null
+  return { from, to, tries: typeof tries === 'number' ? tries : 0 }
 }
 
 /** The service's ids of feeds whose own articles are still to be read. */
@@ -148,11 +152,17 @@ export function writeRefetch(db: Tx, accountId: string, remoteIds: readonly stri
   })
 }
 
-export function readFolderCheck(db: Tx, accountId: string): FolderCheck | null {
+export function readFolderCheck(db: Tx, accountId: string): StoredCheck | null {
   const json = stateOf(db, accountId)?.checkJson ?? null
   return json === null ? null : readJson(json, 'which folder rename to check', parseCheck)
 }
 
-export function writeFolderCheck(db: Tx, accountId: string, check: FolderCheck | null): void {
-  writeState(db, accountId, { checkJson: check && JSON.stringify(check) })
+export function writeFolderCheck(
+  db: Tx,
+  accountId: string,
+  check: FolderCheck | null,
+  tries = 0
+): void {
+  const checkJson = check && JSON.stringify({ from: check.from, to: check.to, tries })
+  writeState(db, accountId, { checkJson })
 }

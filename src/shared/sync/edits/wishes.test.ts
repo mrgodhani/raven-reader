@@ -237,9 +237,26 @@ describe('deleting a folder on Miniflux', () => {
 describe('a feed in several folders', () => {
   it('names the ones Raven doesn’t show before a move takes it out of them', () => {
     const { state } = new Account('feedbin', list)
-    expect(unshownFolders(state, { url: url(2) }, null, a)).toEqual([{ ref: b, name: 'B' }])
-    expect(unshownFolders(state, { url: url(2) }, b, a)).toEqual([])
-    expect(unshownFolders(state, { url: url(1) }, b, a)).toEqual([])
+    expect(unshownFolders(state, { url: url(2) }, null, [a])).toEqual([{ ref: b, name: 'B' }])
+    expect(unshownFolders(state, { url: url(2) }, b, [a])).toEqual([])
+    expect(unshownFolders(state, { url: url(1) }, b, [a])).toEqual([])
+  })
+
+  it('names those a waiting move or folder delete hides, under the names shown', () => {
+    const account = new Account('feedbin', list)
+    account.do({ kind: 'edit-feed', url: url(2), folder: null })
+    account.do({ kind: 'rename-folder', ref: a, name: 'C' })
+    account.do({ kind: 'delete-folder', ref: b })
+    expect(unshownFolders(account.state, { url: url(2) }, null, [])).toEqual([
+      { ref: a, name: 'C' },
+      { ref: b, name: 'B' }
+    ])
+  })
+
+  it('is no question where a feed has one folder', () => {
+    const account = new Account('miniflux', withIds)
+    account.do({ kind: 'edit-feed', url: url(1), folder: two })
+    expect(unshownFolders(account.state, { url: url(1) }, two, [])).toEqual([])
   })
 
   it('keeps the folders the reader agreed to leave', () => {

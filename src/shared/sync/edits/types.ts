@@ -78,6 +78,8 @@ interface EditOf<Wish> {
   sent?: Sent<Wish>
   /** Why the service (or Raven, for it) won't make the change. It waits for the reader. */
   refused?: ErrorCode
+  /** The names of folders it is about that have gone, where only an id says which they were. */
+  lostNames?: Record<FolderRef, string>
   /** The last try got no answer or a server error; counted in `tries` when a list is saved. */
   lost: boolean
   tries: number
@@ -218,6 +220,12 @@ function parseFolderWish(value: unknown): FolderWish | null {
   return isRef(o.to) ? { kind: 'gone', to: o.to } : null
 }
 
+function parseNames(value: unknown): Record<FolderRef, string> | null {
+  const o = fieldsOf(value)
+  if (!o || !Object.entries(o).every(([ref, name]) => isListedRef(ref) && isText(name))) return null
+  return { ...o } as Record<FolderRef, string>
+}
+
 function parseEditOf<Wish>(
   o: Fields,
   parseWish: (value: unknown) => Wish | null
@@ -227,6 +235,8 @@ function parseEditOf<Wish>(
   if (!isText(id) || !wish || typeof due !== 'boolean' || typeof lost !== 'boolean') return null
   if (!Number.isInteger(tries) || (tries as number) < 0) return null
   if (refused !== undefined && !isErrorCode(refused)) return null
+  const lostNames = o.lostNames === undefined ? undefined : parseNames(o.lostNames)
+  if (lostNames === null) return null
   let sent: Sent<Wish> | undefined
   if (o.sent !== undefined) {
     const s = fieldsOf(o.sent)
@@ -241,6 +251,7 @@ function parseEditOf<Wish>(
     due,
     ...(sent && { sent }),
     ...(refused && { refused }),
+    ...(lostNames && { lostNames }),
     lost,
     tries: tries as number
   }

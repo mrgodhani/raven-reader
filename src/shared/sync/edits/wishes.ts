@@ -6,6 +6,7 @@ import { Draft, isEmptyWish, type QueueState } from './draft'
 import {
   isNewFolder,
   newFolder,
+  remoteFolderOf,
   type Edit,
   type FeedEdit,
   type FeedPlace,
@@ -108,21 +109,26 @@ function isTooLong({ folderName }: ManageRules, name: string): boolean {
 }
 
 /**
- * The folders a move would take a feed out of without Raven showing them: it shows one folder per
- * feed. The reader is asked about these before the move is saved (rule 25).
+ * The folders a move would take a feed out of without the reader knowing: Raven shows one folder
+ * per feed. `known` are those it shows and those the reader agreed to leave before. The reader is
+ * asked about the rest before the move is saved (rule 25). The service's list counts as well as
+ * what Raven shows, because a waiting move or folder delete hides the folders the feed is still in.
  */
 export function unshownFolders(
-  state: QueueState,
+  { rules, list, edits }: QueueState,
   of: FeedTarget,
   target: FolderRef | null,
-  shown: FolderRef | null
+  known: readonly FolderRef[]
 ): ListedFolder[] {
-  const view = viewOf(state.rules, state.list, state.edits)
+  const view = viewOf(rules, list, edits)
   const feed = view && shownFeed(view, of)
-  if (!view || !feed) return []
-  return view.folders.filter(
-    ({ ref }) => feed.folders.includes(ref) && ref !== target && ref !== shown
-  )
+  if (!rules.severalFolders || !list || !feed) return []
+  const listed = list.feeds.find((f) => f.remoteId === feed.remoteId)
+  const isIn = new Set([...(listed?.folders ?? []), ...feed.folders])
+  const names = new Map([...list.folders, ...view.folders].map(({ ref, name }) => [ref, name]))
+  return [...isIn]
+    .filter((ref) => ref !== target && !known.includes(ref))
+    .map((ref) => ({ ref, name: names.get(ref) ?? remoteFolderOf(ref) ?? '' }))
 }
 
 export function applyWish(state: QueueState, change: ReaderChange, id: string): WishResult {

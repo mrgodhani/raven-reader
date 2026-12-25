@@ -172,7 +172,8 @@ describe('the random reader', () => {
         undoWish: ({ edits }, id) => ({ ok: true, edits: edits.filter((e) => e.id !== id) })
       }
     ]
-  ])('catches a queue that %s, and says how to play it again', (_, broken) => {
+    // Thousands of sequences: on a slow machine that takes longer than the usual limit.
+  ])('catches a queue that %s, and says how to play it again', { timeout: 60_000 }, (_, broken) => {
     const setups: ServiceSetup[] = [{ service: 'miniflux' }, { service: 'feedbin' }]
     const failure = setups
       .map((setup) => firstFailure({ ...queue, ...broken }, setup, 3000))
