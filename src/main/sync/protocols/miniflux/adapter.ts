@@ -25,29 +25,34 @@
 // Writes set values (`PUT /v1/entries` with `status` or `starred`); the star toggles are never
 // used. Miniflux ignores ids that aren't the reader's and answers 204, so every id sent is
 // accepted, and one that isn't a Miniflux id at all is gone.
+import { setTimeout as sleep } from 'node:timers/promises'
 import type {
   ProviderCapabilities,
   RemoteEntry,
-  RemoteFeed,
   RemoteState,
   StateChange
 } from '../../../../shared/sync/types'
 import { SyncHttpError } from '../../transport'
-import type { SyncContext, SyncProvider, SyncResponse } from '../types'
+import type { RemoteStructure, SyncContext, SyncProvider, SyncResponse } from '../types'
+import { createRefreshGuard, editMiniflux, readCategories, readFeeds, type Pause } from './edits'
 import {
   badResponse,
   compareIds,
+  expectNoContent,
   isId,
+  jsonId,
   notFound,
   parseEntryPage,
-  parseFeeds,
   parseMe,
+  structureOf,
   type WireEntry
 } from './map'
 
 export interface MinifluxOptions {
   /** Entries per page (Miniflux allows up to 1,000; 250 keeps a page well under the body cap). */
   pageSize?: number
+  /** Waits, for tests to step in. It rejects with an AbortError when the signal aborts. */
+  pause?: Pause
 }
 
 const DEFAULT_PAGE_SIZE = 250
@@ -131,28 +136,10 @@ function latestChanges(changes: StateChange[]): StateChange[] {
   return [...latest.values()]
 }
 
-type RawJson = (text: string) => unknown
-const rawJSON = (JSON as unknown as { rawJSON?: RawJson }).rawJSON
-
-/** An id as a bare JSON number, exact at any size. */
-function jsonId(id: string): unknown {
-  const n = Number(id)
-  if (Number.isSafeInteger(n)) return n
-  if (typeof rawJSON !== 'function') throw new SyncHttpError({ code: 'check-failed' })
-  return rawJSON(id)
-}
-
 function chunks<T>(items: T[], size: number): T[][] {
   const out: T[][] = []
   for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size))
   return out
-}
-
-/** A write answers 204 with no body; anything else is not the Miniflux API. */
-function expectNoContent(res: SyncResponse): void {
-  if (res.body !== null && !(typeof res.body === 'string' && res.body.trim() === '')) {
-    throw badResponse()
-  }
 }
 
 // ── The provider ───────────────────────────────────────────────────────────────────────────
@@ -160,6 +147,9 @@ function expectNoContent(res: SyncResponse): void {
 export function createMinifluxProvider(options: MinifluxOptions = {}): SyncProvider {
   const pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE
   const limit = String(pageSize)
+  const refreshes = createRefreshGuard(
+    options.pause ?? ((ms, signal) => sleep(ms, undefined, { signal }))
+  )
 
   /** Every change after `afterSec`, coalesced per entry, and the newest `changed_at` seen. */
   async function changesAfter(
@@ -223,9 +213,9 @@ export function createMinifluxProvider(options: MinifluxOptions = {}): SyncProvi
       parseMe(res.body)
     },
 
-    async structure(ctx: SyncContext): Promise<{ feeds: RemoteFeed[] }> {
-      const res = await ctx.http.request({ method: 'GET', path: '/v1/feeds' })
-      return { feeds: parseFeeds(res.body) }
+    async structure(ctx: SyncContext): Promise<RemoteStructure> {
+      const feeds = await readFeeds(ctx)
+      return structureOf(feeds, await readCategories(ctx))
     },
 
     async *entries(
@@ -352,12 +342,14 @@ export function createMinifluxProvider(options: MinifluxOptions = {}): SyncProvi
             path: ENTRIES,
             json: { entry_ids: batch.map(jsonId), ...body }
           })
-          expectNoContent(res)
+          expectNoContent(res.body)
           for (const id of batch) accepted.add(id)
         }
       }
       for (const id of accepted) gone.delete(id)
       return { accepted: [...accepted], gone: [...gone] }
-    }
+    },
+
+    edit: (ctx, change) => editMiniflux({ ...ctx, refreshes }, change)
   })
 }

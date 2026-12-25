@@ -69,12 +69,20 @@ export interface RemoteStructure {
   folders?: Array<{ remoteId: string; name: string }>
 }
 
-export interface EditContext extends SyncContext {
+export interface CheckContext extends SyncContext {
   /**
    * Remembers a folder rename that has to be looked at again once it is sent, or `null` once it
    * was. Saved before the rename goes out, so that `finishCheck` gets it if this sync is stopped.
    */
   saveCheck(check: FolderCheck | null): void
+}
+
+export interface EditContext extends CheckContext {
+  /**
+   * Remembers the id of a feed that was just followed. Call it before the follow's next request:
+   * the service may store the feed under another address, and then only the id finds it again.
+   */
+  saveFollowed(remoteId: string): void
 }
 
 export interface SyncProvider {
@@ -103,7 +111,7 @@ export interface SyncProvider {
    * returns no other change is sent. What it throws is tried again by the next sync, and three
    * failures of a service that can be read end the check and refuse the rename.
    */
-  finishCheck?(ctx: EditContext, check: FolderCheck): Promise<void>
+  finishCheck?(ctx: CheckContext, check: FolderCheck): Promise<void>
   /**
    * For a listing remembered by page number: the cursor that starts an unfinished one again from
    * its first page, because the pages have moved. A finished one comes back as it is.

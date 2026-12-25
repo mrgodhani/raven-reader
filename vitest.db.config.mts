@@ -11,6 +11,7 @@ export default defineConfig({
     // The sync engine's and sync service's tests write to a real database too.
     include: [
       'src/main/db/**/*.test.ts',
+      'src/main/sync/adapterEdits.test.ts',
       'src/main/sync/engine.test.ts',
       'src/main/sync/manage.test.ts',
       'src/main/sync/sendEdits.test.ts',

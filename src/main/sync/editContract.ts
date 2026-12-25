@@ -36,6 +36,8 @@ interface Run extends Omit<Setup, 'ctx'> {
   context(signal?: AbortSignal): EditContext
   /** What the adapter saved for `finishCheck`. */
   checks: Array<FolderCheck | null>
+  /** The ids of followed feeds it handed over with `saveFollowed`. */
+  followed: string[]
   a: string
   b: string
   c: string
@@ -58,9 +60,11 @@ export function describeEdits(setup: () => Promise<Setup>): void {
       account.setFeedFolders(c, provider.capabilities.multiFolder ? ['Alpha', 'Beta'] : ['Alpha'])
 
       const checks: Array<FolderCheck | null> = []
+      const followed: string[] = []
       const context = (signal?: AbortSignal): EditContext => ({
         ...(signal ? h.context({ signal }) : ctx),
-        saveCheck: (check) => checks.push(check)
+        saveCheck: (check) => checks.push(check),
+        saveFollowed: (remoteId) => followed.push(remoteId)
       })
       const edit = (change: RemoteEdit): Promise<RemoteEditResult> =>
         provider.edit!(context(), change)
@@ -93,6 +97,7 @@ export function describeEdits(setup: () => Promise<Setup>): void {
         held,
         context,
         checks,
+        followed,
         a,
         b,
         c
@@ -117,6 +122,7 @@ export function describeEdits(setup: () => Promise<Setup>): void {
         const added = run.account.feedList().filter((f) => f.feedUrl === URL)
         expect(added).toMatchObject([{ title: 'Followed', folderNames: ['Beta'] }])
         expect(result).toEqual({ kind: 'done', remoteId: added[0].remoteId })
+        expect(run.followed).toContain(added[0].remoteId)
         const listed = (await run.list()).feeds.find((f) => f.feedUrl === URL)
         expect(listed?.remoteId).toBe(added[0].remoteId)
       })

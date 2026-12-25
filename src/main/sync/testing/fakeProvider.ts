@@ -422,6 +422,8 @@ export function createFakeProvider(
       const fault = editFaults.shift()
       if (fault && !fault.applied) throw faultError(fault)
       const result = applyEdit(account, manage, change)
+      if (change.kind === 'subscribe' && result.kind === 'done' && result.remoteId && !fault)
+        ctx.saveFollowed(result.remoteId)
       if (fault) throw faultError(fault)
       return result
     }

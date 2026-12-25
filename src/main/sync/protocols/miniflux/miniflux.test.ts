@@ -19,7 +19,7 @@ import { createSyncTransport } from '../../transport'
 import { PROTOCOLS } from '../index'
 import type { SyncContext, SyncProvider } from '../types'
 import { createMinifluxProvider } from './adapter'
-import { parseEntryPage, parseFeeds, parseMe } from './map'
+import { parseCategories, parseEntryPage, parseFeeds, parseMe, structureOf } from './map'
 import {
   CLOCK_START,
   CLOCK_STEP_SEC,
@@ -133,15 +133,37 @@ describe('miniflux: documented shapes (fixtures)', () => {
         title: 'Example Org',
         feedUrl: 'https://example.org/feed.xml',
         siteUrl: 'https://example.org/',
-        folderNames: ['Tech']
+        category: { id: '3', title: 'Tech' }
       },
       {
         remoteId: '9223372036854775807',
         title: 'https://podcast.example.net/rss',
         feedUrl: 'https://podcast.example.net/rss',
         siteUrl: '',
-        folderNames: ['All']
+        category: { id: '1', title: 'All' }
       }
+    ])
+  })
+
+  it('puts each feed in its category as the list of categories names it', () => {
+    const categories = parseCategories(fixture('categories'))
+    expect(categories).toEqual([
+      { id: '1', title: 'All' },
+      { id: '9', title: 'Empty' },
+      { id: '3', title: 'Tech' }
+    ])
+    const { feeds, folders } = structureOf(parseFeeds(fixture('feeds')), categories)
+    expect(feeds.map((f) => [f.remoteId, f.folderNames])).toEqual([
+      ['42', ['Tech']],
+      ['9223372036854775807', ['All']]
+    ])
+    expect(Object.keys(feeds[0]).sort()).toEqual(
+      ['feedUrl', 'folderNames', 'remoteId', 'siteUrl', 'title'].sort()
+    )
+    expect(folders).toEqual([
+      { remoteId: '1', name: 'All' },
+      { remoteId: '9', name: 'Empty' },
+      { remoteId: '3', name: 'Tech' }
     ])
   })
 
@@ -458,7 +480,7 @@ describe('miniflux: push (spec 11)', () => {
 })
 
 describe('miniflux: the request budget (spec 13)', () => {
-  it('a sync with nothing new costs three requests', async () => {
+  it('a sync with nothing new costs four requests', async () => {
     const { account } = seeded()
     const h = harness(account)
     const ctx = h.context()
@@ -469,6 +491,6 @@ describe('miniflux: the request budget (spec 13)', () => {
     await h.provider.structure(ctx)
     await drain(h.provider, ctx, first.cursor)
     await h.provider.state(ctx, base.token)
-    expect(h.mock.requests.length - before).toBe(3)
+    expect(h.mock.requests.length - before).toBe(4)
   })
 })

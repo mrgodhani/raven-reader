@@ -8,16 +8,23 @@
 // `PUT /v1/entries` with `entry_ids` and `status` or `starred`, answering 204 and ignoring ids the
 // account doesn't have. The server sits under a sub-path, as one behind a reverse proxy may.
 //
+// Feeds and categories can be changed, with the statuses and checks of Miniflux 2.3.7's source:
+// `400` for a request it won't take, a taken name in any capitals included, `404` for an id it
+// doesn't have, and `500` with a message for a feed it can't fetch or finds it has once it has
+// followed a redirect. Deleting a category deletes its feeds and their articles. Raven must never
+// let that happen, so `close()` throws when it did, which fails the test whatever it asserts.
+// Messages carry `MESSAGE_MARK`, to show that none of the server's own words are kept.
+//
 // The clock: an entry's `changed_at` is `CLOCK_START` plus a minute per account sequence number of
 // the change that last touched it, so changes land on Miniflux's whole seconds a minute apart. Timestamps go out with
 // a non-UTC offset and microseconds, as Miniflux writes them.
 import { MockAgent } from 'undici'
 import type { InjectedFailure, ProviderHarness } from '../../providerContract'
-import type { MockAccount, MockEntry, MockFeed } from '../../testing/mockAccount'
+import type { MockAccount, MockEntry, MockFeed, MockFolder } from '../../testing/mockAccount'
 import { tokenHeaderAuth } from '../../auth/tokenHeader'
 import { createSyncTransport } from '../../transport'
-import { SERVICES } from '../../../../shared/sync/services'
-import { createMinifluxProvider } from './adapter'
+import { MANAGE_RULES, SERVICES } from '../../../../shared/sync/services'
+import { createMinifluxProvider, type MinifluxOptions } from './adapter'
 
 export interface RecordedRequest {
   method: string
@@ -54,10 +61,25 @@ export const CLOCK_STEP_SEC = 60
 const auth = SERVICES.miniflux.auth
 const TOKEN_HEADER = auth.kind === 'token-header' ? auth.header : 'X-Auth-Token'
 
+/** In every message the server writes about a change. */
+export const MESSAGE_MARK = 'words-of-the-server'
+
+/** An answer that isn't the server's own, such as a reverse proxy's error page. */
+export interface RawAnswer {
+  status: number
+  body?: string
+  type?: string
+}
+
 export interface MockMiniflux {
   readonly agent: MockAgent
   readonly requests: RecordedRequest[]
   inject(failure: InjectedFailure): void
+  /**
+   * Runs before the server sees each request, so a test can be another app that changes the
+   * account just then. What it returns is answered instead.
+   */
+  before: ((req: RecordedRequest) => RawAnswer | void) | null
   close(): Promise<void>
 }
 
@@ -132,6 +154,27 @@ export function createMockMiniflux(account: MockAccount): MockMiniflux {
   const requests: RecordedRequest[] = []
   const failures: Array<{ failure: InjectedFailure; left: number }> = []
   const base = new URL(MINIFLUX_SERVER).pathname
+  /** Feeds that were deleted with their category. */
+  const lostFeeds: string[] = []
+  account.keepsFolders = true
+  account.addFolder(DEFAULT_FOLDER)
+
+  const folderNameOf = (feed: MockFeed): string => feed.folderNames[0] ?? DEFAULT_FOLDER
+  const categoryById = (id: string): MockFolder | undefined =>
+    account.folderList().find((f) => f.remoteId === id)
+  const wireCategory = ({ remoteId, name }: MockFolder): Record<string, unknown> => ({
+    id: idValue(remoteId),
+    title: name,
+    user_id: 1,
+    hide_globally: false
+  })
+  const inCategory = ({ name }: MockFolder): MockFeed[] =>
+    account.feedList().filter((f) => folderNameOf(f) === name)
+  /** Postgres compares `lower(title)`. */
+  const isTaken = (title: string, except?: string): boolean =>
+    account
+      .folderList()
+      .some((f) => f.remoteId !== except && f.name.toLowerCase() === title.toLowerCase())
 
   /** The account sequence that last touched each entry. */
   function lastTouched(): Map<string, number> {
@@ -144,14 +187,16 @@ export function createMockMiniflux(account: MockAccount): MockMiniflux {
     Math.floor(CLOCK_START / 1000) + CLOCK_STEP_SEC * (touched.get(entry.remoteId) ?? entry.created)
 
   function feedOf(feed: MockFeed): Record<string, unknown> {
-    const title = feed.folderNames[0] ?? DEFAULT_FOLDER
     return {
       id: idValue(feed.remoteId),
       user_id: 1,
       feed_url: feed.feedUrl,
       site_url: feed.siteUrl,
       title: feed.title,
-      category: { id: 1, title, user_id: 1, hide_globally: false }
+      // The source has these too, and Raven must never let them out.
+      username: 'feed-user',
+      password: 'feed-password-SECRET',
+      category: wireCategory(account.addFolder(folderNameOf(feed)))
     }
   }
 
@@ -240,6 +285,86 @@ export function createMockMiniflux(account: MockAccount): MockMiniflux {
     return empty(204)
   }
 
+  const said = (statusCode: number, message: string): Reply =>
+    json(statusCode, { error_message: `${message} (${MESSAGE_MARK})` })
+  const notThere = (): Reply => said(404, 'resource not found')
+
+  function createFeed(body: Record<string, unknown>): Reply {
+    const url = body.feed_url
+    if (typeof url !== 'string' || !/^https?:/i.test(url)) return said(400, 'invalid feed url')
+    const has = (address: string): boolean => account.feedList().some((f) => f.feedUrl === address)
+    if (has(url)) return said(400, `${url} already exists`)
+    const id = body.category_id
+    const category = id instanceof WireInteger ? categoryById(id.digits) : undefined
+    if (!category) return said(400, 'this category does not exist')
+    const feedUrl = account.redirects.get(url) ?? url
+    if (account.unreadable.has(url)) return said(500, `unable to fetch ${url}`)
+    if (has(feedUrl)) return said(500, 'this feed already exists')
+    const { remoteId } = account.addFeed({ feedUrl, folderNames: [category.name] })
+    return json(201, { feed_id: idValue(remoteId) })
+  }
+
+  function updateFeed(feed: MockFeed, body: Record<string, unknown>): Reply {
+    const { title, category_id: id } = body
+    if (title !== undefined && (typeof title !== 'string' || title === ''))
+      return said(400, 'the title cannot be empty')
+    const category = id instanceof WireInteger ? categoryById(id.digits) : undefined
+    if (id !== undefined && !category) return said(400, 'this category does not exist')
+    if (category) account.setFeedFolders(feed.remoteId, [category.name])
+    if (typeof title === 'string') account.renameFeed(feed.remoteId, title)
+    return json(201, feedOf(feed))
+  }
+
+  function nameCategory(body: Record<string, unknown>, category?: MockFolder): Reply {
+    const { title } = body
+    if (typeof title !== 'string' || title === '') return said(400, 'the title is mandatory')
+    if (isTaken(title, category?.remoteId)) return said(400, `${title} already exists`)
+    if (!category) return json(201, wireCategory(account.addFolder(title)))
+    for (const feed of inCategory(category)) account.setFeedFolders(feed.remoteId, [category.name])
+    account.renameFolder(category.name, title)
+    return json(201, wireCategory({ ...category, name: title }))
+  }
+
+  function removeCategory(category: MockFolder): Reply {
+    for (const { remoteId } of inCategory(category)) {
+      lostFeeds.push(remoteId)
+      account.removeFeed(remoteId)
+    }
+    account.removeFolder(category.name)
+    return empty(204)
+  }
+
+  /** `/v1/feeds…` and `/v1/categories…`, apart from the list of all feeds. */
+  function manage(req: RecordedRequest, path: string): Reply {
+    const [, , kind, id, rest] = path.split('/')
+    let body: Record<string, unknown> = {}
+    if (req.body !== null) {
+      if (!req.headers['content-type']?.startsWith('application/json')) return said(415, 'no json')
+      body = parseLossless(req.body) as Record<string, unknown>
+    }
+    if (kind === 'feeds') {
+      if (id === undefined) return req.method === 'POST' ? createFeed(body) : notThere()
+      const feed = account.feeds.get(id)
+      if (!feed || rest !== undefined) return notThere()
+      if (req.method === 'PUT') return updateFeed(feed, body)
+      if (req.method !== 'DELETE') return notThere()
+      account.removeFeed(id)
+      return empty(204)
+    }
+    if (kind !== 'categories') return notThere()
+    if (id === undefined) {
+      if (req.method === 'POST') return nameCategory(body)
+      const list = account.folderList().sort((a, b) => (a.name < b.name ? -1 : 1))
+      return json(200, list.map(wireCategory))
+    }
+    const category = categoryById(id)
+    if (!category) return notThere()
+    if (rest === 'feeds' && req.method === 'GET') return json(200, inCategory(category).map(feedOf))
+    if (rest !== undefined) return notThere()
+    if (req.method === 'PUT') return nameCategory(body, category)
+    return req.method === 'DELETE' ? removeCategory(category) : notThere()
+  }
+
   function route(req: RecordedRequest): Reply {
     const head = failures[0]
     if (head) {
@@ -262,7 +387,21 @@ export function createMockMiniflux(account: MockAccount): MockMiniflux {
       case 'PUT /v1/entries':
         return update(req)
       default:
-        return json(404, { error_message: 'not found' })
+        return manage(req, path)
+    }
+  }
+
+  const mock: MockMiniflux = {
+    agent,
+    requests,
+    before: null,
+    inject(failure) {
+      failures.push({ failure, left: Math.max(1, failure.times ?? 1) })
+    },
+    async close() {
+      await agent.close()
+      if (lostFeeds.length > 0)
+        throw new Error(`mock miniflux: a category was deleted with ${lostFeeds.length} feeds`)
     }
   }
 
@@ -280,28 +419,24 @@ export function createMockMiniflux(account: MockAccount): MockMiniflux {
         body: opts.body === undefined || opts.body === null ? null : String(opts.body)
       }
       requests.push(req)
-      return route(req)
+      const raw = mock.before?.(req)
+      if (!raw) return route(req)
+      const headers = { 'content-type': raw.type ?? 'text/plain' }
+      return { statusCode: raw.status, data: raw.body ?? '', responseOptions: { headers } }
     })
     .persist()
 
-  return {
-    agent,
-    requests,
-    inject(failure) {
-      failures.push({ failure, left: Math.max(1, failure.times ?? 1) })
-    },
-    close: () => agent.close()
-  }
+  return mock
 }
 
 /** The adapter over the mock, as a provider contract harness. */
 export function minifluxHarness(
   account: MockAccount,
-  options: { pageSize?: number } = {}
+  options: Pick<MinifluxOptions, 'pageSize' | 'pause'> = {}
 ): ProviderHarness & { mock: MockMiniflux; validators: Record<string, string> } {
   const mock = createMockMiniflux(account)
   const pageSize = options.pageSize ?? 25
-  const provider = createMinifluxProvider({ pageSize })
+  const provider = createMinifluxProvider({ pageSize, pause: options.pause ?? (async () => {}) })
   const validators: Record<string, string> = {}
   return {
     provider,
@@ -324,6 +459,7 @@ export function minifluxHarness(
     pageSize,
     carries: { summary: false, duration: false },
     defaultFolder: DEFAULT_FOLDER,
+    manage: MANAGE_RULES.miniflux,
     dispose: () => mock.close()
   }
 }
