@@ -72,6 +72,8 @@ export interface ProviderHarness {
   defaultFolder?: string
   /** What the service lets Raven change. Left out until the adapter can, which skips those cases. */
   manage?: ManageRules
+  /** It says OK to a change of a feed it no longer has, so only its next list tells. */
+  saysOkForGoneFeeds?: boolean
 }
 
 export type MakeHarness = (account: MockAccount) => ProviderHarness | Promise<ProviderHarness>

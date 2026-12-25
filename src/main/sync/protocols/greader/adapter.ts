@@ -15,6 +15,7 @@
 //   so the next run, whose `ot` is that time floored to the second, drops what it already has.
 // - `newest`: the same for the run in progress, which becomes `seen` when the stream ends.
 // A cursor this adapter didn't make throws `sync-bad-response` before any request.
+import type { FolderCheck, RemoteEdit } from '../../../../shared/sync/edits/types'
 import type {
   ProviderCapabilities,
   RemoteEntry,
@@ -23,7 +24,8 @@ import type {
   StateChange
 } from '../../../../shared/sync/types'
 import { SyncHttpError } from '../../transport'
-import type { SyncContext, SyncProvider } from '../types'
+import type { CheckContext, EditContext, SyncContext, SyncProvider } from '../types'
+import { editGreader, finishGreaderCheck, GreaderTags, readSubscriptions } from './edits'
 import {
   badResponse,
   expectOk,
@@ -31,7 +33,6 @@ import {
   notFound,
   parseItemRefs,
   parseItems,
-  parseSubscriptions,
   parseUserInfo,
   type WireItem
 } from './map'
@@ -165,6 +166,7 @@ export interface GreaderOptions {
 export function createGreaderProvider(options: GreaderOptions = {}): SyncProvider {
   const pageSize = options.pageSize ?? 250
   const idsPageSize = options.idsPageSize ?? 10_000
+  const tags = new GreaderTags()
 
   return Object.freeze({
     protocol: 'greader',
@@ -187,12 +189,7 @@ export function createGreaderProvider(options: GreaderOptions = {}): SyncProvide
     },
 
     async structure(ctx: SyncContext): Promise<{ feeds: RemoteFeed[] }> {
-      const res = await ctx.http.request({
-        method: 'GET',
-        path: `${API}/subscription/list`,
-        query: { output: 'json' }
-      })
-      return { feeds: parseSubscriptions(res.body) }
+      return { feeds: await readSubscriptions(ctx) }
     },
 
     async *entries(
@@ -302,6 +299,20 @@ export function createGreaderProvider(options: GreaderOptions = {}): SyncProvide
       }
       // FreshRSS doesn't check that ids exist, so every id sent is accepted (port change P4).
       return { accepted: [...sent].filter((id) => !gone.has(id)), gone: [...gone] }
-    }
+    },
+
+    /** The next page starts at an article, and older servers skip one when that article is gone. */
+    restartCursor(cursor: string): string {
+      try {
+        return encodeRun({ ...decodeRun(cursor), c: null, newest: null })
+      } catch {
+        return cursor // `entries` says what is wrong with it
+      }
+    },
+
+    edit: (ctx: EditContext, change: RemoteEdit) => editGreader({ ...ctx, tags }, change),
+
+    finishCheck: (ctx: CheckContext, check: FolderCheck) =>
+      finishGreaderCheck({ ...ctx, tags }, check)
   })
 }

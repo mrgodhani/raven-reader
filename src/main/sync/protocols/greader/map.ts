@@ -192,7 +192,49 @@ export function parseItemRefs(body: unknown): { ids: string[]; continuation: str
   return { ids, continuation: continuationOf(body.continuation) }
 }
 
-/** `edit-tag` answers the text `OK`. */
+/** The names in use, as the server spells them. */
+export interface WireTags {
+  folders: Set<string>
+  labels: Set<string>
+}
+
+/** `GET /reader/api/0/tag/list?output=json`: states, folders and article labels. */
+export function parseTags(body: unknown): WireTags {
+  if (!isObject(body) || !Array.isArray(body.tags)) throw badResponse()
+  const tags: WireTags = { folders: new Set(), labels: new Set() }
+  for (const tag of body.tags) {
+    if (!isObject(tag)) throw badResponse()
+    const label = LABEL.exec(text(tag.id))
+    if (!label) continue // a state stream
+    if (tag.type === 'folder') tags.folders.add(label[1])
+    else if (tag.type === 'tag') tags.labels.add(label[1])
+    // Deleting a label for a folder would take it off its articles.
+    else throw badResponse()
+  }
+  return tags
+}
+
+/**
+ * `subscription/quickadd`: the id of the feed it added, or null when it says it added none. The
+ * JSON comes without its content type, so it arrives as text.
+ */
+export function parseAdded(body: unknown): string | null {
+  let answer = body
+  if (typeof body === 'string') {
+    try {
+      answer = JSON.parse(body)
+    } catch {
+      throw badResponse()
+    }
+  }
+  if (!isObject(answer)) throw badResponse()
+  if (answer.numResults === 0) return null
+  const id = text(answer.streamId)
+  if (id === '') throw badResponse()
+  return id
+}
+
+/** A change answers the text `OK`. */
 export function expectOk(body: unknown): void {
   if (typeof body !== 'string' || body.trim() !== 'OK') throw badResponse()
 }

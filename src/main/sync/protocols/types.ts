@@ -113,8 +113,9 @@ export interface SyncProvider {
    */
   finishCheck?(ctx: CheckContext, check: FolderCheck): Promise<void>
   /**
-   * For a listing remembered by page number: the cursor that starts an unfinished one again from
-   * its first page, because the pages have moved. A finished one comes back as it is.
+   * For a listing whose next page depends on articles that may have gone with their feed: the
+   * cursor that starts an unfinished one again from its first page. A finished one comes back as
+   * it is.
    */
   restartCursor?(cursor: string): string
   /** One feed's own entries since `from`, where the service lists only a few of a new feed's. */

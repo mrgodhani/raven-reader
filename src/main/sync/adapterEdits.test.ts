@@ -10,6 +10,7 @@ import { readQueue, saveQueue } from '../db/syncEdits'
 import { memoryDb } from '../db/testing'
 import { createSyncEngine, type SyncOutcome } from './engine'
 import { feedbinHarness } from './protocols/feedbin/mockFeedbin'
+import { greaderHarness } from './protocols/greader/mockGreader'
 import { minifluxHarness } from './protocols/miniflux/mockMiniflux'
 import type { SyncHttp, SyncRequest } from './protocols/types'
 import type { ProviderHarness } from './providerContract'
@@ -18,7 +19,10 @@ import { SyncHttpError } from './transport'
 
 const HARNESSES: Record<string, (account: MockAccount) => ProviderHarness> = {
   miniflux: (account) => minifluxHarness(account, { pause: async () => {} }),
-  feedbin: feedbinHarness
+  feedbin: feedbinHarness,
+  freshrss: greaderHarness,
+  'freshrss 1.24': (account) =>
+    greaderHarness(account, { isOld: true, isMysql: true, defaultFolder: 'Unkategorisiert' })
 }
 
 type Write = (
@@ -111,10 +115,12 @@ async function start(service: string, { entries = 2, isSynced = true } = {}) {
         .feedList()
         .map((f) => `${f.feedUrl}: ${f.title} in ${f.folderNames[0] ?? h.defaultFolder}`)
         .sort(),
-      folders: remote
-        .folderList()
-        .map((f) => f.name)
-        .sort()
+      folders: [
+        ...remote.folderList().map((f) => f.name),
+        ...(h.defaultFolder && remote.feedList().some((f) => f.folderNames.length === 0)
+          ? [h.defaultFolder]
+          : [])
+      ].sort()
     })
   }
   if (isSynced) expect(await run.sync()).toMatchObject({ ok: true })

@@ -12,6 +12,13 @@
 // - `GET stream/items/ids` with `s`, `xt`, `n` and `c`; `POST stream/items/contents` with `i`.
 // - `POST edit-tag` with `i`, `a` or `r`, and the write token `T` (else 401); ids the account
 //   doesn't have are ignored, and the answer is `OK`.
+// - `GET tag/list`: every folder and article label, the default folder included. Empty folders are
+//   listed since 1.25.0; before, they only stand in the way of their names.
+// - `POST subscription/quickadd`, `subscription/edit`, `rename-tag` and `disable-tag`. They answer
+//   as 1.31.1 does, or with `isOld` as 1.24.3 does, which says `OK` to a rename it didn't make.
+//
+// The default folder holds every feed the account has in none. It is shown under a name in the
+// reader's language, whatever name is stored for it, and only the stored one can be changed.
 //
 // Ids: entries are the account's decimal ids, written in the long hex form in item bodies. Feed
 // stream ids are the account's feed ids as they are (FreshRSS's are `feed/<n>`, as in fixtures).
@@ -21,7 +28,7 @@ import type { InjectedFailure, ProviderHarness } from '../../providerContract'
 import type { MockAccount, MockEntry, MockFeed } from '../../testing/mockAccount'
 import { clientLoginAuth } from '../../auth/clientLogin'
 import { createSyncTransport } from '../../transport'
-import { SERVICES } from '../../../../shared/sync/services'
+import { MANAGE_RULES, SERVICES } from '../../../../shared/sync/services'
 import { createGreaderProvider } from './adapter'
 import { longItemId } from './map'
 
@@ -60,19 +67,39 @@ const READING_LIST = 'user/-/state/com.google/reading-list'
 const READ = 'user/-/state/com.google/read'
 const STARRED = 'user/-/state/com.google/starred'
 
+/** The name FreshRSS stores for its default folder, and shows for it in English. */
+export const DEFAULT_FOLDER = 'Uncategorized'
+
+export interface GreaderServerOptions {
+  /** Answers changes as 1.24.3 does. */
+  isOld?: boolean
+  /** What the default folder is called in the reader's language. */
+  defaultFolder?: string
+  /** Its names are the same in any capitals and accents, as on MySQL and MariaDB. */
+  isMysql?: boolean
+}
+
 export interface MockGreader {
   readonly agent: MockAgent
   readonly requests: RecordedRequest[]
   /** Sessions and write tokens handed out, so a test can expire them. */
   readonly sessions: string[]
   readonly tokens: string[]
+  /** Article labels. A folder can't have the name of one. */
+  readonly labels: Set<string>
+  /** Folders without feeds. Moving a folder's last feed away leaves one. */
+  readonly emptyFolders: Set<string>
+  /** The stored name of the default folder, which nothing shows. */
+  readonly storedDefault: string
+  /** Runs before each request under the API; an answer it returns is sent instead of the real one. */
+  before: ((req: RecordedRequest) => Reply | void) | null
   /** Forgets every session and token, as a server restart or a password change would. */
   expireSessions(): void
   inject(failure: InjectedFailure): void
   close(): Promise<void>
 }
 
-interface Reply {
+export interface Reply {
   statusCode: number
   data: string
   responseOptions: { headers: Record<string, string> }
@@ -84,7 +111,11 @@ const json = (value: unknown): Reply => ({
   responseOptions: { headers: { 'content-type': 'application/json; charset=UTF-8' } }
 })
 
-const text = (statusCode: number, data: string, headers: Record<string, string> = {}): Reply => ({
+export const text = (
+  statusCode: number,
+  data: string,
+  headers: Record<string, string> = {}
+): Reply => ({
   statusCode,
   data,
   responseOptions: { headers: { 'content-type': 'text/plain; charset=UTF-8', ...headers } }
@@ -111,10 +142,54 @@ function failureReply(failure: InjectedFailure): Reply {
   }
 }
 
+const badRequest = (): Reply => text(400, 'Bad Request!')
+const OK = (): Reply => text(200, 'OK')
+
+/** PHP's `trim`. */
+const trim = (value: string): string => value.replace(/^[\0\t\n\v\r ]+|[\0\t\n\v\r ]+$/g, '')
+
+const storedBytes = (name: string): number =>
+  Buffer.byteLength(
+    name
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+  )
+
+/** A name as it is stored: trimmed, and cut to 191 bytes once it is escaped. */
+function stored(name: string): string {
+  const chars = [...trim(name)]
+  while (storedBytes(chars.join('')) > 191) chars.pop()
+  return chars.join('')
+}
+
+/** `escapeToUnicodeAlternative`: how a feed's title is listed. */
+const PUNCTUATION: Record<string, string> = {
+  '&': '＆',
+  '<': '＜',
+  '>': '＞',
+  "'": '’',
+  '"': '＂',
+  '^': '＾',
+  '?': '？',
+  '\\': '＼',
+  '/': '／',
+  ',': '，',
+  ';': '；'
+}
+const listedTitle = (title: string): string =>
+  title.replace(/[&<>'"^?\\/,;]/g, (c) => PUNCTUATION[c])
+
+const LABEL = 'user/-/label/'
+
 const isSignIn = (path: string): boolean =>
   path === '/accounts/ClientLogin' || path === `${API}/token`
 
-export function createMockGreader(account: MockAccount): MockGreader {
+export function createMockGreader(
+  account: MockAccount,
+  { isOld = false, defaultFolder = DEFAULT_FOLDER, isMysql = false }: GreaderServerOptions = {}
+): MockGreader {
   const agent = new MockAgent()
   agent.disableNetConnect()
   const requests: RecordedRequest[] = []
@@ -123,6 +198,146 @@ export function createMockGreader(account: MockAccount): MockGreader {
   const tokens: string[] = []
   const live = { sessions: new Set<string>(), tokens: new Set<string>() }
   const base = new URL(GREADER_SERVER).pathname + BASE_PATH
+
+  const labels = new Set<string>()
+  const emptyFolders = new Set<string>()
+  let storedDefault = DEFAULT_FOLDER
+
+  /** The folders but the default one, by their names. */
+  const folders = (): Set<string> =>
+    new Set([...account.feedList().flatMap((f) => f.folderNames), ...emptyFolders])
+
+  const collator = new Intl.Collator('und', { sensitivity: 'base' })
+  /** The name a query for this one finds, or undefined. */
+  const find = (names: Iterable<string>, name: string): string | undefined =>
+    [...names].find((n) => n === name || (isMysql && collator.compare(n, name) === 0))
+  const isStoredDefault = (name: string): boolean => find([storedDefault], name) !== undefined
+
+  /** `searchByName`: '' for the default folder, null for none. */
+  function findFolder(name: string): string | null {
+    if (isStoredDefault(name) || (!isOld && name === defaultFolder)) return ''
+    return find(folders(), name) ?? null
+  }
+
+  /** Makes a change that may take a folder's last feed out. The folder stays, empty. */
+  function keepingFolders(change: () => void): void {
+    const before = folders()
+    change()
+    const used = new Set(account.feedList().flatMap((f) => f.folderNames))
+    for (const name of before) if (!used.has(name)) emptyFolders.add(name)
+    for (const name of used) emptyFolders.delete(name)
+  }
+
+  function tagList(q: URLSearchParams): Reply {
+    if (q.get('output') !== 'json') return text(501, 'Not Implemented!')
+    const label = (type: string) => (name: string) => ({ id: LABEL + name, type })
+    const listed = isOld
+      ? new Set(account.feedList().map((f) => f.folderNames[0] ?? defaultFolder))
+      : [defaultFolder, ...folders()]
+    return json({
+      tags: [{ id: STARRED }, ...[...listed].map(label('folder')), ...[...labels].map(label('tag'))]
+    })
+  }
+
+  function quickadd(form: URLSearchParams): Reply {
+    const url = form.get('quickadd')
+    if (url === null) return badRequest()
+    // The answer has no content type of its own, so PHP calls it a page.
+    const said = (value: unknown): Reply => ({
+      statusCode: 200,
+      data: JSON.stringify(value),
+      responseOptions: { headers: { 'content-type': 'text/html; charset=UTF-8' } }
+    })
+    const error = (message: string): Reply => said({ numResults: 0, error: message })
+    const isUnchecked = !isOld && /(?:\b|_)json(?:\b|_)/i.test(url)
+    if (account.unreadable.has(url) && !isUnchecked) return error(`Feed not added! ${url}`)
+    const feedUrl = isUnchecked ? url : (account.redirects.get(url) ?? url)
+    if (account.feedList().some((f) => f.feedUrl === feedUrl))
+      return error(`Already subscribed! ${url}`)
+    const feed = account.addFeed({ feedUrl })
+    return said({
+      numResults: 1,
+      query: feedUrl,
+      streamId: feed.remoteId,
+      streamName: listedTitle(feed.title)
+    })
+  }
+
+  /** The folder a move goes to, made if need be: '' for the default one, null for no move. */
+  function folderToAdd(form: URLSearchParams): string | null {
+    const add = form.get('a')
+    if (!add?.startsWith('user/')) return form.get('r')?.startsWith(LABEL) ? '' : null
+    const name = add.startsWith(LABEL) ? add.slice(LABEL.length) : ''
+    if (name === '') return isOld ? null : ''
+    if (!isOld && (name === DEFAULT_FOLDER || name === defaultFolder)) return ''
+    const found = findFolder(name)
+    if (found !== null) return found
+    const made = stored(name)
+    // A name in use fails, and then it is the default folder.
+    if (find([...labels, ...folders()], made) !== undefined || isStoredDefault(made)) return ''
+    emptyFolders.add(made)
+    return made
+  }
+
+  function editSubscription(form: URLSearchParams): Reply {
+    const id = form.get('s')
+    const action = form.get('ac')
+    if (id === null) return badRequest()
+    const feed = account.feeds.get(id)
+    if (action === 'unsubscribe') {
+      if (!feed) return badRequest()
+      keepingFolders(() => account.removeFeed(id))
+      return OK()
+    }
+    if (action !== 'edit') return badRequest()
+    const folder = folderToAdd(form)
+    // A feed that isn't there is no error.
+    if (feed && folder !== null)
+      keepingFolders(() => account.setFeedFolders(id, folder === '' ? [] : [folder]))
+    const title = form.get('t') ?? ''
+    if (feed && title !== '') account.renameFeed(id, stored(title))
+    return OK()
+  }
+
+  function renameTag(form: URLSearchParams): Reply {
+    const s = trim(form.get('s') ?? '')
+    const dest = trim(form.get('dest') ?? '')
+    if (!s.startsWith(LABEL) || !dest.startsWith(LABEL)) return badRequest()
+    const from = s.slice(LABEL.length)
+    const to = stored(dest.slice(LABEL.length))
+    const folder = findFolder(from)
+    if (folder !== null) {
+      if (!isOld && from === to) return OK()
+      const others = [...folders(), ...(folder === '' ? [] : [storedDefault])]
+      const isInUse = find([...labels, ...others.filter((n) => n !== folder)], to) !== undefined
+      if (isInUse) return isOld ? OK() : badRequest()
+      if (folder === '') storedDefault = to
+      else {
+        account.renameFolder(folder, to)
+        if (emptyFolders.delete(folder)) emptyFolders.add(to)
+      }
+      return OK()
+    }
+    const found = find(labels, from)
+    if (found === undefined) return badRequest()
+    if (find([...folders(), storedDefault], to) !== undefined) return isOld ? OK() : badRequest()
+    labels.delete(found)
+    labels.add(to)
+    return OK()
+  }
+
+  function disableTag(form: URLSearchParams): Reply {
+    const s = form.get('s') ?? ''
+    if (!s.startsWith(LABEL)) return badRequest()
+    const name = s.slice(LABEL.length)
+    const folder = findFolder(name)
+    if (folder === null) return labels.delete(find(labels, name) ?? '') ? OK() : badRequest()
+    if (folder !== '') {
+      account.removeFolder(folder)
+      emptyFolders.delete(folder)
+    }
+    return OK()
+  }
 
   /** Entries read or starred since they arrived: FreshRSS's modified date has moved. */
   function modified(): Set<string> {
@@ -134,10 +349,11 @@ export function createMockGreader(account: MockAccount): MockGreader {
   }
 
   function feedOf(feed: MockFeed): Record<string, unknown> {
+    const names = feed.folderNames.length === 0 ? [defaultFolder] : feed.folderNames
     return {
       id: feed.remoteId,
-      title: feed.title,
-      categories: feed.folderNames.map((name) => ({ id: `user/-/label/${name}`, label: name })),
+      title: listedTitle(feed.title),
+      categories: names.map((name) => ({ id: LABEL + name, label: name })),
       url: feed.feedUrl,
       htmlUrl: feed.siteUrl,
       iconUrl: feed.iconUrl ?? ''
@@ -174,7 +390,7 @@ export function createMockGreader(account: MockAccount): MockGreader {
     return item
   }
 
-  /** Pages a list in creation order (FreshRSS's id order) after the continuation `c`. */
+  /** Pages a list in creation order (FreshRSS's id order) after the continuation `c`, an item's id. */
   function page<T extends { remoteId: string }>(
     rows: T[],
     q: URLSearchParams
@@ -184,9 +400,11 @@ export function createMockGreader(account: MockAccount): MockGreader {
     let start = 0
     const c = q.get('c')
     if (c !== null) {
-      const at = rows.findIndex((r) => r.remoteId === c)
-      if (at === -1) return null
-      start = at + 1
+      if (!/^\d+$/.test(c)) return null
+      const from = rows.findIndex((r) => BigInt(r.remoteId) >= BigInt(c))
+      start = from === -1 ? rows.length : from
+      // Its item was sent already. An old server takes the first one for it, whatever it is.
+      if (isOld || rows[start]?.remoteId === c) start++
     }
     const slice = rows.slice(start, start + n)
     const more = start + n < rows.length
@@ -278,6 +496,8 @@ export function createMockGreader(account: MockAccount): MockGreader {
     if (!req.path.startsWith(`${API}/`)) return text(404, 'Not Found')
     const auth = /^GoogleLogin auth=(.+)$/.exec(req.headers.authorization ?? '')
     if (!auth || !live.sessions.has(auth[1])) return unauthorized()
+    const instead = mock.before?.(req)
+    if (instead) return instead
     const path = req.path.slice(API.length)
     switch (`${req.method} ${path}`) {
       case 'GET /token': {
@@ -298,6 +518,17 @@ export function createMockGreader(account: MockAccount): MockGreader {
         return itemContents(req.form)
       case 'POST /edit-tag':
         return editTag(req.form)
+      case 'GET /tag/list':
+        return tagList(req.query)
+      // These two don't look at the write token.
+      case 'POST /subscription/quickadd':
+        return quickadd(req.form)
+      case 'POST /subscription/edit':
+        return editSubscription(req.form)
+      case 'POST /rename-tag':
+        return live.tokens.has(req.form.get('T') ?? '') ? renameTag(req.form) : unauthorized()
+      case 'POST /disable-tag':
+        return live.tokens.has(req.form.get('T') ?? '') ? disableTag(req.form) : unauthorized()
       default:
         return text(404, 'Not Found')
     }
@@ -321,11 +552,17 @@ export function createMockGreader(account: MockAccount): MockGreader {
     })
     .persist()
 
-  return {
+  const mock: MockGreader = {
     agent,
     requests,
     sessions,
     tokens,
+    labels,
+    emptyFolders,
+    get storedDefault() {
+      return storedDefault
+    },
+    before: null,
     expireSessions() {
       live.sessions.clear()
       live.tokens.clear()
@@ -335,14 +572,19 @@ export function createMockGreader(account: MockAccount): MockGreader {
     },
     close: () => agent.close()
   }
+  return mock
 }
 
 /** The adapter over the mock, as a provider contract harness. */
 export function greaderHarness(
   account: MockAccount,
-  options: { pageSize?: number; idsPageSize?: number; password?: string } = {}
+  options: {
+    pageSize?: number
+    idsPageSize?: number
+    password?: string
+  } & GreaderServerOptions = {}
 ): ProviderHarness & { mock: MockGreader; validators: Record<string, string> } {
-  const mock = createMockGreader(account)
+  const mock = createMockGreader(account, options)
   const pageSize = options.pageSize ?? 25
   const provider = createGreaderProvider({ pageSize, idsPageSize: options.idsPageSize ?? 40 })
   const validators: Record<string, string> = {}
@@ -367,6 +609,9 @@ export function greaderHarness(
     ids: 'numeric',
     pageSize,
     carries: { summary: false, duration: false },
+    defaultFolder: options.defaultFolder ?? DEFAULT_FOLDER,
+    manage: MANAGE_RULES.freshrss,
+    saysOkForGoneFeeds: true,
     dispose: () => mock.close()
   }
 }
