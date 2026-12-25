@@ -1,6 +1,7 @@
 // One sync of one account, as a template method (SPEC-service-sync, behaviours 5–9): the engine
-// owns the fixed order (push → structure → entries → state → save), the transactions, the cursor,
-// token and validators, the outbox and cancellation; the provider only supplies the steps. It
+// owns the fixed order (push → edit → structure → entries → state → save), the transactions, the
+// cursor, token and validators, the outbox and cancellation; the provider only supplies the steps.
+// Waiting feed and folder changes, and the list that confirms them, are in `sendEdits.ts`. It
 // never names a provider and imports nothing from `protocols/` but types: the caller (the sync
 // service) resolves the provider and builds the account's transport.
 //
@@ -17,6 +18,7 @@ import {
   type LocalFlags,
   type StateFlags
 } from '../../shared/sync/reconcile'
+import type { ManageRules } from '../../shared/sync/services'
 import { structureChange } from '../../shared/sync/structure'
 import {
   FIRST_SYNC_DAYS,
@@ -29,8 +31,18 @@ import type { Db } from '../db/index'
 import { applyServiceChange, chunks, loadMeta } from '../db/library'
 import { articles, feeds, syncOutbox } from '../db/schema'
 import { pendingChanges, pendingKeys, readSyncState, writeSyncState } from '../db/sync'
+import { readQueue, readRefetch, writeRefetch } from '../db/syncEdits'
 import { entryRow } from './articles'
-import type { SyncContext, SyncHttp, SyncProvider } from './protocols/types'
+import type { RemoteStructure, SyncContext, SyncHttp, SyncProvider } from './protocols/types'
+import {
+  forgetValidators,
+  hasMoreToSend,
+  isUnavailable,
+  nameOfError,
+  saveList,
+  sendEdits,
+  type EditSync
+} from './sendEdits'
 import { SyncHttpError } from './transport'
 
 export interface SyncEngineDeps {
@@ -38,6 +50,13 @@ export interface SyncEngineDeps {
   /** The clock: the first-sync window, `added_at` of new feeds, and the last-sync time. */
   now?: () => Date
 }
+
+/**
+ * How far a sync has got with the reader's feed and folder changes. One made while `sending` goes
+ * out with this sync; one made later needs another. `listing` and `sending` may take turns, when
+ * a list lets more changes go out. At `settled` a list was saved that decided about all it sent.
+ */
+export type EditStage = 'sending' | 'listing' | 'settled'
 
 export interface SyncInput {
   accountId: string
@@ -52,6 +71,9 @@ export interface SyncInput {
    * as `unplaceable`. They are still reported as unplaceable while the service names them.
    */
   skipIds?: ReadonlySet<string>
+  /** What the service lets Raven change. Null, or a provider without `edit`, is read-only. */
+  rules?: ManageRules | null
+  onStage?(stage: EditStage): void
 }
 
 /**
@@ -60,7 +82,8 @@ export interface SyncInput {
  * count what was saved before a failure or a cancellation too. `unplaceable` lists the remote ids
  * the state named but Raven couldn't place: asked for through `entriesByIds` (or skipped through
  * `skipIds`) and either not returned or in a feed the account doesn't have. The caller passes them
- * back as `skipIds`, so they aren't fetched on every sync.
+ * back as `skipIds`, so they aren't fetched on every sync. When `feedsAdded` is true it forgets the
+ * ones it held first, as their feed may be there now.
  *
  * - `ok: true`: every step ran; `last_sync_at` is now, `last_error` and `retry_after` are cleared.
  * - `cancelled: true`: the signal was aborted. Nothing is recorded as an error and the last-sync
@@ -68,18 +91,16 @@ export interface SyncInput {
  * - otherwise a failure: `error` is stored in `last_error`, and for a rate limit or busy service
  *   `retryAfterMs` is stored as the instant `retry_after`.
  */
-export type SyncOutcome =
-  | { ok: true; added: number; changed: boolean; unplaceable: string[] }
-  | { ok: false; cancelled: true; added: number; changed: boolean; unplaceable: string[] }
-  | {
-      ok: false
-      cancelled: false
-      error: CodedError
-      retryAfterMs?: number
-      added: number
-      changed: boolean
-      unplaceable: string[]
-    }
+export type SyncOutcome = {
+  added: number
+  changed: boolean
+  unplaceable: string[]
+  feedsAdded: boolean
+} & (
+  | { ok: true }
+  | { ok: false; cancelled: true }
+  | { ok: false; cancelled: false; error: CodedError; retryAfterMs?: number }
+)
 
 export interface SyncEngine {
   sync(input: SyncInput): Promise<SyncOutcome>
@@ -88,8 +109,11 @@ export interface SyncEngine {
 /** How many of a feed's newest articles decide its kind (Local decides from one fetched feed). */
 const KIND_SAMPLE = 50
 
+/** A list may let more changes go out, and so on; past this many the rest wait for another sync. */
+const MAX_EDIT_ROUNDS = 10
+
 /** The steps, for the log line of an unexpected failure. */
-type Step = 'start' | 'push' | 'structure' | 'entries' | 'state' | 'save'
+type Step = 'start' | 'push' | 'edit' | 'structure' | 'entries' | 'state' | 'save'
 
 /** Any database or open transaction. */
 type Tx = Pick<Db, 'select' | 'insert' | 'update' | 'delete'>
@@ -313,12 +337,55 @@ function deltaEntries(
   return out
 }
 
+const hasList = (db: Db, accountId: string): boolean => readQueue(db, accountId).list !== null
+
+/**
+ * Saves the account's feeds and folders with the validators, in one transaction. When a feed has
+ * gone, an unfinished listing of entries starts again in that same transaction: where it is
+ * remembered by page number, what was on the next page is now on one already read (rule 36).
+ */
+function saveStructure(
+  db: Db,
+  accountId: string,
+  provider: SyncProvider,
+  edits: EditSync | null,
+  structure: RemoteStructure | 'not-modified',
+  ctx: SyncContext,
+  stamp: string
+): { changed: boolean; feedsAdded: boolean } {
+  return db.transaction((tx) => {
+    const before = accountFeeds(tx, accountId)
+    let changed = false
+    if (structure !== 'not-modified') {
+      if (edits) saveList(edits, structure)
+      else {
+        const change = structureChange(accountId, loadMeta(db), structure.feeds, stamp)
+        changed = Object.values(change).some((part: unknown[]) => part.length > 0)
+        if (changed) applyServiceChange(db, change)
+      }
+    }
+    const after = accountFeeds(tx, accountId)
+    const cursor = readSyncState(tx, accountId)?.cursor
+    if (cursor && provider.restartCursor && [...before.keys()].some((id) => !after.has(id)))
+      writeSyncState(tx, accountId, { cursor: provider.restartCursor(cursor) })
+    writeSyncState(db, accountId, { validators: ctx.validators })
+    return { changed, feedsAdded: [...after.keys()].some((id) => !before.has(id)) }
+  })
+}
+
 export function createSyncEngine({ db, now = () => new Date() }: SyncEngineDeps): SyncEngine {
   return {
-    async sync({ accountId, provider, http, signal, skipIds }) {
+    async sync({ accountId, provider, http, signal, skipIds, rules = null, onStage }) {
       let added = 0
       let changed = false
+      let feedsAdded = false
       const unplaceable = new Set<string>()
+      const soFar = (): Omit<Extract<SyncOutcome, { ok: true }>, 'ok'> => ({
+        added,
+        changed,
+        unplaceable: [...unplaceable],
+        feedsAdded
+      })
       let step: Step = 'start'
       try {
         checkSignal(signal)
@@ -367,47 +434,90 @@ export function createSyncEngine({ db, now = () => new Date() }: SyncEngineDeps)
           settlePush(db, accountId, sent, result, now().toISOString())
         }
 
-        // 2. Structure: the account's feeds and folders, as one MetaChange, saved with the
-        // validators in the same transaction (so a failed save is fetched again next time).
-        step = 'structure'
-        checkSignal(signal)
-        const structure = await provider.structure(ctx)
-        checkSignal(signal)
-        const structureChanged = db.transaction(() => {
-          let touched = 0
-          if (structure !== 'not-modified') {
-            const change = structureChange(accountId, loadMeta(db), structure.feeds, stamp)
-            touched =
-              change.upsertFeeds.length +
-              change.deleteFeedIds.length +
-              change.upsertFolders.length +
-              change.deleteFolderIds.length
-            if (touched > 0) applyServiceChange(db, change)
+        // 2. Edit and structure: the reader's waiting feed and folder changes, then the account's
+        // feeds and folders, which decide what became of them. The list is saved with the
+        // validators in one transaction (so a failed save is fetched again next time). It can let
+        // changes go that had to wait for it, so the two take turns until none is left.
+        const edits: EditSync | null =
+          rules && provider.edit
+            ? {
+                db,
+                accountId,
+                rules,
+                provider,
+                ctx,
+                stamp,
+                lost: new Set(),
+                onChange: () => (changed = true)
+              }
+            : null
+        for (let round = 1; ; round++) {
+          let allSent = false
+          if (edits) {
+            step = 'edit'
+            onStage?.('sending')
+            allSent = await sendEdits(edits)
           }
-          writeSyncState(db, accountId, { validators: ctx.validators })
-          return touched > 0
-        })
-        if (structureChanged) changed = true
+          step = 'structure'
+          onStage?.('listing')
+          checkSignal(signal)
+          if (edits && !hasList(db, accountId)) forgetValidators(edits)
+          const structure = await provider.structure(ctx)
+          checkSignal(signal)
+          const saving = saveStructure(db, accountId, provider, edits, structure, ctx, stamp)
+          if (saving.changed) changed = true
+          if (saving.feedsAdded) feedsAdded = true
+          if (!edits || !allSent || round === MAX_EDIT_ROUNDS || !hasMoreToSend(edits)) break
+        }
+        onStage?.('settled')
 
         // 3. New entries, page by page: each page's articles and its cursor in one transaction.
+        // The cursor is read now, because a feed that has gone may have started it again.
         step = 'entries'
         const from = new Date(started.getTime() - FIRST_SYNC_DAYS * 86_400_000)
-        for await (const page of provider.entries(ctx, saved?.cursor ?? null, from)) {
-          checkSignal(signal)
+        /** Inserts entries with the state they carry, and saves what goes with them. */
+        const savePage = (entries: RemoteEntry[], alsoSave: (tx: Tx) => void): void => {
           const pageAdded = db.transaction((tx) => {
             const result = insertEntries(
               tx,
               accountId,
-              page.entries,
+              entries,
               (e) => ({ read: e.state?.read ?? false, favourite: e.state?.starred ?? false }),
               stamp
             )
             updateKinds(tx, result.feedIds)
-            writeSyncState(tx, accountId, { cursor: page.cursor })
+            alsoSave(tx)
             return result.added
           })
           added += pageAdded
           if (pageAdded > 0) changed = true
+        }
+        const cursor = readSyncState(db, accountId)?.cursor ?? null
+        for await (const page of provider.entries(ctx, cursor, from)) {
+          checkSignal(signal)
+          savePage(page.entries, (tx) => writeSyncState(tx, accountId, { cursor: page.cursor }))
+        }
+        if (provider.feedEntries) {
+          for (const remoteFeedId of readRefetch(db, accountId)) {
+            const isFollowed = accountFeeds(db, accountId).has(localFeedId(accountId, remoteFeedId))
+            try {
+              const pages = isFollowed ? provider.feedEntries(ctx, remoteFeedId, from) : []
+              for await (const page of pages) {
+                checkSignal(signal)
+                savePage(page, () => {})
+              }
+            } catch (err) {
+              if (signal.aborted || isUnavailable(err)) throw err
+              // One feed's trouble mustn't keep the rest from syncing; it is read next time.
+              console.warn('[sync] couldn’t read a new feed’s articles', {
+                error: nameOfError(err)
+              })
+              continue
+            }
+            checkSignal(signal)
+            const left = readRefetch(db, accountId).filter((id) => id !== remoteFeedId)
+            writeRefetch(db, accountId, left)
+          }
         }
 
         // 4. State: fetch what the snapshot names but Raven lacks, then set the flags. A field
@@ -425,7 +535,7 @@ export function createSyncEngine({ db, now = () => new Date() }: SyncEngineDeps)
           // Ids an earlier sync couldn't place aren't asked for again, but stay unplaceable.
           const wanted: string[] = []
           for (const id of missing) {
-            if (skipIds?.has(id)) unplaceable.add(id)
+            if (!feedsAdded && skipIds?.has(id)) unplaceable.add(id)
             else wanted.push(id)
           }
           for (const batch of chunks(wanted, capabilities.maxFetchByIds)) {
@@ -497,10 +607,9 @@ export function createSyncEngine({ db, now = () => new Date() }: SyncEngineDeps)
           lastError: null,
           retryAfter: null
         })
-        return { ok: true, added, changed, unplaceable: [...unplaceable] }
+        return { ok: true, ...soFar() }
       } catch (err) {
-        if (signal.aborted || isAbort(err))
-          return { ok: false, cancelled: true, added, changed, unplaceable: [...unplaceable] }
+        if (signal.aborted || isAbort(err)) return { ok: false, cancelled: true, ...soFar() }
         let error = codedOf(err)
         if (!error) {
           // Only the step and the error's name: a message could carry text from a response.
@@ -527,9 +636,7 @@ export function createSyncEngine({ db, now = () => new Date() }: SyncEngineDeps)
           cancelled: false,
           error,
           ...(retryAfterMs === undefined ? {} : { retryAfterMs }),
-          added,
-          changed,
-          unplaceable: [...unplaceable]
+          ...soFar()
         }
       }
     }

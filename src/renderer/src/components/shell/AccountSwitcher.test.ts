@@ -37,7 +37,9 @@ describe('AccountSwitcher', () => {
       phase: 'needs-sign-in',
       lastSyncAt: null,
       error: null,
-      pending: 0
+      pending: 0,
+      waitingEdits: 0,
+      refusedEdits: 0
     }
     const w = await openMenu()
     const badge = document.querySelector('[data-needs-sign-in="feedbin-1"]')
@@ -52,7 +54,9 @@ describe('AccountSwitcher', () => {
       phase: 'synced',
       lastSyncAt: '2026-12-01T10:00:00Z',
       error: null,
-      pending: 0
+      pending: 0,
+      waitingEdits: 0,
+      refusedEdits: 0
     }
     const w = await openMenu()
     expect(document.querySelector('[data-needs-sign-in]')).toBeNull()

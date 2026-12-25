@@ -131,6 +131,12 @@ export const WEB = {
     syncNow: async () => undefined,
     status: async () => [],
     setAccounts: async () => undefined,
+    edit: async () => ({ kind: 'failed', why: 'needs-desktop' }),
+    edits: async () => [],
+    undoEdit: async () => ({ ok: false, why: 'needs-desktop' }),
+    retryEdit: async () => ({ kind: 'failed', why: 'needs-desktop' }),
+    discardEdit: async () => ({ ok: false, why: 'needs-desktop' }),
+    online: async () => undefined,
     onStatus: () => () => undefined
   },
   // localStorage under the `raven:` prefix instead of main's JSON files.

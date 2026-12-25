@@ -21,6 +21,8 @@ export default defineConfig({
     exclude: [
       'src/main/db/**',
       'src/main/sync/engine.test.ts',
+      'src/main/sync/manage.test.ts',
+      'src/main/sync/sendEdits.test.ts',
       'src/main/sync/service.test.ts',
       'node_modules/**'
     ],

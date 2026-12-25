@@ -7,8 +7,8 @@ import { hostnameOf } from '../url'
 import { localFeedId, localFolderId } from './ids'
 import type { RemoteFeed } from './types'
 
-/** The first folder name by locale-independent case fold; ties go to the lower raw string. */
-function firstFolderName(names: string[]): string | null {
+/** The one folder Raven shows a feed in: the first name by locale-independent case fold; ties go to the lower raw string. */
+export function firstFolderName(names: readonly string[]): string | null {
   let best: string | null = null
   for (const n of names) {
     if (best === null) {

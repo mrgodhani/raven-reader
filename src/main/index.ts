@@ -15,6 +15,7 @@ import {
   shell,
   Tray
 } from 'electron'
+import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -96,11 +97,12 @@ import { createLatestVersion } from './update/latestVersion'
 import { createUpdateService } from './update/service'
 import { UPDATER_SESSION, createElectronUpdater, electronAutoUpdater } from './update/updater'
 import { createMenuController } from './menu'
-import { isSyncable } from '../shared/sync/services'
+import { isSyncable, SERVICES } from '../shared/sync/services'
 import { createStartupTrace } from './startupTrace'
 import { createSettingsMirror } from './settings/mirror'
 import { readSavedSettings } from './settings/snapshot'
 import { createSyncHandlers } from './sync/ipc'
+import { createEditManager } from './sync/manage'
 import { PROTOCOLS } from './sync/protocols'
 import {
   createSyncService,
@@ -119,6 +121,8 @@ function inertSyncService(): SyncEngineService {
     syncAll: async () => {},
     syncNow: async () => {},
     onQueued: () => {},
+    onEdited: async () => new Map(),
+    cameOnline: () => {},
     status: () => [],
     verify: async () => ({ ok: false, error: { code: 'save-failed' } }),
     signedIn: () => {},
@@ -599,6 +603,17 @@ app.whenReady().then(async () => {
         initialAccounts: mirror.get('accounts')
       })
     : inertSyncService()
+  const edits = refreshEnabled
+    ? createEditManager({
+        db,
+        service: engine,
+        rulesFor: (accountId) => {
+          const account = mirror.get('accounts').find((a) => a.id === accountId)
+          return account ? SERVICES[account.service].manage : null
+        },
+        newId: randomUUID
+      })
+    : null
   sync.service = engine
   mirror.subscribe('accounts', (next) => engine.setAccounts(next))
   registerCapability(
@@ -610,6 +625,7 @@ app.whenReady().then(async () => {
       binding: secretScopes,
       accounts: () => mirror.get('accounts'),
       setAccounts: (value) => mirror.set('accounts', value),
+      edits,
       keychainUsable: keychainIsUsable
     })
   )
@@ -748,6 +764,7 @@ app.whenReady().then(async () => {
   if (refreshEnabled) {
     void refresh.start()
     powerMonitor.on('resume', () => refresh.resume())
+    powerMonitor.on('resume', () => engine.cameOnline())
   }
   updates.start()
   powerMonitor.on('resume', () => updates.resume())

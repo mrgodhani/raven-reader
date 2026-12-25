@@ -1,5 +1,6 @@
 // The sync port as the engine sees it (SPEC-service-sync, "The port"). An adapter maps one wire
 // protocol into the neutral types of `@shared/sync/types`; it never reads the account's secret.
+import type { FolderCheck, RemoteEdit, RemoteEditResult } from '../../../shared/sync/edits/types'
 import type {
   ProtocolId,
   ProviderCapabilities,
@@ -25,6 +26,14 @@ export interface SyncRequest {
    * into `form`, so the adapter never sees the token. Needs a form body (or none).
    */
   writeToken?: boolean
+  /** How long this request may take, when the usual limit is too short. */
+  timeoutMs?: number
+  /**
+   * Statuses this request wants back, body included, instead of the error they would throw. A
+   * listed 403 isn't a sign-in failure, and a listed redirect still isn't followed. 401 always
+   * means the sign-in, so it can't be listed.
+   */
+  answers?: readonly number[]
 }
 
 export interface SyncResponse {
@@ -53,12 +62,27 @@ export interface SyncContext {
   validators: Record<string, string>
 }
 
+/** The account's feeds, and its folders where the service has folders of their own. */
+export interface RemoteStructure {
+  feeds: RemoteFeed[]
+  /** Every folder with its id, the empty ones too. Left out where a folder is only a name. */
+  folders?: Array<{ remoteId: string; name: string }>
+}
+
+export interface EditContext extends SyncContext {
+  /**
+   * Remembers a folder rename that has to be looked at again once it is sent, or `null` once it
+   * was. Saved before the rename goes out, so that `finishCheck` gets it if this sync is stopped.
+   */
+  saveCheck(check: FolderCheck | null): void
+}
+
 export interface SyncProvider {
   readonly protocol: ProtocolId
   readonly capabilities: ProviderCapabilities
   /** Throws a CodedError: `sync-auth`, `timeout`, … */
   verify(ctx: SyncContext): Promise<void>
-  structure(ctx: SyncContext): Promise<{ feeds: RemoteFeed[] } | 'not-modified'>
+  structure(ctx: SyncContext): Promise<RemoteStructure | 'not-modified'>
   entries(
     ctx: SyncContext,
     cursor: string | null,
@@ -68,4 +92,19 @@ export interface SyncProvider {
   state(ctx: SyncContext, token: string | null): Promise<RemoteState>
   /** Set semantics: each change carries its target value. Returns ids accepted, and ids the service no longer has. */
   push(ctx: SyncContext, changes: StateChange[]): Promise<{ accepted: string[]; gone: string[] }>
+  /**
+   * Makes one change to the account's feeds and folders. Whatever isn't an answer about the change
+   * itself is thrown, as in every step. An adapter without it leaves its accounts read-only. The
+   * ids it has to look up are read once and kept for the sync: a provider is made for each one.
+   */
+  edit?(ctx: EditContext, change: RemoteEdit): Promise<RemoteEditResult>
+  /** Looks at a folder rename that an earlier sync was stopped in (see `saveCheck`). */
+  finishCheck?(ctx: EditContext, check: FolderCheck): Promise<void>
+  /**
+   * For a listing remembered by page number: the cursor that starts an unfinished one again from
+   * its first page, because the pages have moved. A finished one comes back as it is.
+   */
+  restartCursor?(cursor: string): string
+  /** One feed's own entries since `from`, where the service lists only a few of a new feed's. */
+  feedEntries?(ctx: SyncContext, remoteFeedId: string, from: Date): AsyncIterable<RemoteEntry[]>
 }

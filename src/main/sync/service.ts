@@ -15,14 +15,16 @@
 // - Debounced push: `onQueued` syncs the account `PUSH_DEBOUNCE_MS` after the last call, if changes
 //   are still queued then (a full sync: the engine pushes first). If a sync is running when it comes
 //   due, it runs after that one.
+// - Feed and folder changes: `onEdited` sends them at once. The sync that is running takes them along
+//   while it is still sending; past that it is stopped (what it saved stays) and starts again, as one
+//   sync to whoever waits for it. `cameOnline` syncs the accounts whose changes wait.
 // - Unplaceable ids: remote ids the engine couldn't place are kept per account in memory and passed
-//   back as `skipIds`, so they cost one fetch per launch rather than one per sync. The set is never
-//   cleared while the process runs: an id whose feed is subscribed later in the same launch comes
-//   in at the next launch (its feed's new entries arrive through the normal paging meanwhile).
+//   back as `skipIds`, so they cost one fetch per launch rather than one per sync. They are forgotten
+//   when the account gains a feed, which may be theirs.
 //
 // Nothing here logs a secret, a header or a provider's message: only codes and error names.
 import { isErrorCode, type CodedError } from '../../shared/errors'
-import { SERVICES } from '../../shared/sync/services'
+import { SERVICES, type ManageRules } from '../../shared/sync/services'
 import {
   PUSH_DEBOUNCE_MS,
   type AccountSyncStatus,
@@ -32,11 +34,12 @@ import {
 } from '../../shared/sync/types'
 import type { Db } from '../db/index'
 import { pendingCount, readSyncState } from '../db/sync'
+import { queueCounts, readQueue } from '../db/syncEdits'
 import { basicAuth } from './auth/basic'
 import { clientLoginAuth } from './auth/clientLogin'
 import { tokenHeaderAuth } from './auth/tokenHeader'
 import type { AuthOption } from './auth/types'
-import { createSyncEngine, type SyncOutcome } from './engine'
+import { createSyncEngine, type EditStage, type SyncOutcome } from './engine'
 import type { SyncHttp, SyncProvider } from './protocols/types'
 import { createSyncTransport, SyncHttpError } from './transport'
 
@@ -55,6 +58,8 @@ export interface SyncServiceDeps {
   clearTimer(handle: unknown): void
   broadcast(status: AccountSyncStatus): void
   initialAccounts: SyncAccountRef[]
+  /** What Raven may change on a service; by default its `SERVICES` row says. Tests pass their own. */
+  manageRules?(service: SyncAccountRef['service']): ManageRules | null
 }
 
 export interface SyncService {
@@ -65,6 +70,15 @@ export interface SyncService {
   syncNow(accountId: string): Promise<void>
   /** Debounced push (PUSH_DEBOUNCE_MS) per account. */
   onQueued(accountIds: string[]): void
+  /**
+   * The reader changed the account's feeds or folders, and the change is saved. Sends what waits,
+   * unless that has to wait longer, and resolves when a list has decided about it or the sync has
+   * ended: what the queue holds then is what came of the change. It resolves with the service's ids
+   * of the feeds it named meanwhile, by the address each was sent as. Never rejects.
+   */
+  onEdited(accountId: string): Promise<ReadonlyMap<string, string>>
+  /** The computer is back online, or awake: syncs the accounts with waiting feed changes. */
+  cameOnline(): void
   status(): AccountSyncStatus[]
   /** Checks credentials with the service (provider.verify over a fresh transport). Never stores anything. */
   verify(
@@ -149,6 +163,16 @@ interface Account {
   debounce: unknown
   /** The debounced push came due while a sync was running: run it after. */
   pushAfter: boolean
+  /** How far the running sync has got with the reader's feed and folder changes. */
+  stage: EditStage
+  /** The running sync was stopped for a newer change, and is to start again at once. */
+  startAgain: boolean
+  /** The computer came back online during a sync: if that fails, run another. */
+  onlineAfter: boolean
+  /** Called when the changes sent so far are settled, or the sync has ended. */
+  onSettled: Array<() => void>
+  /** The ids of feeds changed in this sync, by address: one may be listed under another (rule 20). */
+  followed: Map<string, string>
   /** Remote ids the engine couldn't place, passed back as `skipIds`. */
   unplaceable: Set<string>
   removed: boolean
@@ -158,6 +182,7 @@ const protocolOf = (ref: SyncAccountRef): ProtocolId | null => SERVICES[ref.serv
 
 export function createSyncService(deps: SyncServiceDeps): SyncService {
   const { db } = deps
+  const rulesFor = deps.manageRules ?? ((service) => SERVICES[service].manage)
   const engine = createSyncEngine({ db, now: () => deps.now() })
   const accounts = new Map<string, Account>()
   const verifying = new Set<AbortController>()
@@ -177,6 +202,18 @@ export function createSyncService(deps: SyncServiceDeps): SyncService {
     }
   }
 
+  function readEdits(ref: SyncAccountRef): { waitingEdits: number; refusedEdits: number } {
+    try {
+      if (rulesFor(ref.service)) {
+        const { waiting, refused } = queueCounts(db, ref.id)
+        return { waitingEdits: waiting, refusedEdits: refused }
+      }
+    } catch {
+      console.warn('[sync] could not count feed and folder changes')
+    }
+    return { waitingEdits: 0, refusedEdits: 0 }
+  }
+
   function publish(account: Account, patch: Partial<AccountSyncStatus>): void {
     if (account.removed) return
     const next = { ...account.status, ...patch }
@@ -185,6 +222,8 @@ export function createSyncService(deps: SyncServiceDeps): SyncService {
       next.phase === before.phase &&
       next.lastSyncAt === before.lastSyncAt &&
       next.pending === before.pending &&
+      next.waitingEdits === before.waitingEdits &&
+      next.refusedEdits === before.refusedEdits &&
       JSON.stringify(next.error) === JSON.stringify(before.error)
     ) {
       return
@@ -208,12 +247,25 @@ export function createSyncService(deps: SyncServiceDeps): SyncService {
   function createAccount(ref: SyncAccountRef): Account {
     const account: Account = {
       ref,
-      status: { accountId: ref.id, phase: 'idle', lastSyncAt: null, error: null, pending: 0 },
+      status: {
+        accountId: ref.id,
+        phase: 'idle',
+        lastSyncAt: null,
+        error: null,
+        pending: 0,
+        waitingEdits: 0,
+        refusedEdits: 0
+      },
       needsSignIn: false,
       running: null,
       controller: null,
       debounce: null,
       pushAfter: false,
+      stage: 'sending',
+      startAgain: false,
+      onlineAfter: false,
+      onSettled: [],
+      followed: new Map(),
       unplaceable: new Set(),
       removed: false
     }
@@ -235,7 +287,8 @@ export function createSyncService(deps: SyncServiceDeps): SyncService {
       phase: restingPhase(account, lastSyncAt, error),
       lastSyncAt,
       error,
-      pending: readPending(ref.id)
+      pending: readPending(ref.id),
+      ...readEdits(ref)
     }
     return account
   }
@@ -262,36 +315,72 @@ export function createSyncService(deps: SyncServiceDeps): SyncService {
   const automaticAllowed = (account: Account): boolean =>
     !stopped && !account.removed && syncable(account) && !account.needsSignIn && !waiting(account)
 
+  /** A followed feed's id is only in its change, which goes once the list has the feed. */
+  function noteFollowed(account: Account): void {
+    try {
+      for (const edit of readQueue(db, account.ref.id).edits)
+        if (edit.subject === 'feed' && edit.remoteId !== undefined)
+          account.followed.set(edit.url, edit.remoteId)
+    } catch {
+      console.warn('[sync] could not read feed and folder changes')
+    }
+  }
+
+  function settleWaiters(account: Account): void {
+    for (const settled of account.onSettled.splice(0)) settled()
+  }
+
   /** Runs one sync of the account, or joins the one running. Never rejects. */
   function run(account: Account): Promise<void> {
     if (account.running) return account.running
     if (stopped || account.removed || !syncable(account)) return Promise.resolve()
-    const controller = new AbortController()
-    account.controller = controller
-    const promise = runOnce(account, controller).finally(() => {
+    const promise = runUntilDone(account).finally(() => {
       account.running = null
       account.controller = null
-      if (account.pushAfter && !account.removed && !stopped) {
-        account.pushAfter = false
-        if (automaticAllowed(account) && readPending(account.ref.id) > 0) void run(account)
-      }
+      settleWaiters(account)
+      const { pushAfter, onlineAfter } = account
+      account.pushAfter = false
+      account.onlineAfter = false
+      if (!automaticAllowed(account)) return
+      const { phase, waitingEdits } = account.status
+      const isDue = pushAfter && readPending(account.ref.id) > 0
+      if (isDue || (onlineAfter && phase === 'failed' && waitingEdits > 0)) void run(account)
     })
     account.running = promise
     return promise
   }
 
-  async function runOnce(account: Account, controller: AbortController): Promise<void> {
+  /** One sync, started again for as long as the reader's changes stop it. */
+  async function runUntilDone(account: Account): Promise<void> {
+    const before = account.status
+    account.followed = new Map()
+    do {
+      account.startAgain = false
+      account.stage = 'sending'
+      const controller = new AbortController()
+      account.controller = controller
+      await runOnce(account, controller, before)
+    } while (account.startAgain && !account.removed && !stopped)
+  }
+
+  /** `before` is the status the account had when no sync was running. */
+  async function runOnce(
+    account: Account,
+    controller: AbortController,
+    before: AccountSyncStatus
+  ): Promise<void> {
     const { signal } = controller
     // One snapshot of the account for this run: the secret is checked against it and the transport
     // built for it, even if the renderer replaces the account list in between.
     const ref = account.ref
     const id = ref.id
-    const before = account.status
     publish(account, { phase: 'syncing' })
     const settle = (patch: Partial<AccountSyncStatus>): void => {
-      publish(account, { ...patch, pending: readPending(id) })
+      publish(account, { ...patch, pending: readPending(id), ...readEdits(ref) })
     }
-    const cancelled = (): void => settle({ phase: before.phase })
+    const cancelled = (): void => {
+      if (!account.startAgain || stopped) settle({ phase: before.phase })
+    }
 
     let secret: string | undefined
     try {
@@ -325,7 +414,15 @@ export function createSyncService(deps: SyncServiceDeps): SyncService {
         provider,
         http,
         signal,
-        skipIds: account.unplaceable
+        skipIds: account.unplaceable,
+        rules: rulesFor(ref.service),
+        onStage: (stage) => {
+          account.stage = stage
+          if (stage === 'listing' && rulesFor(ref.service)) noteFollowed(account)
+          if (stage !== 'settled') return
+          publish(account, readEdits(ref))
+          settleWaiters(account)
+        }
       })
     } catch (err) {
       // The engine reports failures as outcomes; this is a safety net, so `run` never rejects.
@@ -335,6 +432,7 @@ export function createSyncService(deps: SyncServiceDeps): SyncService {
         ? cancelled()
         : settle({ phase: 'failed', error: { code: 'check-failed' } })
     }
+    if (outcome.feedsAdded) account.unplaceable.clear()
     for (const remoteId of outcome.unplaceable) account.unplaceable.add(remoteId)
     if (account.removed) return
 
@@ -419,6 +517,31 @@ export function createSyncService(deps: SyncServiceDeps): SyncService {
         publish(account, { pending: readPending(id) })
         if (account.debounce !== null) deps.clearTimer(account.debounce)
         account.debounce = deps.setTimer(() => onDebounce(account), PUSH_DEBOUNCE_MS)
+      }
+    },
+
+    async onEdited(accountId) {
+      const account = accounts.get(accountId)
+      const none = new Map<string, string>()
+      if (!account || stopped || !syncable(account)) return none
+      publish(account, readEdits(account.ref))
+      if (account.status.waitingEdits === 0) return none
+      if (!account.running && !automaticAllowed(account)) return none
+      const settled = new Promise<void>((resolve) => account.onSettled.push(resolve))
+      if (!account.running) void run(account)
+      else if (account.stage !== 'sending') {
+        account.startAgain = true
+        account.controller?.abort()
+      }
+      await settled
+      return account.followed
+    },
+
+    cameOnline() {
+      for (const account of accounts.values()) {
+        if (account.running) account.onlineAfter = true
+        else if (automaticAllowed(account) && readEdits(account.ref).waitingEdits > 0)
+          void run(account)
       }
     },
 

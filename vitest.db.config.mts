@@ -12,6 +12,8 @@ export default defineConfig({
     include: [
       'src/main/db/**/*.test.ts',
       'src/main/sync/engine.test.ts',
+      'src/main/sync/manage.test.ts',
+      'src/main/sync/sendEdits.test.ts',
       'src/main/sync/service.test.ts'
     ],
     // One file at a time, so the performance gates aren't measured while other files compete for the CPU.

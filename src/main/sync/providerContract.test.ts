@@ -2,6 +2,7 @@
 // The provider contract, run against the in-memory fake in both state modes and both folder
 // models. Each real adapter runs the same suite against its own mock server.
 import { describe, expect, it } from 'vitest'
+import { MANAGE_RULES } from '../../shared/sync/services'
 import { DEFAULT_RETRY_AFTER_MS } from '../../shared/sync/types'
 import { errorOf, runProviderContract } from './providerContract'
 import { fakeHarness } from './testing/fakeProvider'
@@ -19,6 +20,20 @@ runProviderContract('fake (delta, multi-folder)', (account) =>
 )
 runProviderContract('fake (delta, one folder)', (account) =>
   fakeHarness(account, { stateMode: 'delta', multiFolder: false, deltaEntries: true })
+)
+runProviderContract('fake (manages like Feedbin)', (account) =>
+  fakeHarness(account, { stateMode: 'snapshot', manage: MANAGE_RULES.feedbin })
+)
+runProviderContract('fake (manages like Miniflux)', (account) =>
+  fakeHarness(account, {
+    stateMode: 'delta',
+    deltaEntries: true,
+    multiFolder: false,
+    manage: MANAGE_RULES.miniflux
+  })
+)
+runProviderContract('fake (manages like FreshRSS)', (account) =>
+  fakeHarness(account, { stateMode: 'snapshot', multiFolder: false, manage: MANAGE_RULES.freshrss })
 )
 
 describe('fakeProvider beyond the contract', () => {

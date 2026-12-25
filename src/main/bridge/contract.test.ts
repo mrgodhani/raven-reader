@@ -658,7 +658,9 @@ describe('sync, with its real handlers', () => {
     phase: 'failed',
     lastSyncAt: '2026-12-01T10:00:00.000Z',
     error: { code: 'http', status: 502 },
-    pending: 3
+    pending: 3,
+    waitingEdits: 2,
+    refusedEdits: 1
   }
 
   function wiredSync(verify: unknown = { ok: true }): {
@@ -691,8 +693,18 @@ describe('sync, with its real handlers', () => {
           }
         },
         binding: { bind: async () => {} },
-        accounts: () => [],
-        setAccounts: () => {}
+        accounts: () => [{ id: 'feedbin-m1x2', service: 'feedbin', serverUrl: '', username: 'me' }],
+        setAccounts: () => {},
+        edits: {
+          edit: async (_, changes) => ({
+            kind: 'made',
+            results: changes.map((_change, i) => ({ state: 'waiting', id: `e${i}` }))
+          }),
+          retry: async () => ({ kind: 'failed', why: 'needs-answer' }),
+          undo: () => ({ ok: false, why: 'busy' }),
+          discard: () => ({ ok: true }),
+          list: () => []
+        }
       })
     )
     const main = electron.window()
@@ -746,6 +758,22 @@ describe('sync, with its real handlers', () => {
     expect(error?.message).toContain('Invalid account')
     expect(error?.message).not.toContain(SECRET)
     expect(service.syncNow).not.toHaveBeenCalled()
+  })
+
+  it('carries feed and folder changes, and refuses one of another account', async () => {
+    const { api } = wiredSync()
+    const id = 'feedbin-m1x2'
+    const change = { kind: 'unsubscribe', feedId: `${id}:f:1` } as const
+    expect(await api.edit(id, [change])).toStrictEqual({
+      kind: 'made',
+      results: [{ state: 'waiting', id: 'e0' }]
+    })
+    expect(await api.edits(id)).toStrictEqual([])
+    expect(await api.retryEdit(id, 'e0')).toStrictEqual({ kind: 'failed', why: 'needs-answer' })
+    expect(await api.undoEdit(id, 'e0')).toStrictEqual({ ok: false, why: 'busy' })
+    expect(await api.discardEdit(id, 'e0')).toStrictEqual({ ok: true })
+    const other = { kind: 'unsubscribe', feedId: 'feedbin-b2:f:1' } as const
+    await expect(api.edit(id, [other])).rejects.toThrow('Invalid change')
   })
 
   it('delivers status events on sync:status in order, until the listener is removed', () => {

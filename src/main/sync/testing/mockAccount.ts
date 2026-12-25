@@ -37,6 +37,12 @@ export interface MockStateDelta {
   starred?: boolean
 }
 
+/** A folder by the id a service with folders of its own gives it. */
+export interface MockFolder {
+  remoteId: string
+  name: string
+}
+
 export interface NewFeed {
   remoteId?: string
   title?: string
@@ -88,6 +94,14 @@ export interface MockAccount {
   hasEntry(remoteId: string): boolean
   isRead(remoteId: string): boolean
   isStarred(remoteId: string): boolean
+  /** A folder outlives its last feed. False by default: then it is only a name its feeds carry. */
+  keepsFolders: boolean
+  /** Addresses the service can't read a feed from. */
+  readonly unreadable: Set<string>
+  /** Addresses that redirect, and the one the service stores for each. */
+  readonly redirects: Map<string, string>
+  /** Every folder there is. A folder keeps its id when it is renamed. */
+  folderList(): MockFolder[]
   /** One string that changes whenever any part of the structure changes. */
   structureTag(): string
   /** A fresh, unused id (decimal string). */
@@ -98,8 +112,12 @@ export interface MockAccount {
   removeFeed(remoteId: string): boolean
   renameFeed(remoteId: string, title: string): void
   setFeedFolders(remoteId: string, folderNames: string[]): void
+  /** The folder with this name, made if need be. It stays only when `keepsFolders`. */
+  addFolder(name: string): MockFolder
   /** Renames a folder on every feed in it (merging into `to` if a feed already has it). */
   renameFolder(from: string, to: string): void
+  /** Deletes a folder. Its feeds stay, in the other folders they are in. */
+  removeFolder(name: string): void
   setIcon(remoteId: string, iconUrl: string | undefined): void
 
   /** Adds entries to a feed, each later than every entry before it. A number adds that many. */
@@ -129,6 +147,8 @@ export function createMockAccount(options: MockAccountOptions = {}): MockAccount
   const starred = new Set<string>()
   const log: MockChange[] = []
   const versions = { feeds: 0, folders: 0, icons: 0 }
+  const folderIds = new Map<string, string>()
+  let folderCount = 0
   const start = new Date(options.start ?? DEFAULT_START).getTime()
   if (!Number.isFinite(start)) throw new Error('mock account: bad start time')
   const stepMs = options.stepMs ?? 60_000
@@ -152,6 +172,17 @@ export function createMockAccount(options: MockAccountOptions = {}): MockAccount
   }
 
   const uniqueNames = (names: string[]): string[] => [...new Set(names)]
+
+  function folderNamed(name: string): MockFolder {
+    const remoteId = folderIds.get(name) ?? String(++folderCount)
+    folderIds.set(name, remoteId)
+    return { remoteId, name }
+  }
+
+  /** Gives every folder in use an id, before a change that could empty it. */
+  function noteFolders(): void {
+    for (const feed of feeds.values()) feed.folderNames.forEach(folderNamed)
+  }
 
   function setState(
     ids: string[],
@@ -188,6 +219,16 @@ export function createMockAccount(options: MockAccountOptions = {}): MockAccount
     hasEntry: (id) => entries.has(id),
     isRead: (id) => entries.has(id) && !unread.has(id),
     isStarred: (id) => starred.has(id),
+    keepsFolders: false,
+    unreadable: new Set(),
+    redirects: new Map(),
+    folderList() {
+      noteFolders()
+      const used = new Set([...feeds.values()].flatMap((f) => f.folderNames))
+      return [...folderIds]
+        .filter(([name]) => account.keepsFolders || used.has(name))
+        .map(([name, remoteId]) => ({ remoteId, name }))
+    },
     structureTag: () => `${versions.feeds}.${versions.folders}.${versions.icons}`,
     nextId,
 
@@ -213,6 +254,7 @@ export function createMockAccount(options: MockAccountOptions = {}): MockAccount
     removeFeed(remoteId) {
       const feed = feeds.get(remoteId)
       if (!feed) return false
+      noteFolders()
       const owned = [...entries.values()].filter((e) => e.remoteFeedId === remoteId)
       account.removeEntries(owned.map((e) => e.remoteId))
       feeds.delete(remoteId)
@@ -228,12 +270,31 @@ export function createMockAccount(options: MockAccountOptions = {}): MockAccount
     },
 
     setFeedFolders(remoteId, folderNames) {
+      noteFolders()
       feedOf(remoteId).folderNames = uniqueNames(folderNames)
       versions.folders++
     },
 
+    addFolder(name) {
+      versions.folders++
+      return folderNamed(name)
+    },
+
+    removeFolder(name) {
+      for (const feed of feeds.values())
+        feed.folderNames = feed.folderNames.filter((n) => n !== name)
+      folderIds.delete(name)
+      versions.folders++
+    },
+
     renameFolder(from, to) {
-      let changed = false
+      noteFolders()
+      const id = folderIds.get(from)
+      let changed = id !== undefined && account.keepsFolders
+      if (id !== undefined && from !== to) {
+        folderIds.delete(from)
+        if (!folderIds.has(to)) folderIds.set(to, id)
+      }
       for (const feed of feeds.values()) {
         if (!feed.folderNames.includes(from)) continue
         feed.folderNames = uniqueNames(feed.folderNames.map((n) => (n === from ? to : n)))

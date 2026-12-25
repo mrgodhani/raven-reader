@@ -80,11 +80,18 @@ function isFolderHeld(draft: Draft, edit: FolderEdit): boolean {
   return to !== undefined && (isUnconfirmed(draft.folderEdit(to)) || hasNoId(draft, to))
 }
 
+/** Lost in this sync, and nothing newer is wished since: a wish starts counting its tries anew. */
+const wasJustLost = (edit: Edit, lost: ReadonlySet<string>): boolean =>
+  edit.tries > 0 && lost.has(edit.id)
+
 /** New and renamed folders first, then feeds, then folder deletes; in the reader's order. */
-function nextOf(draft: Draft): Edit | undefined {
+function nextOf(draft: Draft, lost: ReadonlySet<string>): Edit | undefined {
   const ready = draft.edits.filter(
     (e) =>
-      e.due && !e.refused && !(e.subject === 'feed' ? isFeedHeld(draft, e) : isFolderHeld(draft, e))
+      e.due &&
+      !e.refused &&
+      !wasJustLost(e, lost) &&
+      !(e.subject === 'feed' ? isFeedHeld(draft, e) : isFolderHeld(draft, e))
   )
   return (
     ready.find((e) => e.subject === 'folder' && e.wish.kind === 'name') ??
@@ -142,11 +149,18 @@ function remoteEditOf(draft: Draft, edit: Edit): RemoteEdit {
   return { kind: 'edit-feed', remoteId, ...place, leaves: namesToLeave(draft, edit.leaves) }
 }
 
-/** The next change to send, or null when none can go now. */
-export function nextEdit(state: QueueState): NextEdit | null {
+/**
+ * The next change to send, or null when none can go now. `lost` holds the rows whose change lost
+ * its answer in this same sync: they wait for the next one, so that one short outage can't use up
+ * their tries (rule 4).
+ */
+export function nextEdit(
+  state: QueueState,
+  lost: ReadonlySet<string> = new Set()
+): NextEdit | null {
   if (!state.list) return null
   const draft = new Draft(state, state.list)
-  const edit = nextOf(draft)
+  const edit = nextOf(draft, lost)
   return edit ? { id: edit.id, edit: remoteEditOf(draft, edit) } : null
 }
 

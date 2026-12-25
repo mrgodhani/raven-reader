@@ -14,6 +14,13 @@ import type {
 } from '../ai/types'
 import type { CodedError } from '../errors'
 import type { LocaleCode } from '../i18n/locales'
+import type {
+  ManageAnswer,
+  ManageChange,
+  ManagedEdit,
+  ManageReply,
+  TakeBackReply
+} from '../sync/manage'
 import type { AccountSyncStatus, SyncAccountRef, VerifyInput } from '../sync/types'
 import type {
   FetchOptions,
@@ -120,6 +127,22 @@ export const sync = capability('sync', {
   status: call<() => Promise<AccountSyncStatus[]>>(),
   /** Tells the main process which sync accounts exist, at startup and whenever they change. */
   setAccounts: call<(accounts: SyncAccountRef[]) => Promise<void>>(),
+  /**
+   * Changes the account's feeds and folders: all of them are saved, or none. A call made after this
+   * one already sees them; the answer comes once each is done, refused or has to wait, which can
+   * take a minute.
+   */
+  edit: call<(accountId: string, changes: ManageChange[]) => Promise<ManageReply>>(),
+  /** The changes that wait, aren't confirmed or were refused, in the order they were made. */
+  edits: call<(accountId: string) => Promise<ManagedEdit[]>>(),
+  /** Takes back a change that wasn't sent yet. */
+  undoEdit: call<(accountId: string, id: string) => Promise<TakeBackReply>>(),
+  /** Sends a refused change again, with another answer where the same one can't work. */
+  retryEdit: call<(accountId: string, id: string, answer?: ManageAnswer) => Promise<ManageReply>>(),
+  /** Forgets a refused change. */
+  discardEdit: call<(accountId: string, id: string) => Promise<TakeBackReply>>(),
+  /** The window heard that the computer is back online, which main isn't told. */
+  online: call<() => Promise<void>>(),
   /** Every status change (channel `sync:status`), in the order main sent them. */
   onStatus: event<AccountSyncStatus>()
 })

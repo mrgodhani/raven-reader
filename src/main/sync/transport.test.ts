@@ -1,10 +1,12 @@
 // @vitest-environment node
 import type { LookupAddress } from 'node:dns'
+import { createServer, type AddressInfo, type Socket } from 'node:net'
 import { inspect } from 'node:util'
 import { MockAgent, errors } from 'undici'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   DEFAULT_RETRY_AFTER_MS,
+  SUBSCRIBE_TIMEOUT_MS,
   SYNC_MAX_BODY_BYTES,
   SYNC_TIMEOUT_MS
 } from '../../shared/sync/types'
@@ -566,6 +568,102 @@ describe('sync transport: status mapping', () => {
   })
 })
 
+describe('sync transport: statuses an adapter asks for', () => {
+  const strategy = () => {
+    const s = {
+      renewals: 0,
+      apply(headers: Record<string, string>) {
+        headers.authorization = AUTH_VALUE
+      },
+      async onUnauthorized() {
+        s.renewals++
+        return true
+      }
+    }
+    return s
+  }
+  const remove = (answers: SyncRequest['answers']): SyncRequest => ({
+    method: 'DELETE',
+    path: '/x',
+    answers
+  })
+
+  it.each([400, 404, 409, 422, 429, 500, 503])(
+    'gives back a listed %i with its body',
+    async (status) => {
+      agent
+        .get(ORIGIN)
+        .intercept({ path: '/x', method: 'DELETE' })
+        .reply(status, { error: 'why' }, JSON_TYPE)
+      const res = await make().request(remove([status]))
+      expect(res).toMatchObject({ status, body: { error: 'why' }, notModified: false })
+    }
+  )
+
+  it('a listed 403 neither signs out nor renews the session', async () => {
+    agent.get(ORIGIN).intercept({ path: '/x', method: 'DELETE' }).reply(403, 'not yours')
+    const auth = strategy()
+    const res = await make({ auth }).request(remove([403]))
+    expect(res).toMatchObject({ status: 403, body: 'not yours' })
+    expect(auth.renewals).toBe(0)
+  })
+
+  it('a 403 that is not listed is still a sign-in failure', async () => {
+    agent.get(ORIGIN).intercept({ path: '/x', method: 'DELETE' }).reply(403, 'no').times(2)
+    const auth = strategy()
+    expect(codeOf(await caught(make({ auth }).request(remove([404]))))).toEqual({
+      code: 'sync-auth'
+    })
+    expect(auth.renewals).toBe(1)
+  })
+
+  it('401 can’t be listed: the request is refused before it is sent', async () => {
+    expect(codeOf(await caught(make().request(remove([401]))))).toEqual({ code: 'check-failed' })
+  })
+
+  it('a listed redirect comes back with its headers and is not followed', async () => {
+    agent
+      .get(ORIGIN)
+      .intercept({ path: '/x', method: 'POST' })
+      .reply(302, '', { headers: { location: `${ORIGIN}/elsewhere` } })
+    const res = await make().request({ method: 'POST', path: '/x', json: {}, answers: [302] })
+    expect(res).toMatchObject({
+      status: 302,
+      body: null,
+      headers: { location: `${ORIGIN}/elsewhere` }
+    })
+    // Following it would ask for /elsewhere, which nothing here answers.
+    expect(agent.pendingInterceptors()).toEqual([])
+  })
+
+  it('a redirect that is not listed is still an error', async () => {
+    agent
+      .get(ORIGIN)
+      .intercept({ path: '/x', method: 'DELETE' })
+      .reply(302, '', { headers: { location: `${ORIGIN}/elsewhere` } })
+    expect(codeOf(await caught(make().request(remove([404]))))).toEqual({
+      code: 'http',
+      status: 302
+    })
+  })
+
+  it('a listed answer keeps its status when its JSON can’t be read', async () => {
+    agent
+      .get(ORIGIN)
+      .intercept({ path: '/x', method: 'DELETE' })
+      .reply(500, '<h1>Oops</h1>', JSON_TYPE)
+    expect(await make().request(remove([500]))).toMatchObject({ status: 500, body: null })
+  })
+
+  it('caps the body of a listed answer', async () => {
+    agent
+      .get(ORIGIN)
+      .intercept({ path: '/x', method: 'DELETE' })
+      .reply(500, 'x', { headers: { 'content-length': String(SYNC_MAX_BODY_BYTES + 1) } })
+    expect(codeOf(await caught(make().request(remove([500]))))).toEqual({ code: 'too-large' })
+  })
+})
+
 describe('sync transport: failures and limits', () => {
   it('maps a connection failure to network, with nothing of the underlying error', async () => {
     agent
@@ -597,6 +695,22 @@ describe('sync transport: failures and limits', () => {
     const e = await result
     expect(codeOf(e)).toEqual({ code: 'timeout' })
     expectNoSecret(e)
+  })
+
+  it('gives one request a longer limit when it asks for one', async () => {
+    vi.useFakeTimers()
+    const slow = (delay: number): void => {
+      agent.get(ORIGIN).intercept({ path: '/x', method: 'GET' }).reply(200, {}).delay(delay)
+    }
+    slow(SYNC_TIMEOUT_MS + 5_000)
+    const kept = make().request(get('/x', { timeoutMs: SUBSCRIBE_TIMEOUT_MS }))
+    await vi.advanceTimersByTimeAsync(SYNC_TIMEOUT_MS + 5_001)
+    expect((await kept).status).toBe(200)
+
+    slow(SUBSCRIBE_TIMEOUT_MS + 5_000)
+    const lost = caught(make().request(get('/x', { timeoutMs: SUBSCRIBE_TIMEOUT_MS })))
+    await vi.advanceTimersByTimeAsync(SUBSCRIBE_TIMEOUT_MS + 1)
+    expect(codeOf(await lost)).toEqual({ code: 'timeout' })
   })
 
   it('honours the caller’s abort signal, mid-request and before it starts', async () => {
@@ -643,6 +757,83 @@ describe('sync transport: failures and limits', () => {
       })
     const res = await make().request(get('/edge'))
     expect((res.body as string).length).toBe(SYNC_MAX_BODY_BYTES)
+  })
+})
+
+describe('sync transport: whether a failed request reached the service', () => {
+  const isUnsent = async (promise: Promise<unknown>): Promise<boolean> => {
+    const error = await caught(promise)
+    expect(error).toBeInstanceOf(SyncHttpError)
+    return (error as SyncHttpError).unsent
+  }
+  /** A real server that takes a request and then does `answer` with its socket. */
+  async function silentServer(answer: (socket: Socket) => void) {
+    const server = createServer((socket) => {
+      socket.on('error', () => {})
+      socket.once('data', () => answer(socket))
+    })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const { port } = server.address() as AddressInfo
+    const http = make({
+      origin: `http://127.0.0.1:${port}`,
+      requireHttps: false,
+      allowPrivateHost: '127.0.0.1',
+      dispatcher: undefined
+    })
+    return { http, close: () => server.close() }
+  }
+
+  it('says so when no connection was made', async () => {
+    agent
+      .get(ORIGIN)
+      .intercept({ path: '/x', method: 'POST' })
+      .replyWithError(Object.assign(new Error('no route'), { code: 'ENETUNREACH' }))
+    expect(await isUnsent(make().request({ method: 'POST', path: '/x', json: {} }))).toBe(true)
+
+    const port = await closedPort()
+    const refused = make({
+      origin: `http://127.0.0.1:${port}`,
+      requireHttps: false,
+      allowPrivateHost: '127.0.0.1',
+      dispatcher: undefined
+    })
+    expect(await isUnsent(refused.request(get('/x')))).toBe(true)
+  })
+
+  it('doesn’t when the connection drops or goes quiet after the request went out', async () => {
+    const dropping = await silentServer((socket) => socket.destroy())
+    expect(await isUnsent(dropping.http.request({ method: 'POST', path: '/x', json: {} }))).toBe(
+      false
+    )
+    dropping.close()
+    const open: Socket[] = []
+    const quiet = await silentServer((socket) => open.push(socket))
+    const slow = quiet.http.request({ method: 'POST', path: '/x', json: {}, timeoutMs: 100 })
+    expect(await isUnsent(slow)).toBe(false)
+    open.forEach((socket) => socket.destroy())
+    quiet.close()
+  })
+
+  it('doesn’t when the service answered, whatever it said', async () => {
+    for (const status of [403, 404, 429, 500]) {
+      agent.get(ORIGIN).intercept({ path: '/x', method: 'GET' }).reply(status, '')
+      expect(await isUnsent(make().request(get('/x'))), String(status)).toBe(false)
+    }
+  })
+
+  it('says so when signing in failed first, or again after a refusal', async () => {
+    const offline = new SyncHttpError({ code: 'network' })
+    const auth = (at: 'apply' | 'renew'): AuthStrategy => ({
+      apply: () => {
+        if (at === 'apply') throw offline
+      },
+      onUnauthorized: async () => {
+        throw offline
+      }
+    })
+    expect(await isUnsent(make({ auth: auth('apply') }).request(get('/x')))).toBe(true)
+    agent.get(ORIGIN).intercept({ path: '/x', method: 'GET' }).reply(401, '')
+    expect(await isUnsent(make({ auth: auth('renew') }).request(get('/x')))).toBe(true)
   })
 })
 

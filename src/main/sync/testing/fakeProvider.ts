@@ -20,8 +20,10 @@ import {
   type RemoteState,
   type StateChange
 } from '../../../shared/sync/types'
+import type { RemoteEdit, RemoteEditResult } from '../../../shared/sync/edits/types'
+import type { ManageRules } from '../../../shared/sync/services'
 import type { InjectedFailure, ProviderHarness } from '../providerContract'
-import type { SyncContext, SyncHttp, SyncProvider } from '../protocols/types'
+import type { RemoteStructure, SyncContext, SyncHttp, SyncProvider } from '../protocols/types'
 import { SyncHttpError } from '../transport'
 import type { MockAccount, MockEntry } from './mockAccount'
 
@@ -43,11 +45,22 @@ export interface FakeProviderOptions {
   maxPushBatch?: number
   /** Default 25 in snapshot mode, 0 in delta mode. A larger request throws a plain Error. */
   maxFetchByIds?: number
+  /** The service it stands in for lets its feeds and folders be changed, by these rules. */
+  manage?: ManageRules
+  /** Has `feedEntries`, as a service that lists only a few of a new feed's entries needs. */
+  feedEntries?: boolean
+}
+
+/** What goes wrong with one edit. `applied`: the service made the change all the same. */
+export interface EditFault {
+  /** `offline` never reaches the service; `lost` gets no answer; the rest are its answers. */
+  kind: 'offline' | 'lost' | 'rate-limit' | 'server' | 'auth'
+  applied?: boolean
 }
 
 export interface FakeRequest {
   method: 'FAKE'
-  /** `/verify`, `/structure`, `/entries`, `/entriesByIds`, `/state` or `/push`. */
+  /** `/verify`, `/structure`, `/entries`, `/feedEntries`, `/entriesByIds`, `/state`, `/push` or `/edit`. */
   path: string
 }
 
@@ -57,6 +70,12 @@ export interface FakeProvider extends SyncProvider {
   /** Starts a new session (see the header comment). */
   renew(): void
   readonly requests: readonly FakeRequest[]
+  /** Every change it was asked to make, in order. */
+  readonly edits: readonly RemoteEdit[]
+  /** One entry per coming edit: what goes wrong with it, or null. */
+  breakEdits(...faults: Array<EditFault | null>): void
+  /** Runs while each request is out, before the service sees it. `signal` is the sync's. */
+  during: ((path: string, signal: AbortSignal) => void | Promise<void>) | null
 }
 
 /** The validators key the fake keeps its structure tag under. */
@@ -95,6 +114,95 @@ function failureError(failure: InjectedFailure): SyncHttpError {
   }
 }
 
+function faultError({ kind }: EditFault): SyncHttpError {
+  switch (kind) {
+    case 'offline':
+      return new SyncHttpError({ code: 'network' }, undefined, true)
+    case 'lost':
+      return new SyncHttpError({ code: 'timeout' })
+    default:
+      return failureError({ kind })
+  }
+}
+
+const DONE: RemoteEditResult = { kind: 'done' }
+const GONE: RemoteEditResult = { kind: 'gone' }
+const refused = (
+  code: Extract<RemoteEditResult, { kind: 'refused' }>['code']
+): RemoteEditResult => ({
+  kind: 'refused',
+  code
+})
+
+/** Makes one change on the account, by what the service allows. */
+function applyEdit(account: MockAccount, rules: ManageRules, edit: RemoteEdit): RemoteEditResult {
+  const folders = account.folderList()
+  /** The name of a folder it has, by the id or name it goes by; null when it has no such folder. */
+  const known = (folder: { remote?: string; name: string }): string | null => {
+    const found = folders.find((f) =>
+      rules.emptyFolders ? f.remoteId === folder.remote : f.name === (folder.remote ?? folder.name)
+    )
+    return found?.name ?? null
+  }
+  const place = (
+    remoteId: string,
+    { title, folder }: Pick<Extract<RemoteEdit, { kind: 'edit-feed' }>, 'title' | 'folder'>
+  ): RemoteEditResult => {
+    if (folder) {
+      const name = known(folder)
+      if (name === null && rules.emptyFolders) return refused('sync-folder-kept')
+      account.setFeedFolders(remoteId, [name ?? folder.name])
+    } else if (folder === null) account.setFeedFolders(remoteId, [])
+    if (title !== undefined) account.renameFeed(remoteId, title)
+    return DONE
+  }
+
+  switch (edit.kind) {
+    case 'subscribe': {
+      if (account.unreadable.has(edit.url)) return refused('sync-feed-refused')
+      const feedUrl = account.redirects.get(edit.url) ?? edit.url
+      const listed = account.feedList().find((f) => f.feedUrl === feedUrl)
+      const { remoteId } = listed ?? account.addFeed({ feedUrl })
+      const placed = place(remoteId, edit)
+      return placed.kind === 'refused' ? { ...placed, partly: true } : { kind: 'done', remoteId }
+    }
+    case 'unsubscribe':
+      return account.removeFeed(edit.remoteId) ? DONE : GONE
+    case 'edit-feed': {
+      const feed = account.feeds.get(edit.remoteId)
+      if (!feed) return GONE
+      const target = edit.folder ? edit.folder.name : null
+      const isElsewhere = feed.folderNames.some((n) => n !== target && !edit.leaves.includes(n))
+      if (edit.folder !== undefined && !rules.emptyFolders && rules.unfiled && isElsewhere)
+        return refused('sync-folders-changed')
+      return place(edit.remoteId, edit)
+    }
+    case 'create-folder':
+      if (folders.some((f) => f.name === edit.name)) return refused('sync-folder-exists')
+      return { kind: 'done', remoteId: account.addFolder(edit.name).remoteId }
+    case 'rename-folder': {
+      const from = known(edit.folder)
+      if (from === null) return GONE
+      if (from !== edit.name && folders.some((f) => f.name === edit.name))
+        return refused('sync-folder-exists')
+      account.renameFolder(from, edit.name)
+      return DONE
+    }
+    case 'delete-folder': {
+      const name = known(edit.folder)
+      if (name === null) return GONE
+      const inside = account.feedList().filter((f) => f.folderNames.includes(name))
+      const to = edit.to ? known(edit.to) : null
+      if (inside.length > 0 && rules.emptyFolders) {
+        if (to === null) return refused('sync-folder-kept')
+        for (const feed of inside) account.setFeedFolders(feed.remoteId, [to])
+      }
+      account.removeFolder(name)
+      return DONE
+    }
+  }
+}
+
 export function createFakeProvider(
   account: MockAccount,
   options: FakeProviderOptions
@@ -112,14 +220,25 @@ export function createFakeProvider(
   })
   const requests: FakeRequest[] = []
   const failures: Array<{ failure: InjectedFailure; left: number }> = []
+  const edits: RemoteEdit[] = []
+  const editFaults: Array<EditFault | null> = []
+  const { manage } = options
+  if (manage?.emptyFolders) account.keepsFolders = true
   let sessionUsed = 0
   let expired = false
   let renewalsLeft = options.renewals ?? 0
 
   /** One request: abort, log, session, then any injected failure. */
-  function request(ctx: SyncContext, path: string): void {
-    if (ctx.signal.aborted) throw new DOMException('Aborted', 'AbortError')
+  async function request(ctx: SyncContext, path: string): Promise<void> {
+    const checkAbort = (): void => {
+      if (ctx.signal.aborted) throw new DOMException('Aborted', 'AbortError')
+    }
+    checkAbort()
     requests.push({ method: 'FAKE', path })
+    if (provider.during) {
+      await provider.during(path, ctx.signal)
+      checkAbort()
+    }
     const limit = options.sessionExpiresAfter
     if (limit !== undefined) {
       if (!expired && sessionUsed >= limit) {
@@ -179,6 +298,12 @@ export function createFakeProvider(
     get requests() {
       return requests
     },
+    edits,
+    during: null,
+
+    breakEdits(...faults) {
+      editFaults.push(...faults)
+    },
 
     inject(failure) {
       failures.push({ failure, left: Math.max(1, failure.times ?? 1) })
@@ -190,16 +315,18 @@ export function createFakeProvider(
     },
 
     async verify(ctx) {
-      request(ctx, '/verify')
+      await request(ctx, '/verify')
     },
 
     async structure(ctx) {
-      request(ctx, '/structure')
+      await request(ctx, '/structure')
       const tag = account.structureTag()
       if (ctx.validators[FAKE_STRUCTURE_KEY] === tag) return 'not-modified'
       const feeds = account.feedList().map(toFeed)
       ctx.validators[FAKE_STRUCTURE_KEY] = tag
-      return { feeds }
+      const structure: RemoteStructure = { feeds }
+      if (manage?.emptyFolders) structure.folders = account.folderList()
+      return structure
     },
 
     async *entries(ctx, cursor, from) {
@@ -208,7 +335,7 @@ export function createFakeProvider(
         throw new Error('fake provider: bad cursor')
       const fromMs = from.getTime()
       for (;;) {
-        request(ctx, '/entries')
+        await request(ctx, '/entries')
         const page = account
           .entryList()
           .filter((e) => (after === null ? Date.parse(e.createdAt) >= fromMs : e.created > after))
@@ -225,7 +352,7 @@ export function createFakeProvider(
       if (capabilities.maxFetchByIds > 0 && remoteIds.length > capabilities.maxFetchByIds) {
         throw new Error(`fake provider: entriesByIds over ${capabilities.maxFetchByIds} ids`)
       }
-      request(ctx, '/entriesByIds')
+      await request(ctx, '/entriesByIds')
       const out: RemoteEntry[] = []
       for (const id of new Set(remoteIds)) {
         const entry = account.entries.get(id)
@@ -235,7 +362,7 @@ export function createFakeProvider(
     },
 
     async state(ctx, token): Promise<RemoteState> {
-      request(ctx, '/state')
+      await request(ctx, '/state')
       if (stateMode === 'snapshot') {
         return {
           kind: 'snapshot',
@@ -269,7 +396,7 @@ export function createFakeProvider(
       if (changes.length > capabilities.maxPushBatch) {
         throw new Error(`fake provider: push over ${capabilities.maxPushBatch} changes`)
       }
-      request(ctx, '/push')
+      await request(ctx, '/push')
       const accepted = new Set<string>()
       const gone = new Set<string>()
       for (const change of changes) {
@@ -286,6 +413,28 @@ export function createFakeProvider(
         accepted.add(change.remoteId)
       }
       return { accepted: [...accepted], gone: [...gone] }
+    }
+  }
+  if (manage) {
+    provider.edit = async (ctx, change) => {
+      edits.push(structuredClone(change))
+      await request(ctx, '/edit')
+      const fault = editFaults.shift()
+      if (fault && !fault.applied) throw faultError(fault)
+      const result = applyEdit(account, manage, change)
+      if (fault) throw faultError(fault)
+      return result
+    }
+  }
+  if (options.feedEntries) {
+    provider.feedEntries = async function* (ctx, remoteFeedId, from) {
+      const all = account
+        .entryList()
+        .filter((e) => e.remoteFeedId === remoteFeedId && Date.parse(e.createdAt) >= from.getTime())
+      for (let at = 0; at === 0 || at < all.length; at += pageSize) {
+        await request(ctx, '/feedEntries')
+        yield all.slice(at, at + pageSize).map(toEntry)
+      }
     }
   }
   return provider
@@ -316,6 +465,7 @@ export function fakeHarness(
     requestLog: () => provider.requests,
     supportsNotModified: true,
     ids: 'opaque',
-    pageSize: options.pageSize ?? 20
+    pageSize: options.pageSize ?? 20,
+    ...(options.manage && { manage: options.manage })
   }
 }

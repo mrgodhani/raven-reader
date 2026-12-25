@@ -6,6 +6,7 @@
 // are tested in plain Node.
 import type { CodedError } from '../../shared/errors'
 import type { SecretResult } from '../../shared/types'
+import type { ManagedEdit, ManageReply, TakeBackReply } from '../../shared/sync/manage'
 import { serviceOf } from '../../shared/sync/services'
 import {
   parseVerifyInput,
@@ -14,6 +15,8 @@ import {
 } from '../../shared/sync/types'
 import { accountSecretScope, type SecretBinding } from '../secretBinding'
 import { isAccountId, userServerUrlFor } from './accounts'
+import { parseAnswer, parseChanges, parseEditId } from './editInput'
+import type { EditManager } from './manage'
 import type { SyncService as SyncEngineService } from './service'
 
 const MAX_USERNAME = 500
@@ -32,6 +35,8 @@ export interface SyncHandlerDeps {
    * tells the service. A refusal throws and changes nothing.
    */
   setAccounts(value: unknown): void
+  /** Changes to feeds and folders; null when nothing can be saved this session. */
+  edits: EditManager | null
   /** False when the OS keychain would keep the secret as plain text; then nothing is saved. */
   keychainUsable?: () => boolean
 }
@@ -45,6 +50,12 @@ export interface SyncHandlers {
   syncNow(accountId: unknown): Promise<void>
   status(): Promise<AccountSyncStatus[]>
   setAccounts(refs: unknown): Promise<void>
+  edit(accountId: unknown, changes: unknown): Promise<ManageReply>
+  edits(accountId: unknown): Promise<ManagedEdit[]>
+  undoEdit(accountId: unknown, id: unknown): Promise<TakeBackReply>
+  retryEdit(accountId: unknown, id: unknown, answer?: unknown): Promise<ManageReply>
+  discardEdit(accountId: unknown, id: unknown): Promise<TakeBackReply>
+  online(): Promise<void>
 }
 
 const failed = (error: CodedError): VerifyReply => ({ ok: false, error })
@@ -58,11 +69,20 @@ const plainStatus = (s: AccountSyncStatus): AccountSyncStatus => ({
   phase: s.phase,
   lastSyncAt: s.lastSyncAt,
   error: s.error === null ? null : plainError(s.error),
-  pending: s.pending
+  pending: s.pending,
+  waitingEdits: s.waitingEdits,
+  refusedEdits: s.refusedEdits
 })
 
 export function createSyncHandlers(deps: SyncHandlerDeps): SyncHandlers {
   const { service, secrets } = deps
+
+  /** An account main knows. Whether it can be changed is for the manager. */
+  function knownAccount(value: unknown): string {
+    const account = deps.accounts().find((a) => a.id === value)
+    if (!account) throw new Error('Invalid account')
+    return account.id
+  }
 
   /** Writes `account.<id>`. A refusal from the store means the keychain can't keep it. */
   async function store(ref: SyncAccountRef, secret: string): Promise<VerifyReply> {
@@ -142,6 +162,42 @@ export function createSyncHandlers(deps: SyncHandlerDeps): SyncHandlers {
       // The rule lives in `accountsSlice.parse`: not a list is a broken call, not "no accounts",
       // and refusing it keeps every account syncing.
       deps.setAccounts(refs)
+    },
+
+    // `edit` and `retryEdit` save before they first wait: the window reads the library right after.
+    async edit(accountId, raw) {
+      const id = knownAccount(accountId)
+      const changes = parseChanges(id, raw)
+      return deps.edits?.edit(id, changes) ?? { kind: 'failed', why: 'save-failed' }
+    },
+
+    async edits(accountId) {
+      return deps.edits?.list(knownAccount(accountId)) ?? []
+    },
+
+    async undoEdit(accountId, editId) {
+      const id = knownAccount(accountId)
+      return deps.edits?.undo(id, parseEditId(editId)) ?? { ok: false, why: 'save-failed' }
+    },
+
+    async retryEdit(accountId, editId, raw) {
+      const id = knownAccount(accountId)
+      const answer = parseAnswer(id, raw)
+      return (
+        deps.edits?.retry(id, parseEditId(editId), answer) ?? {
+          kind: 'failed',
+          why: 'save-failed'
+        }
+      )
+    },
+
+    async discardEdit(accountId, editId) {
+      const id = knownAccount(accountId)
+      return deps.edits?.discard(id, parseEditId(editId)) ?? { ok: false, why: 'save-failed' }
+    },
+
+    async online() {
+      service.cameOnline()
     }
   }
 }

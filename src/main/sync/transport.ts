@@ -23,10 +23,16 @@ import type { SyncHttp, SyncRequest, SyncResponse } from './protocols/types'
 export class SyncHttpError extends Error {
   readonly error: CodedError
   readonly retryAfterMs?: number
-  constructor(error: CodedError, retryAfterMs?: number) {
+  /**
+   * The request certainly never reached the service: no connection was made, or signing in for it
+   * failed. When false, a change it carried may have been made, unless the code says otherwise.
+   */
+  readonly unsent: boolean
+  constructor(error: CodedError, retryAfterMs?: number, unsent = false) {
     super(error.code)
     this.name = 'SyncHttpError'
     this.error = error
+    this.unsent = unsent
     if (retryAfterMs !== undefined) this.retryAfterMs = retryAfterMs
   }
 }
@@ -253,12 +259,25 @@ function parseBody(bytes: Uint8Array, contentType: string): unknown {
   }
 }
 
+const isSuccess = (status: number): boolean => status >= 200 && status < 300
+
+/** `dispatcher`, calling `onStart` when the request goes out on a connection it has made. */
+const watchStart = (dispatcher: Dispatcher, onStart: () => void): Dispatcher =>
+  dispatcher.compose((dispatch) => (options, handler) => {
+    const start = handler.onRequestStart
+    handler.onRequestStart = (...args) => {
+      onStart()
+      start?.apply(handler, args)
+    }
+    return dispatch(options, handler)
+  })
+
 type BodyStream = AsyncIterable<Uint8Array> & { destroy(): unknown }
 
 interface Answer {
   status: number
   headers: Record<string, string>
-  /** Read only for a 2xx. */
+  /** Read only for a 2xx or a status the request asked for. */
   bytes: Uint8Array | null
 }
 
@@ -274,17 +293,18 @@ export function createSyncTransport(options: SyncTransportOptions): SyncHttp {
    */
   async function exchange(
     url: URL,
-    method: SyncRequest['method'],
+    { method, timeoutMs = SYNC_TIMEOUT_MS, answers = [] }: SyncRequest,
     headers: Record<string, string>,
     body: string | undefined
   ): Promise<Answer> {
+    let started = false
     if (caller?.aborted) throw abortError()
     // The lease chooses the connection: a test's dispatcher, the account's own server (always
     // direct), or whatever the reader's proxy choice says. It never falls back to direct.
     const lease = openLease(
       url,
       { privateHost: allowedHost, connectMs: SYNC_TIMEOUT_MS },
-      { deadlineMs: SYNC_TIMEOUT_MS, caller, dispatcher: options.dispatcher }
+      { deadlineMs: timeoutMs, caller, dispatcher: options.dispatcher }
     )
     let stream: BodyStream | undefined
     try {
@@ -293,12 +313,12 @@ export function createSyncTransport(options: SyncTransportOptions): SyncHttp {
         method,
         headers,
         body,
-        dispatcher,
+        dispatcher: watchStart(dispatcher, () => (started = true)),
         // The body is read in full below, before the lease is released, so its signal covers it.
         signal: lease.signal,
         // undici's request() follows no redirects, so a 3xx comes back as a status.
-        headersTimeout: SYNC_TIMEOUT_MS,
-        bodyTimeout: SYNC_TIMEOUT_MS
+        headersTimeout: timeoutMs,
+        bodyTimeout: timeoutMs
       })
       stream = res.body as unknown as BodyStream
       // Discarding an unread body (any non-2xx answer) makes undici emit an AbortError on it; with
@@ -309,7 +329,7 @@ export function createSyncTransport(options: SyncTransportOptions): SyncHttp {
         headers: plainHeaders(res.headers),
         bytes: null
       }
-      if (answer.status >= 200 && answer.status < 300) {
+      if (isSuccess(answer.status) || answers.includes(answer.status)) {
         answer.bytes = await readCapped(stream, SYNC_MAX_BODY_BYTES, 'fail', {
           declaredLength: answer.headers['content-length']
         })
@@ -320,7 +340,7 @@ export function createSyncTransport(options: SyncTransportOptions): SyncHttp {
       if (code === 'caller-abort') throw abortError()
       if (error instanceof SyncHttpError) throw error
       // Only the code: nothing of the error from below rides along.
-      throw fail({ code })
+      throw new SyncHttpError({ code }, undefined, !started)
     } finally {
       lease.release()
       try {
@@ -331,18 +351,23 @@ export function createSyncTransport(options: SyncTransportOptions): SyncHttp {
     }
   }
 
-  /** Maps a status that isn't success; returns the 304 or 2xx answer unchanged. */
-  function answerOf(answer: Answer): SyncResponse {
+  /** Maps a status that isn't success; returns a 304, a 2xx or a listed answer unchanged. */
+  function answerOf(answer: Answer, listed: readonly number[] = []): SyncResponse {
     const { status } = answer
     if (status === 304) return { status, headers: answer.headers, body: null, notModified: true }
-    if (status >= 200 && status < 300) {
-      const type = answer.headers['content-type'] ?? ''
-      return {
-        status,
-        headers: answer.headers,
-        body: parseBody(answer.bytes ?? new Uint8Array(), type),
-        notModified: false
+    const bodyOf = (): unknown =>
+      parseBody(answer.bytes ?? new Uint8Array(), answer.headers['content-type'] ?? '')
+    if (isSuccess(status)) {
+      return { status, headers: answer.headers, body: bodyOf(), notModified: false }
+    }
+    if (listed.includes(status)) {
+      let body: unknown = null
+      try {
+        body = bodyOf()
+      } catch {
+        // An error page sent as JSON: the status is the answer.
       }
+      return { status, headers: answer.headers, body, notModified: false }
     }
     if (status === 401 || status === 403) throw fail({ code: 'sync-auth' })
     if (status === 429) {
@@ -368,7 +393,7 @@ export function createSyncTransport(options: SyncTransportOptions): SyncHttp {
     const url = target(req)
     const prepared = prepare({ ...req, writeToken: undefined })
     if (!prepared) throw fail({ code: 'check-failed' })
-    return answerOf(await exchange(url, req.method, prepared.headers, prepared.body))
+    return answerOf(await exchange(url, req, prepared.headers, prepared.body), req.answers)
   }
 
   const auth: AuthStrategy = typeof options.auth === 'function' ? options.auth(send) : options.auth
@@ -412,23 +437,36 @@ export function createSyncTransport(options: SyncTransportOptions): SyncHttp {
     return { ...req, form: { ...(req.form ?? {}), ...fields } }
   }
 
+  /** A failure to sign in means the request it was for never went out. */
+  async function signingIn<T>(step: Promise<T>): Promise<T> {
+    try {
+      return await step
+    } catch (error) {
+      if (!(error instanceof SyncHttpError)) throw error
+      throw new SyncHttpError(error.error, error.retryAfterMs, true)
+    }
+  }
+
   const http: SyncHttp = {
     async request(req: SyncRequest): Promise<SyncResponse> {
       const url = target(req)
       if (!prepare({ ...req, writeToken: undefined })) throw fail({ code: 'check-failed' })
       if (req.writeToken && req.json !== undefined) throw fail({ code: 'check-failed' })
+      if (req.answers?.includes(401)) throw fail({ code: 'check-failed' })
 
       let renewed = false
       for (;;) {
-        const prepared = prepare(await withWriteFields(req))
+        const prepared = prepare(await signingIn(withWriteFields(req)))
         if (!prepared) throw fail({ code: 'check-failed' })
-        const headers = await credentials(prepared.headers)
-        const answer = await exchange(url, req.method, headers, prepared.body)
-        if ((answer.status === 401 || answer.status === 403) && !renewed) {
+        const headers = await signingIn(credentials(prepared.headers))
+        const answer = await exchange(url, req, headers, prepared.body)
+        const { status } = answer
+        const isRefused = status === 401 || (status === 403 && !req.answers?.includes(403))
+        if (isRefused && !renewed) {
           renewed = true
-          if (await renew()) continue
+          if (await signingIn(renew())) continue
         }
-        return answerOf(answer)
+        return answerOf(answer, req.answers)
       }
     }
   }

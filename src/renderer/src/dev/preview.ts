@@ -389,6 +389,8 @@ export function previewSyncStatuses(
     lastSyncAt: ago,
     error: null,
     pending: 0,
+    waitingEdits: 0,
+    refusedEdits: 0,
     ...extra
   })
   switch (state) {
@@ -431,6 +433,12 @@ export function previewSyncBridge(statuses: AccountSyncStatus[]): RavenApi['sync
     syncNow: async () => undefined,
     status: async () => statuses.map((s) => ({ ...s })),
     setAccounts: async () => undefined,
+    edit: async () => ({ kind: 'failed', why: 'needs-desktop' }),
+    edits: async () => [],
+    undoEdit: async () => ({ ok: false, why: 'needs-desktop' }),
+    retryEdit: async () => ({ kind: 'failed', why: 'needs-desktop' }),
+    discardEdit: async () => ({ ok: false, why: 'needs-desktop' }),
+    online: async () => undefined,
     onStatus: (listener) => {
       for (const s of statuses) listener({ ...s })
       return () => undefined

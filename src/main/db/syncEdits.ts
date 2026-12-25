@@ -2,7 +2,13 @@
 // Their rules are pure (src/shared/sync/edits/); this module stores what those return and keeps the
 // account's feeds and folders equal to the list with the waiting changes applied.
 import { asc, eq } from 'drizzle-orm'
-import { parseEdit, parseList, type Edit, type ServiceList } from '../../shared/sync/edits/types'
+import {
+  parseEdit,
+  parseList,
+  type Edit,
+  type FolderCheck,
+  type ServiceList
+} from '../../shared/sync/edits/types'
 import { viewOf, type QueueView } from '../../shared/sync/edits/view'
 import type { ManageRules } from '../../shared/sync/services'
 import { structureChange } from '../../shared/sync/structure'
@@ -18,12 +24,6 @@ export interface StoredQueue {
   /** Null when no list was ever stored, which is never the same as an empty one. */
   list: ServiceList | null
   edits: Edit[]
-}
-
-/** A folder rename that still has to be checked on the service, by the folder's two names. */
-export interface FolderCheck {
-  from: string
-  to: string
 }
 
 /** Parses stored JSON, or logs that it couldn't be read: what it holds is the reader's own. */
