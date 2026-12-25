@@ -253,6 +253,10 @@ export function settleAnswer(state: QueueState, id: string, answer: EditAnswer):
         break
       }
       unsend()
+      // Known by its name, the folder can be made again by the changes that put feeds in it. They
+      // go by the name the reader gave it, which another app may have given it already (rule 8).
+      if (edit.subject === 'folder' && edit.wish.kind === 'name' && !draft.rules.emptyFolders)
+        draft.renameRef(edit.ref, listedFolder(edit.wish.name))
       if (edit.wish.kind === 'edit' || edit.wish.kind === 'name') draft.drop(edit)
       break
     case 'refused':
