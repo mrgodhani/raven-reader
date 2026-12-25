@@ -1,11 +1,17 @@
 // What crosses the bridge when the reader manages a sync account's feeds and folders
 // (SPEC-sync-manage-feeds). Feeds and folders go by Raven's own ids; main finds what they are on the
-// service. Types only: main checks and rebuilds each of these (src/main/sync/editInput.ts).
+// service. Main checks and rebuilds each of these (src/main/sync/editInput.ts).
 import type { ErrorCode } from '../errors'
 import type { WishProblem } from './edits/wishes'
 
 /** A folder the account shows, a new one by its name, or none. */
 export type FolderChoice = { id: string } | { name: string } | null
+
+/**
+ * The most changes one call may hold. Main plans them in one go, and nothing else runs there until
+ * it has, so a larger selection is sent in parts.
+ */
+export const MAX_CHANGES = 500
 
 export type ManageChange =
   /** `folder` left out is the service's own choice, where it has one. */
@@ -40,7 +46,7 @@ export type ManageResult =
   | { state: 'refused'; id: string; code: ErrorCode }
   /** The reader took it back before it was sent. */
   | { state: 'undone' }
-  /** The account no longer has the feed that was to be renamed or moved. */
+  /** The account no longer has the feed that was to be renamed or moved, or the folder renamed. */
   | { state: 'gone' }
 
 /** Why nothing was saved. */

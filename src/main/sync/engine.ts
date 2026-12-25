@@ -397,42 +397,52 @@ export function createSyncEngine({ db, now = () => new Date() }: SyncEngineDeps)
 
         // 1. Push: every queued change, oldest first, in batches the service accepts. Rows
         // queued while this runs are picked up by a later batch; a row already sent this time
-        // isn't sent again, even if settling kept it.
-        step = 'push'
-        const handled = new Set<string>()
+        // isn't sent again, even if settling kept it. An unsubscribe has it run once more, and
+        // then only a row whose value has changed since is.
+        const handled = new Map<string, boolean>()
+        const keyOf = (r: { articleId: string; field: string }): string =>
+          `${r.articleId}|${r.field}`
         const batchSize = Math.max(1, capabilities.maxPushBatch)
-        for (;;) {
-          checkSignal(signal)
-          const rows = pendingChanges(db, accountId, handled.size + batchSize)
-            .filter((r) => !handled.has(`${r.articleId}|${r.field}`))
-            .slice(0, batchSize)
-          if (rows.length === 0) break
-          const sent: Parameters<typeof settlePush>[2] = []
-          const unpushable: string[] = []
-          for (const r of rows) {
-            handled.add(`${r.articleId}|${r.field}`)
-            const parsed = remoteIdOf(r.articleId)
-            if (!parsed || parsed.accountId !== accountId || parsed.kind !== 'a') {
-              unpushable.push(r.articleId)
-              continue
+        const push = async (): Promise<boolean> => {
+          let hasSent = false
+          const inThisRun = new Set<string>()
+          for (;;) {
+            checkSignal(signal)
+            const rows = pendingChanges(db, accountId, handled.size + batchSize)
+              .filter((r) => !inThisRun.has(keyOf(r)) && handled.get(keyOf(r)) !== r.value)
+              .slice(0, batchSize)
+            if (rows.length === 0) return hasSent
+            const sent: Parameters<typeof settlePush>[2] = []
+            const unpushable: string[] = []
+            for (const r of rows) {
+              inThisRun.add(keyOf(r))
+              handled.set(keyOf(r), r.value)
+              const parsed = remoteIdOf(r.articleId)
+              if (!parsed || parsed.accountId !== accountId || parsed.kind !== 'a') {
+                unpushable.push(r.articleId)
+                continue
+              }
+              sent.push({
+                articleId: r.articleId,
+                field: r.field,
+                value: r.value,
+                remoteId: parsed.remoteId
+              })
             }
-            sent.push({
-              articleId: r.articleId,
-              field: r.field,
-              value: r.value,
-              remoteId: parsed.remoteId
-            })
+            dropUnpushable(db, accountId, unpushable)
+            if (sent.length === 0) continue
+            const changes: StateChange[] = sent.map((s) => ({
+              remoteId: s.remoteId,
+              field: s.field === 'read' ? 'read' : 'starred',
+              value: s.value
+            }))
+            const result = await provider.push(ctx, changes)
+            hasSent = true
+            settlePush(db, accountId, sent, result, now().toISOString())
           }
-          dropUnpushable(db, accountId, unpushable)
-          if (sent.length === 0) continue
-          const changes: StateChange[] = sent.map((s) => ({
-            remoteId: s.remoteId,
-            field: s.field === 'read' ? 'read' : 'starred',
-            value: s.value
-          }))
-          const result = await provider.push(ctx, changes)
-          settlePush(db, accountId, sent, result, now().toISOString())
         }
+        step = 'push'
+        await push()
 
         // 2. Edit and structure: the reader's waiting feed and folder changes, then the account's
         // feeds and folders, which decide what became of them. The list is saved with the
@@ -448,6 +458,8 @@ export function createSyncEngine({ db, now = () => new Date() }: SyncEngineDeps)
                 ctx,
                 stamp,
                 lost: new Set(),
+                checkFailed: false,
+                push,
                 onChange: () => (changed = true)
               }
             : null

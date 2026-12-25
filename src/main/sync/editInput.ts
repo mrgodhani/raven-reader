@@ -2,10 +2,14 @@
 // Anything else is a broken call, not a reader's mistake, so it throws, and the message never holds
 // what was sent. Whether a name can be used or a feed still exists is for the queue's rules.
 import { remoteIdOf } from '../../shared/sync/ids'
-import type { FolderChoice, ManageAnswer, ManageChange } from '../../shared/sync/manage'
+import {
+  MAX_CHANGES,
+  type FolderChoice,
+  type ManageAnswer,
+  type ManageChange
+} from '../../shared/sync/manage'
 import { isSafeExternalUrl } from '../../shared/url'
 
-const MAX_CHANGES = 10_000
 const MAX_FOLDERS = 1000
 const MAX_TEXT = 1000
 const MAX_URL = 8192

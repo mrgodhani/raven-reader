@@ -6,9 +6,11 @@ import type { ErrorCode } from '../../shared/errors'
 import {
   markSending,
   nextEdit,
+  refuseRename,
   resumeEdits,
   settleAnswer,
-  settleList
+  settleList,
+  TRIES
 } from '../../shared/sync/edits/settle'
 import type { EditAnswer } from '../../shared/sync/edits/settle'
 import {
@@ -18,6 +20,7 @@ import {
   type ServiceList
 } from '../../shared/sync/edits/types'
 import { feedFinder } from '../../shared/sync/edits/view'
+import type { QueueState } from '../../shared/sync/edits/wishes'
 import type { ManageRules } from '../../shared/sync/services'
 import type { Db } from '../db/index'
 import { writeSyncState } from '../db/sync'
@@ -66,6 +69,10 @@ export interface EditSync {
   stamp: string
   /** The rows whose change lost its answer in this sync (see `nextEdit`). */
   lost: Set<string>
+  /** The check of a folder rename failed in this sync. */
+  checkFailed: boolean
+  /** Sends the queued read and starred changes. False when there was none to send. */
+  push(): Promise<boolean>
   /** Called when the library changed. */
   onChange(): void
 }
@@ -125,18 +132,31 @@ async function attempt(sync: EditSync, edit: RemoteEdit): Promise<Attempt> {
   }
 }
 
-/** Finishes looking at a folder rename that was stopped halfway. False when it couldn't. */
-async function finishCheck({ db, accountId, provider, ctx }: EditSync): Promise<boolean> {
+/**
+ * Finishes looking at a folder rename that was stopped halfway. False when it couldn't: nothing is
+ * sent then, and `saveList` counts the failure.
+ */
+async function finishCheck(sync: EditSync): Promise<boolean> {
+  const { db, accountId, provider, ctx } = sync
   const check = readFolderCheck(db, accountId)
   if (!check) return true
+  const { from, to, tries } = check
+  forgetValidators(sync)
   try {
     await provider.finishCheck?.(
-      { ...ctx, saveCheck: (next) => writeFolderCheck(db, accountId, next) },
-      check
+      {
+        ...ctx,
+        saveCheck: (next) => {
+          throwIfAborted(ctx.signal)
+          writeFolderCheck(db, accountId, next, tries)
+        }
+      },
+      { from, to }
     )
   } catch (error) {
     if (ctx.signal.aborted || isUnavailable(error)) throw error
     console.warn('[sync] couldn’t check a folder rename', { error: nameOfError(error) })
+    sync.checkFailed = true
     return false
   }
   throwIfAborted(ctx.signal)
@@ -166,6 +186,9 @@ export async function sendEdits(sync: EditSync): Promise<boolean> {
     const state = read()
     const next = nextEdit(state, lost)
     if (!next) return true
+    // A favourite made meanwhile goes first, as the feed's articles may go with it (rule 2). The
+    // reader may have changed the queue while it did.
+    if (next.edit.kind === 'unsubscribe' && (await sync.push())) continue
 
     forgetValidators(sync)
     save(sync, markSending(state, next.id))
@@ -175,7 +198,9 @@ export async function sendEdits(sync: EditSync): Promise<boolean> {
     save(sync, settleAnswer(read(), next.id, answer))
 
     if (answer.kind === 'stopped') {
-      if (answer.cause === 'unavailable') throw error
+      // A service that says how long to leave it alone is left alone, and the wait is stored.
+      const isToWait = error instanceof SyncHttpError && error.retryAfterMs !== undefined
+      if (answer.cause === 'unavailable' || isToWait) throw error
       lost.add(next.id)
       return false
     }
@@ -214,14 +239,18 @@ function listOf({ feeds, folders }: RemoteStructure): ServiceList {
   }
 }
 
-/** Feeds the reader followed that this list has for the first time (rule 21). */
+/**
+ * Feeds the reader followed that this list has for the first time, or whose follow it confirms: a
+ * lost one may have been listed before, under an address nobody could match to it (rule 21).
+ */
 function newlyFollowed(edits: readonly Edit[], before: ServiceList, list: ServiceList): string[] {
   const had = new Set(before.feeds.map((f) => f.remoteId))
   const find = feedFinder(list)
   return edits.flatMap((edit) => {
     // Any other change is about a feed the account had already.
     const feed = edit.subject === 'feed' ? find(edit) : undefined
-    return feed && !had.has(feed.remoteId) ? [feed.remoteId] : []
+    const isConfirmed = edit.sent?.wish.kind === 'follow' && edit.sent.status === 'accepted'
+    return feed && (isConfirmed || !had.has(feed.remoteId)) ? [feed.remoteId] : []
   })
 }
 
@@ -238,7 +267,17 @@ export function saveList(sync: EditSync, structure: RemoteStructure): void {
     if (followed.length > 0)
       writeRefetch(db, accountId, [...new Set([...readRefetch(db, accountId), ...followed])])
   }
-  save(sync, settleList({ rules, list: before, edits }, list), list)
+  const settled = settleList({ rules, list: before, edits }, list)
+  save(sync, sync.checkFailed ? countCheck(sync, { rules, list, edits: settled }) : settled, list)
+}
+
+/** A check that keeps failing while the list can be read is given up, so nothing waits for good. */
+function countCheck({ db, accountId }: EditSync, state: QueueState): Edit[] {
+  const check = readFolderCheck(db, accountId)
+  if (!check) return [...state.edits]
+  const tries = check.tries + 1
+  writeFolderCheck(db, accountId, tries < TRIES ? check : null, tries)
+  return tries < TRIES ? [...state.edits] : refuseRename(state, check)
 }
 
 /** Whether a change that may go now is waiting, once a list was saved. */

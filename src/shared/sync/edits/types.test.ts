@@ -92,6 +92,7 @@ describe('parseEdit', () => {
     due: false,
     sent: { wish: { kind: 'name', name: 'News' }, status: 'sending', by: 'e1' },
     refused: 'sync-folder-exists',
+    lostNames: { [listedFolder('7')]: 'Gone' },
     lost: false,
     tries: 0
   }
@@ -140,6 +141,8 @@ describe('parseEdit', () => {
     ['an unknown status', { ...feed, sent: { ...feed.sent, status: 'done' } }],
     ['an unknown refusal', { ...folder, refused: 'because' }],
     ['no address', { ...feed, url: 4 }],
+    ['lost names that are none', { ...folder, lostNames: { '=7': 4 } }],
+    ['a lost name of no folder', { ...folder, lostNames: { 7: 'Gone' } }],
     ['a negative count', { ...feed, tries: -1 }],
     ['an edit of a feed with no id', { ...feed, remoteId: undefined, wish: { kind: 'edit' } }]
   ])('is null for %s', (_, value) => expect(back(value)).toBeNull())

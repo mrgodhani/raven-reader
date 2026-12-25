@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nextEdit, resumeEdits } from './settle'
+import { nextEdit, refuseRename, resumeEdits } from './settle'
 import { Account, feedIn, listOf, url } from './testing/account'
 import { listedFolder, type ServiceList } from './types'
 
@@ -143,6 +143,20 @@ describe('an answer', () => {
     expect(account.edits).toMatchObject([{ wish: { name: 'E' }, due: true }])
     expect(account.edits[0].refused).toBeUndefined()
   })
+
+  it.each([{ kind: 'lost' }, { kind: 'stopped', cause: 'server-error' }] as const)(
+    'that didn’t come isn’t counted against a newer wish: %o',
+    (answer) => {
+      const account = new Account('feedbin', list)
+      const rename = (title: string): unknown =>
+        account.do({ kind: 'edit-feed', url: url(1), title })
+      rename('One')
+      account.send(answer, () => rename('Two'))
+      expect(account.send()).toBeNull()
+      account.read(list)
+      expect(account.edits).toMatchObject([{ wish: { title: 'Two' }, due: true, tries: 0 }])
+    }
+  )
 
   it('that the service is busy leaves the change waiting, with nothing sent', () => {
     const account = new Account('feedbin', list)
@@ -300,6 +314,32 @@ describe('a new list', () => {
     account.send({ kind: 'lost' })
     account.read(list)
     expect(account.edits[0].refused).toBe('sync-server')
+  })
+
+  it('keeps the name of a folder that has gone, where only its id says which it was', () => {
+    const account = new Account('miniflux', withIds)
+    account.do({ kind: 'edit-feed', url: url(1), folder: two })
+    account.do({ kind: 'delete-folder', ref: three, to: two })
+    account.send({ kind: 'refused', code: 'sync-folder-kept' })
+    account.send({ kind: 'refused', code: 'sync-folder-kept' })
+    account.read(listOf({ 1: 'A' }, feedIn(1, one)))
+    expect(account.edits.map((e) => e.lostNames)).toEqual([
+      { [two]: 'B' },
+      { [two]: 'B', [three]: 'C' }
+    ])
+    account.read(listOf({ 1: 'A' }, feedIn(1, one)))
+    expect(account.edits[0].lostNames).toEqual({ [two]: 'B' })
+  })
+
+  it('refuses the rename a failed check was about, and no other', () => {
+    const account = new Account('freshrss', list)
+    account.do({ kind: 'rename-folder', ref: a, name: 'D' })
+    const refusals = (from: string, to: string): unknown[] =>
+      refuseRename(account.state, { from, to }).map((e) => e.refused)
+    expect(refusals('A', 'D')).toEqual(['sync-server'])
+    // The reader has given it another name since, or renamed another folder.
+    expect(refusals('A', 'E')).toEqual([undefined])
+    expect(refusals('B', 'D')).toEqual([undefined])
   })
 
   it('ends a refused follow that was done after all, in its folder', () => {

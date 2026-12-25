@@ -173,7 +173,7 @@ function applyEdit(account: MockAccount, rules: ManageRules, edit: RemoteEdit): 
       if (!feed) return GONE
       const target = edit.folder ? edit.folder.name : null
       const isElsewhere = feed.folderNames.some((n) => n !== target && !edit.leaves.includes(n))
-      if (edit.folder !== undefined && !rules.emptyFolders && rules.unfiled && isElsewhere)
+      if (edit.folder !== undefined && rules.severalFolders && isElsewhere)
         return refused('sync-folders-changed')
       return place(edit.remoteId, edit)
     }

@@ -251,9 +251,9 @@ describe('two feeds with one address', () => {
       ...both,
       feeds: [feedIn(1, a), { ...second, folders: [a, b] }]
     })
-    expect(unshownFolders(state, { url: url(1), remoteId: '5' }, null, a)).toMatchObject([
+    expect(unshownFolders(state, { url: url(1), remoteId: '5' }, null, [a])).toMatchObject([
       { ref: b }
     ])
-    expect(unshownFolders(state, { url: url(1), remoteId: '1' }, null, a)).toEqual([])
+    expect(unshownFolders(state, { url: url(1), remoteId: '1' }, null, [a])).toEqual([])
   })
 })

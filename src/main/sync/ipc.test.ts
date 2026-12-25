@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { CodedError } from '../../shared/errors'
 import type { SecretResult } from '../../shared/types'
+import { MAX_CHANGES } from '../../shared/sync/manage'
 import type { AccountSyncStatus, SyncAccountRef } from '../../shared/sync/types'
 import { createSettingsMirror, type SettingsMirror } from '../settings/mirror'
 import { defaultMainSettings } from '../settings/testing'
@@ -733,6 +734,15 @@ describe('changes to an account’s feeds and folders', () => {
     }
     await expect(h.retryEdit(ID, 'e1', null)).rejects.toThrow('Invalid change')
     for (const fn of Object.values(manager)) expect(fn).not.toHaveBeenCalled()
+  })
+
+  it('takes no more changes at once than main can plan without standing still', async () => {
+    const { h, manager } = managed()
+    const changes = Array(MAX_CHANGES).fill({ kind: 'unsubscribe', feedId: FEED })
+    await h.edit(ID, changes)
+    expect(manager.edit).toHaveBeenCalledOnce()
+    await expect(h.edit(ID, [...changes, changes[0]])).rejects.toThrow('Invalid change')
+    expect(manager.edit).toHaveBeenCalledOnce()
   })
 
   it('refuses an account main doesn’t know', async () => {

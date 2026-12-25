@@ -14,7 +14,14 @@ import { loadMeta } from '../db/library'
 import { createLibraryRepository } from '../db/repository'
 import { articles } from '../db/schema'
 import { pendingCount, readSyncState, writeSyncState } from '../db/sync'
-import { readFolderCheck, readQueue, readRefetch, saveQueue, writeRefetch } from '../db/syncEdits'
+import {
+  readFolderCheck,
+  readQueue,
+  readRefetch,
+  saveQueue,
+  writeFolderCheck,
+  writeRefetch
+} from '../db/syncEdits'
 import { memoryDb } from '../db/testing'
 import { createSyncEngine, type SyncInput, type SyncOutcome } from './engine'
 import type { SyncHttp, SyncProvider } from './protocols/types'
@@ -35,7 +42,7 @@ const NO_HTTP: SyncHttp = {
 async function* noEntries(): ReturnType<SyncProvider['entries']> {
   yield* []
 }
-const url = (n: number): string => `https://feed-${n}.example.test/feed.xml`
+const url = (n: number | string): string => `https://feed-${n}.example.test/feed.xml`
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -159,6 +166,60 @@ describe('sending waiting changes', () => {
     expect(run.paths().slice(0, 3)).toEqual(['/push', '/edit', '/structure'])
   })
 
+  it('sends a favourite made meanwhile before the unsubscribe that comes after it', async () => {
+    const run = await managed('feedbin')
+    const { remoteId } = run.remote.entryList().find((e) => e.remoteFeedId === 'f1')!
+    run.change({ kind: 'edit-feed', url: url(2), title: 'Second' })
+    let wasStarred = false
+    run.fake.during = async (path) => {
+      if (path !== '/edit') return
+      if (run.fake.edits.length > 1) {
+        wasStarred = run.remote.starred.has(remoteId)
+        return
+      }
+      await run.library.toggleFavourite(localArticleId(ACCOUNT, remoteId))
+      run.change({ kind: 'unsubscribe', url: url(1) })
+    }
+    await run.sync()
+    expect(run.paths().slice(0, 4)).toEqual(['/edit', '/push', '/edit', '/structure'])
+    expect(run.sent()).toEqual(['edit-feed', 'unsubscribe'])
+    expect(wasStarred).toBe(true)
+    expect(pendingCount(run.db, ACCOUNT)).toBe(0)
+  })
+
+  it('doesn’t unsubscribe when the reader takes it back while that favourite goes out', async () => {
+    const run = await managed('feedbin')
+    const { remoteId } = run.remote.entryList().find((e) => e.remoteFeedId === 'f1')!
+    run.change({ kind: 'edit-feed', url: url(2), title: 'Second' })
+    run.fake.during = async (path) => {
+      if (path === '/push') saveQueue(run.db, ACCOUNT, run.rules, { edits: [] })
+      if (path !== '/edit') return
+      await run.library.toggleFavourite(localArticleId(ACCOUNT, remoteId))
+      run.change({ kind: 'unsubscribe', url: url(1) })
+    }
+    await run.sync()
+    expect(run.sent()).toEqual(['edit-feed'])
+    expect(run.remote.feeds.has('f1')).toBe(true)
+  })
+
+  it('sends a favourite the service won’t settle once, not before every unsubscribe', async () => {
+    const run = await managed('feedbin')
+    const { remoteId } = run.remote.entryList().find((e) => e.remoteFeedId === 'f3')!
+    await run.library.toggleFavourite(localArticleId(ACCOUNT, remoteId))
+    let pushes = 0
+    run.provider = {
+      ...run.fake,
+      push: async () => {
+        pushes++
+        return { accepted: [], gone: [] }
+      }
+    }
+    run.change({ kind: 'unsubscribe', url: url(1) }, { kind: 'unsubscribe', url: url(2) })
+    expect(await run.sync()).toMatchObject({ ok: true })
+    expect(run.sent()).toEqual(['unsubscribe', 'unsubscribe'])
+    expect(pushes).toBe(1)
+  })
+
   it('marks a change as being sent before its request goes out', async () => {
     const run = await managed('feedbin')
     run.change({ kind: 'unsubscribe', url: url(1) })
@@ -269,6 +330,28 @@ describe('a service that can’t take changes', () => {
     expect(run.sent().slice(3)).toEqual(['edit-feed'])
   })
 
+  it('a busy service’s wait is kept, the list still decides, and nothing waits for good', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const run = await managed('feedbin')
+    run.change({ kind: 'unsubscribe', url: url(1) })
+    let sent = 0
+    run.provider = {
+      ...run.fake,
+      edit: () => {
+        sent++
+        return Promise.reject(new SyncHttpError({ code: 'sync-server' }, 600_000))
+      }
+    }
+    expect(await run.sync()).toMatchObject({ ok: false, retryAfterMs: 600_000 })
+    expect(run.paths()).toEqual([])
+    expect(readSyncState(run.db, ACCOUNT)?.retryAfter).toBe('2026-12-24T00:10:00.000Z')
+    expect(run.queue).toMatchObject([{ sent: { status: 'unknown' }, lost: true }])
+    for (let i = 0; i < 3; i++) await run.sync()
+    expect(sent).toBe(3)
+    expect(run.queue).toMatchObject([{ refused: 'sync-server' }])
+    expect(await run.sync()).toMatchObject({ ok: true })
+  })
+
   it('a server error that did the change after all isn’t sent twice', async () => {
     const run = await managed('feedbin')
     run.change({ kind: 'unsubscribe', url: url(1) })
@@ -316,6 +399,19 @@ describe('an answer that was lost', () => {
       expect(run.sent()).toHaveLength(tries)
     }
     expect(run.queue).toMatchObject([{ refused: 'sync-server' }])
+  })
+
+  it('isn’t held against what the reader wished for meanwhile, which goes out at once', async () => {
+    const run = await managed('feedbin')
+    run.change({ kind: 'edit-feed', url: url(1), title: 'A' })
+    run.fake.breakEdits({ kind: 'lost' })
+    run.fake.during = (path) => {
+      if (path === '/edit' && run.fake.edits.length === 1)
+        run.change({ kind: 'edit-feed', url: url(1), title: 'B' })
+    }
+    await run.sync()
+    expect(run.fake.edits).toMatchObject([{ title: 'A' }, { title: 'B' }])
+    expectSettled(run)
   })
 
   it('holds back only what involves the same folder, which goes out after the list', async () => {
@@ -533,6 +629,24 @@ describe('articles, when feeds come and go', () => {
     expect(run.paths()).not.toContain('/feedEntries')
   })
 
+  it('reads them too when the answer was lost and the service keeps another address', async () => {
+    const run = await managed('feedbin', { feedEntries: true })
+    run.provider = { ...run.fake, entries: noEntries }
+    run.remote.redirects.set(url(9), url('moved'))
+    run.change({ kind: 'follow', url: url(9), folder: null })
+    run.fake.breakEdits({ kind: 'lost', applied: true })
+    run.fake.during = (path) => {
+      const feed = run.remote.feedList().find((f) => f.feedUrl === url('moved'))
+      if (path !== '/structure' || run.sent().length > 1 || !feed) return
+      run.remote.addEntries(feed.remoteId, 3)
+      run.remote.markRead(run.remote.entryList().map((e) => e.remoteId))
+    }
+    await run.sync()
+    expect(await run.sync()).toMatchObject({ ok: true, added: 3 })
+    expect(run.sent()).toEqual(['subscribe', 'subscribe'])
+    expect(run.queue).toEqual([])
+  })
+
   it('forgets that need when the feed is gone again', async () => {
     const run = await managed('feedbin', { feedEntries: true })
     writeRefetch(run.db, ACCOUNT, ['no longer followed'])
@@ -552,9 +666,10 @@ describe('articles, when feeds come and go', () => {
     expect(readRefetch(run.db, ACCOUNT)).toHaveLength(1)
   })
 
-  it('doesn’t read them for a feed another app added', async () => {
+  it('doesn’t read them for a feed another app added, or one that was only changed', async () => {
     const run = await managed('feedbin', { feedEntries: true })
     run.remote.addFeed({ feedUrl: url(9) })
+    run.change({ kind: 'edit-feed', url: url(1), title: 'First' })
     await run.sync()
     expect(run.paths()).not.toContain('/feedEntries')
   })
@@ -586,7 +701,7 @@ describe('the check of a folder rename', () => {
       }
     }
     await run.sync({ signal: stop.signal })
-    expect(readFolderCheck(run.db, ACCOUNT)).toEqual(check)
+    expect(readFolderCheck(run.db, ACCOUNT)).toEqual({ ...check, tries: 0 })
 
     const order: string[] = []
     const checking = (finish: () => Promise<void>): SyncProvider => ({
@@ -599,7 +714,7 @@ describe('the check of a folder rename', () => {
     run.fake.during = (path) => void order.push(path)
     run.provider = checking(() => Promise.reject(new SyncHttpError({ code: 'network' }, 0, true)))
     expect(await run.sync()).toMatchObject({ ok: false, error: { code: 'network' } })
-    expect(readFolderCheck(run.db, ACCOUNT)).toEqual(check)
+    expect(readFolderCheck(run.db, ACCOUNT)).toEqual({ ...check, tries: 0 })
     expect(order).toEqual(['Tech to Gadgets'])
 
     run.provider = checking(async () => {})
@@ -607,6 +722,40 @@ describe('the check of a folder rename', () => {
     expect(order.slice(1, 3)).toEqual(['Tech to Gadgets', '/structure'])
     expect(readFolderCheck(run.db, ACCOUNT)).toBeNull()
     expectSettled(run)
+  })
+
+  it('is given up after three failures, with its rename, and the rest go out', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const run = await managed('freshrss')
+    run.change(
+      { kind: 'rename-folder', ref: run.folder('Tech'), name: 'Gadgets' },
+      { kind: 'unsubscribe', url: url(3) }
+    )
+    writeFolderCheck(run.db, ACCOUNT, { from: 'Tech', to: 'Gadgets' })
+    const checked: unknown[] = []
+    run.provider = {
+      ...run.fake,
+      finishCheck: (_ctx, saved) => {
+        checked.push(saved)
+        return Promise.reject(new SyncHttpError({ code: 'sync-server' }))
+      }
+    }
+    for (const tries of [1, 2]) {
+      expect(await run.sync()).toMatchObject({ ok: true })
+      expect(readFolderCheck(run.db, ACCOUNT)).toMatchObject({ tries })
+    }
+    // A list that can't be read says nothing about the check.
+    run.fake.inject({ kind: 'server' })
+    expect(await run.sync()).toMatchObject({ ok: false })
+    expect(readFolderCheck(run.db, ACCOUNT)).toMatchObject({ tries: 2 })
+    expect(run.sent()).toEqual([])
+
+    await run.sync()
+    expect(readFolderCheck(run.db, ACCOUNT)).toBeNull()
+    expect(run.queue).toMatchObject([{ refused: 'sync-server' }, { due: true }])
+    await run.sync()
+    expect(run.sent()).toEqual(['unsubscribe'])
+    expect(checked).toEqual(Array(4).fill({ from: 'Tech', to: 'Gadgets' }))
   })
 })
 

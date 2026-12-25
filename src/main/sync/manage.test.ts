@@ -18,6 +18,7 @@ import type { SyncProvider } from './protocols/types'
 import { createSyncService } from './service'
 import { createFakeProvider } from './testing/fakeProvider'
 import { seedMockAccount } from './testing/mockAccount'
+import { SyncHttpError } from './transport'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -78,6 +79,11 @@ async function setup(name: SyncService = 'feedbin', { synced = true } = {}) {
     folderId: (folder: string) => localFolderId(id, folder),
     edit: (...changes: ManageChange[]): Promise<ManageReply> => manager.edit(id, changes),
     queue: () => readQueue(db, id),
+    /** A whole sync from now: an answered change may have left one running, past its list. */
+    async freshSync(): Promise<void> {
+      await service.syncNow(id)
+      await service.syncNow(id)
+    },
     foldersOf: (n: number) => account.feeds.get(remoteIds[n])?.folderNames,
     removeAccount(): void {
       refs = []
@@ -214,6 +220,40 @@ describe('changes that don’t, yet', () => {
     expect(await second).toEqual({ kind: 'made', results: [{ state: 'undone' }] })
   })
 
+  it('says an unsubscribe was undone when Undo brings back what waited before it', async () => {
+    for (const takeBack of ['undo', 'follow'] as const) {
+      const { edit, fake, manager, id, account, feedIds, remoteIds } = await setup()
+      const release = pause(fake)
+      const other = edit({ kind: 'edit-feed', feedId: feedIds[1], title: 'Other' })
+      await vi.waitFor(() => expect(fake.edits).toHaveLength(1))
+      const renamed = edit({ kind: 'edit-feed', feedId: feedIds[0], title: 'Renamed' })
+      const unsubscribed = edit({ kind: 'unsubscribe', feedId: feedIds[0] })
+      const url = account.feeds.get(remoteIds[0])!.feedUrl
+      if (takeBack === 'undo') expect(manager.undo(id, 'e2')).toEqual({ ok: true })
+      else void edit({ kind: 'follow', url })
+      release()
+      expect(await unsubscribed).toEqual({ kind: 'made', results: [{ state: 'undone' }] })
+      expect(await renamed).toEqual({ kind: 'made', results: [{ state: 'done' }] })
+      await other
+      expect(account.feeds.get(remoteIds[0])!.title).toBe('Renamed')
+    }
+  })
+
+  it('says it was made when the reader unsubscribes once more after all', async () => {
+    const { edit, fake, manager, freshSync, id, account, feedIds, remoteIds } = await setup()
+    fake.during = () => {
+      throw new SyncHttpError({ code: 'network' }, undefined, true)
+    }
+    await edit({ kind: 'edit-feed', feedId: feedIds[0], title: 'Renamed' })
+    await edit({ kind: 'unsubscribe', feedId: feedIds[0] })
+    expect(manager.undo(id, 'e1')).toEqual({ ok: true })
+    await freshSync()
+    fake.during = null
+    const reply = await edit({ kind: 'unsubscribe', feedId: feedIds[0] })
+    expect(reply).toEqual({ kind: 'made', results: [{ state: 'done' }] })
+    expect(account.feeds.has(remoteIds[0])).toBe(false)
+  })
+
   it('never says a change was made on an account removed meanwhile', async () => {
     const { db, edit, fake, feedIds, removeAccount, id } = await setup()
     const release = pause(fake)
@@ -268,6 +308,53 @@ describe('changes that don’t, yet', () => {
   })
 })
 
+describe('what another app removed since Raven last looked', () => {
+  it.each(['feedbin', 'miniflux'] as const)('a feed on %s can’t be renamed', async (name) => {
+    const { edit, account, fake, feedIds, remoteIds } = await setup(name)
+    account.removeFeed(remoteIds[0])
+    expect(await edit({ kind: 'edit-feed', feedId: feedIds[0], title: 'Renamed' })).toEqual({
+      kind: 'made',
+      results: [{ state: 'gone' }]
+    })
+    expect(fake.edits).toHaveLength(1)
+  })
+
+  it('a feed whose move was refused can’t be moved by trying again', async () => {
+    const { edit, account, fake, freshSync, manager, id, feedIds, remoteIds, folderId } =
+      await setup()
+    account.setFeedFolders(remoteIds[0], ['Tech', 'Sport'])
+    await edit({ kind: 'edit-feed', feedId: feedIds[0], folder: { id: folderId('News') } })
+    account.removeFeed(remoteIds[0])
+    await freshSync()
+    expect(await manager.retry(id, 'e1', { leaves: ['Sport'] })).toEqual({
+      kind: 'made',
+      results: [{ state: 'gone' }]
+    })
+    expect(fake.edits).toHaveLength(1)
+  })
+
+  it.each(['feedbin', 'miniflux'] as const)('a folder on %s can’t be renamed', async (name) => {
+    const { edit, account, folderId, remoteIds } = await setup(name)
+    for (const remoteId of remoteIds) account.setFeedFolders(remoteId, ['News'])
+    account.removeFolder('Tech')
+    expect(
+      await edit({ kind: 'rename-folder', folderId: folderId('Tech'), name: 'Gadgets' })
+    ).toEqual({ kind: 'made', results: [{ state: 'gone' }] })
+    expect(account.folderList().map((f) => f.name)).not.toContain('Gadgets')
+  })
+
+  it('a folder renamed twice was renamed both times', async () => {
+    const { edit, fake, folderId } = await setup()
+    const release = pause(fake)
+    const first = edit({ kind: 'rename-folder', folderId: folderId('Tech'), name: 'One' })
+    await vi.waitFor(() => expect(fake.edits).toHaveLength(1))
+    const second = edit({ kind: 'rename-folder', folderId: folderId('One'), name: 'Two' })
+    release()
+    const done = { kind: 'made', results: [{ state: 'done' }] }
+    expect([await first, await second]).toEqual([done, done])
+  })
+})
+
 describe('a feed in several folders', () => {
   it('asks before a move takes it out of one Raven doesn’t show, and saves nothing', async () => {
     const { edit, feedIds, queue, foldersOf } = await setup()
@@ -311,6 +398,53 @@ describe('a feed in several folders', () => {
   })
 })
 
+describe('a feed in several folders, with changes waiting', () => {
+  it('asks about a folder it was found in after an earlier move', async () => {
+    const { edit, fake, account, feedIds, remoteIds, folderId, foldersOf } = await setup()
+    account.setFeedFolders(remoteIds[0], ['Tech', 'Extra'])
+    fake.breakEdits({ kind: 'lost' })
+    const move = { kind: 'edit-feed', feedId: feedIds[0] } as const
+    expect(await edit({ ...move, folder: { name: 'Sport' } })).toMatchObject({
+      results: [{ state: 'waiting' }]
+    })
+    const second = { ...move, folder: { id: folderId('News') } }
+    expect(await edit(second)).toEqual({
+      kind: 'ask-folders',
+      feeds: [{ feedId: feedIds[0], folders: ['Extra'] }]
+    })
+    expect(await edit({ ...second, leaves: ['Extra'] })).toMatchObject({
+      results: [{ state: 'done' }]
+    })
+    expect(foldersOf(0)).toEqual(['News'])
+  })
+
+  it('asks about one hidden by a waiting delete, but not about the one it was shown in', async () => {
+    const { edit, fake, feedIds, folderId } = await setup()
+    const offline = { kind: 'offline' } as const
+    fake.breakEdits(offline, offline, offline)
+    await edit({ kind: 'delete-folder', folderId: folderId('Tech') })
+    const folder = { name: 'Sport' }
+    expect(await edit({ kind: 'edit-feed', feedId: feedIds[1], folder })).toEqual({
+      kind: 'ask-folders',
+      feeds: [{ feedId: feedIds[1], folders: ['Tech'] }]
+    })
+    // Raven showed this one in Tech until the reader deleted that.
+    expect(await edit({ kind: 'edit-feed', feedId: feedIds[0], folder })).toMatchObject({
+      results: [{ state: 'waiting' }]
+    })
+  })
+
+  it('doesn’t ask again about folders the reader agreed to leave', async () => {
+    const { edit, fake, feedIds } = await setup()
+    fake.breakEdits({ kind: 'offline' }, { kind: 'offline' })
+    const move = { kind: 'edit-feed', feedId: feedIds[1] } as const
+    await edit({ ...move, folder: { name: 'Sport' }, leaves: ['Tech'] })
+    expect(await edit({ ...move, folder: { name: 'Games' } })).toMatchObject({
+      results: [{ state: 'waiting' }]
+    })
+  })
+})
+
 describe('undo, try again and discard', () => {
   it('brings an unsubscribed feed back', async () => {
     const { db, edit, fake, manager, id, feedIds, queue } = await setup()
@@ -342,6 +476,25 @@ describe('undo, try again and discard', () => {
       results: [{ state: 'done' }]
     })
     expect(account.folderList().map((f) => f.name)).toContain('Games')
+  })
+
+  it('says a change was made whose id was used before by one taken back', async () => {
+    const { edit, account, fake, manager, freshSync, id, folderId } = await setup('miniflux')
+    // Both are refused, as another app made the folder; then that folder goes again.
+    account.addFolder('Fresh')
+    await edit({ kind: 'follow', url: 'https://new.example/feed', folder: { name: 'Fresh' } })
+    const [folder, follow] = manager.list(id)
+    expect([folder.state, follow.state]).toEqual(['refused', 'refused'])
+    account.removeFolder('Fresh')
+    manager.discard(id, folder.id)
+    await freshSync()
+    fake.breakEdits({ kind: 'offline' })
+    await manager.retry(id, follow.id, {})
+    expect(manager.list(id).map((e) => e.id)).toContain(folder.id)
+    expect(await edit({ kind: 'rename-folder', folderId: folderId('Fresh'), name: 'Two' })).toEqual(
+      { kind: 'made', results: [{ state: 'done' }] }
+    )
+    expect(account.folderList().map((f) => f.name)).toContain('Two')
   })
 
   it('discards a refused change, and only a refused one', async () => {
@@ -439,6 +592,15 @@ describe('the list of changes', () => {
     release()
     await reply
     expect(manager.list(id)).toMatchObject([{ state: 'not-confirmed', canUndo: false }])
+  })
+
+  it('names a folder another app deleted, never by the service’s id', async () => {
+    const { edit, account, manager, id, feedIds, remoteIds, folderId } = await setup('miniflux')
+    for (const remoteId of remoteIds) account.setFeedFolders(remoteId, ['Tech'])
+    account.removeFolder('News')
+    await edit({ kind: 'edit-feed', feedId: feedIds[0], folder: { id: folderId('News') } })
+    expect(manager.list(id)).toMatchObject([{ state: 'refused', folder: { name: 'News' } }])
+    expect(manager.list(id)[0]).not.toHaveProperty('folder.id')
   })
 
   it('is empty for an account Raven can’t manage', async () => {
