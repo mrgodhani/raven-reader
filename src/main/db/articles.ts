@@ -1,6 +1,18 @@
 // Articles: import, paging, search, reading state and counts. List queries select light
 // columns only; the body is read by `getArticle` when an article is opened.
-import { and, desc, eq, inArray, isNotNull, isNull, ne, or, sql, type SQL } from 'drizzle-orm'
+import {
+  and,
+  desc,
+  eq,
+  getTableColumns,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  or,
+  sql,
+  type SQL
+} from 'drizzle-orm'
 import { articleId, feedAfterCheck, newArticles, readingMinutes } from '../../shared/articles'
 import { foldForIndex, normalizeText } from '../../shared/text'
 import type {
@@ -18,7 +30,7 @@ import type {
   ParsedItem
 } from '../../shared/types'
 import type { Db } from './index'
-import { chunks, feedFromRow, feedToRow } from './library'
+import { chunks, feedFromRow, feedToRow, isShown } from './library'
 import { articles, feeds, meta, syncOutbox } from './schema'
 
 /** What the read and insert helpers need, so a transaction works as well as the database. */
@@ -165,12 +177,14 @@ function searchCondition(db: Executor, query: string | undefined): SQL | undefin
   return and(...conditions)
 }
 
+/** The feeds an account shows: all of its own but those waiting to be unsubscribed. */
+const shownIn = (account: string): SQL =>
+  and(account === 'local' ? isNull(feeds.accountId) : eq(feeds.accountId, account), isShown) as SQL
+
 /** Everything a filter means, as a SQL condition on `articles` joined to `feeds`. */
 export function filterCondition(db: Executor, filter: ArticleFilter, useQuery: boolean): SQL {
   const { source, unreadOnly, keepId, today } = filter
-  const conditions: (SQL | undefined)[] = [
-    filter.account === 'local' ? isNull(feeds.accountId) : eq(feeds.accountId, filter.account)
-  ]
+  const conditions: (SQL | undefined)[] = [shownIn(filter.account)]
   switch (source.kind) {
     case 'today':
       conditions.push(
@@ -227,14 +241,18 @@ export function page(db: Db, query: ArticleQuery): ArticlePage {
 }
 
 export function getArticle(db: Db, id: string): Article | null {
-  const row = db.select().from(articles).where(eq(articles.id, id)).get()
+  const row = db
+    .select(getTableColumns(articles))
+    .from(articles)
+    .innerJoin(feeds, eq(articles.feedId, feeds.id))
+    .where(and(eq(articles.id, id), isShown))
+    .get()
   return row ? articleFromRow(row) : null
 }
 
 /** Unread counts for the sidebar: per feed, overall, published today, and favourite. */
 export function counts(db: Db, { account, today }: CountsQuery): Counts {
-  const inAccount = account === 'local' ? isNull(feeds.accountId) : eq(feeds.accountId, account)
-  const unread = and(inAccount, eq(articles.isRead, false))
+  const unread = and(shownIn(account), eq(articles.isRead, false))
   const countWhere = (extra: SQL): number =>
     db
       .select({ n: sql<number>`count(*)` })

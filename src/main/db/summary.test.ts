@@ -2,12 +2,13 @@
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
+import { eq } from 'drizzle-orm'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { SummaryRecord } from '../../shared/ai/summary'
 import { contractFixture } from '../../shared/backendContract'
 import { closeDb, openDb, type Db } from './index'
 import { articleForSummary, saveSummary, summaryFor } from './summary'
-import { aiSummaries } from './schema'
+import { aiSummaries, feeds } from './schema'
 import { repoFor } from './testing'
 
 function record(over: Partial<SummaryRecord> = {}): SummaryRecord {
@@ -26,6 +27,13 @@ function record(over: Partial<SummaryRecord> = {}): SummaryRecord {
 }
 
 describe('articleForSummary', () => {
+  it('has nothing for an article of a feed waiting to be unsubscribed', () => {
+    const { db } = repoFor(contractFixture())
+    expect(articleForSummary(db, 's1:synced')).not.toBeNull()
+    db.update(feeds).set({ hidden: true }).where(eq(feeds.id, 's1')).run()
+    expect(articleForSummary(db, 's1:synced')).toBeNull()
+  })
+
   it('returns both HTML columns, the feed title and whether it has media', () => {
     const { db } = repoFor(contractFixture())
     expect(articleForSummary(db, 'f1:old')).toMatchObject({

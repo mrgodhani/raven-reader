@@ -7,6 +7,7 @@ import { feedIn, listOf, url } from '../../shared/sync/edits/testing/account'
 import { listedFolder, type Edit, type ServiceList } from '../../shared/sync/edits/types'
 import { applyWish, undoWish, type ReaderChange } from '../../shared/sync/edits/wishes'
 import type { SyncService } from '../../shared/types'
+import { markAllRead, page } from './articles'
 import type { Db } from './index'
 import { applyMetaChange, applyServiceChange, loadMeta } from './library'
 import { articles, feeds, syncEdits } from './schema'
@@ -195,6 +196,20 @@ describe('the library of an account with waiting changes', () => {
     saveQueue(db, ACCOUNT, MANAGE_RULES.feedbin, { list: without, edits: [] }, NOW)
     expect(library(db)).toEqual({ 'Feed 2': 'B' })
     expect(db.select().from(articles).all()).toEqual([])
+  })
+
+  it('brings an unsubscribed feed’s articles back as they were, whatever was read meanwhile', () => {
+    const { db, change, save } = accountWith(list)
+    addArticle(db, '1', 'one')
+    addArticle(db, '2', 'two')
+    const all = { account: ACCOUNT, source: { kind: 'all' }, unreadOnly: false } as const
+    const rows = (): string[] =>
+      page(db, { ...all, limit: 10 }).items.map((i) => `${i.id} ${i.read} ${i.favourite}`)
+    change({ kind: 'unsubscribe', url: url(1) })
+    expect(rows()).toEqual(['two false true'])
+    markAllRead(db, all)
+    save([])
+    expect(rows().sort()).toEqual(['one false true', 'two true true'])
   })
 
   it('hides a feed in no folder, and shows it again', () => {

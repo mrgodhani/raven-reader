@@ -5,6 +5,13 @@ import type { Feed, Folder, LibraryMeta, MetaChange } from '../../shared/types'
 import type { Db } from './index'
 import { feeds, folders } from './schema'
 
+/**
+ * Leaves out feeds waiting to be unsubscribed, in any query that joins `feeds`. Hardly any feed is
+ * hidden, which `likely` tells SQLite: without it, it picks a plan that counts unread articles
+ * three times slower.
+ */
+export const isShown = sql`likely(${feeds.hidden} = 0)`
+
 type FolderRow = typeof folders.$inferSelect
 type FeedRow = typeof feeds.$inferSelect
 

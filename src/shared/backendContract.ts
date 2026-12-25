@@ -823,5 +823,78 @@ export function runBackendContract(name: string, make: MakeBackend): void {
         expect(ids((await b.page(query())).items)).toEqual(LOCAL_NEWEST_FIRST)
       })
     })
+
+    describe('a feed waiting to be unsubscribed', () => {
+      /** Both feeds of the sync account have an unread favourite of today; the first is hidden. */
+      const fixture = (): LibraryState => {
+        const f = contractFixture()
+        const [synced] = f.feeds.splice(3, 1)
+        f.feeds.push({ ...synced, hidden: true }, { ...synced, id: 's2', title: 'Kept', url: 'x' })
+        f.articles.push(article('s2:kept', 's2', '2026-11-29T06:00:00.000Z', { title: 'Kept one' }))
+        for (const id of ['s1:synced', 's2:kept']) f.states[id] = { read: false, favourite: true }
+        return f
+      }
+      const synced = (over: Partial<ArticleQuery> = {}): ArticleQuery =>
+        query({ account: 'acct1', ...over })
+
+      it('is still listed as a feed, marked', async () => {
+        const { feeds } = await (await make(fixture())).loadMeta()
+        const hidden = Object.fromEntries(feeds.map((f) => [f.id, f.hidden]))
+        expect(hidden).toMatchObject({ s1: true, s2: undefined, f1: undefined })
+      })
+
+      it('has no article in any list or search', async () => {
+        const b = await make(fixture())
+        for (const source of [
+          { kind: 'all' },
+          { kind: 'today' },
+          { kind: 'favourites' },
+          { kind: 'folder', id: 'fo-work' }
+        ] as const) {
+          expect(ids((await b.page(synced({ source }))).items), source.kind).toEqual(['s2:kept'])
+        }
+        const own = { source: { kind: 'feed', id: 's1' } } as const
+        expect((await b.page(synced(own))).items).toEqual([])
+        // By the article's text, by the feed's name, and as the article being read.
+        for (const q of ['synced article', 'synced feed', 'sy'])
+          expect((await b.page(synced({ query: q }))).items, q).toEqual([])
+        const kept = synced({ unreadOnly: true, keepId: 's1:synced' })
+        expect(ids((await b.page(kept)).items)).toEqual(['s2:kept'])
+      })
+
+      it('counts for nothing, and its articles can’t be opened', async () => {
+        const b = await make(fixture())
+        expect(await b.counts({ account: 'acct1', today: TODAY })).toEqual({
+          all: 1,
+          today: 1,
+          favourites: 1,
+          byFeed: { s2: 1 }
+        })
+        expect(await b.get('s1:synced')).toBeNull()
+        expect(await b.get('s2:kept')).not.toBeNull()
+      })
+
+      it('isn’t marked read with the rest', async () => {
+        const b = await make(fixture())
+        const all = { ...base, account: 'acct1' }
+        expect(await b.markAllRead(all)).toEqual(['s2:kept'])
+        const own = { ...all, source: { kind: 'feed', id: 's1' } } as const
+        expect(await b.markAllRead(own)).toEqual([])
+      })
+
+      it('stays hidden when it is edited from a copy that doesn’t say so', async () => {
+        const b = await make(fixture())
+        const copy = { ...(await b.loadMeta()).feeds.find((f) => f.id === 's1')! }
+        delete copy.hidden
+        await b.applyMetaChange({
+          upsertFolders: [],
+          deleteFolderIds: [],
+          upsertFeeds: [{ ...copy, title: 'Renamed' }],
+          deleteFeedIds: []
+        })
+        const after = (await b.loadMeta()).feeds.find((f) => f.id === 's1')
+        expect(after).toMatchObject({ title: 'Renamed', hidden: true })
+      })
+    })
   })
 }

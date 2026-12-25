@@ -71,7 +71,7 @@ function toSummary(lib: LibraryState, a: Article): ArticleSummary {
 /** The open account's articles that the filter matches, newest first. */
 function select(lib: LibraryState, filter: ArticleFilter, useQuery: boolean): Article[] {
   const feeds = new Map(
-    lib.feeds.filter((f) => accountOf(f) === filter.account).map((f) => [f.id, f])
+    lib.feeds.filter((f) => accountOf(f) === filter.account && !f.hidden).map((f) => [f.id, f])
   )
   const { source, unreadOnly, keepId, today } = filter
   const query = useQuery ? (filter.query ?? '') : ''
@@ -146,7 +146,8 @@ export async function createMemoryLibrary(options: MemoryLibraryOptions): Promis
         const have = new Set(list.map((i) => i.id))
         return [...merged, ...items.filter((i) => !have.has(i.id))]
       }
-      // An edit may come from an older copy, so a stored feed keeps what a check found.
+      // An edit may come from an older copy, so a stored feed keeps what a check found, and stays
+      // hidden while its unsubscribe waits.
       const stored = new Map(state.feeds.map((f) => [f.id, f]))
       const feeds = upsert(
         state.feeds
@@ -154,7 +155,11 @@ export async function createMemoryLibrary(options: MemoryLibraryOptions): Promis
           .map((f) => (f.folderId && goneFolders.has(f.folderId) ? { ...f, folderId: null } : f)),
         structuredClone(change.upsertFeeds).map((edited) => {
           const checked = stored.get(edited.id)
-          return checked ? mergeFeed({ edited, checked }) : edited
+          if (!checked) return edited
+          return {
+            ...mergeFeed({ edited, checked }),
+            ...(checked.hidden && { hidden: checked.hidden })
+          }
         })
       )
       commit({
@@ -197,7 +202,8 @@ export async function createMemoryLibrary(options: MemoryLibraryOptions): Promis
 
     async get(id: string): Promise<Article | null> {
       const found = state.articles.find((a) => a.id === id)
-      return found ? structuredClone(found) : null
+      const isHidden = state.feeds.some((f) => f.id === found?.feedId && f.hidden)
+      return found && !isHidden ? structuredClone(found) : null
     },
 
     async setRead(ids: string[], read: boolean): Promise<void> {
