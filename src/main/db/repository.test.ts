@@ -4,7 +4,7 @@ import { contractFixture } from '../../shared/backendContract'
 import type { Article, ArticleFilter, LibraryBackend, LibraryState } from '../../shared/types'
 import type { Db } from './index'
 import { createLibraryRepository } from './repository'
-import { syncOutbox, syncState } from './schema'
+import { syncOutbox, syncState, syncEdits } from './schema'
 import { pendingCount, readSyncState, writeSyncState, type OutboxRow } from './sync'
 import { memoryDb, repoFor } from './testing'
 
@@ -16,8 +16,10 @@ describe('removeAccountData and sync rows', () => {
       db.insert(syncOutbox)
         .values({ accountId: id, articleId: `${id}:x`, field: 'read', value: true, queuedAt: 't' })
         .run()
+      db.insert(syncEdits).values({ accountId: id, id: 'e1', position: 0, editJson: '{}' }).run()
     }
     await repo.removeAccountData('acct1')
+    expect(db.select().from(syncEdits).all()).toMatchObject([{ accountId: 'acct2' }])
     expect(readSyncState(db, 'acct1')).toBeNull()
     expect(pendingCount(db, 'acct1')).toBe(0)
     expect(readSyncState(db, 'acct2')?.cursor).toBe('c')

@@ -27,6 +27,7 @@ export const feedFromRow = (r: FeedRow): Feed => ({
   ...(r.lastError ? { lastError: r.lastError } : {}),
   ...(r.addedAt ? { addedAt: r.addedAt } : {}),
   ...(r.accountId ? { accountId: r.accountId } : {}),
+  ...(r.hidden ? { hidden: true } : {}),
   ...(r.lastCheckedAt ? { lastCheckedAt: r.lastCheckedAt } : {})
 })
 
@@ -49,7 +50,8 @@ export const feedToRow = (f: Feed): typeof feeds.$inferInsert => ({
   iconUrl: f.iconUrl ?? null,
   lastError: f.lastError ?? null,
   addedAt: f.addedAt ?? null,
-  accountId: f.accountId ?? null
+  accountId: f.accountId ?? null,
+  hidden: f.hidden ?? false
 })
 
 /** SQLite allows a limited number of bound values per statement; stay well under it. */
@@ -68,10 +70,10 @@ export function loadMeta(db: Db): LibraryMeta {
 
 type NewFeedRow = ReturnType<typeof feedToRow>
 
-/** The columns an edit may change on a feed already stored: all but the ones a check owns. */
+/** What an edit may change on a stored feed: not what a check found, nor a waiting unsubscribe. */
 function editedColumns(row: NewFeedRow): Partial<NewFeedRow> {
   const set: Partial<NewFeedRow> = { ...row }
-  for (const field of CHECK_OWNED) delete set[field]
+  for (const field of [...CHECK_OWNED, 'hidden'] as const) delete set[field]
   return set
 }
 

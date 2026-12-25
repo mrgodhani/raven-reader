@@ -43,6 +43,13 @@
       "when": 1796611804227,
       "tag": "0005_cynical_dexter_bennett",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798168514467,
+      "tag": "0006_lumpy_marvex",
+      "breakpoints": true
     }
   ]
 }

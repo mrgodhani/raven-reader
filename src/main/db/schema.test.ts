@@ -62,7 +62,7 @@ describe('openDb', () => {
     const second = track(openDb(file))
     expect(second.$client.prepare('select count(*) as n from folders').get()).toEqual({ n: 1 })
     expect(second.$client.prepare('select count(*) as n from __drizzle_migrations').get()).toEqual({
-      n: 6
+      n: 7
     })
   })
 
@@ -207,7 +207,10 @@ describe('sync tables (migration 0004)', () => {
       ['validators_json', 'text', 1, "'{}'", 0],
       ['last_sync_at', 'text', 0, null, 0],
       ['last_error', 'text', 0, null, 0],
-      ['retry_after', 'text', 0, null, 0]
+      ['retry_after', 'text', 0, null, 0],
+      ['list_json', 'text', 0, null, 0],
+      ['refetch_json', 'text', 0, null, 0],
+      ['check_json', 'text', 0, null, 0]
     ])
   })
 
@@ -254,5 +257,77 @@ describe('sync tables (migration 0004)', () => {
       { id: 'a', title: 'Kept' }
     ])
     expect(db.$client.prepare('select count(*) as n from sync_outbox').get()).toEqual({ n: 0 })
+  })
+})
+
+describe('waiting feed and folder changes (migration 0006)', () => {
+  /** The migrations as Raven 2.4.3 shipped them: 0000 to 0005. */
+  const released = (): string => {
+    const dir = mkdtempSync(join(tmpdir(), 'raven-mig-'))
+    dirs.push(dir)
+    mkdirSync(join(dir, 'meta'))
+    const journal = JSON.parse(readFileSync(join('drizzle', 'meta', '_journal.json'), 'utf8')) as {
+      entries: { tag: string }[]
+    }
+    journal.entries = journal.entries.slice(0, 6)
+    for (const { tag } of journal.entries)
+      cpSync(join('drizzle', `${tag}.sql`), join(dir, `${tag}.sql`))
+    writeFileSync(join(dir, 'meta', '_journal.json'), JSON.stringify(journal))
+    return dir
+  }
+
+  it('keeps one row per change for each account, in order, with no foreign keys', () => {
+    const db = track(openDb(tempFile()))
+    const c = db.$client
+    const add = c.prepare(
+      'insert into sync_edits (account_id, id, position, edit_json) values (?, ?, ?, ?)'
+    )
+    add.run('feedbin-1', 'e1', 0, '{}')
+    add.run('feedbin-2', 'e1', 0, '{}') // another account may use the same id
+    expect(() => add.run('feedbin-1', 'e1', 1, '{}')).toThrow(/unique/i)
+    expect(() => add.run('feedbin-1', 'e2', null, '{}')).toThrow(/not null/i)
+    expect(c.prepare('pragma foreign_key_list(sync_edits)').all()).toEqual([])
+  })
+
+  it('opens a 2.4.3 library with every row kept, no stored list and nothing hidden', () => {
+    const file = tempFile()
+    const old = openDb(file, { migrationsFolder: released() })
+    old.$client.exec(`
+      insert into folders (id, name, account_id) values ('d', 'News', null), ('sd', 'News', 'feedbin-1');
+      insert into feeds (id,title,url,site_url,folder_id,color,kind,status,account_id,etag) values
+        ('l','Local','https://f/x','https://f','d','#000','article','ok',null,'"tag"'),
+        ('s','Synced','https://f/x','https://f','sd','#000','podcast','paused','feedbin-1',null);
+      insert into articles
+        (id,feed_id,title,url,published_at,summary,content_html,reading_minutes,is_read,is_favourite) values
+        ('a','l','Café','https://f/a','2026-01-01T00:00:00.000Z','s','<p>x</p>',1,1,0),
+        ('b','s','Synced one','https://f/b','2026-01-02T00:00:00.000Z','s','<p>y</p>',2,0,1);
+      insert into sync_state (account_id, cursor, state_token, validators_json, last_sync_at)
+        values ('feedbin-1', 'c', 't', '{"feeds":"v"}', '2026-01-02T00:00:00.000Z');
+      insert into sync_outbox values ('feedbin-1', 'b', 'favourite', 1, '2026-01-02T00:00:00.000Z');
+      insert into meta (key, value) values ('k', 'v')`)
+    const tables = ['folders', 'feeds', 'articles', 'sync_state', 'sync_outbox', 'meta']
+    const rows = (db: Db): Record<string, unknown[]> =>
+      Object.fromEntries(
+        tables.map((t) => [t, db.$client.prepare(`select * from ${t} order by 1`).all()])
+      )
+    const before = rows(old)
+    closeDb(old)
+
+    const db = track(openDb(file))
+    const adding = (extra: object) => (row: unknown) => ({ ...(row as object), ...extra })
+    expect(rows(db)).toEqual({
+      ...before,
+      feeds: before.feeds.map(adding({ hidden: 0 })),
+      sync_state: before.sync_state.map(
+        adding({ list_json: null, refetch_json: null, check_json: null })
+      )
+    })
+    expect(db.$client.prepare('select count(*) as n from sync_edits').get()).toEqual({ n: 0 })
+    const found = db.$client.prepare(
+      'select count(*) as n from articles_fts where articles_fts match ?'
+    )
+    expect(found.get('"cafe"')).toEqual({ n: 1 })
+    expect(db.$client.pragma('foreign_key_check')).toEqual([])
+    expect(db.$client.pragma('integrity_check', { simple: true })).toBe('ok')
   })
 })

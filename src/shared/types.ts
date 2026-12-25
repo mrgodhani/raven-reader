@@ -121,6 +121,8 @@ export interface Feed {
   addedAt?: string
   /** The sync account this feed belongs to; absent means Local. */
   accountId?: string
+  /** Waiting to be unsubscribed on its service. Its articles are kept, and shown nowhere. */
+  hidden?: true
   /** When the feed was last checked, successfully or not (ISO 8601). Written only by a check. */
   lastCheckedAt?: string
 }

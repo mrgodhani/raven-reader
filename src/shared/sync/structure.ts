@@ -67,11 +67,13 @@ function addressesOf(
   return out
 }
 
+/** `folderNames` are folders to have even when no feed is in them. */
 export function structureChange(
   accountId: string,
   current: LibraryMeta,
   remote: RemoteFeed[],
-  now: string = new Date().toISOString()
+  now: string = new Date().toISOString(),
+  folderNames: readonly string[] = []
 ): MetaChange {
   const ownFeeds = new Map(
     current.feeds.filter((f) => f.accountId === accountId).map((f) => [f.id, f])
@@ -82,6 +84,10 @@ export function structureChange(
 
   const addresses = addressesOf(accountId, ownFeeds, remote)
   const wantedFolders = new Map<string, Folder>()
+  for (const name of folderNames) {
+    const id = localFolderId(accountId, name)
+    if (!wantedFolders.has(id)) wantedFolders.set(id, { id, name, accountId })
+  }
   const upsertFeeds: Feed[] = []
   const seenFeeds = new Set<string>()
 
@@ -114,9 +120,11 @@ export function structureChange(
           accountId
         }
     if (r.iconUrl) next.iconUrl = r.iconUrl
+    if (r.hidden) next.hidden = true
+    else delete next.hidden
     const changed =
       !existing ||
-      (['title', 'url', 'siteUrl', 'folderId', 'iconUrl'] as const).some(
+      (['title', 'url', 'siteUrl', 'folderId', 'iconUrl', 'hidden'] as const).some(
         (k) => existing[k] !== next[k]
       )
     if (changed) upsertFeeds.push(next)
