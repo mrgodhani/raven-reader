@@ -18,6 +18,8 @@ export interface ManageRules {
   keepsStarred: boolean
   /** The longest folder name; `escaped-bytes` counts UTF-8 after the server escapes it for HTML. */
   folderName: { max: number; unit: 'characters' | 'escaped-bytes'; commas: boolean } | null
+  /** Addresses the service follows without looking for a feed there first. */
+  uncheckedAddress: RegExp | null
 }
 
 export const MANAGE_RULES: Record<SyncService, ManageRules> = {
@@ -27,7 +29,8 @@ export const MANAGE_RULES: Record<SyncService, ManageRules> = {
     emptyFolders: false,
     deletedFolderFeeds: 'unfiled',
     keepsStarred: true,
-    folderName: { max: 255, unit: 'characters', commas: false }
+    folderName: { max: 255, unit: 'characters', commas: false },
+    uncheckedAddress: null
   },
   miniflux: {
     unfiled: false,
@@ -35,7 +38,8 @@ export const MANAGE_RULES: Record<SyncService, ManageRules> = {
     emptyFolders: true,
     deletedFolderFeeds: 'ask',
     keepsStarred: false,
-    folderName: null
+    folderName: null,
+    uncheckedAddress: null
   },
   freshrss: {
     unfiled: false,
@@ -43,7 +47,9 @@ export const MANAGE_RULES: Record<SyncService, ManageRules> = {
     emptyFolders: false,
     deletedFolderFeeds: 'default-folder',
     keepsStarred: false,
-    folderName: { max: 191, unit: 'escaped-bytes', commas: true }
+    folderName: { max: 191, unit: 'escaped-bytes', commas: true },
+    // Since 1.30.0 it takes these for JSON feeds, which it reads only later.
+    uncheckedAddress: /(?:\b|_)json(?:\b|_)/i
   }
 }
 

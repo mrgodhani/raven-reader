@@ -52,12 +52,12 @@ export function describeEdits(setup: () => Promise<Setup>): void {
     /** An account with a feed in Alpha, one in Beta, one in both or none, and what changes it. */
     async function start(test: TestContext): Promise<Run> {
       const { account, h, provider, ctx } = await setup()
-      const rules = h.manage as ManageRules
       if (!h.manage) test.skip('this harness can’t write yet')
+      const rules = h.manage as ManageRules
       const [a, b, c] = account.feedList().map((f) => f.remoteId)
       account.setFeedFolders(a, ['Alpha'])
       account.setFeedFolders(b, ['Beta'])
-      account.setFeedFolders(c, provider.capabilities.multiFolder ? ['Alpha', 'Beta'] : ['Alpha'])
+      account.setFeedFolders(c, rules.severalFolders ? ['Alpha', 'Beta'] : ['Alpha'])
 
       const checks: Array<FolderCheck | null> = []
       const followed: string[] = []
@@ -229,7 +229,7 @@ export function describeEdits(setup: () => Promise<Setup>): void {
 
       it('leaves it only in the chosen folder, once the reader agreed to the others', async (test) => {
         const run = await start(test)
-        if (!run.provider.capabilities.multiFolder) test.skip('a feed is in one folder here')
+        if (!run.rules.severalFolders) test.skip('a feed is in one folder here')
         const before = run.held()
         const beta = await run.folder('Beta')
         expect(await run.edit(change(run.c, { title: 'No', folder: beta }))).toEqual({
@@ -248,8 +248,9 @@ export function describeEdits(setup: () => Promise<Setup>): void {
         const beta = await run.folder('Beta')
         run.account.removeFeed(run.a)
         const before = run.held()
-        expect(await run.edit(change(run.a, { title: 'Renamed' }))).toEqual({ kind: 'gone' })
-        expect(await run.edit(change(run.a, { folder: beta }, ['Alpha']))).toEqual({ kind: 'gone' })
+        const said = { kind: run.h.saysOkForGoneFeeds ? 'done' : 'gone' }
+        expect(await run.edit(change(run.a, { title: 'Renamed' }))).toEqual(said)
+        expect(await run.edit(change(run.a, { folder: beta }, ['Alpha']))).toEqual(said)
         expect(run.held()).toEqual(before)
       })
 
