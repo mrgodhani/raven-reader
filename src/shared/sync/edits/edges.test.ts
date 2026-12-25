@@ -24,6 +24,18 @@ const loseThreeTimes = (account: Account, now: ServiceList): void => {
 }
 const needsAnswer = { ok: false, why: 'needs-answer' }
 
+describe('a rename of a folder that has gone', () => {
+  it('leaves its new name to the changes that put feeds in it, where folders are names', () => {
+    for (const service of ['feedbin', 'freshrss'] as const) {
+      const account = new Account(service, list)
+      account.do({ kind: 'rename-folder', ref: a, name: 'World' })
+      account.do({ kind: 'edit-feed', url: url(2), folder: a })
+      account.send({ kind: 'gone' })
+      expect(account.send()).toMatchObject({ kind: 'edit-feed', folder: { name: 'World' } })
+    }
+  })
+})
+
 describe('trying again', () => {
   it('asks about a folder another app has put the feed in since', () => {
     const account = new Account('feedbin', list)

@@ -1,10 +1,16 @@
 // A Feedbin API v2 server for tests: undici MockAgent interceptors over a neutral MockAccount,
 // read LIVE at request time (the contract suite fills and changes the account after the harness is
 // made). It honours what the adapter relies on: `since` (created after), `page` and `per_page`
-// (newest first, 404 past the end), `ids`, an ETag per structure resource (from the account's
-// `versions`) with `If-None-Match` → 304, the JSON content type on writes (else 415), and id echo
+// (newest first, 404 past the end), `ids`, an ETag per structure resource (made of its
+// rows' ids) with `If-None-Match` → 304, the JSON content type on writes (else 415), and id echo
 // on writes (ids the account doesn't have are left out). Ids go out as bare JSON numbers of any
 // size, as Feedbin's do, and write bodies are read losslessly.
+//
+// Changes to feeds and folders follow Feedbin's source (a95c645e), its traps included: a comma in
+// a tagging's name makes two folders, a rename onto a name in use merges the two without a word,
+// one it can't use answers 200 and changes nothing, so does a new title for a feed of its own, and
+// a tag nobody has ever used is a crash, which on this host comes out as a 404 page in HTML. An
+// ETag of the structure knows only the rows' ids, so a rename leaves it as it was.
 //
 // Failures queued with `inject` answer the next requests, counted per HTTP request.
 import { MockAgent } from 'undici'
@@ -12,7 +18,7 @@ import type { InjectedFailure, ProviderHarness } from '../../providerContract'
 import type { MockAccount, MockEntry, MockFeed } from '../../testing/mockAccount'
 import { basicAuth } from '../../auth/basic'
 import { createSyncTransport } from '../../transport'
-import { SERVICES } from '../../../../shared/sync/services'
+import { MANAGE_RULES, SERVICES } from '../../../../shared/sync/services'
 import { createFeedbinProvider } from './adapter'
 
 export interface RecordedRequest {
@@ -32,7 +38,23 @@ export interface MockFeedbin {
   /** Every request, in order, including those answered with an injected failure. */
   readonly requests: RecordedRequest[]
   inject(failure: InjectedFailure): void
+  /**
+   * Runs before the server sees each request, so a test can be another app that changes the
+   * account just then. What it returns is answered instead.
+   */
+  before: ((req: RecordedRequest) => RawAnswer | void) | null
+  /** Feeds Feedbin made itself, such as Pages. It says yes to a new title, and keeps the old. */
+  readonly generated: Set<string>
+  /** Gives every folder a feed is in now its row, and forgets the rows of those it has left. */
+  taggings(): unknown[]
   close(): Promise<void>
+}
+
+/** An answer in place of the server's own. JSON unless `type` says otherwise. */
+export interface RawAnswer {
+  status: number
+  body?: string
+  type?: string
 }
 
 interface Reply {
@@ -117,6 +139,11 @@ class WireInteger {
   constructor(readonly digits: string) {}
 }
 
+type WireBody = Record<string, unknown>
+
+/** Ruby's `strip`, which leaves a non-breaking space where it is. */
+const strip = (name: string): string => name.replace(/^[\0\t-\r ]+|[\0\t-\r ]+$/g, '')
+
 /** JSON.parse that keeps integers of any size exact, and tells them apart from strings. */
 function parseLossless(text: string): unknown {
   return JSON.parse(text, (_key, value: unknown, context?: { source?: string }) =>
@@ -134,9 +161,9 @@ const hostOf = (url: string): string | null => {
   }
 }
 
-function subscriptionOf(feed: MockFeed, index: number): Record<string, unknown> {
+function subscriptionOf(feed: MockFeed, id: string): Record<string, unknown> {
   return {
-    id: idValue(String(index + 1)),
+    id: idValue(id),
     created_at: '2026-10-01T00:00:00.000000Z',
     feed_id: idValue(feed.remoteId),
     title: feed.title,
@@ -175,14 +202,171 @@ export function createMockFeedbin(account: MockAccount): MockFeedbin {
   const requests: RecordedRequest[] = []
   const failures: Array<{ failure: InjectedFailure; left: number }> = []
 
+  // Following a feed is a row with an id of its own, and so is each folder a feed is in. A feed
+  // followed again is another object in the account, so it gets another row.
+  let lastRow = 7_000_000
+  const subscriptionIds = new WeakMap<MockFeed, string>()
+  const taggingIds = new WeakMap<MockFeed, Map<string, string>>()
+  const newRow = (): string => String(++lastRow)
+  /** Tags are shared by all of Feedbin's readers, and stay when nobody uses them. */
+  const knownTags = new Set<string>()
+  const generated = new Set<string>()
+
+  function subscriptionId(feed: MockFeed): string {
+    const id = subscriptionIds.get(feed) ?? newRow()
+    subscriptionIds.set(feed, id)
+    return id
+  }
+
+  interface Tagging {
+    id: string
+    feed: MockFeed
+    name: string
+  }
+
+  function taggings(): Tagging[] {
+    return account.feedList().flatMap((feed) => {
+      const before = taggingIds.get(feed)
+      const now = new Map(feed.folderNames.map((name) => [name, before?.get(name) ?? newRow()]))
+      taggingIds.set(feed, now)
+      return [...now].map(([name, id]) => {
+        knownTags.add(name)
+        return { id, feed, name }
+      })
+    })
+  }
+
+  const taggingOf = ({ id, feed, name }: Tagging): Record<string, unknown> => ({
+    id: idValue(id),
+    feed_id: idValue(feed.remoteId),
+    name
+  })
+
   /** A conditional GET of one structure resource. */
   function conditional(req: RecordedRequest, etag: string, body: () => unknown): Reply {
     if (req.headers['if-none-match'] === etag) return empty(304, { etag })
     return json(200, body(), { etag })
   }
 
-  function entries(req: RecordedRequest): Reply {
-    const list = account.entryList()
+  const crashed = (): Reply => ({
+    statusCode: 404,
+    data: '<h1>Not found</h1>',
+    responseOptions: { headers: { 'content-type': 'text/html' } }
+  })
+  const said = (status: number): Reply => json(status, { status, message: null, errors: [] })
+
+  /** Asked to follow an address. Anything it can't make a feed of is a 404, whatever the cause. */
+  function subscribe(url: unknown): Reply {
+    if (typeof url !== 'string') return said(400)
+    if (account.unreadable.has(url)) return said(404)
+    const feedUrl = account.redirects.get(url) ?? url
+    const followed = account.feedList().find((f) => f.feedUrl === feedUrl)
+    const feed = followed ?? account.addFeed({ feedUrl })
+    const id = subscriptionId(feed)
+    const location = `${FEEDBIN_ORIGIN}/v2/subscriptions/${id}.json`
+    return json(followed ? 302 : 201, subscriptionOf(feed, id), { location })
+  }
+
+  function onSubscription(req: RecordedRequest, id: string, body: () => WireBody): Reply {
+    const feed = account.feedList().find((f) => subscriptionId(f) === id)
+    // The documentation says 403; the source looks the row up in a way that answers 404.
+    if (!feed) return said(req.method === 'GET' ? 403 : 404)
+    if (req.method === 'GET') return json(200, subscriptionOf(feed, id))
+    if (req.method === 'DELETE' && generated.has(feed.remoteId)) {
+      account.setFeedFolders(feed.remoteId, [])
+      return empty(204)
+    }
+    if (req.method === 'DELETE') {
+      account.removeFeed(feed.remoteId)
+      return empty(204)
+    }
+    const { title } = body()
+    if (typeof title !== 'string') return said(400)
+    if (generated.has(feed.remoteId)) return json(200, { ...subscriptionOf(feed, id), title })
+    account.renameFeed(feed.remoteId, title)
+    return json(200, subscriptionOf(feed, id))
+  }
+
+  function addTagging({ feed_id: feedId, name }: WireBody): Reply {
+    if (!(feedId instanceof WireInteger) || typeof name !== 'string' || name.trim() === '')
+      return said(400)
+    const feed = account.feeds.get(feedId.digits)
+    if (!feed) return said(403)
+    const names = name
+      .split(',')
+      .map(strip)
+      .filter((part) => part !== '')
+    const isThere = feed.folderNames.includes(strip(name))
+    if (!isThere) account.setFeedFolders(feed.remoteId, [...feed.folderNames, ...names])
+    const made = taggings().find((t) => t.feed === feed && t.name === names[0])
+    return made ? json(isThere ? 302 : 201, taggingOf(made)) : said(400)
+  }
+
+  function removeTagging(id: string): Reply {
+    const tagging = taggings().find((t) => t.id === id)
+    if (!tagging) return said(403)
+    const { feed, name } = tagging
+    account.setFeedFolders(
+      feed.remoteId,
+      feed.folderNames.filter((n) => n !== name)
+    )
+    return empty(204)
+  }
+
+  function renameTag({ old_name: from, new_name: to }: WireBody): Reply {
+    taggings()
+    if (typeof from !== 'string' || !knownTags.has(from)) return crashed()
+    const name = strip(String(to)).replaceAll(',', '')
+    if (name !== '' && [...name].length <= 255) {
+      for (const feed of account.feedList()) {
+        const ids = taggingIds.get(feed)
+        const id = ids?.get(from)
+        if (id !== undefined) ids?.set(name, id)
+      }
+      account.renameFolder(from, name)
+    }
+    return json(200, taggings().map(taggingOf))
+  }
+
+  function removeTag({ name }: WireBody): Reply {
+    taggings()
+    if (typeof name !== 'string' || !knownTags.has(name)) return crashed()
+    account.removeFolder(name)
+    return json(200, taggings().map(taggingOf))
+  }
+
+  /** The changes to feeds and folders; undefined for any other request. */
+  function change(req: RecordedRequest): Reply | undefined {
+    const body = (): WireBody => parseLossless(req.body ?? '{}') as WireBody
+    const [, kind, id] =
+      /^\/v2\/(subscriptions|taggings|tags)(?:\/(\d+))?\.json$/.exec(req.path) ?? []
+    if (!kind) return undefined
+    if (req.method === 'GET')
+      return kind === 'subscriptions' && id !== undefined
+        ? onSubscription(req, id, body)
+        : undefined
+    const hasBody = !(req.method === 'DELETE' && id !== undefined)
+    if (hasBody && req.headers['content-type'] !== WRITE_TYPE) return said(415)
+    switch (`${req.method} ${kind}${id === undefined ? '' : '/id'}`) {
+      case 'POST subscriptions':
+        return subscribe(body().feed_url)
+      case 'PATCH subscriptions/id':
+      case 'DELETE subscriptions/id':
+        return onSubscription(req, id, body)
+      case 'POST taggings':
+        return addTagging(body())
+      case 'DELETE taggings/id':
+        return removeTagging(id)
+      case 'POST tags':
+        return renameTag(body())
+      case 'DELETE tags':
+        return removeTag(body())
+      default:
+        return undefined
+    }
+  }
+
+  function entries(req: RecordedRequest, list = account.entryList()): Reply {
     if (req.query.ids !== undefined) {
       const wanted = req.query.ids.split(',')
       if (wanted.length > MAX_IDS || wanted.some((id) => !/^\d+$/.test(id))) return empty(400)
@@ -240,26 +424,36 @@ export function createMockFeedbin(account: MockAccount): MockFeedbin {
       if (head.left <= 0) failures.shift()
       return failureReply(head.failure)
     }
+    const raw = mock.before?.(req)
+    if (raw)
+      return {
+        statusCode: raw.status,
+        data: raw.body ?? '',
+        responseOptions: { headers: { 'content-type': raw.type ?? 'application/json' } }
+      }
+    const changed = change(req)
+    if (changed) return changed
+    const ofFeed = /^\/v2\/feeds\/(\d+)\/entries\.json$/.exec(req.path)?.[1]
+    if (req.method === 'GET' && ofFeed !== undefined) {
+      if (!account.feeds.has(ofFeed)) return said(404)
+      return entries(
+        req,
+        account.entryList().filter((e) => e.remoteFeedId === ofFeed)
+      )
+    }
     const { versions } = account
     const route = `${req.method} ${req.path}`
     switch (route) {
       case 'GET /v2/authentication.json':
         return empty(200)
       case 'GET /v2/subscriptions.json':
-        return conditional(req, `"subscriptions-${versions.feeds}"`, () =>
-          account.feedList().map(subscriptionOf)
+        return conditional(req, `"subscriptions-${account.feedList().map(subscriptionId)}"`, () =>
+          account.feedList().map((feed) => subscriptionOf(feed, subscriptionId(feed)))
         )
       case 'GET /v2/taggings.json':
-        return conditional(req, `"taggings-${versions.folders}"`, () => {
-          let id = 0
-          return account.feedList().flatMap((feed) =>
-            feed.folderNames.map((name) => ({
-              id: ++id,
-              feed_id: idValue(feed.remoteId),
-              name
-            }))
-          )
-        })
+        return conditional(req, `"taggings-${taggings().map((t) => t.id)}"`, () =>
+          taggings().map(taggingOf)
+        )
       case 'GET /v2/icons.json':
         return conditional(req, `"icons-${versions.icons}"`, () => {
           const seen = new Set<string>()
@@ -307,14 +501,18 @@ export function createMockFeedbin(account: MockAccount): MockFeedbin {
     })
     .persist()
 
-  return {
+  const mock: MockFeedbin = {
     agent,
     requests,
     inject(failure) {
       failures.push({ failure, left: Math.max(1, failure.times ?? 1) })
     },
+    before: null,
+    generated,
+    taggings,
     close: () => agent.close()
   }
+  return mock
 }
 
 export const MOCK_USER = 'reader@example.com'
@@ -346,6 +544,7 @@ export function feedbinHarness(
     supportsNotModified: true,
     ids: 'numeric',
     pageSize: 100,
+    manage: MANAGE_RULES.feedbin,
     dispose: () => mock.close()
   }
 }

@@ -20,6 +20,7 @@
 //
 // Ids are decimal strings at the port. Written ids go out as bare JSON numbers: a Number when it
 // is a safe integer, else `JSON.rawJSON(digits)`, which JSON.stringify writes digit for digit.
+import type { RemoteEdit } from '../../../../shared/sync/edits/types'
 import type {
   ProviderCapabilities,
   RemoteEntry,
@@ -28,13 +29,16 @@ import type {
   StateChange
 } from '../../../../shared/sync/types'
 import { SyncHttpError } from '../../transport'
-import type { SyncContext, SyncProvider, SyncRequest, SyncResponse } from '../types'
+import type { EditContext, SyncContext, SyncProvider, SyncRequest, SyncResponse } from '../types'
+import { editFeedbin, FeedbinRows } from './edits'
 import {
   badResponse,
   buildFeeds,
   compareTimes,
   formatSince,
+  isErrorAnswer,
   isTimestamp,
+  jsonId,
   parseEntries,
   parseIcons,
   parseIdList,
@@ -134,21 +138,35 @@ function decodeCursor(cursor: string): Run {
   throw badResponse()
 }
 
-const isNotFound = (error: unknown): boolean =>
-  error instanceof SyncHttpError && error.error.code === 'http' && error.error.status === 404
+/** The listing's query from `since`, newest first. */
+function pageQuery(since: string, page: number): Record<string, string> {
+  return {
+    since,
+    per_page: String(PAGE_SIZE),
+    include_enclosure: 'true',
+    ...(page > 1 && { page: String(page) })
+  }
+}
+
+/**
+ * One page of a listing. Past the last one Feedbin answers 404, and so it does for a feed it no
+ * longer has. A crash inside Feedbin is a 404 as well, but a page in HTML: taken for the end, it
+ * would leave the older articles unread for good.
+ */
+async function readPage(
+  ctx: SyncContext,
+  path: string,
+  query: Record<string, string>,
+  answers: readonly number[] = []
+): Promise<WireEntry[]> {
+  const req: SyncRequest = { method: 'GET', path, query, answers: [404, ...answers] }
+  const res = await ctx.http.request(req)
+  if (res.status < 400) return parseEntries(res.body)
+  if (res.status === 404 && isErrorAnswer(res)) return []
+  throw new SyncHttpError({ code: 'http', status: res.status })
+}
 
 // ── Writes ─────────────────────────────────────────────────────────────────────────────────
-
-type RawJson = (text: string) => unknown
-const rawJSON = (JSON as unknown as { rawJSON?: RawJson }).rawJSON
-
-/** An id as a bare JSON number, exact at any size. */
-function jsonId(id: string): unknown {
-  const n = Number(id)
-  if (Number.isSafeInteger(n)) return n
-  if (typeof rawJSON !== 'function') throw new SyncHttpError({ code: 'check-failed' })
-  return rawJSON(id)
-}
 
 interface Endpoint {
   method: 'POST' | 'DELETE'
@@ -185,6 +203,7 @@ function chunks<T>(items: T[], size: number): T[][] {
 // ── The provider ───────────────────────────────────────────────────────────────────────────
 
 export function createFeedbinProvider(): SyncProvider {
+  const rows = new FeedbinRows()
   return Object.freeze({
     protocol: 'feedbin',
     capabilities: CAPABILITIES,
@@ -203,11 +222,10 @@ export function createFeedbinProvider(): SyncProvider {
         answers[i] = await getPart(ctx, PARTS[i], false)
         if (answers[i].notModified) throw badResponse()
       }
-      const feeds = buildFeeds(
-        parseSubscriptions(answers[0].body),
-        parseTaggings(answers[1].body),
-        parseIcons(answers[2].body)
-      )
+      const subscriptions = parseSubscriptions(answers[0].body)
+      const taggings = parseTaggings(answers[1].body)
+      const feeds = buildFeeds(subscriptions, taggings, parseIcons(answers[2].body))
+      rows.listed(subscriptions, taggings)
       // Only a complete answer moves the validators.
       PARTS.forEach((part, i) => {
         const { etag, 'last-modified': modified } = answers[i].headers
@@ -227,20 +245,8 @@ export function createFeedbinProvider(): SyncProvider {
       const run: Run =
         cursor === null ? { since: formatSince(from), page: 1, newest: null } : decodeCursor(cursor)
       for (;;) {
-        const query: Record<string, string> = {
-          since: run.since,
-          per_page: String(PAGE_SIZE),
-          include_enclosure: 'true'
-        }
-        if (run.page > 1) query.page = String(run.page)
-        let page: WireEntry[]
-        try {
-          const res = await ctx.http.request({ method: 'GET', path: '/v2/entries.json', query })
-          page = parseEntries(res.body)
-        } catch (error) {
-          if (!isNotFound(error)) throw error
-          page = [] // a page past the end
-        }
+        const query = pageQuery(run.since, run.page)
+        const page = await readPage(ctx, '/v2/entries.json', query)
         for (const { createdAt } of page) {
           if (run.newest === null || compareTimes(createdAt, run.newest) > 0) run.newest = createdAt
         }
@@ -319,6 +325,36 @@ export function createFeedbinProvider(): SyncProvider {
       }
       for (const id of sent) if (!accepted.has(id)) gone.add(id)
       return { accepted: [...accepted], gone: [...gone] }
+    },
+
+    edit: (ctx: EditContext, change: RemoteEdit) => editFeedbin({ ...ctx, rows }, change),
+
+    /** Back to the run's `since`; the newest entry is on the first page, and is seen again. */
+    restartCursor(cursor: string): string {
+      try {
+        return decodeCursor(cursor).since
+      } catch {
+        return cursor // `entries` says what is wrong with it
+      }
+    },
+
+    /**
+     * Feedbin counts an entry from when it first saw it, whoever followed the feed then. A 403 is
+     * for a feed that isn't followed and for a suspended account alike, so it is thrown without
+     * being a sign-in problem: the need to read the entries stays until a list says which it was.
+     */
+    async *feedEntries(
+      ctx: SyncContext,
+      remoteFeedId: string,
+      from: Date
+    ): AsyncIterable<RemoteEntry[]> {
+      const path = `/v2/feeds/${remoteFeedId}/entries.json`
+      for (let page = 1; ; page++) {
+        const read = await readPage(ctx, path, pageQuery(formatSince(from), page), [403])
+        const entries = read.map((w) => w.entry)
+        yield entries
+        if (entries.length < PAGE_SIZE) return
+      }
     }
   })
 }

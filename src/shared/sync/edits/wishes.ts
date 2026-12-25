@@ -1,8 +1,8 @@
 // What the reader does to a sync account's feeds and folders, as changes to the queue: rules 1, 13,
 // 14, 25, 30 and 31 of SPEC-sync-manage-feeds. Nothing here is sent; see settle.ts for that.
 import { foldName } from '../../i18n/format'
-import type { ManageRules } from '../services'
 import { Draft, isEmptyWish, type QueueState } from './draft'
+import { unusableName } from './names'
 import {
   isNewFolder,
   newFolder,
@@ -80,11 +80,6 @@ function finish(draft: Draft): WishResult {
 
 const union = (...lists: Array<readonly FolderRef[]>): FolderRef[] => [...new Set(lists.flat())]
 
-const escapedBytes = (name: string): number =>
-  new TextEncoder().encode(
-    name.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c] ?? '&quot;')
-  ).length
-
 /** What is wrong with a name for a folder, or null. `except` is the folder it is for, if any. */
 export function folderNameProblem(
   { rules, list, edits }: QueueState,
@@ -92,20 +87,13 @@ export function folderNameProblem(
   except?: FolderRef
 ): NameProblem | 'no-list' | null {
   if (!list) return 'no-list'
-  if (name.trim() === '') return 'name-empty'
-  if (isTooLong(rules, name.trim())) return 'name-too-long'
-  if (rules.folderName && !rules.folderName.commas && name.includes(',')) return 'name-comma'
+  const unusable = unusableName(rules, name)
+  if (unusable) return unusable
   const { shown, listed } = namesInUse(rules, list, edits, except)
   const isIn = (names: Set<string>): boolean =>
     [...names].some((used) => foldName(used) === foldName(name.trim()))
   if (isIn(shown)) return 'name-taken'
   return isIn(listed) ? 'name-taken-until-sent' : null
-}
-
-function isTooLong({ folderName }: ManageRules, name: string): boolean {
-  if (!folderName) return false
-  const length = folderName.unit === 'characters' ? [...name].length : escapedBytes(name)
-  return length > folderName.max
 }
 
 /**

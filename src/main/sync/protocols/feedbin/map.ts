@@ -9,6 +9,8 @@ import type { RemoteEntry, RemoteFeed } from '../../../../shared/sync/types'
 import { SyncHttpError } from '../../transport'
 
 export interface WireSubscription {
+  /** The id of this row, which only changes to it need; everything else goes by the feed's. */
+  id: string
   feedId: string
   title: string | null
   feedUrl: string
@@ -16,6 +18,7 @@ export interface WireSubscription {
 }
 
 export interface WireTagging {
+  id: string
   feedId: string
   name: string
 }
@@ -120,17 +123,45 @@ export function parseDuration(value: unknown): number | undefined {
   return Number.isSafeInteger(total) ? total : undefined
 }
 
-export function parseSubscriptions(body: unknown): WireSubscription[] {
-  return list(body).map((o) => ({
-    feedId: idOf(o.feed_id),
-    title: textOrNull(o.title),
-    feedUrl: text(o.feed_url),
-    siteUrl: textOrNull(o.site_url)
-  }))
+export function parseSubscription(body: unknown): WireSubscription {
+  if (!isObject(body)) throw badResponse()
+  return {
+    id: idOf(body.id),
+    feedId: idOf(body.feed_id),
+    title: textOrNull(body.title),
+    feedUrl: text(body.feed_url),
+    siteUrl: textOrNull(body.site_url)
+  }
 }
 
-export function parseTaggings(body: unknown): WireTagging[] {
-  return list(body).map((o) => ({ feedId: idOf(o.feed_id), name: text(o.name) }))
+export function parseTagging(body: unknown): WireTagging {
+  if (!isObject(body)) throw badResponse()
+  return { id: idOf(body.id), feedId: idOf(body.feed_id), name: text(body.name) }
+}
+
+export const parseSubscriptions = (body: unknown): WireSubscription[] =>
+  list(body).map(parseSubscription)
+
+export const parseTaggings = (body: unknown): WireTagging[] => list(body).map(parseTagging)
+
+/** Some writes answer 204 with no body; anything else there is not the Feedbin API. */
+export function expectNoContent(body: unknown): void {
+  if (body !== null && !(typeof body === 'string' && body.trim() === '')) throw badResponse()
+}
+
+/** True when an error is Feedbin's own, which repeats its status in the body. */
+export const isErrorAnswer = ({ status, body }: { status: number; body: unknown }): boolean =>
+  isObject(body) && body.status === status
+
+type RawJson = (text: string) => unknown
+const rawJSON = (JSON as unknown as { rawJSON?: RawJson }).rawJSON
+
+/** An id as a bare JSON number, exact at any size. */
+export function jsonId(id: string): unknown {
+  const n = Number(id)
+  if (Number.isSafeInteger(n)) return n
+  if (typeof rawJSON !== 'function') throw new SyncHttpError({ code: 'check-failed' })
+  return rawJSON(id)
 }
 
 export function parseIcons(body: unknown): WireIcon[] {

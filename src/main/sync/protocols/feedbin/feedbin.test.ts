@@ -350,6 +350,29 @@ describe('feedbin: entries and the cursor', () => {
     expect(h.mock.requests.at(-1)?.query.page ?? '1').toBe('1')
   })
 
+  // A crash inside Feedbin's API comes out as a 404 page in HTML. Taken for the end of the listing,
+  // it would make the older articles be skipped for good.
+  it.for([1, 2])('isn’t ended by an error page in place of page %i', async (at) => {
+    const account = seeded(100)
+    const h = harness(account)
+    h.mock.before = ({ query }) =>
+      (query.page ?? '1') === String(at)
+        ? { status: 404, body: '<h1>Not found</h1>', type: 'text/html' }
+        : undefined
+    const seen: string[] = []
+    let cursor: string | null = null
+    const read = async (): Promise<void> => {
+      for await (const page of h.provider.entries(h.context(), cursor, EPOCH)) {
+        seen.push(...page.entries.map((e) => e.remoteId))
+        cursor = page.cursor
+      }
+    }
+    expect(errorOf(await rejection(read())).code).toBe('http')
+    h.mock.before = null
+    await read()
+    expect(new Set(seen).size).toBe(300)
+  })
+
   it('refuses a cursor it didn’t make with sync-bad-response', async () => {
     const h = harness(seeded(2))
     for (const bad of ['not-a-cursor', 'page:e30', 'page:!!!', '2026-13-45T99:00:00Z']) {
