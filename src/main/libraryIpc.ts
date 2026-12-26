@@ -26,6 +26,7 @@ export type LibraryHandlers = Record<keyof LibraryBackend, Handler>
 const MAX_ID = 512
 const MAX_IDS = 100_000
 const MAX_ROWS = 10_000
+/** Most items kept from one feed, newest first by date (see `items`). */
 const MAX_ITEMS = 1_000
 /** Most items one call may carry before it is refused outright. */
 const MAX_ITEMS_RECEIVED = 20_000
@@ -265,7 +266,9 @@ function item(v: unknown): ParsedItem {
 
 /**
  * A feed can be longer than one call allows. Keep its newest items, within the size budget,
- * rather than refusing the whole feed: the library only adds the newest few anyway.
+ * rather than refusing the whole feed. This goes by the feed's own dates, and doesn't know which
+ * items are stored: in a feed longer than this, a new item with an old date, or one among many with
+ * no date, can be left out.
  */
 function items(v: unknown): ParsedItem[] {
   const parsed = list(v, 'items', MAX_ITEMS_RECEIVED).map(item)

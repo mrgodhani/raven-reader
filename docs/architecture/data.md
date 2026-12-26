@@ -27,7 +27,7 @@ Moved out of `CLAUDE.md`, which keeps the rules most tasks need. Sections named 
 - The renderer holds `LibraryMeta` (folders and feeds), unread counts and read/favourite flags only. Articles are read a page at a time through `stores/articleList.ts`, and one article at a time by id for the reader. `LibraryState` (with articles) is the whole-library document used by the sample library, the in-memory backend and test fixtures.
 - Two `LibraryBackend` implementations run the same contract suite (`src/shared/backendContract.ts`): the SQLite repository (Electron) and `lib/libraryBackend.ts` (in memory, saved to `localStorage`, for `dev:web` and renderer tests).
 - `lib/library.ts` holds pure folder and feed functions that return new metadata; `stores/library.ts` wraps them and sends each change to the backend as a `MetaChange` diff (`lib/metaDiff.ts`) through one write queue.
-- Article ids are stable (`${feedId}:${hash}`), so re-importing never duplicates. One check imports at most 25 articles per feed. The article rules are in `src/shared/articles.ts`, shared by both backends.
+- Article ids are stable (`${feedId}:${hash}`), so re-importing never duplicates. One check imports every new article among the items it is given, and never holds any back for a later check, because it also saves the feed’s validators and the next answer may be a `304`. (Until 2.4.3 it added 25 at a time; migration 0007 clears the validators saved then.) The bridge and the refresh worker’s answers both pass through `items` in `libraryIpc.ts`, which keeps a feed’s newest 1,000 items by date (`MAX_ITEMS`), so only in a longer feed can an undated or backdated item be left out. The article rules are in `src/shared/articles.ts`, shared by both backends.
 
 **Feeds in, feeds out.**
 

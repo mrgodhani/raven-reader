@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  MAX_IMPORTED_PER_FEED,
-  articleHash,
-  articleId,
-  feedAfterCheck,
-  newArticles,
-  readingMinutes
-} from './articles'
+import { articleHash, articleId, feedAfterCheck, newArticles, readingMinutes } from './articles'
 import type { Feed, ParsedItem } from './types'
 
 const NOW = new Date('2026-11-29T10:00:00.000Z')
@@ -73,13 +66,12 @@ describe('newArticles', () => {
     expect(out.map((a) => a.id)).toEqual([articleId('f1', item({ guid: 'b' }))])
   })
 
-  it(`keeps only the newest ${MAX_IMPORTED_PER_FEED} of a large backlog`, () => {
-    const many = Array.from({ length: 60 }, (_, i) =>
+  it('adds every new item of a large backlog, newest first', () => {
+    const many = Array.from({ length: 1000 }, (_, i) =>
       item({ guid: `g-${i}`, publishedAt: new Date(Date.UTC(2026, 9, 1, i)).toISOString() })
     )
     const out = newArticles({ ...base, items: many, existingIds: new Set() })
-    expect(out).toHaveLength(MAX_IMPORTED_PER_FEED)
-    expect(out[0].publishedAt).toBe(many[59].publishedAt)
+    expect(out.map((a) => a.publishedAt)).toEqual(many.map((i) => i.publishedAt).reverse())
   })
 
   it('stamps a missing date and title, and replaces an unsafe link with the site', () => {
