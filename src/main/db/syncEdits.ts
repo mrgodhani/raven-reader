@@ -109,12 +109,23 @@ export function saveQueue(
 
     const view = viewOf(rules, list ?? readQueue(tx, accountId).list, edits)
     if (!view) return false
-    const names = view.folders.map((f) => f.name)
+    const names = foldersWithoutFeeds(rules, view)
     const change = structureChange(accountId, loadMeta(db), remoteFeeds(view), now, names)
     if (Object.values(change).every((part: unknown[]) => part.length === 0)) return false
     applyServiceChange(db, change)
     return true
   })
+}
+
+/**
+ * The folders to show even when no listed feed is shown in them: all of them where a folder can be
+ * empty, else those of feeds still to be added. A feed's other folders aren't among them, because
+ * they would look empty while they hold it (rule 25).
+ */
+function foldersWithoutFeeds(rules: ManageRules, { feeds, folders }: QueueView): string[] {
+  if (rules.emptyFolders) return folders.map((f) => f.name)
+  const awaited = new Set(feeds.filter((f) => f.state === 'to-add').flatMap((f) => f.folders))
+  return folders.filter((f) => awaited.has(f.ref)).map((f) => f.name)
 }
 
 /** The feeds of a view as a service would list them. One still to be added has no articles yet. */
