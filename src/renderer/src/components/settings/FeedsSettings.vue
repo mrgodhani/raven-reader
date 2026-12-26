@@ -126,6 +126,7 @@ interface Row {
   title: string
   url: string
   icon: Pick<Feed, 'title' | 'color' | 'iconUrl' | 'status'>
+  /** Empty when Raven can't say: a feed on its way out is in none of the folders shown. */
   folder: string
   folderId: string | null | undefined
   /** The feed, unless it is on its way in or out: then there is nothing to do with it but Undo. */
@@ -134,16 +135,16 @@ interface Row {
 }
 
 function rowOf(feed: Feed): Row {
-  const { id, title, url, folderId } = feed
+  const { id, title, url, folderId, hidden } = feed
   return {
     key: id,
     title,
     url,
     icon: feed,
-    folder: folderName(folderId),
-    folderId,
+    folder: hidden ? '' : folderName(folderId),
+    folderId: hidden ? undefined : folderId,
     edit: editOf(id),
-    ...(!feed.hidden && { feed })
+    ...(!hidden && { feed })
   }
 }
 
@@ -194,7 +195,12 @@ const rows = computed(() => {
   return [...library.view.feeds.map(rowOf), ...leaving.value.map(rowOf), ...coming.value]
     .filter(isInFilter)
     .filter((r) => !q || normalizeText(`${r.title} ${r.url}`).includes(q))
-    .sort((a, b) => collator.compare(a.folder, b.folder) || collator.compare(a.title, b.title))
+    .sort(
+      (a, b) =>
+        Number(!a.folder) - Number(!b.folder) ||
+        collator.compare(a.folder, b.folder) ||
+        collator.compare(a.title, b.title)
+    )
 })
 /** The listed feeds that something can be done with. */
 const selectable = computed(() => rows.value.flatMap((r) => (r.feed ? [r.feed.id] : [])))

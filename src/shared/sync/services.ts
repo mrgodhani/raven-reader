@@ -87,7 +87,7 @@ export const SERVICES: Record<SyncService, ServiceDescriptor> = {
     id: 'miniflux',
     name: 'Miniflux',
     protocol: 'miniflux',
-    manage: null,
+    manage: MANAGE_RULES.miniflux,
     auth: { kind: 'token-header', header: 'X-Auth-Token' },
     server: { kind: 'user', strip: ['/v1'] },
     fields: {

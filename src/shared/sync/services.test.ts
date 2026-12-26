@@ -30,8 +30,9 @@ describe('SERVICES', () => {
     expect(isSyncable('freshrss')).toBe(true)
   })
 
-  it('keeps every service read-only until managing it works', () => {
-    expect(Object.values(SERVICES).map((s) => s.manage)).toEqual([null, null, null])
+  it('is managed from Raven only where that was tried on a real server', () => {
+    const managed = Object.values(SERVICES).filter((s) => s.manage !== null)
+    expect(managed.map((s) => [s.id, s.manage])).toEqual([['miniflux', MANAGE_RULES.miniflux]])
   })
 
   it('says what each service allows', () => {

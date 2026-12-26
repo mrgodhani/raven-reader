@@ -184,6 +184,20 @@ describe('rows of a synced account', () => {
       expect([...it.querySelectorAll('button')].map((b) => b.textContent?.trim())).toEqual(['Undo'])
   })
 
+  it('claims no folder for a feed that goes, and lists it last', async () => {
+    await open(() => [feedEdit('Ars Technica', { change: 'unsubscribe' })])
+    const library = useLibraryStore()
+    library.lib = {
+      ...library.lib,
+      feeds: library.lib.feeds.map((f) =>
+        f.id === account.feed('Ars Technica') ? { ...f, folderId: null, hidden: true } : f
+      )
+    }
+    await settle()
+    expect($(feedRow('Ars Technica')).textContent).not.toContain('Unfiled')
+    expect(titles().at(-1)).toBe('Ars Technica')
+  })
+
   it('never offers the waiting rows to Select all', async () => {
     await open(() => [feedEdit('Ars Technica', { change: 'unsubscribe' })], {
       hidden: ['Ars Technica']
