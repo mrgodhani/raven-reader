@@ -400,7 +400,14 @@ describe('Sidebar sync account foot', () => {
     expect(w.find('[data-action="sync-settings"]').exists()).toBe(true)
   })
 
-  it('syncs the account from Refresh, and keeps Add feed Local-only with the right hint', async () => {
+  it('opens Add feed for a Feedbin account whose feeds have been read', async () => {
+    const add = (await open({ phase: 'synced' })).get('[data-action="add-feed"]')
+    expect(add.attributes('aria-disabled')).toBeUndefined()
+    await add.trigger('click')
+    expect(useUiStore().addFeedOpen).toBe(true)
+  })
+
+  it('syncs the account from Refresh, and keeps Add feed off until its feeds are read', async () => {
     const w = await open()
     const syncNow = vi.spyOn(useSyncStore(), 'syncNow').mockResolvedValue()
     const button = w.get('[data-action="refresh"]')
@@ -440,7 +447,7 @@ describe('Sidebar sync account foot', () => {
       expect(await itemsOf()).toEqual(['Mark all as read', 'Rename…', 'Delete folder…'])
     })
 
-    it('leaves them out in a synced account, where they would not reach the service', async () => {
+    it('leaves them out in a synced account until its feeds are read', async () => {
       expect(await itemsOf('feedbin-1')).toEqual(['Mark all as read'])
     })
   })

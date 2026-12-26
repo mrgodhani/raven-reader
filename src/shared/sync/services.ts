@@ -116,7 +116,7 @@ export const SERVICES: Record<SyncService, ServiceDescriptor> = {
     id: 'feedbin',
     name: 'Feedbin',
     protocol: 'feedbin',
-    manage: null,
+    manage: MANAGE_RULES.feedbin,
     auth: { kind: 'basic' },
     server: { kind: 'fixed', origin: 'https://api.feedbin.com' },
     fields: {

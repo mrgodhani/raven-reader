@@ -30,9 +30,10 @@ describe('SERVICES', () => {
     expect(isSyncable('freshrss')).toBe(true)
   })
 
-  it('is managed from Raven only where that was tried on a real server', () => {
-    const managed = Object.values(SERVICES).filter((s) => s.manage !== null)
-    expect(managed.map((s) => [s.id, s.manage])).toEqual([['miniflux', MANAGE_RULES.miniflux]])
+  it('is managed from Raven on Miniflux and Feedbin, by their own rules', () => {
+    expect(SERVICES.miniflux.manage).toBe(MANAGE_RULES.miniflux)
+    expect(SERVICES.feedbin.manage).toBe(MANAGE_RULES.feedbin)
+    expect(SERVICES.freshrss.manage).toBeNull()
   })
 
   it('says what each service allows', () => {

@@ -1,5 +1,5 @@
 // A sync account whose feeds and folders can be managed, for tests: its service's rules switched on
-// (the real rows still say no), a small library, and a sync bridge that records what is asked.
+// (whatever the real row says), a small library, and a sync bridge that records what is asked.
 import { createPinia, setActivePinia } from 'pinia'
 import { vi, type Mock } from 'vitest'
 import { localFeedId, localFolderId } from '@shared/sync/ids'
