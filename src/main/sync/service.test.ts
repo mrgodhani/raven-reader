@@ -53,7 +53,8 @@ const IDLE = {
   error: null,
   pending: 0,
   waitingEdits: 0,
-  refusedEdits: 0
+  refusedEdits: 0,
+  canManage: false
 }
 const OPTIONS: FakeProviderOptions = { stateMode: 'snapshot', pageSize: 5, maxFetchByIds: 4 }
 
@@ -799,6 +800,16 @@ describe('sync service: the reader’s feed and folder changes', () => {
     await vi.advanceTimersByTimeAsync(0)
     expect(statusOf(A.id)).toMatchObject({ phase: 'synced', waitingEdits: 1 })
     expect(paths().filter((path) => path === '/edit')).toHaveLength(1)
+  })
+
+  it('says an account can be managed once its list is stored, and after a restart', async () => {
+    const { service, statusOf, db } = setup({ managed: true, accounts: [A] })
+    expect(statusOf(A.id)!.canManage).toBe(false)
+    await service.syncNow(A.id)
+    expect(statusOf(A.id)!.canManage).toBe(true)
+    expect(setup({ managed: true, accounts: [A], db }).statusOf(A.id)!.canManage).toBe(true)
+    // A service Raven can't change yet, though its list is there.
+    expect(setup({ accounts: [A], db }).statusOf(A.id)!.canManage).toBe(false)
   })
 
   it('counts refusals, now and after a restart', async () => {

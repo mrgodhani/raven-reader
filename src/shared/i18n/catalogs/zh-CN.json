@@ -183,7 +183,14 @@
       "updateReady": "版本 {version} 已准备就绪",
       "updateAvailable": "有新版本 {version} 可用",
       "updateRestart": "重新启动以更新",
-      "updateDownload": "下载"
+      "updateDownload": "下载",
+      "addFeedAfterSync": "下次同步后，即可向{account}添加订阅源。",
+      "changesWaiting": {
+        "other": "{count} 项更改等待中"
+      },
+      "changesRefused": {
+        "other": "{count} 项更改未能完成"
+      }
     },
     "accounts": {
       "local": "本地",
@@ -194,7 +201,10 @@
       },
       "addAccount": "添加账户…",
       "manageAccounts": "管理账户…",
-      "needsSignIn": "需要登录"
+      "needsSignIn": "需要登录",
+      "refused": {
+        "other": "{count} 项未能完成"
+      }
     },
     "resizeSidebar": "调整侧边栏大小",
     "resizeList": "调整文章列表大小"
@@ -259,8 +269,18 @@
       "noFeeds": "你还没有订阅任何订阅源。添加一个即可开始。",
       "foldersDescription": "删除文件夹不会取消订阅：其中的订阅源会移到“未分类”。",
       "noFolders": "还没有文件夹。",
+      "noFoldersWaiting": "没有等待中的文件夹更改。",
       "managedOnService": "此账户的订阅和文件夹在{service}上管理。",
-      "openService": "打开{service}"
+      "openService": "打开{service}",
+      "descriptionPlain": "{feeds}，位于 {folders}中。",
+      "descriptionSynced": "{feeds}，位于 {folders}中。选择多个即可一起移动或取消订阅。",
+      "waiting": "等待中",
+      "afterSync": "下次同步后，即可管理此账户的订阅源和文件夹。",
+      "unsubscribe": "取消订阅…",
+      "newFolder": "新建文件夹…",
+      "foldersDescriptionAsk": "删除文件夹不会取消订阅：你可以选择其中的订阅源移到哪里。",
+      "foldersDescriptionDefault": "删除文件夹不会取消订阅：其中的订阅源会移到服务器的默认文件夹。",
+      "foldersDescriptionSeveral": "删除文件夹不会取消订阅：不在其他文件夹中的订阅源会移到“未分类”。"
     },
     "export": {
       "title": "导出为 OPML",
@@ -471,6 +491,16 @@
       "syncingDescription": "你的{service}账户。Raven 会在这台电脑上保留它的资料库副本，并把你读过和加星标的内容发回{host}。",
       "removePending": {
         "other": "{count} 项尚未发送的更改将被丢弃。"
+      },
+      "editsWaiting": {
+        "other": "有 {count} 项订阅源和文件夹更改等待发送"
+      },
+      "editsRefused": {
+        "other": "{count} 项订阅源和文件夹更改未能完成"
+      },
+      "showEdits": "在“订阅源和文件夹”中显示",
+      "removeEdits": {
+        "other": "{count} 项尚未完成的订阅源和文件夹更改将被丢弃。"
       }
     },
     "ai": {
@@ -739,7 +769,8 @@
       "updated": "订阅源已更新",
       "emptyName": "请给订阅源起个名称。",
       "duplicate": "另一个订阅源已在使用此地址。",
-      "invalidUrl": "请输入有效的网址，例如 example.com/feed。"
+      "invalidUrl": "请输入有效的网址，例如 example.com/feed。",
+      "descriptionSynced": "可以重命名，或移到其他文件夹。"
     },
     "addFeed": {
       "title": "添加订阅源",
@@ -797,7 +828,12 @@
       "following": "已订阅 {name}",
       "imported": {
         "other": "已导入 {count} 篇文章。"
-      }
+      },
+      "adding": "正在添加…",
+      "takingLong": "这需要一些时间。你可以关闭此窗口，Raven 会继续处理。",
+      "defaultFolder": "服务器上的默认文件夹",
+      "misplaced": "它在“{actual}”中，因为{account}无法将其放入“{folder}”。",
+      "unchecked": "{service}尚未检查此订阅源。如果没有收到文章，请检查它的地址。"
     }
   },
   "cron": {
@@ -900,5 +936,131 @@
     "refreshNow": "立即刷新",
     "quit": "退出",
     "background": "Raven 仍在运行，以刷新你的订阅源。请从其图标菜单中退出。"
+  },
+  "manage": {
+    "show": "显示",
+    "status": {
+      "waiting": "等待发送",
+      "unsubscribe": "将取消订阅",
+      "add": "将添加",
+      "create": "将创建",
+      "rename": "将重命名",
+      "delete": "将删除",
+      "sent": "已发送，尚未确认",
+      "cantUndo": "此更改已经发送，无法在这里撤销。"
+    },
+    "undoTitle": "撤销创建“{name}”？",
+    "undoDescription": {
+      "other": "另有 {count} 项等待中的更改使用此文件夹，它们也会被撤销或更改。"
+    },
+    "problem": {
+      "nameSoon": "{account}仍在使用该名称。等待中的更改发送后即可使用。",
+      "nameComma": "{service}上的文件夹名称不能包含逗号。",
+      "nameTooLong": "该名称对{service}来说太长。",
+      "notListed": "Raven 尚未读取此账户的订阅源。请在下次同步后重试。",
+      "notFound": "该订阅源或文件夹已不存在。",
+      "lastFolder": "{service}上的账户至少需要一个文件夹。",
+      "needsFolder": "请先选择文件夹。",
+      "busy": "此更改已经发送。",
+      "saveFailed": "Raven 无法保存此更改。请重试。",
+      "needsDesktop": "更改此账户需要桌面应用。"
+    },
+    "done": {
+      "unsubscribe": "已取消订阅“{name}”",
+      "unsubscribeMany": {
+        "other": "已取消订阅 {count} 个订阅源"
+      }
+    },
+    "waiting": {
+      "unsubscribe": "将取消订阅“{name}”",
+      "unsubscribeMany": {
+        "other": "将取消订阅 {count} 个订阅源"
+      },
+      "move": {
+        "other": "{count} 个订阅源将移到“{folder}”"
+      },
+      "edit": "将更新“{name}”",
+      "follow": "将添加“{name}”",
+      "followMany": {
+        "other": "将添加 {count} 个订阅源"
+      },
+      "create": "将创建“{name}”",
+      "rename": "文件夹将重命名为“{name}”",
+      "delete": "将删除“{name}”"
+    },
+    "cause": {
+      "offline": "Raven 目前无法连接{account}，会在可以连接时发送更改。",
+      "signIn": "你重新登录{account}后，Raven 会发送更改。",
+      "nextSync": "Raven 会在下次同步时将更改发送到{account}。"
+    },
+    "notConfirmed": "{account}尚未确认此更改",
+    "notConfirmedHint": "Raven 会在下次同步时检查。",
+    "refused": "{account}未进行此更改",
+    "gone": "无需更改：它已不在{account}上",
+    "folderGone": "该文件夹已不在服务中。",
+    "part": {
+      "waiting": {
+        "other": "{count} 项等待发送"
+      },
+      "notConfirmed": {
+        "other": "{count} 项尚未确认"
+      },
+      "failed": {
+        "other": "{count} 项无法更改"
+      }
+    },
+    "unsubscribe": {
+      "title": "取消订阅“{name}”？",
+      "titleMany": {
+        "other": "取消订阅 {count} 个订阅源？"
+      },
+      "loses": "“{name}”及其文章也会从{service}中删除，包括你的收藏。重新订阅也无法恢复。",
+      "losesMany": {
+        "other": "{count} 个订阅源及其文章也会从{service}中删除，包括你的收藏。重新订阅也无法恢复。"
+      },
+      "keeps": "“{name}”及其文章会从这台电脑上移除。加星标的文章会保留在{service}上。",
+      "keepsMany": {
+        "other": "{count} 个订阅源及其文章会从这台电脑上移除。加星标的文章会保留在{service}上。"
+      },
+      "confirm": "取消订阅",
+      "confirmMany": {
+        "other": "取消订阅 {count} 个订阅源"
+      }
+    },
+    "deleteFolder": {
+      "unfiled": "此文件夹也会在{service}上删除。你会继续订阅其中的订阅源，不在其他文件夹中的会变为未分类。",
+      "defaultFolder": "此文件夹也会在{service}上删除。你会继续订阅其中的订阅源，它们会移到服务器的默认文件夹。",
+      "ask": "此文件夹也会在{service}上删除。你会继续订阅其中的订阅源，它们会移到你选择的文件夹。",
+      "empty": "此文件夹也会在{service}上删除。其中没有订阅源。",
+      "moveTo": {
+        "other": "将其中的 {count} 个订阅源移到"
+      },
+      "confirm": "移动订阅源并删除"
+    },
+    "severalFolders": {
+      "title": "将“{name}”移出其他文件夹？",
+      "titleMany": "将这些订阅源移出其他文件夹？",
+      "description": "“{name}”在{service}上还位于{folders}中。Raven 为每个订阅源显示一个文件夹，因此移到“{folder}”也会将它移出那里。",
+      "descriptionMany": {
+        "other": "其中 {count} 个订阅源在{service}上还位于其他文件夹：{folders}。Raven 为每个订阅源显示一个文件夹，因此移到“{folder}”也会将它们移出那里。"
+      },
+      "confirm": "移到“{folder}”"
+    },
+    "refusedChange": {
+      "follow": "订阅 {address}",
+      "rename": "将“{name}”重命名为“{newName}”",
+      "move": "将“{name}”移到“{folder}”",
+      "renameAndMove": "将“{name}”重命名为“{newName}”并移到“{folder}”",
+      "unsubscribe": "取消订阅“{name}”",
+      "createFolder": "创建文件夹“{name}”",
+      "deleteFolder": "删除文件夹“{name}”"
+    },
+    "tryAgain": "重试",
+    "discard": "丢弃",
+    "discardAll": "全部丢弃",
+    "chooseFolder": {
+      "title": "选择文件夹",
+      "description": "Raven 会使用你选择的文件夹再次尝试此更改。"
+    }
   }
 }

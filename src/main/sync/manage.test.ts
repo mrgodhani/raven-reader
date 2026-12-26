@@ -371,6 +371,22 @@ describe('a feed in several folders', () => {
     expect([foldersOf(0), foldersOf(1)]).toEqual([['Fresh'], ['Fresh']])
   })
 
+  it('answers a trial with the question or with nothing, and saves neither', async () => {
+    const { id, manager, feedIds, queue } = await setup()
+    const move = (feedId: string, name = 'Fresh'): ManageChange => ({
+      kind: 'edit-feed',
+      feedId,
+      folder: { name }
+    })
+    expect(await manager.edit(id, [move(feedIds[0])], true)).toEqual({ kind: 'made', results: [] })
+    expect(await manager.edit(id, [move(feedIds[1])], true)).toMatchObject({ kind: 'ask-folders' })
+    expect(await manager.edit(id, [move(feedIds[0], '')], true)).toEqual({
+      kind: 'failed',
+      why: 'name-empty'
+    })
+    expect(queue().edits).toEqual([])
+  })
+
   it('doesn’t ask when only the folder it shows is left, or for a rename', async () => {
     const { edit, feedIds, folderId, foldersOf } = await setup()
     await edit({ kind: 'edit-feed', feedId: feedIds[1], title: 'Renamed' })

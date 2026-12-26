@@ -496,6 +496,65 @@ describe('reloadAccount', () => {
   })
 })
 
+describe('reloading an account several times at once', () => {
+  it('reads once for calls that wait together, and again after a later write', async () => {
+    const library = useLibraryStore()
+    await library.settled()
+    const load = vi.spyOn(backend, 'loadMeta')
+    const version = library.articlesVersion
+    await Promise.all([library.reloadAccount('miniflux-1'), library.reloadAccount('miniflux-1')])
+    expect(load).toHaveBeenCalledTimes(1)
+    expect(library.articlesVersion).toBe(version + 1)
+
+    const early = library.reloadAccount('miniflux-1')
+    library.setRead('other', true)
+    await Promise.all([early, library.reloadAccount('miniflux-1')])
+    expect(load).toHaveBeenCalledTimes(3)
+    await library.reloadAccount('miniflux-1')
+    expect(load).toHaveBeenCalledTimes(4)
+  })
+})
+
+describe('managing Local', () => {
+  it('saves all of a selection’s changes in one go, and reloads lists only for a deleted feed', async () => {
+    const library = useLibraryStore()
+    await library.settled()
+    const apply = vi.spyOn(backend, 'applyMetaChange')
+    const [a, b] = library.view.feeds
+    const version = library.articlesVersion
+    const folder = { name: 'Together' }
+    expect(
+      library.manage([
+        { kind: 'edit-feed', feedId: a.id, folder },
+        { kind: 'edit-feed', feedId: b.id, folder }
+      ])
+    ).toEqual({ kind: 'made', results: [{ state: 'done' }, { state: 'done' }] })
+    const together = library.folders.find((f) => f.name === 'Together')!
+    expect(
+      library
+        .feedsIn(together.id)
+        .map((f) => f.id)
+        .sort()
+    ).toEqual([a.id, b.id].sort())
+    await library.settled()
+    expect(apply).toHaveBeenCalledTimes(1)
+    expect(library.articlesVersion).toBe(version)
+
+    library.manage([{ kind: 'unsubscribe', feedId: a.id }])
+    await library.settled()
+    expect(library.view.feeds.some((f) => f.id === a.id)).toBe(false)
+    expect(library.articlesVersion).toBe(version + 1)
+  })
+
+  it('saves nothing when a name can’t be used', () => {
+    const library = useLibraryStore()
+    const before = library.lib
+    const reply = library.manage([{ kind: 'new-folder', name: '' }])
+    expect(reply).toEqual({ kind: 'failed', why: 'name-empty' })
+    expect(library.lib).toBe(before)
+  })
+})
+
 describe('setReadMany', () => {
   it('is exported and sets many flags at once', async () => {
     const library = useLibraryStore()

@@ -1,7 +1,7 @@
 // The feed and folder changes of a sync account that wait to be sent, and the service's last list.
 // Their rules are pure (src/shared/sync/edits/); this module stores what those return and keeps the
 // account's feeds and folders equal to the list with the waiting changes applied.
-import { asc, eq } from 'drizzle-orm'
+import { and, asc, eq, isNotNull } from 'drizzle-orm'
 import {
   parseEdit,
   parseList,
@@ -69,6 +69,14 @@ export function readQueue(db: Tx, accountId: string): StoredQueue {
     edits: readEdits(db, accountId)
   }
 }
+
+/** Whether the service's feeds and folders were ever stored, which any change to them needs. */
+export const hasList = (db: Tx, accountId: string): boolean =>
+  db
+    .select({ id: syncState.accountId })
+    .from(syncState)
+    .where(and(eq(syncState.accountId, accountId), isNotNull(syncState.listJson)))
+    .get() !== undefined
 
 export function queueCounts(db: Tx, accountId: string): { waiting: number; refused: number } {
   const edits = readEdits(db, accountId)

@@ -13,7 +13,11 @@ import { useI18n } from '@/composables/useI18n'
 
 const open = defineModel<boolean>('open', { default: false })
 defineProps<{ title: string; description: string; confirmLabel: string; destructive?: boolean }>()
-const emit = defineEmits<{ confirm: [] }>()
+const emit = defineEmits<{
+  confirm: []
+  /** Prevent it to put the focus somewhere other than where it was before the dialog. */
+  closeAutoFocus: [event: Event]
+}>()
 const { t } = useI18n()
 
 function confirm(): void {
@@ -24,7 +28,10 @@ function confirm(): void {
 
 <template>
   <AlertDialog v-model:open="open">
-    <AlertDialogContent class="max-w-[420px]">
+    <AlertDialogContent
+      class="max-w-[420px]"
+      @close-auto-focus="(event) => emit('closeAutoFocus', event)"
+    >
       <AlertDialogHeader>
         <AlertDialogTitle class="text-[15px]">{{ title }}</AlertDialogTitle>
         <AlertDialogDescription class="text-[13px] leading-relaxed">{{

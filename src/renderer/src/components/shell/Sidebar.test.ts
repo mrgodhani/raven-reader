@@ -150,7 +150,7 @@ describe('Sidebar', () => {
         lastRunAt: ago(60_000)
       }
       const w = mountSidebar()
-      expect(status(w)).toBe('Updated 1 min ago · 2 feeds couldn’t be checked')
+      expect(status(w)).toBe('Updated 1 min ago\u00a0· 2 feeds couldn’t be checked')
       await w.get('[data-action="show-failing"]').trigger('click')
       const ui = useUiStore()
       expect(ui.view).toBe('settings')
@@ -357,6 +357,7 @@ describe('Sidebar sync account foot', () => {
           pending: 0,
           waitingEdits: 0,
           refusedEdits: 0,
+          canManage: true,
           ...status
         }
       }

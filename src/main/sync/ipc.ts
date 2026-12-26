@@ -50,7 +50,7 @@ export interface SyncHandlers {
   syncNow(accountId: unknown): Promise<void>
   status(): Promise<AccountSyncStatus[]>
   setAccounts(refs: unknown): Promise<void>
-  edit(accountId: unknown, changes: unknown): Promise<ManageReply>
+  edit(accountId: unknown, changes: unknown, isTrial?: unknown): Promise<ManageReply>
   edits(accountId: unknown): Promise<ManagedEdit[]>
   undoEdit(accountId: unknown, id: unknown): Promise<TakeBackReply>
   retryEdit(accountId: unknown, id: unknown, answer?: unknown): Promise<ManageReply>
@@ -71,7 +71,8 @@ const plainStatus = (s: AccountSyncStatus): AccountSyncStatus => ({
   error: s.error === null ? null : plainError(s.error),
   pending: s.pending,
   waitingEdits: s.waitingEdits,
-  refusedEdits: s.refusedEdits
+  refusedEdits: s.refusedEdits,
+  canManage: s.canManage
 })
 
 export function createSyncHandlers(deps: SyncHandlerDeps): SyncHandlers {
@@ -165,10 +166,12 @@ export function createSyncHandlers(deps: SyncHandlerDeps): SyncHandlers {
     },
 
     // `edit` and `retryEdit` save before they first wait: the window reads the library right after.
-    async edit(accountId, raw) {
+    async edit(accountId, raw, isTrial) {
       const id = knownAccount(accountId)
       const changes = parseChanges(id, raw)
-      return deps.edits?.edit(id, changes) ?? { kind: 'failed', why: 'save-failed' }
+      return (
+        deps.edits?.edit(id, changes, isTrial === true) ?? { kind: 'failed', why: 'save-failed' }
+      )
     },
 
     async edits(accountId) {

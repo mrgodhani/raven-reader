@@ -207,7 +207,20 @@
       "updateReady": "Wersja {version} jest gotowa",
       "updateAvailable": "Dostępna jest wersja {version}",
       "updateRestart": "Uruchom ponownie, aby zaktualizować",
-      "updateDownload": "Pobierz"
+      "updateDownload": "Pobierz",
+      "addFeedAfterSync": "Kanały do {account} można dodawać po następnej synchronizacji.",
+      "changesWaiting": {
+        "one": "{count} zmiana czeka",
+        "few": "{count} zmiany czekają",
+        "many": "{count} zmian czeka",
+        "other": "{count} zmiany czeka"
+      },
+      "changesRefused": {
+        "one": "Nie udało się wprowadzić {count} zmiany",
+        "few": "Nie udało się wprowadzić {count} zmian",
+        "many": "Nie udało się wprowadzić {count} zmian",
+        "other": "Nie udało się wprowadzić {count} zmiany"
+      }
     },
     "accounts": {
       "local": "Lokalne",
@@ -221,7 +234,13 @@
       },
       "addAccount": "Dodaj konto…",
       "manageAccounts": "Zarządzaj kontami…",
-      "needsSignIn": "Wymaga zalogowania"
+      "needsSignIn": "Wymaga zalogowania",
+      "refused": {
+        "one": "Nieudane zmiany: {count}",
+        "few": "Nieudane zmiany: {count}",
+        "many": "Nieudane zmiany: {count}",
+        "other": "Nieudane zmiany: {count}"
+      }
     },
     "resizeSidebar": "Zmień rozmiar panelu bocznego",
     "resizeList": "Zmień rozmiar listy artykułów"
@@ -304,8 +323,18 @@
       "noFeeds": "Nie subskrybujesz jeszcze żadnych kanałów. Dodaj pierwszy, aby zacząć.",
       "foldersDescription": "Usunięcie folderu nigdy nie anuluje subskrypcji: jego kanały trafiają do sekcji „Bez folderu”.",
       "noFolders": "Nie ma jeszcze folderów.",
+      "noFoldersWaiting": "Żadne zmiany folderów nie czekają.",
       "managedOnService": "Subskrypcjami i folderami tego konta zarządza się w usłudze {service}.",
-      "openService": "Otwórz {service}"
+      "openService": "Otwórz {service}",
+      "descriptionPlain": "{feeds} w {folders}.",
+      "descriptionSynced": "{feeds} w {folders}. Zaznacz kilka, aby razem je przenieść lub anulować ich subskrypcję.",
+      "waiting": "Oczekujące",
+      "afterSync": "Kanałami i folderami tego konta można zarządzać po następnej synchronizacji.",
+      "unsubscribe": "Anuluj subskrypcję…",
+      "newFolder": "Nowy folder…",
+      "foldersDescriptionAsk": "Usunięcie folderu nigdy nie anuluje subskrypcji: wybierasz, dokąd trafią jego kanały.",
+      "foldersDescriptionDefault": "Usunięcie folderu nigdy nie anuluje subskrypcji: jego kanały trafiają do domyślnego folderu serwera.",
+      "foldersDescriptionSeveral": "Usunięcie folderu nigdy nie anuluje subskrypcji: kanały, których nie ma w innym folderze, trafiają do sekcji „Bez folderu”."
     },
     "export": {
       "title": "Eksport do OPML",
@@ -546,6 +575,25 @@
         "few": "{count} zmiany, które nie zostały jeszcze wysłane, zostaną odrzucone.",
         "many": "{count} zmian, które nie zostały jeszcze wysłane, zostanie odrzuconych.",
         "other": "{count} zmiany, która nie została jeszcze wysłana, zostanie odrzucona."
+      },
+      "editsWaiting": {
+        "one": "{count} zmiana kanałów lub folderów czeka na wysłanie",
+        "few": "{count} zmiany kanałów i folderów czekają na wysłanie",
+        "many": "{count} zmian kanałów i folderów czeka na wysłanie",
+        "other": "{count} zmiany kanałów i folderów czeka na wysłanie"
+      },
+      "editsRefused": {
+        "one": "Nie udało się wprowadzić {count} zmiany kanałów lub folderów",
+        "few": "Nie udało się wprowadzić {count} zmian kanałów i folderów",
+        "many": "Nie udało się wprowadzić {count} zmian kanałów i folderów",
+        "other": "Nie udało się wprowadzić {count} zmiany kanałów i folderów"
+      },
+      "showEdits": "Pokaż w sekcji „Kanały i foldery”",
+      "removeEdits": {
+        "one": "{count} niewprowadzona zmiana kanałów lub folderów zostanie odrzucona.",
+        "few": "{count} niewprowadzone zmiany kanałów i folderów zostaną odrzucone.",
+        "many": "{count} niewprowadzonych zmian kanałów i folderów zostanie odrzuconych.",
+        "other": "{count} niewprowadzonej zmiany kanałów i folderów zostanie odrzucone."
       }
     },
     "ai": {
@@ -841,7 +889,8 @@
       "updated": "Zaktualizowano kanał",
       "emptyName": "Nadaj kanałowi nazwę.",
       "duplicate": "Inny kanał używa już tego adresu.",
-      "invalidUrl": "Wpisz prawidłowy adres internetowy, na przykład example.com/feed."
+      "invalidUrl": "Wpisz prawidłowy adres internetowy, na przykład example.com/feed.",
+      "descriptionSynced": "Zmień jego nazwę albo przenieś go do innego folderu."
     },
     "addFeed": {
       "title": "Dodaj kanał",
@@ -914,7 +963,12 @@
         "few": "Zaimportowano {count} artykuły.",
         "many": "Zaimportowano {count} artykułów.",
         "other": "Zaimportowano {count} artykułu."
-      }
+      },
+      "adding": "Dodawanie…",
+      "takingLong": "To trochę trwa. Możesz zamknąć to okno, a Raven będzie działać dalej.",
+      "defaultFolder": "Domyślny folder na serwerze",
+      "misplaced": "Kanał jest w folderze „{actual}”, bo {account} nie może umieścić go w folderze „{folder}”.",
+      "unchecked": "{service} nie sprawdził jeszcze tego kanału. Jeśli nie pojawią się żadne artykuły, sprawdź jego adres."
     }
   },
   "cron": {
@@ -1023,5 +1077,173 @@
     "refreshNow": "Odśwież teraz",
     "quit": "Zakończ",
     "background": "Raven nadal działa, aby odświeżać Twoje kanały. Zakończ go z menu jego ikony."
+  },
+  "manage": {
+    "show": "Pokaż",
+    "status": {
+      "waiting": "Czeka na wysłanie",
+      "unsubscribe": "Subskrypcja zostanie anulowana",
+      "add": "Zostanie dodany",
+      "create": "Zostanie utworzony",
+      "rename": "Nazwa zostanie zmieniona",
+      "delete": "Zostanie usunięty",
+      "sent": "Wysłano, jeszcze bez potwierdzenia",
+      "cantUndo": "Ta zmiana została już wysłana, więc nie można jej tu cofnąć."
+    },
+    "undoTitle": "Cofnąć tworzenie folderu „{name}”?",
+    "undoDescription": {
+      "one": "{count} inna oczekująca zmiana korzysta z tego folderu i też zostanie cofnięta lub zmieniona.",
+      "few": "{count} inne oczekujące zmiany korzystają z tego folderu i też zostaną cofnięte lub zmienione.",
+      "many": "{count} innych oczekujących zmian korzysta z tego folderu i też zostanie cofniętych lub zmienionych.",
+      "other": "{count} innej oczekującej zmiany korzysta z tego folderu i też zostanie cofnięte lub zmienione."
+    },
+    "problem": {
+      "nameSoon": "{account} nadal używa tej nazwy. Zwolni się ona po wysłaniu oczekujących zmian.",
+      "nameComma": "Nazwy folderów w usłudze {service} nie mogą zawierać przecinków.",
+      "nameTooLong": "Ta nazwa jest za długa dla usługi {service}.",
+      "notListed": "Raven nie odczytał jeszcze kanałów tego konta. Spróbuj ponownie po następnej synchronizacji.",
+      "notFound": "Tego kanału lub folderu już nie ma.",
+      "lastFolder": "Konto w usłudze {service} musi mieć co najmniej jeden folder.",
+      "needsFolder": "Najpierw wybierz folder.",
+      "busy": "Ta zmiana została już wysłana.",
+      "saveFailed": "Raven nie mógł zapisać tej zmiany. Spróbuj ponownie.",
+      "needsDesktop": "Zmiana tego konta wymaga aplikacji na komputer."
+    },
+    "done": {
+      "unsubscribe": "Anulowano subskrypcję kanału „{name}”",
+      "unsubscribeMany": {
+        "one": "Anulowano subskrypcję {count} kanału",
+        "few": "Anulowano subskrypcję {count} kanałów",
+        "many": "Anulowano subskrypcję {count} kanałów",
+        "other": "Anulowano subskrypcję {count} kanału"
+      }
+    },
+    "waiting": {
+      "unsubscribe": "Subskrypcja kanału „{name}” zostanie anulowana",
+      "unsubscribeMany": {
+        "one": "Subskrypcja {count} kanału zostanie anulowana",
+        "few": "Subskrypcja {count} kanałów zostanie anulowana",
+        "many": "Subskrypcja {count} kanałów zostanie anulowana",
+        "other": "Subskrypcja {count} kanału zostanie anulowana"
+      },
+      "move": {
+        "one": "{count} kanał zostanie przeniesiony do folderu {folder}",
+        "few": "{count} kanały zostaną przeniesione do folderu {folder}",
+        "many": "{count} kanałów zostanie przeniesionych do folderu {folder}",
+        "other": "{count} kanału zostanie przeniesione do folderu {folder}"
+      },
+      "edit": "Kanał „{name}” zostanie zaktualizowany",
+      "follow": "Kanał „{name}” zostanie dodany",
+      "followMany": {
+        "one": "{count} kanał zostanie dodany",
+        "few": "{count} kanały zostaną dodane",
+        "many": "{count} kanałów zostanie dodanych",
+        "other": "{count} kanału zostanie dodane"
+      },
+      "create": "Folder „{name}” zostanie utworzony",
+      "rename": "Nazwa folderu zostanie zmieniona na „{name}”",
+      "delete": "Folder „{name}” zostanie usunięty"
+    },
+    "cause": {
+      "offline": "Raven nie może teraz połączyć się z {account} i wyśle zmianę, gdy będzie to możliwe.",
+      "signIn": "Raven wyśle zmianę, gdy ponownie zalogujesz się do {account}.",
+      "nextSync": "Raven wyśle zmianę do {account} przy następnej synchronizacji."
+    },
+    "notConfirmed": "{account} jeszcze tego nie potwierdza",
+    "notConfirmedHint": "Raven sprawdzi to przy następnej synchronizacji.",
+    "refused": "{account} nie wprowadza tej zmiany",
+    "gone": "Nie ma czego zmieniać: na {account} już tego nie ma",
+    "folderGone": "Tego folderu nie ma już w usłudze.",
+    "part": {
+      "waiting": {
+        "one": "{count} czeka na wysłanie",
+        "few": "{count} czekają na wysłanie",
+        "many": "{count} czeka na wysłanie",
+        "other": "{count} czeka na wysłanie"
+      },
+      "notConfirmed": {
+        "one": "Bez potwierdzenia: {count}",
+        "few": "Bez potwierdzenia: {count}",
+        "many": "Bez potwierdzenia: {count}",
+        "other": "Bez potwierdzenia: {count}"
+      },
+      "failed": {
+        "one": "Nie udało się zmienić: {count}",
+        "few": "Nie udało się zmienić: {count}",
+        "many": "Nie udało się zmienić: {count}",
+        "other": "Nie udało się zmienić: {count}"
+      }
+    },
+    "unsubscribe": {
+      "title": "Anulować subskrypcję kanału „{name}”?",
+      "titleMany": {
+        "one": "Anulować subskrypcję {count} kanału?",
+        "few": "Anulować subskrypcję {count} kanałów?",
+        "many": "Anulować subskrypcję {count} kanałów?",
+        "other": "Anulować subskrypcję {count} kanału?"
+      },
+      "loses": "Kanał „{name}” i jego artykuły zostaną usunięte także z usługi {service}, w tym Twoje ulubione. Ponowne dodanie kanału ich nie przywróci.",
+      "losesMany": {
+        "one": "{count} kanał i jego artykuły zostaną usunięte także z usługi {service}, w tym Twoje ulubione. Ponowne dodanie kanału ich nie przywróci.",
+        "few": "{count} kanały i ich artykuły zostaną usunięte także z usługi {service}, w tym Twoje ulubione. Ponowne dodanie kanałów ich nie przywróci.",
+        "many": "{count} kanałów i ich artykuły zostaną usunięte także z usługi {service}, w tym Twoje ulubione. Ponowne dodanie kanałów ich nie przywróci.",
+        "other": "{count} kanału i ich artykuły zostaną usunięte także z usługi {service}, w tym Twoje ulubione. Ponowne dodanie kanałów ich nie przywróci."
+      },
+      "keeps": "Kanał „{name}” i jego artykuły zostaną usunięte z tego komputera. Artykuły oznaczone gwiazdką pozostaną w usłudze {service}.",
+      "keepsMany": {
+        "one": "{count} kanał i jego artykuły zostaną usunięte z tego komputera. Artykuły oznaczone gwiazdką pozostaną w usłudze {service}.",
+        "few": "{count} kanały i ich artykuły zostaną usunięte z tego komputera. Artykuły oznaczone gwiazdką pozostaną w usłudze {service}.",
+        "many": "{count} kanałów i ich artykuły zostaną usunięte z tego komputera. Artykuły oznaczone gwiazdką pozostaną w usłudze {service}.",
+        "other": "{count} kanału i ich artykuły zostaną usunięte z tego komputera. Artykuły oznaczone gwiazdką pozostaną w usłudze {service}."
+      },
+      "confirm": "Anuluj subskrypcję",
+      "confirmMany": {
+        "one": "Anuluj subskrypcję {count} kanału",
+        "few": "Anuluj subskrypcję {count} kanałów",
+        "many": "Anuluj subskrypcję {count} kanałów",
+        "other": "Anuluj subskrypcję {count} kanału"
+      }
+    },
+    "deleteFolder": {
+      "unfiled": "Folder zostanie usunięty także w usłudze {service}. Jego kanały pozostaną w subskrypcji, a te, których nie ma w żadnym innym folderze, będą bez folderu.",
+      "defaultFolder": "Folder zostanie usunięty także w usłudze {service}. Jego kanały pozostaną w subskrypcji i trafią do domyślnego folderu serwera.",
+      "ask": "Folder zostanie usunięty także w usłudze {service}. Jego kanały pozostaną w subskrypcji i trafią do wybranego folderu.",
+      "empty": "Folder zostanie usunięty także w usłudze {service}. Nie ma w nim kanałów.",
+      "moveTo": {
+        "one": "Przenieś {count} kanał do",
+        "few": "Przenieś {count} kanały do",
+        "many": "Przenieś {count} kanałów do",
+        "other": "Przenieś {count} kanału do"
+      },
+      "confirm": "Przenieś kanały i usuń"
+    },
+    "severalFolders": {
+      "title": "Usunąć kanał „{name}” z pozostałych folderów?",
+      "titleMany": "Usunąć te kanały z pozostałych folderów?",
+      "description": "Kanał „{name}” jest w usłudze {service} także w folderach: {folders}. Raven pokazuje jeden folder na kanał, więc przeniesienie go do folderu „{folder}” usunie go też stamtąd.",
+      "descriptionMany": {
+        "one": "{count} z tych kanałów jest w usłudze {service} także w innych folderach: {folders}. Raven pokazuje jeden folder na kanał, więc przeniesienie go do folderu „{folder}” usunie go też stamtąd.",
+        "few": "{count} z tych kanałów są w usłudze {service} także w innych folderach: {folders}. Raven pokazuje jeden folder na kanał, więc przeniesienie ich do folderu „{folder}” usunie je też stamtąd.",
+        "many": "{count} z tych kanałów jest w usłudze {service} także w innych folderach: {folders}. Raven pokazuje jeden folder na kanał, więc przeniesienie ich do folderu „{folder}” usunie je też stamtąd.",
+        "other": "{count} z tych kanałów jest w usłudze {service} także w innych folderach: {folders}. Raven pokazuje jeden folder na kanał, więc przeniesienie ich do folderu „{folder}” usunie je też stamtąd."
+      },
+      "confirm": "Przenieś do folderu „{folder}”"
+    },
+    "refusedChange": {
+      "follow": "Dodaj {address}",
+      "rename": "Zmień nazwę „{name}” na „{newName}”",
+      "move": "Przenieś kanał „{name}” do folderu „{folder}”",
+      "renameAndMove": "Zmień nazwę „{name}” na „{newName}” i przenieś do folderu „{folder}”",
+      "unsubscribe": "Anuluj subskrypcję kanału „{name}”",
+      "createFolder": "Utwórz folder „{name}”",
+      "deleteFolder": "Usuń folder „{name}”"
+    },
+    "tryAgain": "Spróbuj ponownie",
+    "discard": "Odrzuć",
+    "discardAll": "Odrzuć wszystkie",
+    "chooseFolder": {
+      "title": "Wybierz folder",
+      "description": "Raven spróbuje wprowadzić tę zmianę ponownie z wybranym folderem."
+    }
   }
 }

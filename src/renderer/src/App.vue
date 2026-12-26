@@ -7,20 +7,27 @@ import { Toaster } from '@/components/ui/sonner'
 import { isMac, useIsDark } from '@/composables/useApp'
 import { useI18n } from '@/composables/useI18n'
 import { platform } from '@/lib/backend'
+import { useFolderQuestionStore } from '@/stores/folderQuestion'
 import { useLibraryStore } from '@/stores/library'
 import { useUiStore } from '@/stores/ui'
 
 // Not needed to draw the reader, so they load the first time they are asked for.
 const SettingsPage = defineAsyncComponent(() => import('@/components/settings/SettingsPage.vue'))
 const AddFeedDialog = defineAsyncComponent(() => import('@/components/dialogs/AddFeedDialog.vue'))
+const SeveralFoldersDialog = defineAsyncComponent(
+  () => import('@/components/dialogs/SeveralFoldersDialog.vue')
+)
 
 const ui = useUiStore()
 const library = useLibraryStore()
 const dark = useIsDark()
-// Once opened the dialog stays mounted, so closing it can finish its animation.
+const question = useFolderQuestionStore()
+// Once opened a dialog stays mounted, so closing it can finish its animation.
 const addFeedLoaded = ref(false)
+const questionLoaded = ref(false)
 watchEffect(() => {
   if (ui.addFeedOpen) addFeedLoaded.value = true
+  if (question.open) questionLoaded.value = true
 })
 const { dir } = useI18n()
 
@@ -46,6 +53,7 @@ useEventListener(window, 'keydown', (e: KeyboardEvent) => {
     <AppShell v-if="ui.view === 'reader'" />
     <SettingsPage v-else />
     <AddFeedDialog v-if="addFeedLoaded" />
+    <SeveralFoldersDialog v-if="questionLoaded" />
     <Toaster
       position="bottom-center"
       :theme="dark ? 'dark' : 'light'"

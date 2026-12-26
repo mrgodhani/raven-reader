@@ -1,24 +1,30 @@
 import { computed, type ComputedRef } from 'vue'
-import { LOCAL_ACCOUNT, listAccounts, type AccountEntry } from '@/lib/accounts'
+import { listAccounts, type AccountEntry } from '@/lib/accounts'
+import { managementOf, type Management } from '@/lib/manage'
 import { useSettingsStore } from '@/stores/settings'
+import { useSyncStore } from '@/stores/sync'
 
 /** Every account, the one open in the reader, and what that account allows right now. */
 export function useAccounts(): {
   accounts: ComputedRef<AccountEntry[]>
   current: ComputedRef<AccountEntry>
   hasSyncAccounts: ComputedRef<boolean>
-  canAddFeeds: ComputedRef<boolean>
+  /** What may be done with the open account's feeds and folders. */
+  management: ComputedRef<Management>
+  canManage: ComputedRef<boolean>
 } {
   const settings = useSettingsStore()
+  const sync = useSyncStore()
   const accounts = computed(() => listAccounts(settings.state.accounts))
   const current = computed(
     () => accounts.value.find((a) => a.id === settings.state.account) ?? accounts.value[0]
   )
+  const management = computed(() => managementOf(current.value, sync.statusOf(current.value.id)))
   return {
     accounts,
     current,
     hasSyncAccounts: computed(() => accounts.value.length > 1),
-    // Sync isn't connected yet, so new feeds can only go to Local.
-    canAddFeeds: computed(() => current.value.id === LOCAL_ACCOUNT)
+    management,
+    canManage: computed(() => management.value.state === 'ready')
   }
 }

@@ -48,6 +48,7 @@ function fakeService(verify: VerifyResult | (() => Promise<VerifyResult>) = { ok
         pending: 3,
         waitingEdits: 2,
         refusedEdits: 1,
+        canManage: true,
         // a field the contract doesn't have must not cross the bridge
         extra: 'x'
       } as AccountSyncStatus
@@ -411,7 +412,8 @@ describe('sync:status', () => {
         error: { code: 'http', status: 502 },
         pending: 3,
         waitingEdits: 2,
-        refusedEdits: 1
+        refusedEdits: 1,
+        canManage: true
       }
     ])
   })
@@ -677,6 +679,14 @@ describe('changes to an account’s feeds and folders', () => {
       [[ID, 'e2']],
       [[ID, 'e3']]
     ])
+  })
+
+  it('passes on a trial, and takes anything else for the real thing', async () => {
+    const { manager, h } = managed()
+    const changes = [{ kind: 'unsubscribe', feedId: FEED }]
+    await h.edit(ID, changes, true)
+    await h.edit(ID, changes, 'yes')
+    expect(manager.edit.mock.calls.map(([, , isTrial]) => isTrial)).toEqual([true, false])
   })
 
   it('reaches the manager before the call first waits', () => {

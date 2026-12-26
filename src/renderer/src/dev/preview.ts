@@ -32,6 +32,14 @@
 // with three changes waiting (&syncerror=<sync-* code or any other error code except http>; default
 // sync-server), needing sign-in, and, for unsupported, a demo Miniflux account as the open account,
 // with Miniflux treated as a service with no adapter for the session (every real service has one).
+// &edits=none|waiting|sent|refused|several|nofolders|aftersync opens the demo account of
+// &service=miniflux|feedbin|freshrss (default miniflux) with managing its feeds and folders switched
+// on for the session, on a fake bridge and with a small library of its own: nothing waiting, changes
+// waiting to be sent, sent but not confirmed, or refused, a move that asks about a feed's other
+// folders, an account with no folders, and one whose feeds haven't been read yet. A change made
+// there is answered in that state after &editdelay=<ms> (default 700; try 12000 for Add feed's
+// second line) and isn't made. &sync= picks what the last sync did (default synced). Add
+// &view=settings&section=feeds for the table, and &filter=waiting to filter it.
 // &update=uptodate|never|checking|downloading|ready|available|error|disabled|store opens Settings > About
 // and the sidebar's update line in that state, on a fake update bridge (nothing is checked,
 // downloaded, installed or opened; Check now walks through checking to up to date). The install
@@ -82,6 +90,7 @@ import { useAiStore } from '@/stores/ai'
 import { useNarrationStore, type NarrationPreviewState } from '@/stores/narration'
 import { useAiSummaryStore } from '@/stores/aiSummary'
 import { applyCatchUpPreview } from './catchUpPreview'
+import { applyEditsPreview, parseEditsParam } from './managePreview'
 import { applyPlatformPreview } from './platformPreview'
 import { applyUpdatePreview } from './updatePreview'
 
@@ -391,6 +400,7 @@ export function previewSyncStatuses(
     pending: 0,
     waitingEdits: 0,
     refusedEdits: 0,
+    canManage: true,
     ...extra
   })
   switch (state) {
@@ -421,7 +431,7 @@ function standInWithoutAdapter(id: SyncAccount['service']): void {
   SERVICES[id] = { ...REAL_SERVICES[id], protocol: null }
 }
 
-/** Undoes `standInWithoutAdapter`. */
+/** Undoes `standInWithoutAdapter`, and the rules `applyEditsPreview` switched on. */
 export function restoreAdapters(): void {
   Object.assign(SERVICES, REAL_SERVICES)
 }
@@ -471,7 +481,11 @@ export async function applyPreviewParams(pinia: Pinia, search: string): Promise<
     }
   }
   const syncState = parseSyncParam(search)
-  if (syncState) {
+  if (parseEditsParam(search)) {
+    const [status] = previewSyncStatuses(syncState ?? 'synced', parseSyncErrorParam(search))
+    const { phase, lastSyncAt, error } = status
+    await applyEditsPreview(pinia, search, { phase, lastSyncAt, error })
+  } else if (syncState) {
     // Through the port, so a real, frozen `window.api.sync` can't keep the preview from taking
     // over. The sync store's `init()` runs after the preview (main.ts), so it reads this fake.
     setBridge({
@@ -597,7 +611,8 @@ export async function applyPreviewParams(pinia: Pinia, search: string): Promise<
   }
   // Before main.ts starts the update store, which then talks to the fake bridge.
   applyUpdatePreview(search)
-  if (params.get('filter') === 'failing') ui.feedsFilter = 'failing'
+  const filter = params.get('filter')
+  if (filter === 'failing' || filter === 'waiting') ui.feedsFilter = filter
   if (parseFocusParam(search) && !ui.focus) ui.toggleFocus()
   if (params.get('view') === 'settings')
     ui.openSettings((params.get('section') as SettingsSection) ?? 'feeds')
