@@ -34,7 +34,7 @@ import {
 } from '../../shared/sync/types'
 import type { Db } from '../db/index'
 import { pendingCount, readSyncState } from '../db/sync'
-import { queueCounts, readQueue } from '../db/syncEdits'
+import { hasList, queueCounts, readQueue } from '../db/syncEdits'
 import { basicAuth } from './auth/basic'
 import { clientLoginAuth } from './auth/clientLogin'
 import { tokenHeaderAuth } from './auth/tokenHeader'
@@ -202,16 +202,19 @@ export function createSyncService(deps: SyncServiceDeps): SyncService {
     }
   }
 
-  function readEdits(ref: SyncAccountRef): { waitingEdits: number; refusedEdits: number } {
+  function readEdits(
+    ref: SyncAccountRef
+  ): Pick<AccountSyncStatus, 'waitingEdits' | 'refusedEdits' | 'canManage'> {
     try {
       if (rulesFor(ref.service)) {
         const { waiting, refused } = queueCounts(db, ref.id)
-        return { waitingEdits: waiting, refusedEdits: refused }
+        const canManage = hasList(db, ref.id)
+        return { waitingEdits: waiting, refusedEdits: refused, canManage }
       }
     } catch {
       console.warn('[sync] could not count feed and folder changes')
     }
-    return { waitingEdits: 0, refusedEdits: 0 }
+    return { waitingEdits: 0, refusedEdits: 0, canManage: false }
   }
 
   function publish(account: Account, patch: Partial<AccountSyncStatus>): void {
@@ -224,6 +227,7 @@ export function createSyncService(deps: SyncServiceDeps): SyncService {
       next.pending === before.pending &&
       next.waitingEdits === before.waitingEdits &&
       next.refusedEdits === before.refusedEdits &&
+      next.canManage === before.canManage &&
       JSON.stringify(next.error) === JSON.stringify(before.error)
     ) {
       return
@@ -254,7 +258,8 @@ export function createSyncService(deps: SyncServiceDeps): SyncService {
         error: null,
         pending: 0,
         waitingEdits: 0,
-        refusedEdits: 0
+        refusedEdits: 0,
+        canManage: false
       },
       needsSignIn: false,
       running: null,

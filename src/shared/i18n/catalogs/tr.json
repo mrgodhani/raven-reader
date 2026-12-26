@@ -191,7 +191,16 @@
       "updateReady": "{version} sürümü hazır",
       "updateAvailable": "{version} sürümü kullanılabilir",
       "updateRestart": "Güncellemek için yeniden başlat",
-      "updateDownload": "İndir"
+      "updateDownload": "İndir",
+      "addFeedAfterSync": "{account} hesabına bir sonraki eşzamanlamadan sonra besleme ekleyebilirsiniz.",
+      "changesWaiting": {
+        "one": "{count} değişiklik bekliyor",
+        "other": "{count} değişiklik bekliyor"
+      },
+      "changesRefused": {
+        "one": "{count} değişiklik yapılamadı",
+        "other": "{count} değişiklik yapılamadı"
+      }
     },
     "accounts": {
       "local": "Yerel",
@@ -203,7 +212,11 @@
       },
       "addAccount": "Hesap ekle…",
       "manageAccounts": "Hesapları yönet…",
-      "needsSignIn": "Oturum açılmalı"
+      "needsSignIn": "Oturum açılmalı",
+      "refused": {
+        "one": "{count} yapılamadı",
+        "other": "{count} yapılamadı"
+      }
     },
     "resizeSidebar": "Kenar çubuğunu yeniden boyutlandır",
     "resizeList": "Makale listesini yeniden boyutlandır"
@@ -274,8 +287,18 @@
       "noFeeds": "Henüz hiçbir beslemeyi takip etmiyorsunuz. Başlamak için bir tane ekleyin.",
       "foldersDescription": "Bir klasörü silmek aboneliğinizi asla bitirmez: beslemeleri Klasörsüz bölümüne taşınır.",
       "noFolders": "Henüz klasör yok.",
+      "noFoldersWaiting": "Bekleyen klasör değişikliği yok.",
       "managedOnService": "Bu hesabın abonelikleri ve klasörleri {service} üzerinde yönetilir.",
-      "openService": "{service} hizmetini aç"
+      "openService": "{service} hizmetini aç",
+      "descriptionPlain": "{feeds}, {folders} içinde.",
+      "descriptionSynced": "{feeds}, {folders} içinde. Birlikte taşımak veya aboneliklerinden çıkmak için birden fazlasını seçin.",
+      "waiting": "Bekleyenler",
+      "afterSync": "Bu hesabın beslemelerini ve klasörlerini bir sonraki eşzamanlamadan sonra yönetebilirsiniz.",
+      "unsubscribe": "Abonelikten çık…",
+      "newFolder": "Yeni klasör…",
+      "foldersDescriptionAsk": "Bir klasörü silmek aboneliğinizi asla bitirmez: beslemelerinin nereye gideceğini siz seçersiniz.",
+      "foldersDescriptionDefault": "Bir klasörü silmek aboneliğinizi asla bitirmez: beslemeleri sunucunun varsayılan klasörüne taşınır.",
+      "foldersDescriptionSeveral": "Bir klasörü silmek aboneliğinizi asla bitirmez: başka klasörde olmayan beslemeler Klasörsüz bölümüne taşınır."
     },
     "export": {
       "title": "OPML olarak dışa aktar",
@@ -496,6 +519,19 @@
       "removePending": {
         "one": "Henüz gönderilmemiş {count} değişiklik silinecek.",
         "other": "Henüz gönderilmemiş {count} değişiklik silinecek."
+      },
+      "editsWaiting": {
+        "one": "{count} besleme veya klasör değişikliği gönderilmeyi bekliyor",
+        "other": "{count} besleme ve klasör değişikliği gönderilmeyi bekliyor"
+      },
+      "editsRefused": {
+        "one": "{count} besleme veya klasör değişikliği yapılamadı",
+        "other": "{count} besleme ve klasör değişikliği yapılamadı"
+      },
+      "showEdits": "Beslemeler ve klasörler’de göster",
+      "removeEdits": {
+        "one": "Henüz yapılmamış {count} besleme veya klasör değişikliği silinecek.",
+        "other": "Henüz yapılmamış {count} besleme ve klasör değişikliği silinecek."
       }
     },
     "ai": {
@@ -773,7 +809,8 @@
       "updated": "Besleme güncellendi",
       "emptyName": "Beslemeye bir ad verin.",
       "duplicate": "Başka bir besleme bu adresi zaten kullanıyor.",
-      "invalidUrl": "Geçerli bir web adresi girin, örneğin example.com/feed."
+      "invalidUrl": "Geçerli bir web adresi girin, örneğin example.com/feed.",
+      "descriptionSynced": "Yeniden adlandırın ya da başka bir klasöre taşıyın."
     },
     "addFeed": {
       "title": "Besleme ekle",
@@ -836,7 +873,12 @@
       "imported": {
         "one": "{count} makale içe aktarıldı.",
         "other": "{count} makale içe aktarıldı."
-      }
+      },
+      "adding": "Ekleniyor…",
+      "takingLong": "Bu biraz zaman alıyor. Bu pencereyi kapatabilirsiniz; Raven devam eder.",
+      "defaultFolder": "Sunucudaki varsayılan klasör",
+      "misplaced": "{account} beslemeyi {folder} klasörüne koyamadığı için {actual} klasöründe.",
+      "unchecked": "{service} bu beslemeyi henüz denetlemedi. Hiç makale gelmezse adresini kontrol edin."
     }
   },
   "cron": {
@@ -941,5 +983,145 @@
     "refreshNow": "Şimdi yenile",
     "quit": "Çık",
     "background": "Raven beslemelerinizi yenilemek için çalışmaya devam ediyor. Simgesinin menüsünden çıkın."
+  },
+  "manage": {
+    "show": "Göster",
+    "status": {
+      "waiting": "Gönderilmeyi bekliyor",
+      "unsubscribe": "Abonelikten çıkılacak",
+      "add": "Eklenecek",
+      "create": "Oluşturulacak",
+      "rename": "Yeniden adlandırılacak",
+      "delete": "Silinecek",
+      "sent": "Gönderildi, henüz onaylanmadı",
+      "cantUndo": "Bu değişiklik zaten gönderildi, buradan geri alınamaz."
+    },
+    "undoTitle": "{name} klasörünün oluşturulması geri alınsın mı?",
+    "undoDescription": {
+      "one": "Bekleyen {count} değişiklik daha bu klasörü kullanıyor; o da geri alınacak veya değiştirilecek.",
+      "other": "Bekleyen {count} değişiklik daha bu klasörü kullanıyor; onlar da geri alınacak veya değiştirilecek."
+    },
+    "problem": {
+      "nameSoon": "{account} bu adı hâlâ kullanıyor. Bekleyen değişiklikler gönderilince ad boşa çıkar.",
+      "nameComma": "{service} üzerindeki klasör adlarında virgül olamaz.",
+      "nameTooLong": "Bu ad {service} için çok uzun.",
+      "notListed": "Raven bu hesabın beslemelerini henüz okumadı. Bir sonraki eşzamanlamadan sonra yeniden deneyin.",
+      "notFound": "Bu besleme veya klasör artık yok.",
+      "lastFolder": "{service} üzerindeki bir hesapta en az bir klasör olmalıdır.",
+      "needsFolder": "Önce bir klasör seçin.",
+      "busy": "Bu değişiklik zaten gönderildi.",
+      "saveFailed": "Raven bu değişikliği kaydedemedi. Yeniden deneyin.",
+      "needsDesktop": "Bu hesabı değiştirmek için masaüstü uygulaması gerekir."
+    },
+    "done": {
+      "unsubscribe": "{name} aboneliğinden çıkıldı",
+      "unsubscribeMany": {
+        "one": "{count} beslemenin aboneliğinden çıkıldı",
+        "other": "{count} beslemenin aboneliğinden çıkıldı"
+      }
+    },
+    "waiting": {
+      "unsubscribe": "{name} aboneliğinden çıkılacak",
+      "unsubscribeMany": {
+        "one": "{count} beslemenin aboneliğinden çıkılacak",
+        "other": "{count} beslemenin aboneliğinden çıkılacak"
+      },
+      "move": {
+        "one": "{count} besleme {folder} klasörüne taşınacak",
+        "other": "{count} besleme {folder} klasörüne taşınacak"
+      },
+      "edit": "{name} güncellenecek",
+      "follow": "{name} eklenecek",
+      "followMany": {
+        "one": "{count} besleme eklenecek",
+        "other": "{count} besleme eklenecek"
+      },
+      "create": "{name} oluşturulacak",
+      "rename": "Klasörün adı {name} olarak değiştirilecek",
+      "delete": "{name} silinecek"
+    },
+    "cause": {
+      "offline": "Raven şu anda {account} hesabına ulaşamıyor; değişikliği ulaşabildiğinde gönderir.",
+      "signIn": "Raven değişikliği, {account} hesabında yeniden oturum açtığınızda gönderir.",
+      "nextSync": "Raven değişikliği {account} hesabına bir sonraki eşzamanlamada gönderir."
+    },
+    "notConfirmed": "{account} bunu henüz onaylamadı",
+    "notConfirmedHint": "Raven bir sonraki eşzamanlamada kontrol eder.",
+    "refused": "{account} değişikliği yapmadı",
+    "gone": "Değiştirilecek bir şey yok: artık {account} üzerinde değil",
+    "folderGone": "Klasör artık hizmette yok.",
+    "part": {
+      "waiting": {
+        "one": "{count} tanesi gönderilmeyi bekliyor",
+        "other": "{count} tanesi gönderilmeyi bekliyor"
+      },
+      "notConfirmed": {
+        "one": "{count} tanesi henüz onaylanmadı",
+        "other": "{count} tanesi henüz onaylanmadı"
+      },
+      "failed": {
+        "one": "{count} tanesi değiştirilemedi",
+        "other": "{count} tanesi değiştirilemedi"
+      }
+    },
+    "unsubscribe": {
+      "title": "{name} aboneliğinden çıkılsın mı?",
+      "titleMany": {
+        "one": "{count} beslemenin aboneliğinden çıkılsın mı?",
+        "other": "{count} beslemenin aboneliğinden çıkılsın mı?"
+      },
+      "loses": "{name} ve makaleleri, favorileriniz dahil {service} üzerinden de silinir. Beslemeyi yeniden takip etmek onları geri getirmez.",
+      "losesMany": {
+        "one": "{count} besleme ve makaleleri, favorileriniz dahil {service} üzerinden de silinir. Beslemeyi yeniden takip etmek onları geri getirmez.",
+        "other": "{count} besleme ve makaleleri, favorileriniz dahil {service} üzerinden de silinir. Beslemeleri yeniden takip etmek onları geri getirmez."
+      },
+      "keeps": "{name} ve makaleleri bu bilgisayardan kaldırılır. Yıldızladığınız makaleler {service} üzerinde kalır.",
+      "keepsMany": {
+        "one": "{count} besleme ve makaleleri bu bilgisayardan kaldırılır. Yıldızladığınız makaleler {service} üzerinde kalır.",
+        "other": "{count} besleme ve makaleleri bu bilgisayardan kaldırılır. Yıldızladığınız makaleler {service} üzerinde kalır."
+      },
+      "confirm": "Abonelikten çık",
+      "confirmMany": {
+        "one": "{count} beslemenin aboneliğinden çık",
+        "other": "{count} beslemenin aboneliğinden çık"
+      }
+    },
+    "deleteFolder": {
+      "unfiled": "Klasör {service} üzerinde de silinir. Beslemelerini takip etmeyi sürdürürsünüz; başka klasörde olmayanlar klasörsüz kalır.",
+      "defaultFolder": "Klasör {service} üzerinde de silinir. Beslemelerini takip etmeyi sürdürürsünüz; bunlar sunucunun varsayılan klasörüne taşınır.",
+      "ask": "Klasör {service} üzerinde de silinir. Beslemelerini takip etmeyi sürdürürsünüz; bunlar seçtiğiniz klasöre taşınır.",
+      "empty": "Klasör {service} üzerinde de silinir. İçinde besleme yok.",
+      "moveTo": {
+        "one": "{count} beslemesinin taşınacağı klasör",
+        "other": "{count} beslemesinin taşınacağı klasör"
+      },
+      "confirm": "Beslemeleri taşı ve sil"
+    },
+    "severalFolders": {
+      "title": "{name} diğer klasörlerinden çıkarılsın mı?",
+      "titleMany": "Bu beslemeler diğer klasörlerinden çıkarılsın mı?",
+      "description": "{name}, {service} üzerinde şu klasörlerde de var: {folders}. Raven her besleme için tek klasör gösterir; {folder} klasörüne taşımak onu oradan da çıkarır.",
+      "descriptionMany": {
+        "one": "Bu beslemelerden {count} tanesi {service} üzerinde başka klasörlerde de var: {folders}. Raven her besleme için tek klasör gösterir; {folder} klasörüne taşımak onu oradan da çıkarır.",
+        "other": "Bu beslemelerden {count} tanesi {service} üzerinde başka klasörlerde de var: {folders}. Raven her besleme için tek klasör gösterir; {folder} klasörüne taşımak onları oradan da çıkarır."
+      },
+      "confirm": "{folder} klasörüne taşı"
+    },
+    "refusedChange": {
+      "follow": "{address} adresini takip et",
+      "rename": "{name} adını {newName} olarak değiştir",
+      "move": "{name} beslemesini {folder} klasörüne taşı",
+      "renameAndMove": "{name} adını {newName} olarak değiştir ve {folder} klasörüne taşı",
+      "unsubscribe": "{name} aboneliğinden çık",
+      "createFolder": "{name} klasörünü oluştur",
+      "deleteFolder": "{name} klasörünü sil"
+    },
+    "tryAgain": "Yeniden dene",
+    "discard": "Değişikliği sil",
+    "discardAll": "Tümünü sil",
+    "chooseFolder": {
+      "title": "Bir klasör seçin",
+      "description": "Raven bu değişikliği seçtiğiniz klasörle yeniden dener."
+    }
   }
 }

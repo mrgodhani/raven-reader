@@ -82,6 +82,8 @@ export interface AccountSyncStatus {
   waitingEdits: number
   /** Feed and folder changes it refused, which wait for the reader. */
   refusedEdits: number
+  /** Its feeds and folders can be changed: the service allows it, and its list has been stored. */
+  canManage: boolean
 }
 
 /** What the main process needs to know about an account; never the secret. */

@@ -199,7 +199,18 @@
       "updateReady": "La versione {version} è pronta",
       "updateAvailable": "La versione {version} è disponibile",
       "updateRestart": "Riavvia per aggiornare",
-      "updateDownload": "Scarica"
+      "updateDownload": "Scarica",
+      "addFeedAfterSync": "Potrai aggiungere feed a {account} dopo la prossima sincronizzazione.",
+      "changesWaiting": {
+        "one": "{count} modifica in attesa",
+        "many": "{count} modifiche in attesa",
+        "other": "{count} modifiche in attesa"
+      },
+      "changesRefused": {
+        "one": "{count} modifica non è riuscita",
+        "many": "{count} modifiche non sono riuscite",
+        "other": "{count} modifiche non sono riuscite"
+      }
     },
     "accounts": {
       "local": "Locale",
@@ -212,7 +223,12 @@
       },
       "addAccount": "Aggiungi account…",
       "manageAccounts": "Gestisci account…",
-      "needsSignIn": "Accesso richiesto"
+      "needsSignIn": "Accesso richiesto",
+      "refused": {
+        "one": "{count} non riuscita",
+        "many": "{count} non riuscite",
+        "other": "{count} non riuscite"
+      }
     },
     "resizeSidebar": "Ridimensiona la barra laterale",
     "resizeList": "Ridimensiona l’elenco degli articoli"
@@ -289,8 +305,18 @@
       "noFeeds": "Non segui ancora nessun feed. Aggiungine uno per iniziare.",
       "foldersDescription": "Eliminare una cartella non annulla mai le tue iscrizioni: i suoi feed passano in Senza cartella.",
       "noFolders": "Ancora nessuna cartella.",
+      "noFoldersWaiting": "Nessuna modifica alle cartelle è in attesa.",
       "managedOnService": "Le iscrizioni e le cartelle di questo account si gestiscono su {service}.",
-      "openService": "Apri {service}"
+      "openService": "Apri {service}",
+      "descriptionPlain": "{feeds} in {folders}.",
+      "descriptionSynced": "{feeds} in {folders}. Selezionane più di uno per spostarli o annullarne l’iscrizione insieme.",
+      "waiting": "In attesa",
+      "afterSync": "Potrai gestire i feed e le cartelle di questo account dopo la prossima sincronizzazione.",
+      "unsubscribe": "Annulla iscrizione…",
+      "newFolder": "Nuova cartella…",
+      "foldersDescriptionAsk": "Eliminare una cartella non annulla mai le tue iscrizioni: scegli tu dove vanno i suoi feed.",
+      "foldersDescriptionDefault": "Eliminare una cartella non annulla mai le tue iscrizioni: i suoi feed passano nella cartella predefinita del server.",
+      "foldersDescriptionSeveral": "Eliminare una cartella non annulla mai le tue iscrizioni: i feed che non sono in altre cartelle passano in Senza cartella."
     },
     "export": {
       "title": "Esporta in OPML",
@@ -521,6 +547,22 @@
         "one": "{count} modifica non ancora inviata verrà scartata.",
         "many": "{count} modifiche non ancora inviate verranno scartate.",
         "other": "{count} modifiche non ancora inviate verranno scartate."
+      },
+      "editsWaiting": {
+        "one": "{count} modifica a feed o cartelle in attesa di invio",
+        "many": "{count} modifiche a feed e cartelle in attesa di invio",
+        "other": "{count} modifiche a feed e cartelle in attesa di invio"
+      },
+      "editsRefused": {
+        "one": "{count} modifica a feed o cartelle non è riuscita",
+        "many": "{count} modifiche a feed e cartelle non sono riuscite",
+        "other": "{count} modifiche a feed e cartelle non sono riuscite"
+      },
+      "showEdits": "Mostra in Feed e cartelle",
+      "removeEdits": {
+        "one": "{count} modifica a feed o cartelle non ancora eseguita verrà scartata.",
+        "many": "{count} modifiche a feed e cartelle non ancora eseguite verranno scartate.",
+        "other": "{count} modifiche a feed e cartelle non ancora eseguite verranno scartate."
       }
     },
     "ai": {
@@ -807,7 +849,8 @@
       "updated": "Feed aggiornato",
       "emptyName": "Dai un nome al feed.",
       "duplicate": "Un altro feed usa già questo indirizzo.",
-      "invalidUrl": "Inserisci un indirizzo web valido, come example.com/feed."
+      "invalidUrl": "Inserisci un indirizzo web valido, come example.com/feed.",
+      "descriptionSynced": "Rinominalo o spostalo in un’altra cartella."
     },
     "addFeed": {
       "title": "Aggiungi un feed",
@@ -875,7 +918,12 @@
         "one": "{count} articolo importato.",
         "many": "{count} di articoli importati.",
         "other": "{count} articoli importati."
-      }
+      },
+      "adding": "Aggiunta in corso…",
+      "takingLong": "Ci vuole un po’ di tempo. Puoi chiudere questa finestra: Raven va avanti.",
+      "defaultFolder": "Cartella predefinita del server",
+      "misplaced": "Si trova in {actual}, perché {account} non è riuscito a metterlo in {folder}.",
+      "unchecked": "{service} non ha ancora controllato questo feed. Se non arrivano articoli, controlla il suo indirizzo."
     }
   },
   "cron": {
@@ -982,5 +1030,159 @@
     "refreshNow": "Aggiorna ora",
     "quit": "Esci",
     "background": "Raven è ancora in esecuzione per aggiornare i feed. Esci dal menu della sua icona."
+  },
+  "manage": {
+    "show": "Mostra",
+    "status": {
+      "waiting": "In attesa di invio",
+      "unsubscribe": "L’iscrizione verrà annullata",
+      "add": "Verrà aggiunto",
+      "create": "Verrà creata",
+      "rename": "Verrà rinominata",
+      "delete": "Verrà eliminata",
+      "sent": "Inviata, non ancora confermata",
+      "cantUndo": "Questa modifica è già stata inviata, quindi non si può annullare qui."
+    },
+    "undoTitle": "Annullare la creazione di {name}?",
+    "undoDescription": {
+      "one": "{count} altra modifica in attesa usa questa cartella e verrà anch’essa annullata o cambiata.",
+      "many": "{count} altre modifiche in attesa usano questa cartella e verranno anch’esse annullate o cambiate.",
+      "other": "{count} altre modifiche in attesa usano questa cartella e verranno anch’esse annullate o cambiate."
+    },
+    "problem": {
+      "nameSoon": "{account} usa ancora questo nome. Sarà libero quando le modifiche in attesa saranno state inviate.",
+      "nameComma": "I nomi delle cartelle su {service} non possono contenere virgole.",
+      "nameTooLong": "Questo nome è troppo lungo per {service}.",
+      "notListed": "Raven non ha ancora letto i feed di questo account. Riprova dopo la prossima sincronizzazione.",
+      "notFound": "Questo feed o questa cartella non c’è più.",
+      "lastFolder": "Un account su {service} ha bisogno di almeno una cartella.",
+      "needsFolder": "Scegli prima una cartella.",
+      "busy": "Questa modifica è già stata inviata.",
+      "saveFailed": "Raven non è riuscito a salvare questa modifica. Riprova.",
+      "needsDesktop": "Per modificare questo account serve l’app desktop."
+    },
+    "done": {
+      "unsubscribe": "Iscrizione a {name} annullata",
+      "unsubscribeMany": {
+        "one": "Iscrizione a {count} feed annullata",
+        "many": "Iscrizione a {count} di feed annullata",
+        "other": "Iscrizione a {count} feed annullata"
+      }
+    },
+    "waiting": {
+      "unsubscribe": "L’iscrizione a {name} verrà annullata",
+      "unsubscribeMany": {
+        "one": "L’iscrizione a {count} feed verrà annullata",
+        "many": "L’iscrizione a {count} di feed verrà annullata",
+        "other": "L’iscrizione a {count} feed verrà annullata"
+      },
+      "move": {
+        "one": "{count} feed verrà spostato in {folder}",
+        "many": "{count} di feed verranno spostati in {folder}",
+        "other": "{count} feed verranno spostati in {folder}"
+      },
+      "edit": "{name} verrà aggiornato",
+      "follow": "{name} verrà aggiunto",
+      "followMany": {
+        "one": "{count} feed verrà aggiunto",
+        "many": "{count} di feed verranno aggiunti",
+        "other": "{count} feed verranno aggiunti"
+      },
+      "create": "{name} verrà creata",
+      "rename": "La cartella verrà rinominata in {name}",
+      "delete": "{name} verrà eliminata"
+    },
+    "cause": {
+      "offline": "Raven non riesce a raggiungere {account} in questo momento e invierà la modifica appena possibile.",
+      "signIn": "Raven invierà la modifica quando avrai effettuato di nuovo l’accesso a {account}.",
+      "nextSync": "Raven invierà la modifica a {account} alla prossima sincronizzazione."
+    },
+    "notConfirmed": "{account} non l’ha ancora confermato",
+    "notConfirmedHint": "Raven controllerà alla prossima sincronizzazione.",
+    "refused": "{account} non ha eseguito la modifica",
+    "gone": "Niente da modificare: non è più su {account}",
+    "folderGone": "La cartella non è più sul servizio.",
+    "part": {
+      "waiting": {
+        "one": "{count} è in attesa di invio",
+        "many": "{count} sono in attesa di invio",
+        "other": "{count} sono in attesa di invio"
+      },
+      "notConfirmed": {
+        "one": "{count} non è ancora confermato",
+        "many": "{count} non sono ancora confermati",
+        "other": "{count} non sono ancora confermati"
+      },
+      "failed": {
+        "one": "Non è stato possibile modificarne {count}",
+        "many": "Non è stato possibile modificarne {count}",
+        "other": "Non è stato possibile modificarne {count}"
+      }
+    },
+    "unsubscribe": {
+      "title": "Annullare l’iscrizione a {name}?",
+      "titleMany": {
+        "one": "Annullare l’iscrizione a {count} feed?",
+        "many": "Annullare l’iscrizione a {count} di feed?",
+        "other": "Annullare l’iscrizione a {count} feed?"
+      },
+      "loses": "{name} e i suoi articoli vengono eliminati anche da {service}, compresi i tuoi preferiti. Seguire di nuovo il feed non li farà tornare.",
+      "losesMany": {
+        "one": "{count} feed e i suoi articoli vengono eliminati anche da {service}, compresi i tuoi preferiti. Seguirlo di nuovo non li farà tornare.",
+        "many": "{count} di feed e i loro articoli vengono eliminati anche da {service}, compresi i tuoi preferiti. Seguirli di nuovo non li farà tornare.",
+        "other": "{count} feed e i loro articoli vengono eliminati anche da {service}, compresi i tuoi preferiti. Seguirli di nuovo non li farà tornare."
+      },
+      "keeps": "{name} e i suoi articoli vengono rimossi da questo computer. Gli articoli contrassegnati con la stella restano su {service}.",
+      "keepsMany": {
+        "one": "{count} feed e i suoi articoli vengono rimossi da questo computer. Gli articoli contrassegnati con la stella restano su {service}.",
+        "many": "{count} di feed e i loro articoli vengono rimossi da questo computer. Gli articoli contrassegnati con la stella restano su {service}.",
+        "other": "{count} feed e i loro articoli vengono rimossi da questo computer. Gli articoli contrassegnati con la stella restano su {service}."
+      },
+      "confirm": "Annulla iscrizione",
+      "confirmMany": {
+        "one": "Annulla l’iscrizione a {count} feed",
+        "many": "Annulla l’iscrizione a {count} di feed",
+        "other": "Annulla l’iscrizione a {count} feed"
+      }
+    },
+    "deleteFolder": {
+      "unfiled": "La cartella viene eliminata anche su {service}. Continui a seguire i suoi feed, e quelli che non sono in altre cartelle restano senza cartella.",
+      "defaultFolder": "La cartella viene eliminata anche su {service}. Continui a seguire i suoi feed, che passano nella cartella predefinita del server.",
+      "ask": "La cartella viene eliminata anche su {service}. Continui a seguire i suoi feed, che passano nella cartella che scegli.",
+      "empty": "La cartella viene eliminata anche su {service}. Non contiene feed.",
+      "moveTo": {
+        "one": "Sposta il suo {count} feed in",
+        "many": "Sposta i suoi {count} di feed in",
+        "other": "Sposta i suoi {count} feed in"
+      },
+      "confirm": "Sposta i feed ed elimina"
+    },
+    "severalFolders": {
+      "title": "Togliere {name} dalle altre cartelle?",
+      "titleMany": "Togliere questi feed dalle altre cartelle?",
+      "description": "{name} è anche in {folders} su {service}. Raven mostra una sola cartella per feed, quindi spostarlo in {folder} lo toglie anche da lì.",
+      "descriptionMany": {
+        "one": "{count} di questi feed è anche in altre cartelle su {service}: {folders}. Raven mostra una sola cartella per feed, quindi spostarlo in {folder} lo toglie anche da lì.",
+        "many": "{count} di questi feed sono anche in altre cartelle su {service}: {folders}. Raven mostra una sola cartella per feed, quindi spostarli in {folder} li toglie anche da lì.",
+        "other": "{count} di questi feed sono anche in altre cartelle su {service}: {folders}. Raven mostra una sola cartella per feed, quindi spostarli in {folder} li toglie anche da lì."
+      },
+      "confirm": "Sposta in {folder}"
+    },
+    "refusedChange": {
+      "follow": "Segui {address}",
+      "rename": "Rinomina {name} in {newName}",
+      "move": "Sposta {name} in {folder}",
+      "renameAndMove": "Rinomina {name} in {newName} e spostalo in {folder}",
+      "unsubscribe": "Annulla l’iscrizione a {name}",
+      "createFolder": "Crea la cartella {name}",
+      "deleteFolder": "Elimina la cartella {name}"
+    },
+    "tryAgain": "Riprova",
+    "discard": "Scarta",
+    "discardAll": "Scarta tutto",
+    "chooseFolder": {
+      "title": "Scegli una cartella",
+      "description": "Raven riprova questa modifica con la cartella che scegli."
+    }
   }
 }

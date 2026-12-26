@@ -1,7 +1,14 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { nextTick, reactive } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  MAX_CHANGES,
+  type ManageChange,
+  type ManagedEdit,
+  type ManageReply
+} from '@shared/sync/manage'
 import type { AccountSyncStatus } from '@shared/sync/types'
+import type { RavenApi } from '@shared/types'
 import { setBridge } from '@/lib/bridge/port'
 import { WEB } from '@/lib/bridge/web'
 import { createMemoryBackend } from '@/lib/persist'
@@ -18,6 +25,7 @@ const status = (over: Partial<AccountSyncStatus> = {}): AccountSyncStatus => ({
   pending: 0,
   waitingEdits: 0,
   refusedEdits: 0,
+  canManage: true,
   ...over
 })
 
@@ -231,5 +239,209 @@ describe('sync store: with no bridge at all (dev:web)', () => {
     ).toEqual({ ok: false, error: { code: 'needs-desktop' } })
     await expect(store.syncNow('feedbin-1')).resolves.toBeUndefined()
     await expect(store.pushAccounts()).resolves.toBeUndefined()
+  })
+})
+
+describe('sync store: feed and folder changes', () => {
+  const ID = 'feedbin-1'
+  const rename: ManageChange = { kind: 'edit-feed', feedId: `${ID}:f:1`, title: 'New' }
+  const made: ManageReply = { kind: 'made', results: [{ state: 'done' }] }
+  const waiting: ManagedEdit = {
+    id: 'e1',
+    state: 'waiting',
+    canUndo: true,
+    undoAffects: 0,
+    subject: 'feed',
+    change: 'edit',
+    url: 'https://a.example/feed',
+    title: 'Old',
+    newTitle: 'New'
+  }
+
+  /** Main's side: `list` is what it lists, `edit` its answer, and `log` the order of the calls. */
+  async function managed(edit: () => Promise<ManageReply> = async () => made) {
+    const { sync, emit } = fakeBridge([status({ lastSyncAt: '2026-12-01T10:00:00Z' })])
+    const log: string[] = []
+    const main = { list: [waiting] }
+    const api = {
+      ...sync,
+      edit: vi.fn((_id: string, _changes: ManageChange[], isTrial?: boolean) => {
+        log.push(isTrial ? 'trial' : 'edit')
+        return edit()
+      }),
+      edits: vi.fn(async () => (log.push('edits'), main.list)),
+      undoEdit: vi.fn(async () => ({ ok: true as const })),
+      discardEdit: vi.fn(async () => ({ ok: true as const })),
+      retryEdit: vi.fn(async () => made),
+      online: vi.fn(async () => undefined)
+    }
+    setBridge({ sync: api })
+    const library = useLibraryStore()
+    vi.spyOn(library, 'flush').mockImplementation(async () => void log.push('flush'))
+    const reload = vi.spyOn(library, 'reloadAccount').mockImplementation(async () => {
+      log.push('reload')
+    })
+    const store = useSyncStore()
+    await store.init()
+    return { store, api, emit, log, main, reload }
+  }
+
+  it('waits for the reader’s earlier writes, then shows the change before the service answers', async () => {
+    let answer: (reply: ManageReply) => void = () => {}
+    const { store, log, main } = await managed(() => new Promise((resolve) => (answer = resolve)))
+    const started = await store.edit(ID, [rename])
+    expect(log).toEqual(['flush', 'edit', 'edits', 'reload'])
+    expect(store.editsOf(ID)).toEqual([waiting])
+    if (started.kind !== 'saved') throw new Error(started.kind)
+    main.list = []
+    answer(made)
+    expect(await started.reply).toEqual(made)
+    expect(store.editsOf(ID)).toEqual([])
+    expect(log.slice(4).sort()).toEqual(['edits', 'reload'])
+  })
+
+  it.each<ManageReply>([
+    { kind: 'failed', why: 'name-taken' },
+    { kind: 'ask-folders', feeds: [{ feedId: 'x', folders: ['Tech'] }] }
+  ])('answers at once when nothing was saved: $kind', async (reply) => {
+    const { store, reload } = await managed(async () => reply)
+    expect(await store.edit(ID, [rename])).toEqual(reply)
+    expect(reload).not.toHaveBeenCalled()
+  })
+
+  it('takes a call that breaks for one that couldn’t be saved, and logs it without the change', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { store } = await managed(() => Promise.reject(new Error('Invalid change')))
+    expect(await store.edit(ID, [rename])).toEqual({ kind: 'failed', why: 'save-failed' })
+    expect(JSON.stringify(log.mock.calls)).not.toContain('New')
+  })
+
+  it('sends a large move in parts, asking about all of it before any is saved', async () => {
+    const moves = Array.from({ length: MAX_CHANGES + 1 }, (_, n): ManageChange => ({
+      kind: 'edit-feed',
+      feedId: `${ID}:f:${n}`,
+      folder: null
+    }))
+    const ask: ManageReply = { kind: 'ask-folders', feeds: [{ feedId: 'x', folders: ['A'] }] }
+    const answers = [made, ask]
+    const asked = await managed(async () => answers.shift() ?? made)
+    expect(await asked.store.edit(ID, moves)).toEqual(ask)
+    expect(asked.log.filter((l) => l === 'edit')).toEqual([])
+
+    const agreed = await managed()
+    const started = await agreed.store.edit(ID, moves)
+    expect(agreed.log.filter((l) => l !== 'edits').slice(0, 6)).toEqual([
+      'trial',
+      'trial',
+      'flush',
+      'edit',
+      'edit',
+      'reload'
+    ])
+    expect(started.kind === 'saved' && (await started.reply)).toEqual({
+      kind: 'made',
+      results: [{ state: 'done' }, { state: 'done' }]
+    })
+  })
+
+  it('has no question to ask about a large unsubscribe', async () => {
+    const { store, log } = await managed()
+    await store.edit(
+      ID,
+      Array.from({ length: MAX_CHANGES + 1 }, (_, n) => ({
+        kind: 'unsubscribe' as const,
+        feedId: `${ID}:f:${n}`
+      }))
+    )
+    expect(log).not.toContain('trial')
+  })
+
+  it('takes back and forgets a change, then shows what is left', async () => {
+    const { store, api, main, reload } = await managed()
+    await store.edit(ID, [rename])
+    main.list = []
+    reload.mockClear()
+    expect(await store.undoEdit(ID, 'e1')).toEqual({ ok: true })
+    expect(api.undoEdit).toHaveBeenCalledWith(ID, 'e1')
+    expect(store.editsOf(ID)).toEqual([])
+    expect(reload).toHaveBeenCalledWith(ID)
+    await store.discardEdit(ID, 'e2')
+    expect(api.discardEdit).toHaveBeenCalledWith(ID, 'e2')
+    expect(reload).toHaveBeenCalledTimes(2)
+  })
+
+  it('tries a refused change again like a new one, with the reader’s other answer', async () => {
+    const { store, api } = await managed()
+    const started = await store.retryEdit(ID, 'e1', { name: 'Gadgets' })
+    expect(started.kind).toBe('saved')
+    expect(api.retryEdit).toHaveBeenCalledWith(ID, 'e1', { name: 'Gadgets' })
+  })
+
+  it('answers, and never throws, when asking about a long list fails', async () => {
+    const { store, api } = await managed()
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    api.edit.mockRejectedValue(new Error('gone'))
+    const moves = Array.from({ length: MAX_CHANGES + 1 }, (_, i) => ({
+      kind: 'edit-feed' as const,
+      feedId: `f${i}`,
+      folder: null
+    }))
+    expect(await store.edit(ID, moves)).toEqual({ kind: 'failed', why: 'save-failed' })
+  })
+
+  it('reads the changes when it starts, but only of accounts that have some', async () => {
+    const { sync } = fakeBridge([
+      status({ waitingEdits: 1 }),
+      status({ accountId: 'miniflux-1', refusedEdits: 1 }),
+      status({ accountId: 'miniflux-2' })
+    ])
+    const edits = vi.fn<RavenApi['sync']['edits']>(async () => [waiting])
+    setBridge({ sync: { ...sync, edits } })
+    await useSyncStore().init()
+    expect(edits.mock.calls.map(([id]) => id)).toEqual([ID, 'miniflux-1'])
+  })
+
+  it('follows a sync: reads the changes as they move on, and the library when any was settled', async () => {
+    const { api, emit, reload, store } = await managed()
+    const counts = { lastSyncAt: '2026-12-01T10:00:00Z', waitingEdits: 2 }
+    emit(status(counts))
+    // The window that made them reads the library itself.
+    expect([api.edits.mock.calls.length, reload.mock.calls.length]).toEqual([1, 0])
+    emit(status({ ...counts, phase: 'syncing' }))
+    expect([api.edits.mock.calls.length, reload.mock.calls.length]).toEqual([2, 0])
+    emit(status({ ...counts, phase: 'syncing', waitingEdits: 1, refusedEdits: 1 }))
+    expect([api.edits.mock.calls.length, reload.mock.calls.length]).toEqual([3, 1])
+    emit(status({ ...counts, phase: 'failed', waitingEdits: 0, refusedEdits: 0 }))
+    await vi.waitFor(() => expect(store.editsOf(ID)).toEqual([waiting]))
+    expect([api.edits.mock.calls.length, reload.mock.calls.length]).toEqual([4, 2])
+    // Nothing waits any more, so a sync's phases say nothing about changes.
+    emit(status({ ...counts, phase: 'syncing', waitingEdits: 0 }))
+    expect(api.edits).toHaveBeenCalledTimes(4)
+  })
+
+  it('keeps the newest list when an older answer comes late', async () => {
+    const { store, api } = await managed()
+    let late: (list: ManagedEdit[]) => void = () => {}
+    api.edits.mockImplementationOnce(() => new Promise((resolve) => (late = resolve)))
+    const older = store.refreshEdits(ID)
+    api.edits.mockResolvedValueOnce([])
+    await store.refreshEdits(ID)
+    late([waiting])
+    await older
+    expect(store.editsOf(ID)).toEqual([])
+  })
+
+  it('tells main when the computer is back online, as often after it starts again', async () => {
+    const { store, api } = await managed()
+    const heard = (): number => {
+      api.online.mockClear()
+      window.dispatchEvent(new Event('online'))
+      return api.online.mock.calls.length
+    }
+    // The stores of earlier tests listen too.
+    const once = heard()
+    expect(once).toBeGreaterThan(0)
+    await store.init()
+    expect(heard()).toBe(once)
   })
 })

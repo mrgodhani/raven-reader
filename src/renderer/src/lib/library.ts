@@ -3,7 +3,6 @@
 import type { Feed, LibraryMeta, MediaKind } from '@shared/types'
 import { foldName } from '@shared/i18n/format'
 import { colorFor } from '@shared/feedColor'
-import type { MessageKey } from '@shared/i18n/translate'
 import { canonicalFeedKey, hostnameOf, isSafeExternalUrl, normalizeFeedUrl } from '@shared/url'
 
 export type LibraryResult<E extends string> =
@@ -74,10 +73,6 @@ function urlTaken(lib: LibraryMeta, url: string, exceptId?: string): boolean {
     .filter(inAccount(account))
     .some((f) => f.id !== exceptId && (f.url === url || canonicalFeedKey(f.url) === key))
 }
-
-/** The catalog key of the sentence shown when a folder name is refused. */
-export const folderNameProblem = (error: 'empty' | 'duplicate'): MessageKey =>
-  error === 'empty' ? 'dialogs.folder.emptyName' : 'dialogs.folder.duplicateName'
 
 /** The tile colour a feed gets when it has no favicon; stable per host. */
 export { colorFor }

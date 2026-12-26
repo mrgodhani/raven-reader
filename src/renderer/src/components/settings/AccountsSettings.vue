@@ -232,6 +232,14 @@ const statusLine = computed(() => {
 const pendingText = computed(() =>
   pending.value > 0 ? t('settings.accounts.pendingChanges', { count: pending.value }) : ''
 )
+/** Feed and folder changes, counted apart from what was read and starred. */
+const editTexts = computed(() => {
+  const { waitingEdits = 0, refusedEdits = 0 } = status.value ?? {}
+  return [
+    ...(refusedEdits > 0 ? [t('settings.accounts.editsRefused', { count: refusedEdits })] : []),
+    ...(waitingEdits > 0 ? [t('settings.accounts.editsWaiting', { count: waitingEdits })] : [])
+  ]
+})
 
 // Sign in again: the same account id, checked and kept by the main process, which resumes the sync.
 const signingIn = ref(false)
@@ -302,8 +310,13 @@ const removeDescription = computed(() => {
   const base = t('settings.accounts.removeDescription', {
     host: accountHost(removing.value.account)
   })
-  const count = sync.statusOf(removing.value.id)?.pending ?? 0
-  return count > 0 ? `${base} ${t('settings.accounts.removePending', { count })}` : base
+  const { pending = 0, waitingEdits = 0, refusedEdits = 0 } = sync.statusOf(removing.value.id) ?? {}
+  const edits = waitingEdits + refusedEdits
+  return [
+    base,
+    ...(pending > 0 ? [t('settings.accounts.removePending', { count: pending })] : []),
+    ...(edits > 0 ? [t('settings.accounts.removeEdits', { count: edits })] : [])
+  ].join(' ')
 })
 function askToRemove(): void {
   if (selected.value.kind !== 'sync') return
@@ -598,6 +611,21 @@ async function remove(): Promise<void> {
             <p data-sync-status>{{ statusLine }}</p>
             <p v-if="pendingText" class="text-muted-foreground" data-sync-pending>
               {{ pendingText }}
+            </p>
+            <p
+              v-if="editTexts.length"
+              class="text-pretty text-muted-foreground tabular-nums"
+              data-sync-edits
+            >
+              {{ editTexts.join(' · ') }}{{ ' · '
+              }}<button
+                type="button"
+                data-action="show-edits"
+                class="rounded-sm text-start text-foreground underline underline-offset-2 hover:text-foreground/80"
+                @click="ui.showChanges(selected.id)"
+              >
+                {{ t('settings.accounts.showEdits') }}
+              </button>
             </p>
             <div class="flex items-center gap-2">
               <Button

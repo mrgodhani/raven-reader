@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { toast } from 'vue-sonner'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -12,58 +11,82 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import type { MessageKey } from '@shared/i18n/translate'
-import { folderNameProblem } from '@/lib/library'
+import { useChanges, type ChangeOutcome } from '@/composables/useChanges'
 import { useI18n } from '@/composables/useI18n'
+import { useManageMessages } from '@/composables/useManageMessages'
+import { useSaving } from '@/composables/useSaving'
 import { useLibraryStore } from '@/stores/library'
 
 const open = defineModel<boolean>('open', { default: false })
-const props = defineProps<{ folderId?: string | null }>()
-const emit = defineEmits<{ saved: [id: string] }>()
+const props = defineProps<{
+  /** The folder to rename; without one the dialog names a new folder. */
+  folderId?: string | null
+  /** The name to start from, when it isn't the folder's own. */
+  startWith?: string
+  /** What to do with the name instead, such as moving feeds to the new folder. */
+  submit?: (name: string) => Promise<ChangeOutcome>
+}>()
+const emit = defineEmits<{
+  saved: [name: string]
+  /** Prevent it to put the focus somewhere other than where it was before the dialog. */
+  closeAutoFocus: [event: Event]
+}>()
 
 const library = useLibraryStore()
 const { t } = useI18n()
+const { change } = useChanges()
+const { problem } = useManageMessages()
 const name = ref('')
-const error = ref<MessageKey | ''>('')
-const editing = computed(() => library.lib.folders.find((f) => f.id === props.folderId) ?? null)
+const error = ref('')
+const { isSaving, save } = useSaving(open)
+const folder = computed(() => library.lib.folders.find((f) => f.id === props.folderId) ?? null)
+/** Kept from when it opened: a saved rename gives a synced folder another id. */
+const isRename = ref(false)
 
 watch(open, (isOpen) => {
   if (!isOpen) return
-  name.value = editing.value?.name ?? ''
+  isRename.value = Boolean(props.folderId)
+  name.value = props.startWith ?? folder.value?.name ?? ''
   error.value = ''
 })
 
-function submit(): void {
-  const result = editing.value
-    ? library.renameFolder(editing.value.id, name.value)
-    : library.addFolder(name.value)
-  if (!result.ok) {
-    error.value = folderNameProblem(result.error)
-    return
-  }
+function send(label: string): Promise<ChangeOutcome> {
+  if (props.submit) return props.submit(label)
+  return props.folderId
+    ? change({ kind: 'rename', name: label }, [
+        { kind: 'rename-folder', folderId: props.folderId, name: label }
+      ])
+    : change({ kind: 'create', name: label }, [{ kind: 'new-folder', name: label }])
+}
+
+async function onSubmit(): Promise<void> {
+  if (isSaving.value) return
   const label = name.value.trim()
-  toast.success(
-    editing.value
-      ? t('dialogs.folder.renamed', { name: label })
-      : t('dialogs.folder.created', { name: label })
-  )
-  emit('saved', result.id)
-  open.value = false
+  const outcome = await save(() => send(label))
+  if (outcome === 'saved') {
+    emit('saved', label)
+    open.value = false
+  } else if (outcome !== 'cancelled') error.value = problem(outcome)
 }
 </script>
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent class="sm:max-w-[400px]">
+    <DialogContent
+      class="sm:max-w-[400px]"
+      @close-auto-focus="(event) => emit('closeAutoFocus', event)"
+    >
       <DialogHeader>
         <DialogTitle class="text-[15px]">{{
-          editing ? t('dialogs.folder.renameTitle') : t('dialogs.folder.newTitle')
+          isRename ? t('dialogs.folder.renameTitle') : t('dialogs.folder.newTitle')
         }}</DialogTitle>
         <DialogDescription class="text-[13px]">
-          {{ editing ? t('dialogs.folder.renameDescription') : t('dialogs.folder.newDescription') }}
+          {{
+            isRename ? t('dialogs.folder.renameDescription') : t('dialogs.folder.newDescription')
+          }}
         </DialogDescription>
       </DialogHeader>
-      <form class="grid gap-2" @submit.prevent="submit">
+      <form class="grid gap-2" @submit.prevent="onSubmit">
         <Label for="folder-name" class="text-[13px]">{{ t('dialogs.name') }}</Label>
         <Input
           id="folder-name"
@@ -76,14 +99,14 @@ function submit(): void {
           @input="error = ''"
         />
         <p id="folder-error" class="min-h-4 text-[12px] text-destructive" role="alert">
-          {{ error ? t(error) : '' }}
+          {{ error }}
         </p>
         <DialogFooter>
           <Button type="button" variant="outline" size="sm" @click="open = false">{{
             t('dialogs.cancel')
           }}</Button>
-          <Button type="submit" size="sm">{{
-            editing ? t('dialogs.folder.rename') : t('dialogs.folder.create')
+          <Button type="submit" size="sm" :disabled="isSaving">{{
+            isRename ? t('dialogs.folder.rename') : t('dialogs.folder.create')
           }}</Button>
         </DialogFooter>
       </form>

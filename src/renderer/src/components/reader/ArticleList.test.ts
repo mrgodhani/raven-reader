@@ -70,7 +70,8 @@ describe('ArticleList across accounts', () => {
       error: null,
       pending: 0,
       waitingEdits: 0,
-      refusedEdits: 0
+      refusedEdits: 0,
+      canManage: true
     }
     const w = mount(ArticleList, { global: { stubs: { teleport: true } } })
     await flushPromises()

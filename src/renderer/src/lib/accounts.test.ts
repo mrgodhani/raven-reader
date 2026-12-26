@@ -145,6 +145,12 @@ describe('accounts', () => {
     expect(synced.folders.map((f) => f.id)).toEqual(['f-mini'])
   })
 
+  it('leaves out a feed whose unsubscribe waits', () => {
+    const lib = library()
+    lib.feeds[1].hidden = true
+    expect(scopeLibrary(lib, 'miniflux-1').feeds).toEqual([])
+  })
+
   it('removes an account’s feeds, folders, articles and reading state, and nothing else', () => {
     const after = removeAccountData(library(), 'miniflux-1')
     expect(after.feeds.map((f) => f.id)).toEqual(['a'])

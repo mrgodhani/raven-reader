@@ -183,7 +183,14 @@
       "updateReady": "版本 {version} 已準備就緒",
       "updateAvailable": "有新版本 {version} 可用",
       "updateRestart": "重新啟動以更新",
-      "updateDownload": "下載"
+      "updateDownload": "下載",
+      "addFeedAfterSync": "下次同步後，即可將訂閱源新增到{account}。",
+      "changesWaiting": {
+        "other": "{count} 項變更等待中"
+      },
+      "changesRefused": {
+        "other": "{count} 項變更未能完成"
+      }
     },
     "accounts": {
       "local": "本機",
@@ -194,7 +201,10 @@
       },
       "addAccount": "新增帳號…",
       "manageAccounts": "管理帳號…",
-      "needsSignIn": "需要登入"
+      "needsSignIn": "需要登入",
+      "refused": {
+        "other": "{count} 項未能完成"
+      }
     },
     "resizeSidebar": "調整側邊欄大小",
     "resizeList": "調整文章列表大小"
@@ -259,8 +269,18 @@
       "noFeeds": "你還沒有訂閱任何訂閱源。新增一個即可開始。",
       "foldersDescription": "刪除資料夾不會取消訂閱：其中的訂閱源會移到「未分類」。",
       "noFolders": "還沒有資料夾。",
+      "noFoldersWaiting": "沒有等待中的資料夾變更。",
       "managedOnService": "此帳號的訂閱和資料夾在{service}上管理。",
-      "openService": "開啟{service}"
+      "openService": "開啟{service}",
+      "descriptionPlain": "{feeds}，位於 {folders}中。",
+      "descriptionSynced": "{feeds}，位於 {folders}中。選取多個即可一起移動或取消訂閱。",
+      "waiting": "等待中",
+      "afterSync": "下次同步後，即可管理此帳號的訂閱源和資料夾。",
+      "unsubscribe": "取消訂閱…",
+      "newFolder": "新增資料夾…",
+      "foldersDescriptionAsk": "刪除資料夾不會取消訂閱：你可以選擇其中的訂閱源要移到哪裡。",
+      "foldersDescriptionDefault": "刪除資料夾不會取消訂閱：其中的訂閱源會移到伺服器的預設資料夾。",
+      "foldersDescriptionSeveral": "刪除資料夾不會取消訂閱：不在其他資料夾中的訂閱源會移到「未分類」。"
     },
     "export": {
       "title": "匯出為 OPML",
@@ -471,6 +491,16 @@
       "syncingDescription": "你的{service}帳號。Raven 會在這台電腦上保留它的資料庫副本，並把你讀過和加星號的內容傳回{host}。",
       "removePending": {
         "other": "{count} 項尚未傳送的變更將被捨棄。"
+      },
+      "editsWaiting": {
+        "other": "有 {count} 項訂閱源和資料夾變更等待傳送"
+      },
+      "editsRefused": {
+        "other": "{count} 項訂閱源和資料夾變更未能完成"
+      },
+      "showEdits": "在「訂閱源與資料夾」中顯示",
+      "removeEdits": {
+        "other": "{count} 項尚未完成的訂閱源和資料夾變更將被捨棄。"
       }
     },
     "ai": {
@@ -739,7 +769,8 @@
       "updated": "訂閱源已更新",
       "emptyName": "請為訂閱源取個名稱。",
       "duplicate": "另一個訂閱源已在使用此位址。",
-      "invalidUrl": "請輸入有效的網址，例如 example.com/feed。"
+      "invalidUrl": "請輸入有效的網址，例如 example.com/feed。",
+      "descriptionSynced": "可以重新命名，或移到其他資料夾。"
     },
     "addFeed": {
       "title": "新增訂閱源",
@@ -797,7 +828,12 @@
       "following": "已訂閱 {name}",
       "imported": {
         "other": "已匯入 {count} 篇文章。"
-      }
+      },
+      "adding": "正在新增…",
+      "takingLong": "這需要一些時間。你可以關閉這個視窗，Raven 會繼續處理。",
+      "defaultFolder": "伺服器上的預設資料夾",
+      "misplaced": "它在「{actual}」中，因為{account}無法將它放入「{folder}」。",
+      "unchecked": "{service}尚未檢查這個訂閱源。如果沒有收到文章，請檢查它的位址。"
     }
   },
   "cron": {
@@ -900,5 +936,131 @@
     "refreshNow": "立即重新整理",
     "quit": "結束",
     "background": "Raven 仍在執行，以重新整理你的訂閱源。請從其圖示選單中結束。"
+  },
+  "manage": {
+    "show": "顯示",
+    "status": {
+      "waiting": "等待傳送",
+      "unsubscribe": "將取消訂閱",
+      "add": "將新增",
+      "create": "將建立",
+      "rename": "將重新命名",
+      "delete": "將刪除",
+      "sent": "已傳送，尚未確認",
+      "cantUndo": "這項變更已經傳送，無法在這裡復原。"
+    },
+    "undoTitle": "復原建立「{name}」？",
+    "undoDescription": {
+      "other": "另有 {count} 項等待中的變更使用這個資料夾，它們也會被復原或變更。"
+    },
+    "problem": {
+      "nameSoon": "{account}仍在使用該名稱。等待中的變更傳送後即可使用。",
+      "nameComma": "{service}上的資料夾名稱不能包含逗號。",
+      "nameTooLong": "該名稱對{service}來說太長。",
+      "notListed": "Raven 尚未讀取此帳號的訂閱源。請在下次同步後再試一次。",
+      "notFound": "該訂閱源或資料夾已不存在。",
+      "lastFolder": "{service}上的帳號至少需要一個資料夾。",
+      "needsFolder": "請先選擇資料夾。",
+      "busy": "這項變更已經傳送。",
+      "saveFailed": "Raven 無法儲存這項變更。請再試一次。",
+      "needsDesktop": "變更此帳號需要桌面應用程式。"
+    },
+    "done": {
+      "unsubscribe": "已取消訂閱「{name}」",
+      "unsubscribeMany": {
+        "other": "已取消訂閱 {count} 個訂閱源"
+      }
+    },
+    "waiting": {
+      "unsubscribe": "將取消訂閱「{name}」",
+      "unsubscribeMany": {
+        "other": "將取消訂閱 {count} 個訂閱源"
+      },
+      "move": {
+        "other": "{count} 個訂閱源將移到「{folder}」"
+      },
+      "edit": "將更新「{name}」",
+      "follow": "將新增「{name}」",
+      "followMany": {
+        "other": "將新增 {count} 個訂閱源"
+      },
+      "create": "將建立「{name}」",
+      "rename": "資料夾將重新命名為「{name}」",
+      "delete": "將刪除「{name}」"
+    },
+    "cause": {
+      "offline": "Raven 目前無法連上{account}，會在可以連線時傳送變更。",
+      "signIn": "你重新登入{account}後，Raven 會傳送變更。",
+      "nextSync": "Raven 會在下次同步時將變更傳送到{account}。"
+    },
+    "notConfirmed": "{account}尚未確認這項變更",
+    "notConfirmedHint": "Raven 會在下次同步時檢查。",
+    "refused": "{account}未進行這項變更",
+    "gone": "無需變更：它已不在{account}上",
+    "folderGone": "該資料夾已不在服務上。",
+    "part": {
+      "waiting": {
+        "other": "{count} 項等待傳送"
+      },
+      "notConfirmed": {
+        "other": "{count} 項尚未確認"
+      },
+      "failed": {
+        "other": "{count} 項無法變更"
+      }
+    },
+    "unsubscribe": {
+      "title": "取消訂閱「{name}」？",
+      "titleMany": {
+        "other": "取消訂閱 {count} 個訂閱源？"
+      },
+      "loses": "「{name}」及其文章也會從{service}中刪除，包括你的收藏。重新訂閱也無法恢復。",
+      "losesMany": {
+        "other": "{count} 個訂閱源及其文章也會從{service}中刪除，包括你的收藏。重新訂閱也無法恢復。"
+      },
+      "keeps": "「{name}」及其文章會從這台電腦上移除。加星號的文章會保留在{service}上。",
+      "keepsMany": {
+        "other": "{count} 個訂閱源及其文章會從這台電腦上移除。加星號的文章會保留在{service}上。"
+      },
+      "confirm": "取消訂閱",
+      "confirmMany": {
+        "other": "取消訂閱 {count} 個訂閱源"
+      }
+    },
+    "deleteFolder": {
+      "unfiled": "這個資料夾也會在{service}上刪除。你會繼續訂閱其中的訂閱源，不在其他資料夾中的會變為未分類。",
+      "defaultFolder": "這個資料夾也會在{service}上刪除。你會繼續訂閱其中的訂閱源，它們會移到伺服器的預設資料夾。",
+      "ask": "這個資料夾也會在{service}上刪除。你會繼續訂閱其中的訂閱源，它們會移到你選擇的資料夾。",
+      "empty": "這個資料夾也會在{service}上刪除。其中沒有訂閱源。",
+      "moveTo": {
+        "other": "將其中的 {count} 個訂閱源移到"
+      },
+      "confirm": "移動訂閱源並刪除"
+    },
+    "severalFolders": {
+      "title": "將「{name}」移出其他資料夾？",
+      "titleMany": "將這些訂閱源移出其他資料夾？",
+      "description": "「{name}」在{service}上還位於{folders}中。Raven 為每個訂閱源顯示一個資料夾，因此移到「{folder}」也會將它移出那裡。",
+      "descriptionMany": {
+        "other": "其中 {count} 個訂閱源在{service}上還位於其他資料夾：{folders}。Raven 為每個訂閱源顯示一個資料夾，因此移到「{folder}」也會將它們移出那裡。"
+      },
+      "confirm": "移到「{folder}」"
+    },
+    "refusedChange": {
+      "follow": "訂閱 {address}",
+      "rename": "將「{name}」重新命名為「{newName}」",
+      "move": "將「{name}」移到「{folder}」",
+      "renameAndMove": "將「{name}」重新命名為「{newName}」並移到「{folder}」",
+      "unsubscribe": "取消訂閱「{name}」",
+      "createFolder": "建立資料夾「{name}」",
+      "deleteFolder": "刪除資料夾「{name}」"
+    },
+    "tryAgain": "再試一次",
+    "discard": "捨棄",
+    "discardAll": "全部捨棄",
+    "chooseFolder": {
+      "title": "選擇資料夾",
+      "description": "Raven 會使用你選擇的資料夾再次嘗試這項變更。"
+    }
   }
 }

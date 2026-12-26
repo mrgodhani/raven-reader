@@ -1,8 +1,10 @@
 import { defineStore } from 'pinia'
 import { computed, reactive, ref, watch } from 'vue'
 import type { SourceView } from '@shared/types'
+import { folderNow } from '@/lib/manage'
 import { useLibraryStore } from './library'
 import { useSettingsStore } from './settings'
+import { useSyncStore } from './sync'
 
 export type SettingsSection =
   'feeds' | 'import' | 'sync' | 'refresh' | 'appearance' | 'ai' | 'proxy' | 'about'
@@ -18,7 +20,7 @@ export const useUiStore = defineStore('ui', () => {
   const displayMenuOpen = ref(false)
   const addFeedPrefill = ref('')
   /** A filter the Feeds & folders table applies when it next opens. */
-  const feedsFilter = ref<'all' | 'failing'>('all')
+  const feedsFilter = ref<'all' | 'failing' | 'waiting'>('all')
   /** Settings › Accounts opens straight to the add form when this is set. */
   const addAccountRequested = ref(false)
   /** The source whose Catch-up briefing is open in place of the article list, or null. */
@@ -56,6 +58,37 @@ export const useUiStore = defineStore('ui', () => {
     focus.value = !focus.value && canFocus.value
   }
 
+  // A feed or folder that is open can go: unsubscribed or deleted here, or in another app. Sync, so
+  // nothing is drawn for a source that isn't there.
+  const library = useLibraryStore()
+  watch(
+    () => library.lib,
+    (now, before) => {
+      const shown = (lib: typeof now): Set<string> =>
+        new Set(lib.feeds.filter((f) => !f.hidden).map((f) => f.id))
+      const left = shown(now)
+      const isGone = [...shown(before)].some((id) => !left.has(id))
+      const open = source.value
+      if (open.kind === 'feed' && isGone && !left.has(open.id)) {
+        selectSource({ kind: 'all' })
+      } else if (open.kind === 'folder' && before.folders.some((f) => f.id === open.id)) {
+        const id = folderNow(before, now, open.id)
+        if (id !== open.id) {
+          source.value = id === null ? { kind: 'all' } : { kind: 'folder', id }
+          if (catchUp.value?.kind === 'folder') closeCatchUp()
+        }
+      }
+      if (isGone && selectedId.value !== null) void leaveLostArticle(selectedId.value)
+    },
+    { flush: 'sync' }
+  )
+
+  /** The open article goes with its feed. The library knows whose it is, once it has the change. */
+  async function leaveLostArticle(id: string): Promise<void> {
+    const article = await library.run((b) => b.get(id))
+    if (article === null && selectedId.value === id) selectSource({ kind: 'all' })
+  }
+
   function closeCatchUp(): void {
     catchUp.value = null
     catchUpKey.value = null
@@ -66,6 +99,16 @@ export const useUiStore = defineStore('ui', () => {
     if (section) settingsSection.value = section
     view.value = 'settings'
     closeCatchUp()
+  }
+
+  /** Opens Feeds & folders on an account's changes: refused ones on top, or else those waiting. */
+  function showChanges(accountId: string): void {
+    const { account, accounts } = useSettingsStore().state
+    if (!accounts.some((a) => a.id === accountId)) return // removed since the message was shown
+    if (account !== accountId) switchAccount(accountId)
+    const status = useSyncStore().statusOf(accountId)
+    feedsFilter.value = status && !status.refusedEdits && status.waitingEdits ? 'waiting' : 'all'
+    openSettings('feeds')
   }
 
   /** Shows the briefing `key` for `next` in the reading pane; `aiDigest.show` decides the key. */
@@ -132,6 +175,7 @@ export const useUiStore = defineStore('ui', () => {
     canFocus,
     toggleFocus,
     openSettings,
+    showChanges,
     openCatchUp,
     openArticle,
     backToCatchUp,
