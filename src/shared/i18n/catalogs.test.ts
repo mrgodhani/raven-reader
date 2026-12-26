@@ -121,6 +121,7 @@ const SETTINGS_IDENTICAL: Readonly<Record<string, readonly string[]>> = {
     'settings.proxy.port'
   ],
   de: [
+    'settings.feeds.descriptionPlain',
     'settings.feeds.columnFeed',
     'settings.feeds.columnStatus',
     'settings.feeds.ok',
@@ -150,6 +151,7 @@ const SETTINGS_IDENTICAL: Readonly<Record<string, readonly string[]>> = {
     'cron.fields.minute'
   ],
   it: [
+    'settings.feeds.descriptionPlain',
     'settings.feeds.account',
     'settings.feeds.columnFeed',
     'settings.feeds.ok',
@@ -159,6 +161,7 @@ const SETTINGS_IDENTICAL: Readonly<Record<string, readonly string[]>> = {
     'settings.accounts.server'
   ],
   nl: [
+    'settings.feeds.descriptionPlain',
     'settings.feeds.account',
     'settings.feeds.columnFeed',
     'settings.feeds.columnStatus',

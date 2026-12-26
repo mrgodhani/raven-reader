@@ -67,7 +67,7 @@ Main's handlers for the app calls are Electron-free factories next to `ipc.ts`: 
 - `settings.state.account` is the account open in the reader.
 - The library store's `view` (and its `folders`, `feedsIn`, `unfiledFeeds`, `unreadCount`, `markAllRead`) is scoped to that account. Display code reads through these, not `library.lib`.
 - Switch accounts with `ui.switchAccount`.
-- Feedbin, Miniflux and FreshRSS accounts sync (see **Sync**). New feeds, imports and exports always go to Local. Helpers are in `lib/accounts.ts`; account state for components comes from `composables/useAccounts.ts`.
+- Feedbin, Miniflux and FreshRSS accounts sync (see **Sync**). New feeds go to the open account if its service can be managed (`SERVICES[…].manage`); imports and exports always go to Local. Helpers are in `lib/accounts.ts`; account state for components comes from `composables/useAccounts.ts`.
 
 **UI state.**
 

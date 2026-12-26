@@ -142,7 +142,11 @@ function stringLiterals(expression: string): string[] {
     .replace(COMPARED_BEFORE, ' ')
   const out: string[] = []
   for (const m of remaining.matchAll(/(['"`])((?:\\.|(?!\1)[\s\S])*)\1/g)) {
-    out.push(m[2].replace(/\$\{[^}]*\}/g, ' '))
+    // An escape such as \u00a0 stands for its character, not for the letters it is written with.
+    const text = m[2].replace(/\\u([0-9a-f]{4})/gi, (_, hex) =>
+      String.fromCharCode(parseInt(hex, 16))
+    )
+    out.push(text.replace(/\$\{[^}]*\}/g, ' '))
   }
   return out
 }
@@ -404,6 +408,9 @@ describe('checkTemplate', () => {
     expect(rules(`<p>{{ t('a.count', { count: items.length, name: 'x y' }) }}</p>`)).toEqual([])
     expect(rules(`<p>{{ t(open ? 'a.hide' : 'a.show') }}</p>`)).toEqual([])
     expect(rules(`<p>{{ format.number(n) }} · {{ other('12') }}</p>`)).toEqual([])
+    // a no-break space written as an escape is no text, and an escaped letter still is
+    expect(rules(String.raw`<p>{{ '\u00a0· ' }}</p>`)).toEqual([])
+    expect(rules(String.raw`<p>{{ '\u0041' }}</p>`)).toEqual(['static-text'])
   })
 
   it('does not flag a literal that is only compared with something', () => {

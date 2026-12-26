@@ -199,7 +199,18 @@
       "updateReady": "A versão {version} está pronta",
       "updateAvailable": "A versão {version} está disponível",
       "updateRestart": "Reiniciar para atualizar",
-      "updateDownload": "Baixar"
+      "updateDownload": "Baixar",
+      "addFeedAfterSync": "Você poderá adicionar feeds a {account} depois da próxima sincronização.",
+      "changesWaiting": {
+        "one": "{count} alteração pendente",
+        "many": "{count} alterações pendentes",
+        "other": "{count} alterações pendentes"
+      },
+      "changesRefused": {
+        "one": "Não foi possível fazer {count} alteração",
+        "many": "Não foi possível fazer {count} alterações",
+        "other": "Não foi possível fazer {count} alterações"
+      }
     },
     "accounts": {
       "local": "Local",
@@ -212,7 +223,12 @@
       },
       "addAccount": "Adicionar conta…",
       "manageAccounts": "Gerenciar contas…",
-      "needsSignIn": "Precisa entrar de novo"
+      "needsSignIn": "Precisa entrar de novo",
+      "refused": {
+        "one": "{count} não pôde ser feita",
+        "many": "{count} não puderam ser feitas",
+        "other": "{count} não puderam ser feitas"
+      }
     },
     "resizeSidebar": "Redimensionar a barra lateral",
     "resizeList": "Redimensionar a lista de artigos"
@@ -289,8 +305,18 @@
       "noFeeds": "Você ainda não segue nenhum feed. Adicione um para começar.",
       "foldersDescription": "Excluir uma pasta nunca cancela suas inscrições: os feeds dela passam para Sem pasta.",
       "noFolders": "Ainda não há pastas.",
+      "noFoldersWaiting": "Nenhuma alteração de pasta está pendente.",
       "managedOnService": "As assinaturas e pastas desta conta são gerenciadas em {service}.",
-      "openService": "Abrir {service}"
+      "openService": "Abrir {service}",
+      "descriptionPlain": "{feeds} em {folders}.",
+      "descriptionSynced": "{feeds} em {folders}. Selecione vários para movê-los ou cancelar a inscrição deles juntos.",
+      "waiting": "Pendentes",
+      "afterSync": "Você poderá gerenciar os feeds e as pastas desta conta depois da próxima sincronização.",
+      "unsubscribe": "Cancelar inscrição…",
+      "newFolder": "Nova pasta…",
+      "foldersDescriptionAsk": "Excluir uma pasta nunca cancela suas inscrições: você escolhe para onde vão os feeds dela.",
+      "foldersDescriptionDefault": "Excluir uma pasta nunca cancela suas inscrições: os feeds dela passam para a pasta padrão do servidor.",
+      "foldersDescriptionSeveral": "Excluir uma pasta nunca cancela suas inscrições: os feeds que não estão em nenhuma outra pasta passam para Sem pasta."
     },
     "export": {
       "title": "Exportar para OPML",
@@ -521,6 +547,22 @@
         "one": "{count} alteração que ainda não foi enviada será descartada.",
         "many": "{count} alterações que ainda não foram enviadas serão descartadas.",
         "other": "{count} alterações que ainda não foram enviadas serão descartadas."
+      },
+      "editsWaiting": {
+        "one": "{count} alteração de feeds ou pastas aguardando envio",
+        "many": "{count} alterações de feeds e pastas aguardando envio",
+        "other": "{count} alterações de feeds e pastas aguardando envio"
+      },
+      "editsRefused": {
+        "one": "Não foi possível fazer {count} alteração de feeds ou pastas",
+        "many": "Não foi possível fazer {count} alterações de feeds e pastas",
+        "other": "Não foi possível fazer {count} alterações de feeds e pastas"
+      },
+      "showEdits": "Mostrar em Feeds e pastas",
+      "removeEdits": {
+        "one": "{count} alteração de feeds ou pastas que ainda não foi feita será descartada.",
+        "many": "{count} alterações de feeds e pastas que ainda não foram feitas serão descartadas.",
+        "other": "{count} alterações de feeds e pastas que ainda não foram feitas serão descartadas."
       }
     },
     "ai": {
@@ -807,7 +849,8 @@
       "updated": "Feed atualizado",
       "emptyName": "Dê um nome ao feed.",
       "duplicate": "Outro feed já usa este endereço.",
-      "invalidUrl": "Informe um endereço web válido, como example.com/feed."
+      "invalidUrl": "Informe um endereço web válido, como example.com/feed.",
+      "descriptionSynced": "Renomeie ou coloque em outra pasta."
     },
     "addFeed": {
       "title": "Adicionar um feed",
@@ -875,7 +918,12 @@
         "one": "{count} artigo importado.",
         "many": "{count} de artigos importados.",
         "other": "{count} artigos importados."
-      }
+      },
+      "adding": "Adicionando…",
+      "takingLong": "Isso está demorando um pouco. Você pode fechar esta janela; o Raven continua.",
+      "defaultFolder": "Pasta padrão do servidor",
+      "misplaced": "Está em {actual}, porque {account} não conseguiu colocá-lo em {folder}.",
+      "unchecked": "{service} ainda não verificou este feed. Se nenhum artigo chegar, confira o endereço dele."
     }
   },
   "cron": {
@@ -982,5 +1030,159 @@
     "refreshNow": "Atualizar agora",
     "quit": "Sair",
     "background": "O Raven continua em execução para atualizar seus feeds. Saia pelo menu do ícone dele."
+  },
+  "manage": {
+    "show": "Mostrar",
+    "status": {
+      "waiting": "Aguardando envio",
+      "unsubscribe": "A inscrição será cancelada",
+      "add": "Será adicionado",
+      "create": "Será criada",
+      "rename": "Será renomeada",
+      "delete": "Será excluída",
+      "sent": "Enviada, ainda não confirmada",
+      "cantUndo": "Isto já foi enviado, então não pode ser desfeito aqui."
+    },
+    "undoTitle": "Desfazer a criação de {name}?",
+    "undoDescription": {
+      "one": "{count} outra alteração pendente usa esta pasta e também será desfeita ou alterada.",
+      "many": "{count} outras alterações pendentes usam esta pasta e também serão desfeitas ou alteradas.",
+      "other": "{count} outras alterações pendentes usam esta pasta e também serão desfeitas ou alteradas."
+    },
+    "problem": {
+      "nameSoon": "{account} ainda usa esse nome. Ele fica livre quando as alterações pendentes forem enviadas.",
+      "nameComma": "Os nomes de pasta em {service} não podem conter vírgulas.",
+      "nameTooLong": "Esse nome é longo demais para {service}.",
+      "notListed": "O Raven ainda não leu os feeds desta conta. Tente novamente depois da próxima sincronização.",
+      "notFound": "Esse feed ou essa pasta não está mais lá.",
+      "lastFolder": "Uma conta em {service} precisa de pelo menos uma pasta.",
+      "needsFolder": "Escolha uma pasta primeiro.",
+      "busy": "Esta alteração já foi enviada.",
+      "saveFailed": "O Raven não conseguiu salvar esta alteração. Tente novamente.",
+      "needsDesktop": "Para alterar esta conta, é preciso o aplicativo para desktop."
+    },
+    "done": {
+      "unsubscribe": "Inscrição em {name} cancelada",
+      "unsubscribeMany": {
+        "one": "Inscrição em {count} feed cancelada",
+        "many": "Inscrição em {count} de feeds cancelada",
+        "other": "Inscrição em {count} feeds cancelada"
+      }
+    },
+    "waiting": {
+      "unsubscribe": "A inscrição em {name} será cancelada",
+      "unsubscribeMany": {
+        "one": "A inscrição em {count} feed será cancelada",
+        "many": "A inscrição em {count} de feeds será cancelada",
+        "other": "A inscrição em {count} feeds será cancelada"
+      },
+      "move": {
+        "one": "{count} feed será movido para {folder}",
+        "many": "{count} de feeds serão movidos para {folder}",
+        "other": "{count} feeds serão movidos para {folder}"
+      },
+      "edit": "{name} será atualizado",
+      "follow": "{name} será adicionado",
+      "followMany": {
+        "one": "{count} feed será adicionado",
+        "many": "{count} de feeds serão adicionados",
+        "other": "{count} feeds serão adicionados"
+      },
+      "create": "{name} será criada",
+      "rename": "A pasta será renomeada para {name}",
+      "delete": "{name} será excluída"
+    },
+    "cause": {
+      "offline": "O Raven não consegue acessar {account} agora e envia a alteração quando conseguir.",
+      "signIn": "O Raven envia a alteração depois que você entrar de novo em {account}.",
+      "nextSync": "O Raven envia a alteração para {account} na próxima sincronização."
+    },
+    "notConfirmed": "{account} ainda não confirmou isto",
+    "notConfirmedHint": "O Raven verifica na próxima sincronização.",
+    "refused": "{account} não fez a alteração",
+    "gone": "Nada a alterar: não está mais em {account}",
+    "folderGone": "A pasta não está mais no serviço.",
+    "part": {
+      "waiting": {
+        "one": "{count} está aguardando envio",
+        "many": "{count} estão aguardando envio",
+        "other": "{count} estão aguardando envio"
+      },
+      "notConfirmed": {
+        "one": "{count} ainda não foi confirmado",
+        "many": "{count} ainda não foram confirmados",
+        "other": "{count} ainda não foram confirmados"
+      },
+      "failed": {
+        "one": "{count} não pôde ser alterado",
+        "many": "{count} não puderam ser alterados",
+        "other": "{count} não puderam ser alterados"
+      }
+    },
+    "unsubscribe": {
+      "title": "Cancelar a inscrição em {name}?",
+      "titleMany": {
+        "one": "Cancelar a inscrição em {count} feed?",
+        "many": "Cancelar a inscrição em {count} de feeds?",
+        "other": "Cancelar a inscrição em {count} feeds?"
+      },
+      "loses": "{name} e os artigos dele também são excluídos de {service}, incluindo seus favoritos. Seguir o feed de novo não os traz de volta.",
+      "losesMany": {
+        "one": "{count} feed e os artigos dele também são excluídos de {service}, incluindo seus favoritos. Seguir o feed de novo não os traz de volta.",
+        "many": "{count} de feeds e os artigos deles também são excluídos de {service}, incluindo seus favoritos. Seguir os feeds de novo não os traz de volta.",
+        "other": "{count} feeds e os artigos deles também são excluídos de {service}, incluindo seus favoritos. Seguir os feeds de novo não os traz de volta."
+      },
+      "keeps": "{name} e os artigos dele são removidos deste computador. Os artigos que você marcou com estrela ficam em {service}.",
+      "keepsMany": {
+        "one": "{count} feed e os artigos dele são removidos deste computador. Os artigos que você marcou com estrela ficam em {service}.",
+        "many": "{count} de feeds e os artigos deles são removidos deste computador. Os artigos que você marcou com estrela ficam em {service}.",
+        "other": "{count} feeds e os artigos deles são removidos deste computador. Os artigos que você marcou com estrela ficam em {service}."
+      },
+      "confirm": "Cancelar inscrição",
+      "confirmMany": {
+        "one": "Cancelar a inscrição em {count} feed",
+        "many": "Cancelar a inscrição em {count} de feeds",
+        "other": "Cancelar a inscrição em {count} feeds"
+      }
+    },
+    "deleteFolder": {
+      "unfiled": "A pasta também é excluída em {service}. Você continua seguindo os feeds dela, e os que não estão em nenhuma outra pasta ficam sem pasta.",
+      "defaultFolder": "A pasta também é excluída em {service}. Você continua seguindo os feeds dela, que passam para a pasta padrão do servidor.",
+      "ask": "A pasta também é excluída em {service}. Você continua seguindo os feeds dela, que passam para a pasta que você escolher.",
+      "empty": "A pasta também é excluída em {service}. Não há feeds nela.",
+      "moveTo": {
+        "one": "Mover {count} feed dela para",
+        "many": "Mover {count} de feeds dela para",
+        "other": "Mover {count} feeds dela para"
+      },
+      "confirm": "Mover feeds e excluir"
+    },
+    "severalFolders": {
+      "title": "Tirar {name} das outras pastas?",
+      "titleMany": "Tirar estes feeds das outras pastas?",
+      "description": "{name} também está em {folders} em {service}. O Raven mostra uma pasta por feed, então mover o feed para {folder} também o tira de lá.",
+      "descriptionMany": {
+        "one": "{count} destes feeds também está em outras pastas em {service}: {folders}. O Raven mostra uma pasta por feed, então mover o feed para {folder} também o tira de lá.",
+        "many": "{count} destes feeds também estão em outras pastas em {service}: {folders}. O Raven mostra uma pasta por feed, então movê-los para {folder} também os tira de lá.",
+        "other": "{count} destes feeds também estão em outras pastas em {service}: {folders}. O Raven mostra uma pasta por feed, então movê-los para {folder} também os tira de lá."
+      },
+      "confirm": "Mover para {folder}"
+    },
+    "refusedChange": {
+      "follow": "Seguir {address}",
+      "rename": "Renomear {name} para {newName}",
+      "move": "Mover {name} para {folder}",
+      "renameAndMove": "Renomear {name} para {newName} e mover para {folder}",
+      "unsubscribe": "Cancelar a inscrição em {name}",
+      "createFolder": "Criar a pasta {name}",
+      "deleteFolder": "Excluir a pasta {name}"
+    },
+    "tryAgain": "Tentar novamente",
+    "discard": "Descartar",
+    "discardAll": "Descartar tudo",
+    "chooseFolder": {
+      "title": "Escolha uma pasta",
+      "description": "O Raven tenta esta alteração de novo com a pasta que você escolher."
+    }
   }
 }

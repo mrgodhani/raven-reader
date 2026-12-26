@@ -39,7 +39,8 @@ describe('AccountSwitcher', () => {
       error: null,
       pending: 0,
       waitingEdits: 0,
-      refusedEdits: 0
+      refusedEdits: 0,
+      canManage: true
     }
     const w = await openMenu()
     const badge = document.querySelector('[data-needs-sign-in="feedbin-1"]')
@@ -56,7 +57,8 @@ describe('AccountSwitcher', () => {
       error: null,
       pending: 0,
       waitingEdits: 0,
-      refusedEdits: 0
+      refusedEdits: 0,
+      canManage: true
     }
     const w = await openMenu()
     expect(document.querySelector('[data-needs-sign-in]')).toBeNull()

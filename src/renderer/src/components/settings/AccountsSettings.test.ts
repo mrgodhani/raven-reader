@@ -45,6 +45,7 @@ const setStatus = (s: Partial<AccountSyncStatus> & { accountId: string }): void 
     pending: 0,
     waitingEdits: 0,
     refusedEdits: 0,
+    canManage: true,
     ...s
   }) as AccountSyncStatus
 }

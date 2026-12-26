@@ -191,7 +191,16 @@
       "updateReady": "Version {version} ist bereit",
       "updateAvailable": "Version {version} ist verfügbar",
       "updateRestart": "Neu starten und aktualisieren",
-      "updateDownload": "Herunterladen"
+      "updateDownload": "Herunterladen",
+      "addFeedAfterSync": "Sie können Feeds zu {account} hinzufügen, sobald das Konto das nächste Mal synchronisiert wurde.",
+      "changesWaiting": {
+        "one": "{count} Änderung wartet",
+        "other": "{count} Änderungen warten"
+      },
+      "changesRefused": {
+        "one": "{count} Änderung war nicht möglich",
+        "other": "{count} Änderungen waren nicht möglich"
+      }
     },
     "accounts": {
       "local": "Lokal",
@@ -203,7 +212,11 @@
       },
       "addAccount": "Konto hinzufügen…",
       "manageAccounts": "Konten verwalten…",
-      "needsSignIn": "Anmeldung nötig"
+      "needsSignIn": "Anmeldung nötig",
+      "refused": {
+        "one": "{count} nicht möglich",
+        "other": "{count} nicht möglich"
+      }
     },
     "resizeSidebar": "Größe der Seitenleiste ändern",
     "resizeList": "Größe der Artikelliste ändern"
@@ -274,8 +287,18 @@
       "noFeeds": "Sie folgen noch keinen Feeds. Fügen Sie einen hinzu, um loszulegen.",
       "foldersDescription": "Das Löschen eines Ordners beendet kein Abonnement: Seine Feeds wandern zu „Ohne Ordner“.",
       "noFolders": "Noch keine Ordner.",
+      "noFoldersWaiting": "Es warten keine Änderungen an Ordnern.",
       "managedOnService": "Abos und Ordner dieses Kontos werden auf {service} verwaltet.",
-      "openService": "{service} öffnen"
+      "openService": "{service} öffnen",
+      "descriptionPlain": "{feeds} in {folders}.",
+      "descriptionSynced": "{feeds} in {folders}. Wählen Sie mehrere aus, um sie gemeinsam zu verschieben oder abzubestellen.",
+      "waiting": "Wartend",
+      "afterSync": "Sie können die Feeds und Ordner dieses Kontos nach der nächsten Synchronisierung verwalten.",
+      "unsubscribe": "Abbestellen…",
+      "newFolder": "Neuer Ordner…",
+      "foldersDescriptionAsk": "Das Löschen eines Ordners beendet kein Abonnement: Sie wählen, wohin seine Feeds kommen.",
+      "foldersDescriptionDefault": "Das Löschen eines Ordners beendet kein Abonnement: Seine Feeds wandern in den Standardordner des Servers.",
+      "foldersDescriptionSeveral": "Das Löschen eines Ordners beendet kein Abonnement: Feeds, die in keinem anderen Ordner sind, wandern zu „Ohne Ordner“."
     },
     "export": {
       "title": "Als OPML exportieren",
@@ -496,6 +519,19 @@
       "removePending": {
         "one": "{count} noch nicht gesendete Änderung wird verworfen.",
         "other": "{count} noch nicht gesendete Änderungen werden verworfen."
+      },
+      "editsWaiting": {
+        "one": "{count} Änderung an Feeds oder Ordnern wartet auf das Senden",
+        "other": "{count} Änderungen an Feeds und Ordnern warten auf das Senden"
+      },
+      "editsRefused": {
+        "one": "{count} Änderung an Feeds oder Ordnern war nicht möglich",
+        "other": "{count} Änderungen an Feeds und Ordnern waren nicht möglich"
+      },
+      "showEdits": "In „Feeds und Ordner“ anzeigen",
+      "removeEdits": {
+        "one": "{count} noch nicht ausgeführte Änderung an Feeds oder Ordnern wird verworfen.",
+        "other": "{count} noch nicht ausgeführte Änderungen an Feeds und Ordnern werden verworfen."
       }
     },
     "ai": {
@@ -773,7 +809,8 @@
       "updated": "Feed aktualisiert",
       "emptyName": "Geben Sie dem Feed einen Namen.",
       "duplicate": "Ein anderer Feed verwendet diese Adresse bereits.",
-      "invalidUrl": "Geben Sie eine gültige Webadresse ein, zum Beispiel example.com/feed."
+      "invalidUrl": "Geben Sie eine gültige Webadresse ein, zum Beispiel example.com/feed.",
+      "descriptionSynced": "Benennen Sie ihn um oder legen Sie ihn in einem anderen Ordner ab."
     },
     "addFeed": {
       "title": "Feed hinzufügen",
@@ -836,7 +873,12 @@
       "imported": {
         "one": "{count} Artikel importiert.",
         "other": "{count} Artikel importiert."
-      }
+      },
+      "adding": "Wird hinzugefügt…",
+      "takingLong": "Das dauert etwas länger. Sie können dieses Fenster schließen; Raven macht weiter.",
+      "defaultFolder": "Standardordner auf dem Server",
+      "misplaced": "Er liegt in {actual}, weil {account} ihn nicht in {folder} ablegen konnte.",
+      "unchecked": "{service} hat diesen Feed noch nicht geprüft. Wenn keine Artikel ankommen, prüfen Sie seine Adresse."
     }
   },
   "cron": {
@@ -941,5 +983,145 @@
     "refreshNow": "Jetzt aktualisieren",
     "quit": "Beenden",
     "background": "Raven läuft weiter, um Ihre Feeds zu aktualisieren. Beenden Sie es über das Menü seines Symbols."
+  },
+  "manage": {
+    "show": "Anzeigen",
+    "status": {
+      "waiting": "Wartet auf das Senden",
+      "unsubscribe": "Wird abbestellt",
+      "add": "Wird hinzugefügt",
+      "create": "Wird erstellt",
+      "rename": "Wird umbenannt",
+      "delete": "Wird gelöscht",
+      "sent": "Gesendet, noch nicht bestätigt",
+      "cantUndo": "Dies wurde bereits gesendet und lässt sich hier nicht mehr rückgängig machen."
+    },
+    "undoTitle": "Erstellen von {name} rückgängig machen?",
+    "undoDescription": {
+      "one": "{count} weitere wartende Änderung verwendet diesen Ordner und wird ebenfalls rückgängig gemacht oder angepasst.",
+      "other": "{count} weitere wartende Änderungen verwenden diesen Ordner und werden ebenfalls rückgängig gemacht oder angepasst."
+    },
+    "problem": {
+      "nameSoon": "{account} verwendet diesen Namen noch. Er wird frei, sobald die wartenden Änderungen gesendet sind.",
+      "nameComma": "Ordnernamen auf {service} dürfen keine Kommas enthalten.",
+      "nameTooLong": "Dieser Name ist zu lang für {service}.",
+      "notListed": "Raven hat die Feeds dieses Kontos noch nicht gelesen. Versuchen Sie es nach der nächsten Synchronisierung erneut.",
+      "notFound": "Dieser Feed oder Ordner ist nicht mehr da.",
+      "lastFolder": "Ein Konto auf {service} braucht mindestens einen Ordner.",
+      "needsFolder": "Wählen Sie zuerst einen Ordner.",
+      "busy": "Diese Änderung wurde bereits gesendet.",
+      "saveFailed": "Raven konnte diese Änderung nicht speichern. Versuchen Sie es erneut.",
+      "needsDesktop": "Um dieses Konto zu ändern, wird die Desktop-App benötigt."
+    },
+    "done": {
+      "unsubscribe": "{name} abbestellt",
+      "unsubscribeMany": {
+        "one": "{count} Feed abbestellt",
+        "other": "{count} Feeds abbestellt"
+      }
+    },
+    "waiting": {
+      "unsubscribe": "{name} wird abbestellt",
+      "unsubscribeMany": {
+        "one": "{count} Feed wird abbestellt",
+        "other": "{count} Feeds werden abbestellt"
+      },
+      "move": {
+        "one": "{count} Feed wird nach {folder} verschoben",
+        "other": "{count} Feeds werden nach {folder} verschoben"
+      },
+      "edit": "{name} wird aktualisiert",
+      "follow": "{name} wird hinzugefügt",
+      "followMany": {
+        "one": "{count} Feed wird hinzugefügt",
+        "other": "{count} Feeds werden hinzugefügt"
+      },
+      "create": "{name} wird erstellt",
+      "rename": "Der Ordner wird in {name} umbenannt",
+      "delete": "{name} wird gelöscht"
+    },
+    "cause": {
+      "offline": "Raven kann {account} gerade nicht erreichen und sendet die Änderung, sobald es geht.",
+      "signIn": "Raven sendet die Änderung, sobald Sie sich wieder bei {account} angemeldet haben.",
+      "nextSync": "Raven sendet die Änderung bei der nächsten Synchronisierung an {account}."
+    },
+    "notConfirmed": "{account} hat dies noch nicht bestätigt",
+    "notConfirmedHint": "Raven prüft es bei der nächsten Synchronisierung.",
+    "refused": "{account} hat die Änderung nicht ausgeführt",
+    "gone": "Nichts zu ändern: auf {account} nicht mehr vorhanden",
+    "folderGone": "Der Ordner ist beim Dienst nicht mehr da.",
+    "part": {
+      "waiting": {
+        "one": "{count} wartet auf das Senden",
+        "other": "{count} warten auf das Senden"
+      },
+      "notConfirmed": {
+        "one": "{count} ist noch nicht bestätigt",
+        "other": "{count} sind noch nicht bestätigt"
+      },
+      "failed": {
+        "one": "{count} ließ sich nicht ändern",
+        "other": "{count} ließen sich nicht ändern"
+      }
+    },
+    "unsubscribe": {
+      "title": "{name} abbestellen?",
+      "titleMany": {
+        "one": "{count} Feed abbestellen?",
+        "other": "{count} Feeds abbestellen?"
+      },
+      "loses": "{name} und die zugehörigen Artikel werden auch auf {service} gelöscht, einschließlich Ihrer Favoriten. Wenn Sie dem Feed wieder folgen, kommen sie nicht zurück.",
+      "losesMany": {
+        "one": "{count} Feed und seine Artikel werden auch auf {service} gelöscht, einschließlich Ihrer Favoriten. Wenn Sie ihm wieder folgen, kommen sie nicht zurück.",
+        "other": "{count} Feeds und ihre Artikel werden auch auf {service} gelöscht, einschließlich Ihrer Favoriten. Wenn Sie ihnen wieder folgen, kommen sie nicht zurück."
+      },
+      "keeps": "{name} und die zugehörigen Artikel werden von diesem Computer entfernt. Artikel mit Stern bleiben auf {service}.",
+      "keepsMany": {
+        "one": "{count} Feed und seine Artikel werden von diesem Computer entfernt. Artikel mit Stern bleiben auf {service}.",
+        "other": "{count} Feeds und ihre Artikel werden von diesem Computer entfernt. Artikel mit Stern bleiben auf {service}."
+      },
+      "confirm": "Abbestellen",
+      "confirmMany": {
+        "one": "{count} Feed abbestellen",
+        "other": "{count} Feeds abbestellen"
+      }
+    },
+    "deleteFolder": {
+      "unfiled": "Der Ordner wird auch auf {service} gelöscht. Sie folgen seinen Feeds weiterhin, und Feeds in keinem anderen Ordner sind dann ohne Ordner.",
+      "defaultFolder": "Der Ordner wird auch auf {service} gelöscht. Sie folgen seinen Feeds weiterhin; sie wandern in den Standardordner des Servers.",
+      "ask": "Der Ordner wird auch auf {service} gelöscht. Sie folgen seinen Feeds weiterhin; sie wandern in den Ordner, den Sie wählen.",
+      "empty": "Der Ordner wird auch auf {service} gelöscht. Er enthält keine Feeds.",
+      "moveTo": {
+        "one": "Seinen {count} Feed verschieben nach",
+        "other": "Seine {count} Feeds verschieben nach"
+      },
+      "confirm": "Feeds verschieben und löschen"
+    },
+    "severalFolders": {
+      "title": "{name} aus den anderen Ordnern nehmen?",
+      "titleMany": "Diese Feeds aus ihren anderen Ordnern nehmen?",
+      "description": "{name} liegt auf {service} auch in {folders}. Raven zeigt pro Feed einen Ordner, daher wird der Feed beim Verschieben nach {folder} auch dort herausgenommen.",
+      "descriptionMany": {
+        "one": "{count} dieser Feeds liegt auf {service} auch in anderen Ordnern: {folders}. Raven zeigt pro Feed einen Ordner, daher wird er beim Verschieben nach {folder} auch dort herausgenommen.",
+        "other": "{count} dieser Feeds liegen auf {service} auch in anderen Ordnern: {folders}. Raven zeigt pro Feed einen Ordner, daher werden sie beim Verschieben nach {folder} auch dort herausgenommen."
+      },
+      "confirm": "Nach {folder} verschieben"
+    },
+    "refusedChange": {
+      "follow": "{address} folgen",
+      "rename": "{name} in {newName} umbenennen",
+      "move": "{name} nach {folder} verschieben",
+      "renameAndMove": "{name} in {newName} umbenennen und nach {folder} verschieben",
+      "unsubscribe": "{name} abbestellen",
+      "createFolder": "Ordner {name} erstellen",
+      "deleteFolder": "Ordner {name} löschen"
+    },
+    "tryAgain": "Erneut versuchen",
+    "discard": "Verwerfen",
+    "discardAll": "Alle verwerfen",
+    "chooseFolder": {
+      "title": "Ordner auswählen",
+      "description": "Raven versucht diese Änderung erneut mit dem Ordner, den Sie wählen."
+    }
   }
 }

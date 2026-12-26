@@ -191,7 +191,16 @@
       "updateReady": "Version {version} is ready",
       "updateAvailable": "Version {version} is available",
       "updateRestart": "Restart to update",
-      "updateDownload": "Download"
+      "updateDownload": "Download",
+      "addFeedAfterSync": "You can add feeds to {account} after its next sync.",
+      "changesWaiting": {
+        "one": "{count} change waiting",
+        "other": "{count} changes waiting"
+      },
+      "changesRefused": {
+        "one": "{count} change couldn’t be made",
+        "other": "{count} changes couldn’t be made"
+      }
     },
     "accounts": {
       "local": "Local",
@@ -203,7 +212,11 @@
       },
       "addAccount": "Add account…",
       "manageAccounts": "Manage accounts…",
-      "needsSignIn": "Needs sign-in"
+      "needsSignIn": "Needs sign-in",
+      "refused": {
+        "one": "{count} couldn’t be made",
+        "other": "{count} couldn’t be made"
+      }
     },
     "resizeSidebar": "Resize sidebar",
     "resizeList": "Resize article list"
@@ -274,8 +287,18 @@
       "noFeeds": "You don’t follow any feeds yet. Add one to get started.",
       "foldersDescription": "Deleting a folder never unsubscribes you: its feeds move to Unfiled.",
       "noFolders": "No folders yet.",
+      "noFoldersWaiting": "No folder changes are waiting.",
       "managedOnService": "Subscriptions and folders for this account are managed on {service}.",
-      "openService": "Open {service}"
+      "openService": "Open {service}",
+      "descriptionPlain": "{feeds} in {folders}.",
+      "descriptionSynced": "{feeds} in {folders}. Select several to move or unsubscribe from them together.",
+      "waiting": "Waiting",
+      "afterSync": "You can manage this account’s feeds and folders after its next sync.",
+      "unsubscribe": "Unsubscribe…",
+      "newFolder": "New folder…",
+      "foldersDescriptionAsk": "Deleting a folder never unsubscribes you: you choose where its feeds go.",
+      "foldersDescriptionDefault": "Deleting a folder never unsubscribes you: its feeds move to the server’s default folder.",
+      "foldersDescriptionSeveral": "Deleting a folder never unsubscribes you: feeds in no other folder become unfiled."
     },
     "export": {
       "title": "Export to OPML",
@@ -496,6 +519,19 @@
       "removePending": {
         "one": "{count} change that hasn’t been sent yet will be discarded.",
         "other": "{count} changes that haven’t been sent yet will be discarded."
+      },
+      "editsWaiting": {
+        "one": "{count} feed or folder change waiting to be sent",
+        "other": "{count} feed and folder changes waiting to be sent"
+      },
+      "editsRefused": {
+        "one": "{count} feed or folder change couldn’t be made",
+        "other": "{count} feed and folder changes couldn’t be made"
+      },
+      "showEdits": "Show in Feeds & folders",
+      "removeEdits": {
+        "one": "{count} feed or folder change that hasn’t been made will be discarded.",
+        "other": "{count} feed and folder changes that haven’t been made will be discarded."
       }
     },
     "ai": {
@@ -773,7 +809,8 @@
       "updated": "Feed updated",
       "emptyName": "Give the feed a name.",
       "duplicate": "Another feed already uses this address.",
-      "invalidUrl": "Enter a valid web address, like example.com/feed."
+      "invalidUrl": "Enter a valid web address, like example.com/feed.",
+      "descriptionSynced": "Rename it or file it in another folder."
     },
     "addFeed": {
       "title": "Add a feed",
@@ -836,7 +873,12 @@
       "imported": {
         "one": "Imported {count} article.",
         "other": "Imported {count} articles."
-      }
+      },
+      "adding": "Adding…",
+      "takingLong": "This is taking a while. You can close this; Raven carries on.",
+      "defaultFolder": "Default folder on the server",
+      "misplaced": "It’s in {actual}, because {account} couldn’t put it in {folder}.",
+      "unchecked": "{service} hasn’t checked this feed yet. If no articles arrive, check its address."
     }
   },
   "cron": {
@@ -941,5 +983,145 @@
     "refreshNow": "Refresh now",
     "quit": "Quit",
     "background": "Raven is still running to refresh your feeds. Quit it from its icon’s menu."
+  },
+  "manage": {
+    "show": "Show",
+    "status": {
+      "waiting": "Waiting to be sent",
+      "unsubscribe": "Will unsubscribe",
+      "add": "Will be added",
+      "create": "Will be created",
+      "rename": "Will be renamed",
+      "delete": "Will be deleted",
+      "sent": "Sent, not confirmed yet",
+      "cantUndo": "This was already sent, so it can’t be undone here."
+    },
+    "undoTitle": "Undo creating {name}?",
+    "undoDescription": {
+      "one": "{count} other waiting change uses this folder and is undone or changed too.",
+      "other": "{count} other waiting changes use this folder and are undone or changed too."
+    },
+    "problem": {
+      "nameSoon": "{account} still uses that name. It’s free once the waiting changes are sent.",
+      "nameComma": "Folder names on {service} can’t contain commas.",
+      "nameTooLong": "That name is too long for {service}.",
+      "notListed": "Raven hasn’t read this account’s feeds yet. Try again after its next sync.",
+      "notFound": "That feed or folder isn’t there any more.",
+      "lastFolder": "An account on {service} needs at least one folder.",
+      "needsFolder": "Choose a folder first.",
+      "busy": "This change was already sent.",
+      "saveFailed": "Raven couldn’t save this change. Try again.",
+      "needsDesktop": "Changing this account needs the desktop app."
+    },
+    "done": {
+      "unsubscribe": "Unsubscribed from {name}",
+      "unsubscribeMany": {
+        "one": "Unsubscribed from {count} feed",
+        "other": "Unsubscribed from {count} feeds"
+      }
+    },
+    "waiting": {
+      "unsubscribe": "{name} will be unsubscribed",
+      "unsubscribeMany": {
+        "one": "{count} feed will be unsubscribed",
+        "other": "{count} feeds will be unsubscribed"
+      },
+      "move": {
+        "one": "{count} feed will move to {folder}",
+        "other": "{count} feeds will move to {folder}"
+      },
+      "edit": "{name} will be updated",
+      "follow": "{name} will be added",
+      "followMany": {
+        "one": "{count} feed will be added",
+        "other": "{count} feeds will be added"
+      },
+      "create": "{name} will be created",
+      "rename": "The folder will be renamed to {name}",
+      "delete": "{name} will be deleted"
+    },
+    "cause": {
+      "offline": "Raven can’t reach {account} right now, and sends the change when it can.",
+      "signIn": "Raven sends the change after you sign in to {account} again.",
+      "nextSync": "Raven sends the change to {account} at the next sync."
+    },
+    "notConfirmed": "{account} hasn’t confirmed this yet",
+    "notConfirmedHint": "Raven checks at the next sync.",
+    "refused": "{account} didn’t make the change",
+    "gone": "Nothing to change: it’s no longer on {account}",
+    "folderGone": "The folder is no longer on the service.",
+    "part": {
+      "waiting": {
+        "one": "{count} is waiting to be sent",
+        "other": "{count} are waiting to be sent"
+      },
+      "notConfirmed": {
+        "one": "{count} isn’t confirmed yet",
+        "other": "{count} aren’t confirmed yet"
+      },
+      "failed": {
+        "one": "{count} couldn’t be changed",
+        "other": "{count} couldn’t be changed"
+      }
+    },
+    "unsubscribe": {
+      "title": "Unsubscribe from {name}?",
+      "titleMany": {
+        "one": "Unsubscribe from {count} feed?",
+        "other": "Unsubscribe from {count} feeds?"
+      },
+      "loses": "{name} and its articles are deleted from {service} too, including your favourites. Following it again won’t bring them back.",
+      "losesMany": {
+        "one": "{count} feed and its articles are deleted from {service} too, including your favourites. Following it again won’t bring them back.",
+        "other": "{count} feeds and their articles are deleted from {service} too, including your favourites. Following them again won’t bring them back."
+      },
+      "keeps": "{name} and its articles are removed from this computer. Articles you starred stay on {service}.",
+      "keepsMany": {
+        "one": "{count} feed and its articles are removed from this computer. Articles you starred stay on {service}.",
+        "other": "{count} feeds and their articles are removed from this computer. Articles you starred stay on {service}."
+      },
+      "confirm": "Unsubscribe",
+      "confirmMany": {
+        "one": "Unsubscribe from {count} feed",
+        "other": "Unsubscribe from {count} feeds"
+      }
+    },
+    "deleteFolder": {
+      "unfiled": "The folder is deleted on {service} too. You keep following its feeds, and those in no other folder become unfiled.",
+      "defaultFolder": "The folder is deleted on {service} too. You keep following its feeds, which move to the server’s default folder.",
+      "ask": "The folder is deleted on {service} too. You keep following its feeds, which move to the folder you choose.",
+      "empty": "The folder is deleted on {service} too. It has no feeds in it.",
+      "moveTo": {
+        "one": "Move its {count} feed to",
+        "other": "Move its {count} feeds to"
+      },
+      "confirm": "Move feeds and delete"
+    },
+    "severalFolders": {
+      "title": "Take {name} out of its other folders?",
+      "titleMany": "Take these feeds out of their other folders?",
+      "description": "{name} is also in {folders} on {service}. Raven shows one folder per feed, so moving it to {folder} takes it out of there too.",
+      "descriptionMany": {
+        "one": "{count} of these feeds is also in other folders on {service}: {folders}. Raven shows one folder per feed, so moving it to {folder} takes it out of there too.",
+        "other": "{count} of these feeds are also in other folders on {service}: {folders}. Raven shows one folder per feed, so moving them to {folder} takes them out of there too."
+      },
+      "confirm": "Move to {folder}"
+    },
+    "refusedChange": {
+      "follow": "Follow {address}",
+      "rename": "Rename {name} to {newName}",
+      "move": "Move {name} to {folder}",
+      "renameAndMove": "Rename {name} to {newName} and move it to {folder}",
+      "unsubscribe": "Unsubscribe from {name}",
+      "createFolder": "Create the folder {name}",
+      "deleteFolder": "Delete the folder {name}"
+    },
+    "tryAgain": "Try again",
+    "discard": "Discard",
+    "discardAll": "Discard all",
+    "chooseFolder": {
+      "title": "Choose a folder",
+      "description": "Raven tries this change again with the folder you choose."
+    }
   }
 }

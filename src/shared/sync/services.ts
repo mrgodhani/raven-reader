@@ -87,7 +87,7 @@ export const SERVICES: Record<SyncService, ServiceDescriptor> = {
     id: 'miniflux',
     name: 'Miniflux',
     protocol: 'miniflux',
-    manage: null,
+    manage: MANAGE_RULES.miniflux,
     auth: { kind: 'token-header', header: 'X-Auth-Token' },
     server: { kind: 'user', strip: ['/v1'] },
     fields: {
@@ -116,7 +116,7 @@ export const SERVICES: Record<SyncService, ServiceDescriptor> = {
     id: 'feedbin',
     name: 'Feedbin',
     protocol: 'feedbin',
-    manage: null,
+    manage: MANAGE_RULES.feedbin,
     auth: { kind: 'basic' },
     server: { kind: 'fixed', origin: 'https://api.feedbin.com' },
     fields: {

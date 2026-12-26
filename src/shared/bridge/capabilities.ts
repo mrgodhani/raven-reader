@@ -130,9 +130,12 @@ export const sync = capability('sync', {
   /**
    * Changes the account's feeds and folders: all of them are saved, or none. A call made after this
    * one already sees them; the answer comes once each is done, refused or has to wait, which can
-   * take a minute.
+   * take a minute. A trial saves nothing: it answers with what would stop the changes from being
+   * saved, or with no results.
    */
-  edit: call<(accountId: string, changes: ManageChange[]) => Promise<ManageReply>>(),
+  edit: call<
+    (accountId: string, changes: ManageChange[], isTrial?: boolean) => Promise<ManageReply>
+  >(),
   /** The changes that wait, aren't confirmed or were refused, in the order they were made. */
   edits: call<(accountId: string) => Promise<ManagedEdit[]>>(),
   /** Takes back a change that wasn't sent yet. */

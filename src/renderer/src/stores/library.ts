@@ -13,6 +13,7 @@ import type {
   SourceView
 } from '@shared/types'
 import { mergeFeed } from '@shared/feedOwnership'
+import type { ManageReply } from '@shared/sync/manage'
 import { useI18n } from '@/composables/useI18n'
 import { defaultLibraryBackend } from '@/lib/backend'
 import * as ops from '@/lib/library'
@@ -20,6 +21,7 @@ import { diffMeta, isEmptyChange } from '@/lib/metaDiff'
 import { LOCAL_ACCOUNT, accountOf, withoutAccount, scopeLibrary } from '@/lib/accounts'
 import { localDayRange } from '@/lib/time'
 import type { DiscoveredFeed } from '@/lib/discovery'
+import { applyLocally, type LocalChange } from '@/lib/manage'
 import { applyImport, type ImportPlan } from '@/lib/opml'
 import { reportSaveError } from './saveNotice'
 import { useSettingsStore } from './settings'
@@ -50,6 +52,8 @@ export const useLibraryStore = defineStore('library', () => {
   let queue: Promise<unknown> = Promise.resolve()
   let pendingWrites = 0
   let countsJob: Promise<void> | null = null
+  /** Reloads of an account that haven't started, for later calls to join. */
+  const reloads = new Map<string, Promise<void>>()
   /** Start of the day the counts were last read for, to notice when midnight has passed. */
   let dayFrom = ''
   let stopWatch: (() => void) | null = null
@@ -61,8 +65,12 @@ export const useLibraryStore = defineStore('library', () => {
   ): Promise<T | undefined> {
     const b = backend
     if (!b) return Promise.resolve(undefined)
-    // A counts job already waiting would run before this write and miss it: ask for a new one.
-    if (!isCountsJob) countsJob = null
+    // A counts job or reload already waiting would run before this write and miss it: ask for a
+    // new one.
+    if (!isCountsJob) {
+      countsJob = null
+      reloads.clear()
+    }
     pendingWrites++
     const result = queue
       .then(() => job(b))
@@ -281,6 +289,13 @@ export const useLibraryStore = defineStore('library', () => {
     return result
   }
 
+  /** Changes Local's feeds and folders: all of it, or none. */
+  function manage(changes: readonly LocalChange[]): ManageReply {
+    const { state, reply } = applyLocally(lib.value, changes)
+    if (reply.kind === 'made') commitMeta(state)
+    return reply
+  }
+
   type NameResult = ops.LibraryResult<'empty' | 'duplicate'>
   const addFolder = (name: string): NameResult => apply(ops.addFolder(lib.value, name))
   const renameFolder = (id: string, name: string): NameResult =>
@@ -382,9 +397,24 @@ export const useLibraryStore = defineStore('library', () => {
    * for its articles are dropped so lists read the synced state, unless a change is still being
    * saved. Assigns `lib` directly, so no change is sent back to the backend.
    */
-  async function reloadAccount(accountId: string): Promise<void> {
-    if (accountId === LOCAL_ACCOUNT) return
-    const fresh = await enqueue((b) => b.loadMeta())
+  function reloadAccount(accountId: string): Promise<void> {
+    if (accountId === LOCAL_ACCOUNT) return Promise.resolve()
+    const waiting = reloads.get(accountId)
+    if (waiting) return waiting
+    const fresh = enqueue((b) => {
+      reloads.delete(accountId)
+      return b.loadMeta()
+    })
+    const reload = takeAccount(accountId, fresh)
+    if (backend) reloads.set(accountId, reload)
+    return reload
+  }
+
+  async function takeAccount(
+    accountId: string,
+    loaded: Promise<LibraryMeta | undefined>
+  ): Promise<void> {
+    const fresh = await loaded
     if (!fresh) return
     const mine = (item: { accountId?: string }): boolean => accountOf(item) === accountId
     lib.value = {
@@ -434,6 +464,7 @@ export const useLibraryStore = defineStore('library', () => {
     getArticle,
     setFullContent,
     newestIn,
+    manage,
     addFolder,
     renameFolder,
     deleteFolder,

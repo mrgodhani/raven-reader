@@ -60,7 +60,8 @@ export interface EditManagerDeps {
 }
 
 export interface EditManager {
-  edit(accountId: string, changes: readonly ManageChange[]): Promise<ManageReply>
+  /** A trial saves nothing; it answers what would stop the changes from being saved. */
+  edit(accountId: string, changes: readonly ManageChange[], isTrial?: boolean): Promise<ManageReply>
   retry(accountId: string, id: string, answer: ManageAnswer): Promise<ManageReply>
   undo(accountId: string, id: string): TakeBackReply
   discard(accountId: string, id: string): TakeBackReply
@@ -409,7 +410,11 @@ export function createEditManager(deps: EditManagerDeps): EditManager {
   }
 
   /** Plans a call, saves it, has it sent, and says what became of it. */
-  async function make(accountId: string, work: (plan: Plan) => Outcome[]): Promise<ManageReply> {
+  async function make(
+    accountId: string,
+    work: (plan: Plan) => Outcome[],
+    isTrial = false
+  ): Promise<ManageReply> {
     const rules = rulesFor(accountId)
     if (!rules) return { kind: 'failed', why: 'not-found' }
     let outcomes: Outcome[]
@@ -418,6 +423,7 @@ export function createEditManager(deps: EditManagerDeps): EditManager {
       const plan = new Plan(state, accountId, deps.newId)
       outcomes = work(plan)
       if (plan.questions.length > 0) return { kind: 'ask-folders', feeds: plan.questions }
+      if (isTrial) return { kind: 'made', results: [] }
       save(accountId, state, plan.edits)
     } catch (error) {
       if (error instanceof Problem) return { kind: 'failed', why: error.why }
@@ -456,7 +462,8 @@ export function createEditManager(deps: EditManagerDeps): EditManager {
   }
 
   return {
-    edit: (accountId, changes) => make(accountId, (plan) => changes.map((c) => plan.apply(c))),
+    edit: (accountId, changes, isTrial) =>
+      make(accountId, (plan) => changes.map((c) => plan.apply(c)), isTrial),
     retry: (accountId, id, answer) => make(accountId, (plan) => [plan.retry(id, answer)]),
     undo: (accountId, id) => takeBack(accountId, id, undoWish),
     discard: (accountId, id) => takeBack(accountId, id, discardWish),

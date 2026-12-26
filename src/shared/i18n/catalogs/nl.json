@@ -191,7 +191,16 @@
       "updateReady": "Versie {version} is klaar",
       "updateAvailable": "Versie {version} is beschikbaar",
       "updateRestart": "Herstarten om bij te werken",
-      "updateDownload": "Downloaden"
+      "updateDownload": "Downloaden",
+      "addFeedAfterSync": "Je kunt feeds aan {account} toevoegen na de volgende synchronisatie.",
+      "changesWaiting": {
+        "one": "{count} wijziging wacht",
+        "other": "{count} wijzigingen wachten"
+      },
+      "changesRefused": {
+        "one": "{count} wijziging is niet gelukt",
+        "other": "{count} wijzigingen zijn niet gelukt"
+      }
     },
     "accounts": {
       "local": "Lokaal",
@@ -203,7 +212,11 @@
       },
       "addAccount": "Account toevoegen…",
       "manageAccounts": "Accounts beheren…",
-      "needsSignIn": "Inloggen nodig"
+      "needsSignIn": "Inloggen nodig",
+      "refused": {
+        "one": "{count} niet gelukt",
+        "other": "{count} niet gelukt"
+      }
     },
     "resizeSidebar": "Grootte van zijbalk aanpassen",
     "resizeList": "Grootte van artikellijst aanpassen"
@@ -274,8 +287,18 @@
       "noFeeds": "Je volgt nog geen feeds. Voeg er een toe om te beginnen.",
       "foldersDescription": "Een map verwijderen beëindigt nooit je abonnementen: de feeds gaan naar Zonder map.",
       "noFolders": "Nog geen mappen.",
+      "noFoldersWaiting": "Er wachten geen wijzigingen aan mappen.",
       "managedOnService": "Abonnementen en mappen van dit account worden beheerd op {service}.",
-      "openService": "{service} openen"
+      "openService": "{service} openen",
+      "descriptionPlain": "{feeds} in {folders}.",
+      "descriptionSynced": "{feeds} in {folders}. Selecteer er meerdere om ze samen te verplaatsen of het abonnement erop te beëindigen.",
+      "waiting": "Wachtend",
+      "afterSync": "Je kunt de feeds en mappen van dit account beheren na de volgende synchronisatie.",
+      "unsubscribe": "Abonnement beëindigen…",
+      "newFolder": "Nieuwe map…",
+      "foldersDescriptionAsk": "Een map verwijderen beëindigt nooit je abonnementen: je kiest zelf waar de feeds naartoe gaan.",
+      "foldersDescriptionDefault": "Een map verwijderen beëindigt nooit je abonnementen: de feeds gaan naar de standaardmap van de server.",
+      "foldersDescriptionSeveral": "Een map verwijderen beëindigt nooit je abonnementen: feeds die in geen andere map staan, gaan naar Zonder map."
     },
     "export": {
       "title": "Exporteren naar OPML",
@@ -496,6 +519,19 @@
       "removePending": {
         "one": "{count} wijziging die nog niet is verzonden wordt verwijderd.",
         "other": "{count} wijzigingen die nog niet zijn verzonden worden verwijderd."
+      },
+      "editsWaiting": {
+        "one": "{count} wijziging aan feeds of mappen wacht om te worden verzonden",
+        "other": "{count} wijzigingen aan feeds en mappen wachten om te worden verzonden"
+      },
+      "editsRefused": {
+        "one": "{count} wijziging aan feeds of mappen is niet gelukt",
+        "other": "{count} wijzigingen aan feeds en mappen zijn niet gelukt"
+      },
+      "showEdits": "Tonen in Feeds en mappen",
+      "removeEdits": {
+        "one": "{count} wijziging aan feeds of mappen die nog niet is doorgevoerd wordt verworpen.",
+        "other": "{count} wijzigingen aan feeds en mappen die nog niet zijn doorgevoerd worden verworpen."
       }
     },
     "ai": {
@@ -773,7 +809,8 @@
       "updated": "Feed bijgewerkt",
       "emptyName": "Geef de feed een naam.",
       "duplicate": "Een andere feed gebruikt dit adres al.",
-      "invalidUrl": "Voer een geldig webadres in, zoals example.com/feed."
+      "invalidUrl": "Voer een geldig webadres in, zoals example.com/feed.",
+      "descriptionSynced": "Hernoem de feed of zet hem in een andere map."
     },
     "addFeed": {
       "title": "Een feed toevoegen",
@@ -836,7 +873,12 @@
       "imported": {
         "one": "{count} artikel geïmporteerd.",
         "other": "{count} artikelen geïmporteerd."
-      }
+      },
+      "adding": "Toevoegen…",
+      "takingLong": "Dit duurt even. Je kunt dit venster sluiten; Raven gaat door.",
+      "defaultFolder": "Standaardmap op de server",
+      "misplaced": "De feed staat in {actual}, omdat {account} hem niet in {folder} kon zetten.",
+      "unchecked": "{service} heeft deze feed nog niet gecontroleerd. Controleer het adres als er geen artikelen binnenkomen."
     }
   },
   "cron": {
@@ -941,5 +983,145 @@
     "refreshNow": "Nu vernieuwen",
     "quit": "Stoppen",
     "background": "Raven draait nog om je feeds te vernieuwen. Stop het via het menu van het pictogram."
+  },
+  "manage": {
+    "show": "Tonen",
+    "status": {
+      "waiting": "Wacht om te worden verzonden",
+      "unsubscribe": "Abonnement wordt beëindigd",
+      "add": "Wordt toegevoegd",
+      "create": "Wordt aangemaakt",
+      "rename": "Wordt hernoemd",
+      "delete": "Wordt verwijderd",
+      "sent": "Verzonden, nog niet bevestigd",
+      "cantUndo": "Dit is al verzonden en kan hier niet meer ongedaan worden gemaakt."
+    },
+    "undoTitle": "Aanmaken van {name} ongedaan maken?",
+    "undoDescription": {
+      "one": "{count} andere wachtende wijziging gebruikt deze map en wordt ook ongedaan gemaakt of aangepast.",
+      "other": "{count} andere wachtende wijzigingen gebruiken deze map en worden ook ongedaan gemaakt of aangepast."
+    },
+    "problem": {
+      "nameSoon": "{account} gebruikt die naam nog. Hij komt vrij zodra de wachtende wijzigingen zijn verzonden.",
+      "nameComma": "Mapnamen op {service} mogen geen komma’s bevatten.",
+      "nameTooLong": "Die naam is te lang voor {service}.",
+      "notListed": "Raven heeft de feeds van dit account nog niet gelezen. Probeer het opnieuw na de volgende synchronisatie.",
+      "notFound": "Die feed of map is er niet meer.",
+      "lastFolder": "Een account op {service} heeft minstens één map nodig.",
+      "needsFolder": "Kies eerst een map.",
+      "busy": "Deze wijziging is al verzonden.",
+      "saveFailed": "Raven kon deze wijziging niet opslaan. Probeer het opnieuw.",
+      "needsDesktop": "Om dit account te wijzigen is de desktopapp nodig."
+    },
+    "done": {
+      "unsubscribe": "Abonnement op {name} beëindigd",
+      "unsubscribeMany": {
+        "one": "Abonnement op {count} feed beëindigd",
+        "other": "Abonnement op {count} feeds beëindigd"
+      }
+    },
+    "waiting": {
+      "unsubscribe": "Abonnement op {name} wordt beëindigd",
+      "unsubscribeMany": {
+        "one": "Abonnement op {count} feed wordt beëindigd",
+        "other": "Abonnement op {count} feeds wordt beëindigd"
+      },
+      "move": {
+        "one": "{count} feed wordt verplaatst naar {folder}",
+        "other": "{count} feeds worden verplaatst naar {folder}"
+      },
+      "edit": "{name} wordt bijgewerkt",
+      "follow": "{name} wordt toegevoegd",
+      "followMany": {
+        "one": "{count} feed wordt toegevoegd",
+        "other": "{count} feeds worden toegevoegd"
+      },
+      "create": "{name} wordt aangemaakt",
+      "rename": "De map wordt hernoemd naar {name}",
+      "delete": "{name} wordt verwijderd"
+    },
+    "cause": {
+      "offline": "Raven kan {account} nu niet bereiken en verzendt de wijziging zodra dat lukt.",
+      "signIn": "Raven verzendt de wijziging zodra je weer bent ingelogd bij {account}.",
+      "nextSync": "Raven verzendt de wijziging naar {account} bij de volgende synchronisatie."
+    },
+    "notConfirmed": "{account} heeft dit nog niet bevestigd",
+    "notConfirmedHint": "Raven controleert het bij de volgende synchronisatie.",
+    "refused": "{account} heeft de wijziging niet doorgevoerd",
+    "gone": "Niets te wijzigen: staat niet meer op {account}",
+    "folderGone": "De map staat niet meer op de dienst.",
+    "part": {
+      "waiting": {
+        "one": "{count} wacht om te worden verzonden",
+        "other": "{count} wachten om te worden verzonden"
+      },
+      "notConfirmed": {
+        "one": "{count} is nog niet bevestigd",
+        "other": "{count} zijn nog niet bevestigd"
+      },
+      "failed": {
+        "one": "{count} kon niet worden gewijzigd",
+        "other": "{count} konden niet worden gewijzigd"
+      }
+    },
+    "unsubscribe": {
+      "title": "Abonnement op {name} beëindigen?",
+      "titleMany": {
+        "one": "Abonnement op {count} feed beëindigen?",
+        "other": "Abonnement op {count} feeds beëindigen?"
+      },
+      "loses": "{name} en de artikelen worden ook van {service} verwijderd, inclusief je favorieten. Als je de feed opnieuw volgt, komen ze niet terug.",
+      "losesMany": {
+        "one": "{count} feed en de artikelen worden ook van {service} verwijderd, inclusief je favorieten. Als je de feed opnieuw volgt, komen ze niet terug.",
+        "other": "{count} feeds en hun artikelen worden ook van {service} verwijderd, inclusief je favorieten. Als je de feeds opnieuw volgt, komen ze niet terug."
+      },
+      "keeps": "{name} en de artikelen worden van deze computer verwijderd. Artikelen met een ster blijven op {service} staan.",
+      "keepsMany": {
+        "one": "{count} feed en de artikelen worden van deze computer verwijderd. Artikelen met een ster blijven op {service} staan.",
+        "other": "{count} feeds en hun artikelen worden van deze computer verwijderd. Artikelen met een ster blijven op {service} staan."
+      },
+      "confirm": "Abonnement beëindigen",
+      "confirmMany": {
+        "one": "Abonnement op {count} feed beëindigen",
+        "other": "Abonnement op {count} feeds beëindigen"
+      }
+    },
+    "deleteFolder": {
+      "unfiled": "De map wordt ook op {service} verwijderd. Je blijft de feeds volgen, en feeds die in geen andere map staan komen zonder map te staan.",
+      "defaultFolder": "De map wordt ook op {service} verwijderd. Je blijft de feeds volgen; ze gaan naar de standaardmap van de server.",
+      "ask": "De map wordt ook op {service} verwijderd. Je blijft de feeds volgen; ze gaan naar de map die je kiest.",
+      "empty": "De map wordt ook op {service} verwijderd. Er staan geen feeds in.",
+      "moveTo": {
+        "one": "{count} feed verplaatsen naar",
+        "other": "{count} feeds verplaatsen naar"
+      },
+      "confirm": "Feeds verplaatsen en verwijderen"
+    },
+    "severalFolders": {
+      "title": "{name} uit de andere mappen halen?",
+      "titleMany": "Deze feeds uit hun andere mappen halen?",
+      "description": "{name} staat op {service} ook in {folders}. Raven toont één map per feed, dus bij verplaatsen naar {folder} verdwijnt de feed daar ook uit.",
+      "descriptionMany": {
+        "one": "{count} van deze feeds staat op {service} ook in andere mappen: {folders}. Raven toont één map per feed, dus bij verplaatsen naar {folder} verdwijnt de feed daar ook uit.",
+        "other": "{count} van deze feeds staan op {service} ook in andere mappen: {folders}. Raven toont één map per feed, dus bij verplaatsen naar {folder} verdwijnen ze daar ook uit."
+      },
+      "confirm": "Verplaatsen naar {folder}"
+    },
+    "refusedChange": {
+      "follow": "{address} volgen",
+      "rename": "{name} hernoemen naar {newName}",
+      "move": "{name} verplaatsen naar {folder}",
+      "renameAndMove": "{name} hernoemen naar {newName} en verplaatsen naar {folder}",
+      "unsubscribe": "Abonnement op {name} beëindigen",
+      "createFolder": "Map {name} aanmaken",
+      "deleteFolder": "Map {name} verwijderen"
+    },
+    "tryAgain": "Opnieuw proberen",
+    "discard": "Verwerpen",
+    "discardAll": "Alles verwerpen",
+    "chooseFolder": {
+      "title": "Kies een map",
+      "description": "Raven probeert deze wijziging opnieuw met de map die je kiest."
+    }
   }
 }

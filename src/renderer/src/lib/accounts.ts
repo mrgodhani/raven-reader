@@ -85,12 +85,12 @@ export function accountHost(account: SyncAccount): string {
   }
 }
 
-/** One account's slice of the library's folders and feeds. */
+/** One account's folders and feeds, without the feeds whose unsubscribe waits to be sent. */
 export function scopeLibrary(lib: LibraryMeta, accountId: string): LibraryMeta {
   return {
     ...lib,
     folders: lib.folders.filter((f) => accountOf(f) === accountId),
-    feeds: lib.feeds.filter((f) => accountOf(f) === accountId)
+    feeds: lib.feeds.filter((f) => accountOf(f) === accountId && !f.hidden)
   }
 }
 

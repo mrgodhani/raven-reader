@@ -26,6 +26,7 @@ const library = useLibraryStore()
 const settings = useSettingsStore()
 const sync = useSyncStore()
 const needsSignIn = (id: string): boolean => sync.statusOf(id)?.phase === 'needs-sign-in'
+const refused = (id: string): number => sync.statusOf(id)?.refusedEdits ?? 0
 const { accounts, current } = useAccounts()
 const { t, format } = useI18n()
 const nameOf = (entry: (typeof accounts.value)[number]): string => localize(t, accountLabel(entry))
@@ -82,6 +83,14 @@ function addAccount(): void {
           >
             <span class="size-1.5 rounded-full bg-warning" aria-hidden="true" />
             {{ t('shell.accounts.needsSignIn') }}
+          </span>
+          <span
+            v-else-if="refused(a.id)"
+            :data-refused="a.id"
+            class="inline-flex shrink-0 items-center gap-1.5 text-[12px] text-warning tabular-nums"
+          >
+            <span class="size-1.5 rounded-full bg-warning" aria-hidden="true" />
+            {{ t('shell.accounts.refused', { count: refused(a.id) }) }}
           </span>
           <span
             v-if="library.accountSummary(a.id).unread"

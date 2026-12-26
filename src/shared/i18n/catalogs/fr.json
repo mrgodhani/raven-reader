@@ -199,7 +199,18 @@
       "updateReady": "La version {version} est prête",
       "updateAvailable": "La version {version} est disponible",
       "updateRestart": "Redémarrer pour mettre à jour",
-      "updateDownload": "Télécharger"
+      "updateDownload": "Télécharger",
+      "addFeedAfterSync": "Vous pourrez ajouter des flux à {account} après sa prochaine synchronisation.",
+      "changesWaiting": {
+        "one": "{count} modification en attente",
+        "many": "{count} modifications en attente",
+        "other": "{count} modifications en attente"
+      },
+      "changesRefused": {
+        "one": "{count} modification n’a pas pu être faite",
+        "many": "{count} modifications n’ont pas pu être faites",
+        "other": "{count} modifications n’ont pas pu être faites"
+      }
     },
     "accounts": {
       "local": "Local",
@@ -212,7 +223,12 @@
       },
       "addAccount": "Ajouter un compte…",
       "manageAccounts": "Gérer les comptes…",
-      "needsSignIn": "Connexion requise"
+      "needsSignIn": "Connexion requise",
+      "refused": {
+        "one": "{count} n’a pas pu être faite",
+        "many": "{count} n’ont pas pu être faites",
+        "other": "{count} n’ont pas pu être faites"
+      }
     },
     "resizeSidebar": "Redimensionner la barre latérale",
     "resizeList": "Redimensionner la liste d’articles"
@@ -289,8 +305,18 @@
       "noFeeds": "Vous ne suivez encore aucun flux. Ajoutez-en un pour commencer.",
       "foldersDescription": "Supprimer un dossier ne vous désabonne jamais : ses flux passent dans Sans dossier.",
       "noFolders": "Aucun dossier pour l’instant.",
+      "noFoldersWaiting": "Aucune modification de dossier n’est en attente.",
       "managedOnService": "Les abonnements et les dossiers de ce compte sont gérés sur {service}.",
-      "openService": "Ouvrir {service}"
+      "openService": "Ouvrir {service}",
+      "descriptionPlain": "{feeds} dans {folders}.",
+      "descriptionSynced": "{feeds} dans {folders}. Sélectionnez-en plusieurs pour les déplacer ou vous en désabonner ensemble.",
+      "waiting": "En attente",
+      "afterSync": "Vous pourrez gérer les flux et les dossiers de ce compte après sa prochaine synchronisation.",
+      "unsubscribe": "Se désabonner…",
+      "newFolder": "Nouveau dossier…",
+      "foldersDescriptionAsk": "Supprimer un dossier ne vous désabonne jamais\u00a0: vous choisissez où vont ses flux.",
+      "foldersDescriptionDefault": "Supprimer un dossier ne vous désabonne jamais\u00a0: ses flux passent dans le dossier par défaut du serveur.",
+      "foldersDescriptionSeveral": "Supprimer un dossier ne vous désabonne jamais\u00a0: les flux qui ne sont dans aucun autre dossier passent dans Sans dossier."
     },
     "export": {
       "title": "Exporter au format OPML",
@@ -521,6 +547,22 @@
         "one": "{count} modification pas encore envoyée sera abandonnée.",
         "many": "{count} modifications pas encore envoyées seront abandonnées.",
         "other": "{count} modifications pas encore envoyées seront abandonnées."
+      },
+      "editsWaiting": {
+        "one": "{count} modification de flux ou de dossier en attente d’envoi",
+        "many": "{count} modifications de flux et de dossiers en attente d’envoi",
+        "other": "{count} modifications de flux et de dossiers en attente d’envoi"
+      },
+      "editsRefused": {
+        "one": "{count} modification de flux ou de dossier n’a pas pu être faite",
+        "many": "{count} modifications de flux et de dossiers n’ont pas pu être faites",
+        "other": "{count} modifications de flux et de dossiers n’ont pas pu être faites"
+      },
+      "showEdits": "Afficher dans Flux et dossiers",
+      "removeEdits": {
+        "one": "{count} modification de flux ou de dossier pas encore faite sera abandonnée.",
+        "many": "{count} modifications de flux et de dossiers pas encore faites seront abandonnées.",
+        "other": "{count} modifications de flux et de dossiers pas encore faites seront abandonnées."
       }
     },
     "ai": {
@@ -807,7 +849,8 @@
       "updated": "Flux mis à jour",
       "emptyName": "Donnez un nom au flux.",
       "duplicate": "Un autre flux utilise déjà cette adresse.",
-      "invalidUrl": "Saisissez une adresse web valide, par exemple example.com/feed."
+      "invalidUrl": "Saisissez une adresse web valide, par exemple example.com/feed.",
+      "descriptionSynced": "Renommez-le ou rangez-le dans un autre dossier."
     },
     "addFeed": {
       "title": "Ajouter un flux",
@@ -875,7 +918,12 @@
         "one": "{count} article importé.",
         "many": "{count} d’articles importés.",
         "other": "{count} articles importés."
-      }
+      },
+      "adding": "Ajout en cours…",
+      "takingLong": "Cela prend un moment. Vous pouvez fermer cette fenêtre\u202f; Raven continue.",
+      "defaultFolder": "Dossier par défaut du serveur",
+      "misplaced": "Il se trouve dans {actual}, car {account} n’a pas pu le mettre dans {folder}.",
+      "unchecked": "{service} n’a pas encore vérifié ce flux. Si aucun article n’arrive, vérifiez son adresse."
     }
   },
   "cron": {
@@ -982,5 +1030,159 @@
     "refreshNow": "Actualiser maintenant",
     "quit": "Quitter",
     "background": "Raven reste actif pour actualiser vos flux. Quittez-le depuis le menu de son icône."
+  },
+  "manage": {
+    "show": "Afficher",
+    "status": {
+      "waiting": "En attente d’envoi",
+      "unsubscribe": "Sera désabonné",
+      "add": "Sera ajouté",
+      "create": "Sera créé",
+      "rename": "Sera renommé",
+      "delete": "Sera supprimé",
+      "sent": "Envoyé, pas encore confirmé",
+      "cantUndo": "La modification a déjà été envoyée et ne peut plus être annulée ici."
+    },
+    "undoTitle": "Annuler la création de {name}\u202f?",
+    "undoDescription": {
+      "one": "{count} autre modification en attente utilise ce dossier et sera aussi annulée ou adaptée.",
+      "many": "{count} autres modifications en attente utilisent ce dossier et seront aussi annulées ou adaptées.",
+      "other": "{count} autres modifications en attente utilisent ce dossier et seront aussi annulées ou adaptées."
+    },
+    "problem": {
+      "nameSoon": "{account} utilise encore ce nom. Il sera libre une fois les modifications en attente envoyées.",
+      "nameComma": "Les noms de dossier sur {service} ne peuvent pas contenir de virgule.",
+      "nameTooLong": "Ce nom est trop long pour {service}.",
+      "notListed": "Raven n’a pas encore lu les flux de ce compte. Réessayez après sa prochaine synchronisation.",
+      "notFound": "Ce flux ou ce dossier n’est plus là.",
+      "lastFolder": "Un compte {service} a besoin d’au moins un dossier.",
+      "needsFolder": "Choisissez d’abord un dossier.",
+      "busy": "Cette modification a déjà été envoyée.",
+      "saveFailed": "Raven n’a pas pu enregistrer cette modification. Réessayez.",
+      "needsDesktop": "Modifier ce compte nécessite l’application de bureau."
+    },
+    "done": {
+      "unsubscribe": "Désabonné de {name}",
+      "unsubscribeMany": {
+        "one": "Désabonné de {count} flux",
+        "many": "Désabonné de {count} de flux",
+        "other": "Désabonné de {count} flux"
+      }
+    },
+    "waiting": {
+      "unsubscribe": "Vous serez désabonné de {name}",
+      "unsubscribeMany": {
+        "one": "Vous serez désabonné de {count} flux",
+        "many": "Vous serez désabonné de {count} de flux",
+        "other": "Vous serez désabonné de {count} flux"
+      },
+      "move": {
+        "one": "{count} flux sera déplacé vers {folder}",
+        "many": "{count} de flux seront déplacés vers {folder}",
+        "other": "{count} flux seront déplacés vers {folder}"
+      },
+      "edit": "{name} sera mis à jour",
+      "follow": "{name} sera ajouté",
+      "followMany": {
+        "one": "{count} flux sera ajouté",
+        "many": "{count} de flux seront ajoutés",
+        "other": "{count} flux seront ajoutés"
+      },
+      "create": "{name} sera créé",
+      "rename": "Le dossier sera renommé en {name}",
+      "delete": "{name} sera supprimé"
+    },
+    "cause": {
+      "offline": "Raven n’arrive pas à joindre {account} pour le moment et enverra la modification dès que possible.",
+      "signIn": "Raven enverra la modification quand vous vous serez reconnecté à {account}.",
+      "nextSync": "Raven enverra la modification à {account} à la prochaine synchronisation."
+    },
+    "notConfirmed": "{account} n’a pas encore confirmé",
+    "notConfirmedHint": "Raven vérifiera à la prochaine synchronisation.",
+    "refused": "{account} n’a pas fait la modification",
+    "gone": "Rien à modifier\u00a0: ce n’est plus sur {account}",
+    "folderGone": "Le dossier n’est plus sur le service.",
+    "part": {
+      "waiting": {
+        "one": "{count} est en attente d’envoi",
+        "many": "{count} sont en attente d’envoi",
+        "other": "{count} sont en attente d’envoi"
+      },
+      "notConfirmed": {
+        "one": "{count} n’est pas encore confirmé",
+        "many": "{count} ne sont pas encore confirmés",
+        "other": "{count} ne sont pas encore confirmés"
+      },
+      "failed": {
+        "one": "{count} n’a pas pu être modifié",
+        "many": "{count} n’ont pas pu être modifiés",
+        "other": "{count} n’ont pas pu être modifiés"
+      }
+    },
+    "unsubscribe": {
+      "title": "Se désabonner de {name}\u202f?",
+      "titleMany": {
+        "one": "Se désabonner de {count} flux\u202f?",
+        "many": "Se désabonner de {count} de flux\u202f?",
+        "other": "Se désabonner de {count} flux\u202f?"
+      },
+      "loses": "{name} et ses articles sont aussi supprimés de {service}, y compris vos favoris. Suivre à nouveau ce flux ne les fera pas revenir.",
+      "losesMany": {
+        "one": "{count} flux et ses articles sont aussi supprimés de {service}, y compris vos favoris. Le suivre à nouveau ne les fera pas revenir.",
+        "many": "{count} de flux et leurs articles sont aussi supprimés de {service}, y compris vos favoris. Les suivre à nouveau ne les fera pas revenir.",
+        "other": "{count} flux et leurs articles sont aussi supprimés de {service}, y compris vos favoris. Les suivre à nouveau ne les fera pas revenir."
+      },
+      "keeps": "{name} et ses articles sont supprimés de cet ordinateur. Les articles marqués d’une étoile restent sur {service}.",
+      "keepsMany": {
+        "one": "{count} flux et ses articles sont supprimés de cet ordinateur. Les articles marqués d’une étoile restent sur {service}.",
+        "many": "{count} de flux et leurs articles sont supprimés de cet ordinateur. Les articles marqués d’une étoile restent sur {service}.",
+        "other": "{count} flux et leurs articles sont supprimés de cet ordinateur. Les articles marqués d’une étoile restent sur {service}."
+      },
+      "confirm": "Se désabonner",
+      "confirmMany": {
+        "one": "Se désabonner de {count} flux",
+        "many": "Se désabonner de {count} de flux",
+        "other": "Se désabonner de {count} flux"
+      }
+    },
+    "deleteFolder": {
+      "unfiled": "Le dossier est aussi supprimé sur {service}. Vous continuez à suivre ses flux, et ceux qui ne sont dans aucun autre dossier se retrouvent sans dossier.",
+      "defaultFolder": "Le dossier est aussi supprimé sur {service}. Vous continuez à suivre ses flux, qui passent dans le dossier par défaut du serveur.",
+      "ask": "Le dossier est aussi supprimé sur {service}. Vous continuez à suivre ses flux, qui passent dans le dossier de votre choix.",
+      "empty": "Le dossier est aussi supprimé sur {service}. Il ne contient aucun flux.",
+      "moveTo": {
+        "one": "Déplacer son {count} flux vers",
+        "many": "Déplacer ses {count} de flux vers",
+        "other": "Déplacer ses {count} flux vers"
+      },
+      "confirm": "Déplacer les flux et supprimer"
+    },
+    "severalFolders": {
+      "title": "Retirer {name} de ses autres dossiers\u202f?",
+      "titleMany": "Retirer ces flux de leurs autres dossiers\u202f?",
+      "description": "{name} se trouve aussi dans {folders} sur {service}. Raven affiche un seul dossier par flux\u00a0: le déplacer vers {folder} l’en retire donc aussi.",
+      "descriptionMany": {
+        "one": "{count} de ces flux se trouve aussi dans d’autres dossiers sur {service}\u00a0: {folders}. Raven affiche un seul dossier par flux\u00a0: le déplacer vers {folder} l’en retire donc aussi.",
+        "many": "{count} de ces flux se trouvent aussi dans d’autres dossiers sur {service}\u00a0: {folders}. Raven affiche un seul dossier par flux\u00a0: les déplacer vers {folder} les en retire donc aussi.",
+        "other": "{count} de ces flux se trouvent aussi dans d’autres dossiers sur {service}\u00a0: {folders}. Raven affiche un seul dossier par flux\u00a0: les déplacer vers {folder} les en retire donc aussi."
+      },
+      "confirm": "Déplacer vers {folder}"
+    },
+    "refusedChange": {
+      "follow": "Suivre {address}",
+      "rename": "Renommer {name} en {newName}",
+      "move": "Déplacer {name} vers {folder}",
+      "renameAndMove": "Renommer {name} en {newName} et le déplacer vers {folder}",
+      "unsubscribe": "Se désabonner de {name}",
+      "createFolder": "Créer le dossier {name}",
+      "deleteFolder": "Supprimer le dossier {name}"
+    },
+    "tryAgain": "Réessayer",
+    "discard": "Abandonner",
+    "discardAll": "Tout abandonner",
+    "chooseFolder": {
+      "title": "Choisissez un dossier",
+      "description": "Raven réessaie cette modification avec le dossier que vous choisissez."
+    }
   }
 }

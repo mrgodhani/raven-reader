@@ -199,7 +199,18 @@
       "updateReady": "La versió {version} està a punt",
       "updateAvailable": "La versió {version} està disponible",
       "updateRestart": "Reiniciar per actualitzar",
-      "updateDownload": "Baixar"
+      "updateDownload": "Baixar",
+      "addFeedAfterSync": "Podreu afegir canals a {account} després de la propera sincronització.",
+      "changesWaiting": {
+        "one": "{count} canvi pendent",
+        "many": "{count} canvis pendents",
+        "other": "{count} canvis pendents"
+      },
+      "changesRefused": {
+        "one": "No s’ha pogut fer {count} canvi",
+        "many": "No s’han pogut fer {count} canvis",
+        "other": "No s’han pogut fer {count} canvis"
+      }
     },
     "accounts": {
       "local": "Local",
@@ -212,7 +223,12 @@
       },
       "addAccount": "Afegir compte…",
       "manageAccounts": "Gestionar comptes…",
-      "needsSignIn": "Cal iniciar la sessió"
+      "needsSignIn": "Cal iniciar la sessió",
+      "refused": {
+        "one": "{count} no s’ha pogut fer",
+        "many": "{count} no s’han pogut fer",
+        "other": "{count} no s’han pogut fer"
+      }
     },
     "resizeSidebar": "Canviar la mida de la barra lateral",
     "resizeList": "Canviar la mida de la llista d’articles"
@@ -289,8 +305,18 @@
       "noFeeds": "Encara no seguiu cap canal. Afegiu-ne un per començar.",
       "foldersDescription": "Eliminar una carpeta mai no us dona de baixa: els seus canals passen a Sense carpeta.",
       "noFolders": "Encara no hi ha carpetes.",
+      "noFoldersWaiting": "No hi ha cap canvi de carpetes pendent.",
       "managedOnService": "Les subscripcions i les carpetes d’aquest compte es gestionen a {service}.",
-      "openService": "Obre {service}"
+      "openService": "Obre {service}",
+      "descriptionPlain": "{feeds} en {folders}.",
+      "descriptionSynced": "{feeds} en {folders}. Seleccioneu-ne diversos per moure’ls o donar-vos-en de baixa alhora.",
+      "waiting": "Pendents",
+      "afterSync": "Podreu gestionar els canals i les carpetes d’aquest compte després de la propera sincronització.",
+      "unsubscribe": "Donar-se de baixa…",
+      "newFolder": "Carpeta nova…",
+      "foldersDescriptionAsk": "Eliminar una carpeta mai no us dona de baixa: vós trieu on van els seus canals.",
+      "foldersDescriptionDefault": "Eliminar una carpeta mai no us dona de baixa: els seus canals passen a la carpeta predeterminada del servidor.",
+      "foldersDescriptionSeveral": "Eliminar una carpeta mai no us dona de baixa: els canals que no són en cap altra carpeta passen a Sense carpeta."
     },
     "export": {
       "title": "Exportar a OPML",
@@ -521,6 +547,22 @@
         "one": "Es descartarà {count} canvi que encara no s’ha enviat.",
         "many": "Es descartaran {count} canvis que encara no s’han enviat.",
         "other": "Es descartaran {count} canvis que encara no s’han enviat."
+      },
+      "editsWaiting": {
+        "one": "{count} canvi de canals o carpetes pendent d’enviar",
+        "many": "{count} canvis de canals i carpetes pendents d’enviar",
+        "other": "{count} canvis de canals i carpetes pendents d’enviar"
+      },
+      "editsRefused": {
+        "one": "No s’ha pogut fer {count} canvi de canals o carpetes",
+        "many": "No s’han pogut fer {count} canvis de canals i carpetes",
+        "other": "No s’han pogut fer {count} canvis de canals i carpetes"
+      },
+      "showEdits": "Mostrar a Canals i carpetes",
+      "removeEdits": {
+        "one": "Es descartarà {count} canvi de canals o carpetes que encara no s’ha fet.",
+        "many": "Es descartaran {count} canvis de canals i carpetes que encara no s’han fet.",
+        "other": "Es descartaran {count} canvis de canals i carpetes que encara no s’han fet."
       }
     },
     "ai": {
@@ -807,7 +849,8 @@
       "updated": "Canal actualitzat",
       "emptyName": "Cal donar un nom al canal.",
       "duplicate": "Un altre canal ja fa servir aquesta adreça.",
-      "invalidUrl": "Introduïu una adreça web vàlida, com example.com/feed."
+      "invalidUrl": "Introduïu una adreça web vàlida, com example.com/feed.",
+      "descriptionSynced": "Canvieu-ne el nom o poseu-lo en una altra carpeta."
     },
     "addFeed": {
       "title": "Afegir un canal",
@@ -875,7 +918,12 @@
         "one": "S’ha importat {count} article.",
         "many": "S’han importat {count} d’articles.",
         "other": "S’han importat {count} articles."
-      }
+      },
+      "adding": "S’està afegint…",
+      "takingLong": "Això triga una mica. Podeu tancar aquesta finestra; Raven continua.",
+      "defaultFolder": "Carpeta predeterminada del servidor",
+      "misplaced": "És a {actual}, perquè {account} no l’ha pogut posar a {folder}.",
+      "unchecked": "{service} encara no ha comprovat aquest canal. Si no arriba cap article, reviseu-ne l’adreça."
     }
   },
   "cron": {
@@ -982,5 +1030,159 @@
     "refreshNow": "Actualitza ara",
     "quit": "Surt",
     "background": "Raven continua executant-se per actualitzar els vostres canals. Sortiu des del menú de la seva icona."
+  },
+  "manage": {
+    "show": "Mostrar",
+    "status": {
+      "waiting": "Pendent d’enviar",
+      "unsubscribe": "Es donarà de baixa",
+      "add": "S’afegirà",
+      "create": "Es crearà",
+      "rename": "Es canviarà el nom",
+      "delete": "S’eliminarà",
+      "sent": "Enviat, encara sense confirmar",
+      "cantUndo": "Això ja s’ha enviat i no es pot desfer des d’aquí."
+    },
+    "undoTitle": "Voleu desfer la creació de {name}?",
+    "undoDescription": {
+      "one": "{count} altre canvi pendent fa servir aquesta carpeta i també es desfarà o canviarà.",
+      "many": "{count} altres canvis pendents fan servir aquesta carpeta i també es desfaran o canviaran.",
+      "other": "{count} altres canvis pendents fan servir aquesta carpeta i també es desfaran o canviaran."
+    },
+    "problem": {
+      "nameSoon": "{account} encara fa servir aquest nom. Quedarà lliure quan s’hagin enviat els canvis pendents.",
+      "nameComma": "Els noms de carpeta a {service} no poden contenir comes.",
+      "nameTooLong": "Aquest nom és massa llarg per a {service}.",
+      "notListed": "Raven encara no ha llegit els canals d’aquest compte. Torneu-ho a provar després de la propera sincronització.",
+      "notFound": "Aquest canal o carpeta ja no hi és.",
+      "lastFolder": "Un compte de {service} necessita com a mínim una carpeta.",
+      "needsFolder": "Primer trieu una carpeta.",
+      "busy": "Aquest canvi ja s’ha enviat.",
+      "saveFailed": "Raven no ha pogut desar aquest canvi. Torneu-ho a provar.",
+      "needsDesktop": "Per canviar aquest compte cal l’aplicació d’escriptori."
+    },
+    "done": {
+      "unsubscribe": "S’ha donat de baixa {name}",
+      "unsubscribeMany": {
+        "one": "S’ha donat de baixa {count} canal",
+        "many": "S’han donat de baixa {count} de canals",
+        "other": "S’han donat de baixa {count} canals"
+      }
+    },
+    "waiting": {
+      "unsubscribe": "Es donarà de baixa {name}",
+      "unsubscribeMany": {
+        "one": "Es donarà de baixa {count} canal",
+        "many": "Es donaran de baixa {count} de canals",
+        "other": "Es donaran de baixa {count} canals"
+      },
+      "move": {
+        "one": "{count} canal es mourà a {folder}",
+        "many": "{count} de canals es mouran a {folder}",
+        "other": "{count} canals es mouran a {folder}"
+      },
+      "edit": "S’actualitzarà {name}",
+      "follow": "S’afegirà {name}",
+      "followMany": {
+        "one": "S’afegirà {count} canal",
+        "many": "S’afegiran {count} de canals",
+        "other": "S’afegiran {count} canals"
+      },
+      "create": "Es crearà {name}",
+      "rename": "El nom de la carpeta passarà a ser {name}",
+      "delete": "S’eliminarà {name}"
+    },
+    "cause": {
+      "offline": "Raven no pot connectar amb {account} ara mateix i enviarà el canvi quan pugui.",
+      "signIn": "Raven enviarà el canvi quan torneu a iniciar la sessió a {account}.",
+      "nextSync": "Raven enviarà el canvi a {account} a la propera sincronització."
+    },
+    "notConfirmed": "{account} encara no ho ha confirmat",
+    "notConfirmedHint": "Raven ho comprovarà a la propera sincronització.",
+    "refused": "{account} no ha fet el canvi",
+    "gone": "No hi ha res a canviar: ja no és a {account}",
+    "folderGone": "La carpeta ja no és al servei.",
+    "part": {
+      "waiting": {
+        "one": "{count} està pendent d’enviar",
+        "many": "{count} estan pendents d’enviar",
+        "other": "{count} estan pendents d’enviar"
+      },
+      "notConfirmed": {
+        "one": "{count} encara no està confirmat",
+        "many": "{count} encara no estan confirmats",
+        "other": "{count} encara no estan confirmats"
+      },
+      "failed": {
+        "one": "{count} no s’ha pogut canviar",
+        "many": "{count} no s’han pogut canviar",
+        "other": "{count} no s’han pogut canviar"
+      }
+    },
+    "unsubscribe": {
+      "title": "Voleu donar de baixa {name}?",
+      "titleMany": {
+        "one": "Voleu donar de baixa {count} canal?",
+        "many": "Voleu donar de baixa {count} de canals?",
+        "other": "Voleu donar de baixa {count} canals?"
+      },
+      "loses": "{name} i els seus articles també s’eliminen de {service}, inclosos els favorits. Tornar a seguir el canal no els recupera.",
+      "losesMany": {
+        "one": "{count} canal i els seus articles també s’eliminen de {service}, inclosos els favorits. Tornar-lo a seguir no els recupera.",
+        "many": "{count} de canals i els seus articles també s’eliminen de {service}, inclosos els favorits. Tornar-los a seguir no els recupera.",
+        "other": "{count} canals i els seus articles també s’eliminen de {service}, inclosos els favorits. Tornar-los a seguir no els recupera."
+      },
+      "keeps": "{name} i els seus articles s’eliminen d’aquest ordinador. Els articles marcats amb estrella es queden a {service}.",
+      "keepsMany": {
+        "one": "{count} canal i els seus articles s’eliminen d’aquest ordinador. Els articles marcats amb estrella es queden a {service}.",
+        "many": "{count} de canals i els seus articles s’eliminen d’aquest ordinador. Els articles marcats amb estrella es queden a {service}.",
+        "other": "{count} canals i els seus articles s’eliminen d’aquest ordinador. Els articles marcats amb estrella es queden a {service}."
+      },
+      "confirm": "Donar de baixa",
+      "confirmMany": {
+        "one": "Donar de baixa {count} canal",
+        "many": "Donar de baixa {count} de canals",
+        "other": "Donar de baixa {count} canals"
+      }
+    },
+    "deleteFolder": {
+      "unfiled": "La carpeta també s’elimina a {service}. Continueu seguint els seus canals, i els que no són en cap altra carpeta queden sense carpeta.",
+      "defaultFolder": "La carpeta també s’elimina a {service}. Continueu seguint els seus canals, que passen a la carpeta predeterminada del servidor.",
+      "ask": "La carpeta també s’elimina a {service}. Continueu seguint els seus canals, que passen a la carpeta que trieu.",
+      "empty": "La carpeta també s’elimina a {service}. No conté cap canal.",
+      "moveTo": {
+        "one": "Moure el seu {count} canal a",
+        "many": "Moure els seus {count} de canals a",
+        "other": "Moure els seus {count} canals a"
+      },
+      "confirm": "Moure els canals i eliminar"
+    },
+    "severalFolders": {
+      "title": "Voleu treure {name} de les altres carpetes?",
+      "titleMany": "Voleu treure aquests canals de les altres carpetes?",
+      "description": "{name} també és a {folders} a {service}. Raven mostra una carpeta per canal, de manera que moure’l a {folder} també el treu d’allà.",
+      "descriptionMany": {
+        "one": "{count} d’aquests canals també és en altres carpetes a {service}: {folders}. Raven mostra una carpeta per canal, de manera que moure’l a {folder} també el treu d’allà.",
+        "many": "{count} d’aquests canals també són en altres carpetes a {service}: {folders}. Raven mostra una carpeta per canal, de manera que moure’ls a {folder} també els treu d’allà.",
+        "other": "{count} d’aquests canals també són en altres carpetes a {service}: {folders}. Raven mostra una carpeta per canal, de manera que moure’ls a {folder} també els treu d’allà."
+      },
+      "confirm": "Moure a {folder}"
+    },
+    "refusedChange": {
+      "follow": "Seguir {address}",
+      "rename": "Canviar el nom de {name} a {newName}",
+      "move": "Moure {name} a {folder}",
+      "renameAndMove": "Canviar el nom de {name} a {newName} i moure’l a {folder}",
+      "unsubscribe": "Donar de baixa {name}",
+      "createFolder": "Crear la carpeta {name}",
+      "deleteFolder": "Eliminar la carpeta {name}"
+    },
+    "tryAgain": "Tornar-ho a provar",
+    "discard": "Descartar",
+    "discardAll": "Descartar-ho tot",
+    "chooseFolder": {
+      "title": "Trieu una carpeta",
+      "description": "Raven torna a provar aquest canvi amb la carpeta que trieu."
+    }
   }
 }

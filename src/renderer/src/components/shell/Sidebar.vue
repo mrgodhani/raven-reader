@@ -20,10 +20,11 @@ import { errorMessage } from '@shared/errors'
 import { isSyncable } from '@shared/sync/services'
 import type { Feed, SourceView } from '@shared/types'
 import ravenMark from '@/assets/brand/raven-mark.svg'
-import ConfirmDialog from '@/components/dialogs/ConfirmDialog.vue'
+import DeleteFolderDialog from '@/components/dialogs/DeleteFolderDialog.vue'
 import FolderDialog from '@/components/dialogs/FolderDialog.vue'
 import AccountSwitcher from '@/components/shell/AccountSwitcher.vue'
 import FeedIcon from '@/components/shell/FeedIcon.vue'
+import WaitingMark from '@/components/shell/WaitingMark.vue'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -34,7 +35,10 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useAccounts } from '@/composables/useAccounts'
+import { useEdits } from '@/composables/useEdits'
 import { useI18n } from '@/composables/useI18n'
+import { useManage } from '@/composables/useManage'
+import { useReturnFocus } from '@/composables/useReturnFocus'
 import { useWindowControls } from '@/composables/useWindowControls'
 import { SERVICE_NAMES, accountLabel, localize } from '@/lib/accounts'
 import { describeSchedule } from '@/lib/cron'
@@ -57,7 +61,9 @@ const sync = useSyncStore()
 // A title-bar band above the brand row when the window's buttons sit over the sidebar.
 const windowControls = useWindowControls()
 const { t, format, dir, locale } = useI18n()
-const { current, hasSyncAccounts, canAddFeeds } = useAccounts()
+const { current, hasSyncAccounts, canManage, management } = useAccounts()
+const { rules } = useManage()
+const { editOf } = useEdits()
 const currentName = computed(() => localize(t, accountLabel(current.value)))
 /** The open account when it is a sync account, with its service's name and whether it can sync. */
 const syncAccount = computed(() => {
@@ -70,19 +76,24 @@ const syncAccount = computed(() => {
   }
 })
 const addFeedTip = computed(() => {
-  if (canAddFeeds.value) return t('shell.sidebar.addFeed')
-  const account = syncAccount.value
-  return account?.syncable
-    ? t('shell.sidebar.addFeedOnService', {
-        account: currentName.value,
-        service: account.service
+  if (canManage.value) return t('shell.sidebar.addFeed')
+  const account = currentName.value
+  switch (management.value.state) {
+    case 'after-sync':
+      return t('shell.sidebar.addFeedAfterSync', { account })
+    case 'on-service':
+      return t('shell.sidebar.addFeedOnService', {
+        account,
+        service: syncAccount.value?.service ?? ''
       })
-    : t('shell.sidebar.addFeedNeedsSync', { account: currentName.value })
+    default:
+      return t('shell.sidebar.addFeedNeedsSync', { account })
+  }
 })
 // Tooltips open on the side the content continues, which flips in a right-to-left language.
 const endSide = computed(() => (dir.value === 'rtl' ? 'left' : 'right'))
 function addFeed(): void {
-  if (canAddFeeds.value) ui.addFeedOpen = true
+  if (canManage.value) ui.addFeedOpen = true
 }
 
 const collapsed = reactive(new Set<string>())
@@ -113,7 +124,8 @@ watch(
 
 const folderDialog = ref(false)
 const folderDialogId = ref<string | null>(null)
-const confirmDelete = ref<{ id: string; name: string } | null>(null)
+const deleteDialog = ref(false)
+const deleteDialogId = ref<string | null>(null)
 
 // Unread counts for the open account, kept up to date by the library store.
 const counts = computed(() => library.counts)
@@ -159,9 +171,30 @@ function toggleFolder(id: string): void {
 }
 
 function openFolderDialog(id: string | null): void {
+  focus.opens()
   folderDialogId.value = id
   folderDialog.value = true
 }
+
+const folderButtons = (): HTMLElement[] => [
+  ...document.querySelectorAll<HTMLElement>('[data-folder-id]')
+]
+/** A synced folder's new name gives it another id, and so another row. */
+function focusRenamed(name: string): void {
+  const id = library.folders.find((f) => f.name === name)?.id
+  folderButtons()
+    .find((b) => b.dataset.folderId === id)
+    ?.focus()
+}
+/** The next folder takes a deleted one's place. */
+function focusNextFolder(): void {
+  const buttons = folderButtons()
+  const next = buttons[Math.min(deletedPlace, buttons.length - 1)]
+  if (next) next.focus()
+  else document.querySelector<HTMLElement>('[data-action="add-feed"]')?.focus()
+}
+let deletedPlace = 0
+const focus = useReturnFocus(focusNextFolder)
 
 function markFolderRead(id: string, name: string): void {
   const undo = library.markAllRead({ kind: 'folder', id })
@@ -170,15 +203,11 @@ function markFolderRead(id: string, name: string): void {
   })
 }
 
-function deleteFolder(): void {
-  if (!confirmDelete.value) return
-  const { id, name } = confirmDelete.value
-  library.deleteFolder(id)
-  if (ui.source.kind === 'folder' && ui.source.id === id) ui.selectSource({ kind: 'all' })
-  toast(t('shell.sidebar.deleted', { name }), {
-    description: t('shell.sidebar.deletedDescription')
-  })
-  confirmDelete.value = null
+function askDeleteFolder(id: string): void {
+  focus.opens()
+  deletedPlace = library.folders.findIndex((f) => f.id === id)
+  deleteDialogId.value = id
+  deleteDialog.value = true
 }
 
 const importer = useOpmlImportStore()
@@ -227,6 +256,49 @@ function syncLine(account: { id: string; service: string; syncable: boolean }): 
   }
   return t('shell.sidebar.syncNever', { account: name })
 }
+
+/** The status line's clause about feed and folder changes: refused ones before those waiting. */
+const editsNote = computed(() => {
+  const account = syncAccount.value
+  if (!account?.syncable || importer.phase === 'importing') return null
+  const status = sync.statusOf(account.id)
+  if (!status || status.phase === 'syncing') return null
+  const { refusedEdits, waitingEdits } = status
+  if (refusedEdits > 0)
+    return { text: t('shell.sidebar.changesRefused', { count: refusedEdits }), canShow: true }
+  // A sync that can't run says why they wait, and has its own button.
+  return waitingEdits > 0
+    ? {
+        text: t('shell.sidebar.changesWaiting', { count: waitingEdits }),
+        canShow: !syncSettingsLink.value
+      }
+    : null
+})
+
+/** New refusals, said once when a sync ends and never one by one. */
+const refusalAnnouncement = ref('')
+let knownRefusals = 0
+watch(
+  () => {
+    const status = syncAccount.value ? sync.statusOf(syncAccount.value.id) : undefined
+    return [syncAccount.value?.id, status?.phase === 'syncing', status?.refusedEdits ?? 0] as const
+  },
+  ([id, isSyncing, refused], previous) => {
+    const before = previous?.[0]
+    if (id !== before) refusalAnnouncement.value = ''
+    if (isSyncing) {
+      if (id !== before) knownRefusals = refused
+      refusalAnnouncement.value = ''
+      return
+    }
+    if (id === before && refused > knownRefusals)
+      refusalAnnouncement.value = t('shell.sidebar.changesRefused', {
+        count: refused - knownRefusals
+      })
+    knownRefusals = refused
+  },
+  { immediate: true }
+)
 
 /** A failed or signed-out account points to where it can be put right. */
 const syncSettingsLink = computed(() => {
@@ -331,7 +403,7 @@ const feedTip = (feed: Feed): string =>
             size="icon-sm"
             class="app-no-drag ms-auto size-7 shrink-0 text-muted-foreground hover:text-foreground aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-disabled:hover:text-muted-foreground"
             :aria-label="t('shell.sidebar.addFeed')"
-            :aria-disabled="canAddFeeds ? undefined : 'true'"
+            :aria-disabled="canManage ? undefined : 'true'"
             data-action="add-feed"
             @click="addFeed"
           >
@@ -376,13 +448,13 @@ const feedTip = (feed: Feed): string =>
       </ul>
 
       <div
-        v-if="canAddFeeds || library.folders.length"
+        v-if="canManage || library.folders.length"
         class="mt-5 mb-1 flex h-6 items-center pe-1 ps-2"
       >
         <h2 class="text-[12px] font-medium text-muted-foreground">
           {{ t('shell.sidebar.folders') }}
         </h2>
-        <Tooltip v-if="canAddFeeds">
+        <Tooltip v-if="canManage && rules.emptyFolders">
           <TooltipTrigger as-child>
             <Button
               variant="ghost"
@@ -433,6 +505,7 @@ const feedTip = (feed: Feed): string =>
               @click="select({ kind: 'folder', id: folder.id })"
             >
               <span v-trunc-title dir="auto" class="truncate">{{ folder.name }}</span>
+              <WaitingMark v-if="editOf(folder.id)" class="ms-1.5" :edit="editOf(folder.id)!" />
             </button>
             <DropdownMenu>
               <DropdownMenuTrigger as-child>
@@ -448,16 +521,12 @@ const feedTip = (feed: Feed): string =>
                 <DropdownMenuItem @select="markFolderRead(folder.id, folder.name)">
                   <CheckCheck /> {{ t('shell.sidebar.markAllRead') }}
                 </DropdownMenuItem>
-                <!-- A synced folder is its service's: a change made here would never reach it. -->
-                <template v-if="canAddFeeds">
+                <template v-if="canManage">
                   <DropdownMenuItem @select="openFolderDialog(folder.id)"
                     ><Pencil /> {{ t('shell.sidebar.rename') }}</DropdownMenuItem
                   >
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    variant="destructive"
-                    @select="confirmDelete = { id: folder.id, name: folder.name }"
-                  >
+                  <DropdownMenuItem variant="destructive" @select="askDeleteFolder(folder.id)">
                     <Trash2 /> {{ t('shell.sidebar.deleteFolder') }}
                   </DropdownMenuItem>
                 </template>
@@ -493,10 +562,12 @@ const feedTip = (feed: Feed): string =>
                   :class="feed.status === 'error' ? 'text-muted-foreground' : ''"
                   >{{ feed.title }}</span
                 >
+                <WaitingMark v-if="editOf(feed.id)" class="ms-auto" :edit="editOf(feed.id)!" />
                 <Tooltip v-if="feed.status !== 'ok'">
                   <TooltipTrigger as-child>
                     <AlertCircle
-                      class="ms-auto size-3.5 shrink-0 text-warning"
+                      :class="editOf(feed.id) ? '' : 'ms-auto'"
+                      class="size-3.5 shrink-0 text-warning"
                       :aria-label="feedTip(feed)"
                     />
                   </TooltipTrigger>
@@ -507,7 +578,7 @@ const feedTip = (feed: Feed): string =>
                 <span
                   v-if="counts.byFeed[feed.id]"
                   class="text-[12px] text-muted-foreground tabular-nums"
-                  :class="feed.status === 'ok' ? 'ms-auto' : 'ms-1.5'"
+                  :class="feed.status !== 'ok' ? 'ms-1.5' : editOf(feed.id) ? '' : 'ms-auto'"
                 >
                   {{ format.number(counts.byFeed[feed.id]) }}
                 </span>
@@ -538,9 +609,11 @@ const feedTip = (feed: Feed): string =>
             >
               <FeedIcon :feed="feed" />
               <span v-trunc-title dir="auto" class="truncate">{{ feed.title }}</span>
+              <WaitingMark v-if="editOf(feed.id)" class="ms-auto" :edit="editOf(feed.id)!" />
               <span
                 v-if="counts.byFeed[feed.id]"
-                class="ms-auto text-[12px] text-muted-foreground tabular-nums"
+                class="text-[12px] text-muted-foreground tabular-nums"
+                :class="editOf(feed.id) ? '' : 'ms-auto'"
               >
                 {{ format.number(counts.byFeed[feed.id]) }}
               </span>
@@ -611,7 +684,7 @@ const feedTip = (feed: Feed): string =>
         <span class="leading-snug"
           >{{ statusLine
           }}<template v-if="failingNote"
-            >{{ ' · '
+            >{{ '\u00a0· '
             }}<button
               type="button"
               data-action="show-failing"
@@ -621,7 +694,7 @@ const feedTip = (feed: Feed): string =>
               {{ failingNote }}
             </button></template
           ><template v-if="syncSettingsLink"
-            >{{ ' · '
+            >{{ '\u00a0· '
             }}<button
               type="button"
               data-action="sync-settings"
@@ -630,10 +703,24 @@ const feedTip = (feed: Feed): string =>
             >
               {{ t('shell.sidebar.syncSettings') }}
             </button></template
+          ><template v-if="editsNote"
+            >{{ '\u00a0· ' }}<span data-edits-note class="tabular-nums">{{ editsNote.text }}</span
+            ><template v-if="editsNote.canShow"
+              >{{ '\u00a0· '
+              }}<button
+                type="button"
+                data-action="show-changes"
+                class="rounded-sm text-start underline underline-offset-2 hover:text-foreground"
+                @click="ui.showChanges(settings.state.account)"
+              >
+                {{ t('manage.show') }}
+              </button></template
+            ></template
           ></span
         >
       </p>
       <p class="sr-only" aria-live="polite">{{ importer.announcement }}</p>
+      <p data-refusal-announcement class="sr-only" aria-live="polite">{{ refusalAnnouncement }}</p>
       <p data-update-announcement class="sr-only" aria-live="polite">{{ updateAnnouncement }}</p>
       <div class="flex items-center">
         <button
@@ -668,15 +755,17 @@ const feedTip = (feed: Feed): string =>
       </div>
     </footer>
 
-    <FolderDialog v-model:open="folderDialog" :folder-id="folderDialogId" />
-    <ConfirmDialog
-      :open="Boolean(confirmDelete)"
-      :title="t('shell.sidebar.deleteTitle', { name: confirmDelete?.name ?? '' })"
-      :description="t('shell.sidebar.deleteDescription')"
-      :confirm-label="t('shell.sidebar.deleteConfirm')"
-      destructive
-      @update:open="(v) => !v && (confirmDelete = null)"
-      @confirm="deleteFolder"
+    <FolderDialog
+      v-model:open="folderDialog"
+      :folder-id="folderDialogId"
+      @saved="(name) => folderDialogId && focus.goTo(() => focusRenamed(name))"
+      @close-auto-focus="focus.onClose"
+    />
+    <DeleteFolderDialog
+      v-model:open="deleteDialog"
+      :folder-id="deleteDialogId"
+      @deleted="focus.goTo(focusNextFolder)"
+      @close-auto-focus="focus.onClose"
     />
   </aside>
 </template>

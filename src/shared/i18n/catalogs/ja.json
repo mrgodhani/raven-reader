@@ -183,7 +183,14 @@
       "updateReady": "バージョン {version} の準備ができました",
       "updateAvailable": "バージョン {version} が利用できます",
       "updateRestart": "再起動してアップデート",
-      "updateDownload": "ダウンロード"
+      "updateDownload": "ダウンロード",
+      "addFeedAfterSync": "次の同期のあと、{account}にフィードを追加できます。",
+      "changesWaiting": {
+        "other": "待機中の変更が{count}件あります"
+      },
+      "changesRefused": {
+        "other": "{count}件の変更を行えませんでした"
+      }
     },
     "accounts": {
       "local": "ローカル",
@@ -194,7 +201,10 @@
       },
       "addAccount": "アカウントを追加…",
       "manageAccounts": "アカウントを管理…",
-      "needsSignIn": "サインインが必要"
+      "needsSignIn": "サインインが必要",
+      "refused": {
+        "other": "{count}件は変更できませんでした"
+      }
     },
     "resizeSidebar": "サイドバーのサイズを変更",
     "resizeList": "記事リストのサイズを変更"
@@ -259,8 +269,18 @@
       "noFeeds": "まだフィードを購読していません。追加して始めましょう。",
       "foldersDescription": "フォルダを削除しても購読は解除されません。フォルダ内のフィードは未分類に移動します。",
       "noFolders": "フォルダはまだありません。",
+      "noFoldersWaiting": "待機中のフォルダの変更はありません。",
       "managedOnService": "このアカウントの購読とフォルダは{service}で管理されています。",
-      "openService": "{service}を開く"
+      "openService": "{service}を開く",
+      "descriptionPlain": "{feeds}（{folders}）。",
+      "descriptionSynced": "{feeds}（{folders}）。複数を選択すると、まとめて移動または購読解除できます。",
+      "waiting": "待機中",
+      "afterSync": "次の同期のあと、このアカウントのフィードとフォルダを管理できます。",
+      "unsubscribe": "購読を解除…",
+      "newFolder": "新規フォルダ…",
+      "foldersDescriptionAsk": "フォルダを削除しても購読は解除されません。フォルダ内のフィードの移動先を選べます。",
+      "foldersDescriptionDefault": "フォルダを削除しても購読は解除されません。フォルダ内のフィードはサーバーの既定のフォルダに移動します。",
+      "foldersDescriptionSeveral": "フォルダを削除しても購読は解除されません。ほかのフォルダに入っていないフィードは未分類に移動します。"
     },
     "export": {
       "title": "OPMLにエクスポート",
@@ -471,6 +491,16 @@
       "syncingDescription": "{service}のアカウントです。Ravenはそのライブラリのコピーをこのコンピュータに保持し、読んだ記事やスターを付けた記事を{host}に送り返します。",
       "removePending": {
         "other": "未送信の変更{count}件は破棄されます。"
+      },
+      "editsWaiting": {
+        "other": "送信待ちのフィードとフォルダの変更が{count}件あります"
+      },
+      "editsRefused": {
+        "other": "フィードとフォルダの変更{count}件を行えませんでした"
+      },
+      "showEdits": "「フィードとフォルダ」で表示",
+      "removeEdits": {
+        "other": "まだ反映されていないフィードとフォルダの変更{count}件は破棄されます。"
       }
     },
     "ai": {
@@ -739,7 +769,8 @@
       "updated": "フィードを更新しました",
       "emptyName": "フィードに名前を付けてください。",
       "duplicate": "別のフィードがすでにこのアドレスを使っています。",
-      "invalidUrl": "有効なWebアドレスを入力してください（例: example.com/feed）。"
+      "invalidUrl": "有効なWebアドレスを入力してください（例: example.com/feed）。",
+      "descriptionSynced": "名前を変更したり、別のフォルダに移したりできます。"
     },
     "addFeed": {
       "title": "フィードを追加",
@@ -797,7 +828,12 @@
       "following": "{name}を購読しました",
       "imported": {
         "other": "{count}件の記事をインポートしました。"
-      }
+      },
+      "adding": "追加中…",
+      "takingLong": "時間がかかっています。このウインドウを閉じても、Raven は処理を続けます。",
+      "defaultFolder": "サーバーの既定のフォルダ",
+      "misplaced": "{account}が「{folder}」に入れられなかったため、「{actual}」にあります。",
+      "unchecked": "{service}はまだこのフィードを確認していません。記事が届かない場合は、アドレスを確認してください。"
     }
   },
   "cron": {
@@ -900,5 +936,131 @@
     "refreshNow": "今すぐ更新",
     "quit": "終了",
     "background": "Ravenはフィードを更新するために実行を続けています。終了するには、アイコンのメニューから終了してください。"
+  },
+  "manage": {
+    "show": "表示",
+    "status": {
+      "waiting": "送信待ち",
+      "unsubscribe": "購読を解除します",
+      "add": "追加します",
+      "create": "作成します",
+      "rename": "名前を変更します",
+      "delete": "削除します",
+      "sent": "送信済み、未確認",
+      "cantUndo": "この変更は送信済みのため、ここでは元に戻せません。"
+    },
+    "undoTitle": "「{name}」の作成を元に戻しますか？",
+    "undoDescription": {
+      "other": "ほかに{count}件の待機中の変更がこのフォルダを使っており、それらも取り消されるか変更されます。"
+    },
+    "problem": {
+      "nameSoon": "その名前は{account}でまだ使われています。待機中の変更が送信されると使えるようになります。",
+      "nameComma": "{service}のフォルダ名にコンマは使えません。",
+      "nameTooLong": "その名前は{service}には長すぎます。",
+      "notListed": "Raven はまだこのアカウントのフィードを読み込んでいません。次の同期のあとで、もう一度お試しください。",
+      "notFound": "そのフィードまたはフォルダはもうありません。",
+      "lastFolder": "{service}のアカウントには、フォルダが少なくとも1つ必要です。",
+      "needsFolder": "先にフォルダを選んでください。",
+      "busy": "この変更はすでに送信されています。",
+      "saveFailed": "Raven はこの変更を保存できませんでした。もう一度お試しください。",
+      "needsDesktop": "このアカウントの変更にはデスクトップアプリが必要です。"
+    },
+    "done": {
+      "unsubscribe": "「{name}」の購読を解除しました",
+      "unsubscribeMany": {
+        "other": "{count}件のフィードの購読を解除しました"
+      }
+    },
+    "waiting": {
+      "unsubscribe": "「{name}」の購読を解除します",
+      "unsubscribeMany": {
+        "other": "{count}件のフィードの購読を解除します"
+      },
+      "move": {
+        "other": "{count}件のフィードを「{folder}」に移動します"
+      },
+      "edit": "「{name}」を更新します",
+      "follow": "「{name}」を追加します",
+      "followMany": {
+        "other": "{count}件のフィードを追加します"
+      },
+      "create": "「{name}」を作成します",
+      "rename": "フォルダの名前を「{name}」に変更します",
+      "delete": "「{name}」を削除します"
+    },
+    "cause": {
+      "offline": "現在{account}に接続できません。接続できるようになったら変更を送信します。",
+      "signIn": "{account}にもう一度サインインすると、変更を送信します。",
+      "nextSync": "次の同期で{account}に変更を送信します。"
+    },
+    "notConfirmed": "{account}はまだ確認していません",
+    "notConfirmedHint": "Raven が次の同期で確認します。",
+    "refused": "{account}は変更を行いませんでした",
+    "gone": "変更するものはありません。すでに{account}にありません",
+    "folderGone": "このフォルダはもうサービスにありません。",
+    "part": {
+      "waiting": {
+        "other": "{count}件が送信待ちです"
+      },
+      "notConfirmed": {
+        "other": "{count}件はまだ確認されていません"
+      },
+      "failed": {
+        "other": "{count}件は変更できませんでした"
+      }
+    },
+    "unsubscribe": {
+      "title": "「{name}」の購読を解除しますか？",
+      "titleMany": {
+        "other": "{count}件のフィードの購読を解除しますか？"
+      },
+      "loses": "「{name}」とその記事は、お気に入りも含めて{service}からも削除されます。もう一度購読しても元には戻りません。",
+      "losesMany": {
+        "other": "{count}件のフィードとその記事は、お気に入りも含めて{service}からも削除されます。もう一度購読しても元には戻りません。"
+      },
+      "keeps": "「{name}」とその記事はこのコンピュータから削除されます。スターを付けた記事は{service}に残ります。",
+      "keepsMany": {
+        "other": "{count}件のフィードとその記事はこのコンピュータから削除されます。スターを付けた記事は{service}に残ります。"
+      },
+      "confirm": "購読を解除",
+      "confirmMany": {
+        "other": "{count}件のフィードの購読を解除"
+      }
+    },
+    "deleteFolder": {
+      "unfiled": "フォルダは{service}でも削除されます。フォルダ内のフィードは購読したままで、ほかのフォルダにないものは未分類になります。",
+      "defaultFolder": "フォルダは{service}でも削除されます。フォルダ内のフィードは購読したまま、サーバーの既定のフォルダに移動します。",
+      "ask": "フォルダは{service}でも削除されます。フォルダ内のフィードは購読したまま、選んだフォルダに移動します。",
+      "empty": "フォルダは{service}でも削除されます。フォルダ内にフィードはありません。",
+      "moveTo": {
+        "other": "フィード{count}件の移動先"
+      },
+      "confirm": "フィードを移動して削除"
+    },
+    "severalFolders": {
+      "title": "「{name}」をほかのフォルダから外しますか？",
+      "titleMany": "これらのフィードをほかのフォルダから外しますか？",
+      "description": "「{name}」は{service}で{folders}にも入っています。Raven はフィードごとに1つのフォルダを表示するため、「{folder}」に移動すると、そちらからも外れます。",
+      "descriptionMany": {
+        "other": "このうち{count}件のフィードは、{service}でほかのフォルダにも入っています：{folders}。Raven はフィードごとに1つのフォルダを表示するため、「{folder}」に移動すると、そちらからも外れます。"
+      },
+      "confirm": "「{folder}」に移動"
+    },
+    "refusedChange": {
+      "follow": "{address} を購読",
+      "rename": "「{name}」の名前を「{newName}」に変更",
+      "move": "「{name}」を「{folder}」に移動",
+      "renameAndMove": "「{name}」の名前を「{newName}」に変更し、「{folder}」に移動",
+      "unsubscribe": "「{name}」の購読を解除",
+      "createFolder": "フォルダ「{name}」を作成",
+      "deleteFolder": "フォルダ「{name}」を削除"
+    },
+    "tryAgain": "再試行",
+    "discard": "破棄",
+    "discardAll": "すべて破棄",
+    "chooseFolder": {
+      "title": "フォルダを選択",
+      "description": "選んだフォルダで、この変更をもう一度試します。"
+    }
   }
 }

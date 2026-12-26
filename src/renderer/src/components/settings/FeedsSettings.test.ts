@@ -1,11 +1,13 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { SERVICES } from '@shared/sync/services'
 import { initI18n, resetI18nForTests, useI18n } from '@/composables/useI18n'
 import { createMemoryBackend } from '@/lib/persist'
 import { sampleLibraryBackend } from '@/lib/sampleBackend'
 import { useLibraryStore } from '@/stores/library'
 import { useSettingsStore } from '@/stores/settings'
+import { restoreServices } from '@/test/managedAccount'
 import FeedsSettings from './FeedsSettings.vue'
 
 beforeEach(async () => {
@@ -17,7 +19,10 @@ beforeEach(async () => {
 // Dialogs portal into <body>, so the page is attached to the real document.
 const mountPage = () => mount(FeedsSettings, { attachTo: document.body })
 
-afterEach(() => resetI18nForTests())
+afterEach(() => {
+  resetI18nForTests()
+  restoreServices()
+})
 
 describe('FeedsSettings', () => {
   it('sorts feeds by title in the interface language and re-sorts when it changes', async () => {
@@ -167,7 +172,8 @@ describe('Feeds & folders across accounts', () => {
     w.unmount()
   })
 
-  it('shows a syncable account read-only, with a link to its service', async () => {
+  it('shows an account Raven can only read as read-only, with a link to its service', async () => {
+    SERVICES.feedbin = { ...SERVICES.feedbin, manage: null }
     const settings = useSettingsStore()
     settings.state.accounts.push({
       id: 'feedbin-1',

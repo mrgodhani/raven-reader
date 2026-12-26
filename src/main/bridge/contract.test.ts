@@ -660,7 +660,8 @@ describe('sync, with its real handlers', () => {
     error: { code: 'http', status: 502 },
     pending: 3,
     waitingEdits: 2,
-    refusedEdits: 1
+    refusedEdits: 1,
+    canManage: true
   }
 
   function wiredSync(verify: unknown = { ok: true }): {

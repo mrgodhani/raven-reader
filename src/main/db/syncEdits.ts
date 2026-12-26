@@ -1,7 +1,7 @@
 // The feed and folder changes of a sync account that wait to be sent, and the service's last list.
 // Their rules are pure (src/shared/sync/edits/); this module stores what those return and keeps the
 // account's feeds and folders equal to the list with the waiting changes applied.
-import { asc, eq } from 'drizzle-orm'
+import { and, asc, eq, isNotNull } from 'drizzle-orm'
 import {
   parseEdit,
   parseList,
@@ -70,6 +70,14 @@ export function readQueue(db: Tx, accountId: string): StoredQueue {
   }
 }
 
+/** Whether the service's feeds and folders were ever stored, which any change to them needs. */
+export const hasList = (db: Tx, accountId: string): boolean =>
+  db
+    .select({ id: syncState.accountId })
+    .from(syncState)
+    .where(and(eq(syncState.accountId, accountId), isNotNull(syncState.listJson)))
+    .get() !== undefined
+
 export function queueCounts(db: Tx, accountId: string): { waiting: number; refused: number } {
   const edits = readEdits(db, accountId)
   const refused = edits.filter((e) => e.refused).length
@@ -101,12 +109,23 @@ export function saveQueue(
 
     const view = viewOf(rules, list ?? readQueue(tx, accountId).list, edits)
     if (!view) return false
-    const names = view.folders.map((f) => f.name)
+    const names = foldersWithoutFeeds(rules, view)
     const change = structureChange(accountId, loadMeta(db), remoteFeeds(view), now, names)
     if (Object.values(change).every((part: unknown[]) => part.length === 0)) return false
     applyServiceChange(db, change)
     return true
   })
+}
+
+/**
+ * The folders to show even when no listed feed is shown in them: all of them where a folder can be
+ * empty, else those of feeds still to be added. A feed's other folders aren't among them, because
+ * they would look empty while they hold it (rule 25).
+ */
+function foldersWithoutFeeds(rules: ManageRules, { feeds, folders }: QueueView): string[] {
+  if (rules.emptyFolders) return folders.map((f) => f.name)
+  const awaited = new Set(feeds.filter((f) => f.state === 'to-add').flatMap((f) => f.folders))
+  return folders.filter((f) => awaited.has(f.ref)).map((f) => f.name)
 }
 
 /** The feeds of a view as a service would list them. One still to be added has no articles yet. */

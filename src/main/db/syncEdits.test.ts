@@ -180,6 +180,24 @@ describe('the library of an account with waiting changes', () => {
     expect(folderNames(db)).toEqual(['A', 'B'])
   })
 
+  it('has no folder for one that only holds feeds Raven shows in another', () => {
+    const { db, change } = accountWith(listOf({ A: 'A', B: 'B' }, feedIn(1, a, b)))
+    expect(library(db)).toEqual({ 'Feed 1': 'A' })
+    expect(folderNames(db)).toEqual(['A'])
+    change({ kind: 'delete-folder', ref: a })
+    expect(library(db)).toEqual({ 'Feed 1': 'B' })
+    expect(folderNames(db)).toEqual(['B'])
+  })
+
+  it('has the folder of a feed still to be added, and Miniflux’s empty ones', () => {
+    const { db, change } = accountWith(listOf({ A: 'A', B: 'B' }, feedIn(1, a)))
+    expect(folderNames(db)).toEqual(['A'])
+    change({ kind: 'follow', url: url(9), folder: b })
+    expect(folderNames(db)).toEqual(['A', 'B'])
+    const miniflux = accountWith(listOf({ A: 'A', B: 'B' }, feedIn(1, a)), 'miniflux')
+    expect(folderNames(miniflux.db)).toEqual(['A', 'B'])
+  })
+
   it('keeps an unsubscribed feed’s articles, hidden, until a list lacks the feed', () => {
     const { db, change } = accountWith(list)
     addArticle(db, '1', 'kept')

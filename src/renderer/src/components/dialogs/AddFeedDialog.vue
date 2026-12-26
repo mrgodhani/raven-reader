@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
-import { ArrowLeft, FolderPlus, Headphones, Loader2, PlaySquare, Rss, Search } from '@lucide/vue'
+import { ArrowLeft, Headphones, Loader2, PlaySquare, Rss, Search } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import { errorMessage } from '@shared/errors'
-import type { MessageKey } from '@shared/i18n/translate'
+import type { FolderChoice } from '@shared/sync/manage'
+import { foldName } from '@shared/i18n/format'
 import { canonicalFeedKey, hostnameOf, normalizeFeedUrl } from '@shared/url'
 import Trans from '@/components/i18n/Trans.vue'
+import AccountMark from '@/components/shell/AccountMark.vue'
 import FeedIcon from '@/components/shell/FeedIcon.vue'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -19,14 +21,12 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select'
+import { useAccounts } from '@/composables/useAccounts'
+import { useEdits } from '@/composables/useEdits'
+import { useFollow } from '@/composables/useFollow'
 import { useI18n } from '@/composables/useI18n'
+import { useManage } from '@/composables/useManage'
+import { accountLabel, localize } from '@/lib/accounts'
 import { bridge } from '@/lib/bridge/port'
 import {
   discoverFeeds,
@@ -34,16 +34,23 @@ import {
   type DiscoveredSite,
   type DiscoveryResult
 } from '@/lib/discovery'
-import { colorFor, folderNameProblem } from '@/lib/library'
+import { colorFor } from '@/lib/library'
+import { firstChoice, isChosen } from '@/lib/manage'
+import { shortAddress } from '@/lib/manageText'
 import { formatAgo } from '@/lib/time'
 import { useLibraryStore } from '@/stores/library'
 import { useUiStore } from '@/stores/ui'
+import FolderPicker from './FolderPicker.vue'
 
-const UNFILED = '__unfiled'
 const EXAMPLE_ADDRESS = 'vox.com' // a site address, the same in every language
 const ui = useUiStore()
 const library = useLibraryStore()
 const { t, format, locale } = useI18n()
+// Feeds go to the open account: Raven follows them itself in Local, or has the service do it.
+const { current, hasSyncAccounts } = useAccounts()
+const { rules, isLocal } = useManage()
+const { waiting } = useEdits()
+const { isAdding, isSlow, refusals, problem, follow, leave } = useFollow()
 
 const address = ref('')
 const searching = ref(false)
@@ -51,16 +58,8 @@ const error = ref<{ message: string; detail?: string } | null>(null)
 const site = ref<DiscoveredSite | null>(null)
 const feeds = ref<DiscoveredFeed[]>([])
 const chosen = reactive(new Set<string>())
-const folder = ref(UNFILED)
-// New feeds always go to Local, so these are Local's folders.
-const localFolders = computed(() =>
-  library.lib.folders
-    .filter((f) => !f.accountId)
-    .sort((a, b) => format.value.collator.compare(a.name, b.name))
-)
-const creatingFolder = ref(false)
-const folderName = ref('')
-const folderError = ref<MessageKey | ''>('')
+const folder = ref<FolderChoice | undefined>(null)
+const picker = ref<InstanceType<typeof FolderPicker> | null>(null)
 let searchId = 0
 
 const step = computed(() => (site.value ? 'choose' : 'address'))
@@ -69,10 +68,22 @@ const host = computed(
   () => hostnameOf(normalizeFeedUrl(address.value) ?? '') || address.value.trim()
 )
 
+// Judged within the open account, over any scheme. A feed waiting to be added counts; one waiting
+// to be unsubscribed doesn't, because following it takes that back.
+const followed = computed(
+  () =>
+    new Set(
+      [
+        ...library.view.feeds,
+        ...waiting.value.filter((e) => e.subject === 'feed' && e.change === 'follow')
+      ].map((f) => canonicalFeedKey('url' in f ? f.url : ''))
+    )
+)
+/** The addresses being added right now: on their way, not yet followed. */
+const sending = ref<ReadonlySet<string>>(new Set())
 const following = (feed: DiscoveredFeed): boolean => {
   const key = canonicalFeedKey(feed.url)
-  // New feeds go to Local, so "already following" means followed in Local, over any scheme.
-  return library.lib.feeds.some((f) => !f.accountId && canonicalFeedKey(f.url) === key)
+  return followed.value.has(key) && !(isAdding.value && sending.value.has(key))
 }
 const picked = computed(() =>
   feeds.value.filter((f) => !following(f) && (single.value || chosen.has(f.url)))
@@ -86,28 +97,6 @@ const subscribeLabel = computed(() => {
   return t('dialogs.addFeed.subscribeCount', { count: picked.value.length })
 })
 
-function startFolder(): void {
-  creatingFolder.value = true
-  folderName.value = ''
-  folderError.value = ''
-  void nextTick(() => document.querySelector<HTMLInputElement>('#new-folder-name')?.focus())
-}
-
-function cancelFolder(): void {
-  creatingFolder.value = false
-  folderError.value = ''
-}
-
-function createFolder(): void {
-  const result = library.addFolder(folderName.value)
-  if (!result.ok) {
-    folderError.value = folderNameProblem(result.error)
-    return
-  }
-  folder.value = result.id
-  cancelFolder()
-}
-
 function reset(): void {
   searchId++
   searching.value = false
@@ -115,12 +104,17 @@ function reset(): void {
   site.value = null
   feeds.value = []
   chosen.clear()
-  folder.value = ui.source.kind === 'folder' ? ui.source.id : UNFILED
+  folder.value = firstChoice(
+    rules.value,
+    library.folders,
+    ui.source.kind === 'folder' ? ui.source.id : undefined
+  )
 }
 
 watch(
   () => ui.addFeedOpen,
   (open) => {
+    leave()
     if (!open) return
     reset()
     address.value = ui.addFeedPrefill
@@ -130,6 +124,7 @@ watch(
 )
 
 onMounted(() => {
+  if (ui.addFeedOpen) reset()
   if (ui.addFeedOpen && ui.addFeedPrefill) {
     address.value = ui.addFeedPrefill
     ui.addFeedPrefill = ''
@@ -225,7 +220,7 @@ function back(): void {
 }
 
 function toggle(feed: DiscoveredFeed): void {
-  if (single.value || following(feed)) return
+  if (single.value || following(feed) || isAdding.value) return
   if (chosen.has(feed.url)) chosen.delete(feed.url)
   else chosen.add(feed.url)
 }
@@ -260,13 +255,24 @@ function latestTitle(feed: DiscoveredFeed): string {
   return newest?.title ?? ''
 }
 
-function shortUrl(url: string): string {
-  return url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')
+/** A folder made for a feed that was then refused is there now, so its name is taken. */
+function chooseMadeFolder(): void {
+  if (!folder.value || !('name' in folder.value)) return
+  const name = foldName(folder.value.name.trim())
+  const made = library.folders.find((f) => foldName(f.name) === name)
+  if (made) folder.value = { id: made.id }
 }
 
 async function subscribe(): Promise<void> {
-  if (!picked.value.length) return
-  const folderId = folder.value === UNFILED ? null : folder.value
+  if (!picked.value.length || !isChosen(folder.value) || isAdding.value) return
+  if (!(await picker.value?.commit())) return
+  if (!isLocal.value) {
+    sending.value = new Set(picked.value.map((f) => canonicalFeedKey(f.url)))
+    if (await follow(picked.value, folder.value)) ui.addFeedOpen = false
+    else chooseMadeFolder()
+    return
+  }
+  const folderId = folder.value && 'id' in folder.value ? folder.value.id : null
   const { feedIds, articles } = await library.subscribe(picked.value, folderId)
   if (!feedIds.length) return
   ui.addFeedOpen = false
@@ -432,7 +438,7 @@ async function subscribe(): Promise<void> {
                 v-if="!single"
                 class="mt-0.5"
                 :model-value="following(feed) || chosen.has(feed.url)"
-                :disabled="following(feed)"
+                :disabled="following(feed) || isAdding"
                 :aria-label="t('dialogs.addFeed.subscribeTo', { title: feed.title })"
                 @update:model-value="toggle(feed)"
               />
@@ -455,7 +461,7 @@ async function subscribe(): Promise<void> {
                   </span>
                 </p>
                 <p dir="ltr" class="truncate text-[12px] text-muted-foreground">
-                  {{ shortUrl(feed.url) }}
+                  {{ shortAddress(feed.url) }}
                 </p>
                 <p class="mt-0.5 text-[12px] text-muted-foreground tabular-nums">
                   {{ meta(feed) }}
@@ -470,76 +476,40 @@ async function subscribe(): Promise<void> {
                     >
                   </Trans>
                 </p>
+                <p
+                  v-if="refusals.has(feed.url)"
+                  class="mt-1 text-[12px] text-pretty text-destructive"
+                  role="alert"
+                >
+                  {{ refusals.get(feed.url) }}
+                </p>
               </div>
             </li>
           </ul>
 
-          <div class="grid gap-2">
-            <div class="flex flex-wrap items-center gap-3">
-              <Label class="shrink-0 text-[13px]">{{ t('dialogs.addFeed.addTo') }}</Label>
-              <Select v-model="folder">
-                <SelectTrigger size="sm" class="w-52" :aria-label="t('dialogs.folder.label')"
-                  ><SelectValue
-                /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem :value="UNFILED">{{ t('shell.sidebar.unfiled') }}</SelectItem>
-                  <SelectItem v-for="f in localFolders" :key="f.id" :value="f.id">
-                    <span dir="auto">{{ f.name }}</span>
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-              <Button
-                v-if="!creatingFolder"
-                type="button"
-                variant="ghost"
-                size="sm"
-                class="h-8 text-muted-foreground"
-                data-action="new-folder"
-                @click="startFolder"
-              >
-                <FolderPlus /> {{ t('shell.sidebar.newFolder') }}
-              </Button>
-            </div>
-            <div v-if="creatingFolder" class="grid gap-1.5 ps-[3.25rem]">
-              <div class="flex items-center gap-2">
-                <Input
-                  id="new-folder-name"
-                  v-model="folderName"
-                  dir="auto"
-                  class="h-8 w-52"
-                  :placeholder="t('dialogs.folder.placeholder')"
-                  :aria-label="t('dialogs.addFeed.newFolderName')"
-                  :aria-invalid="Boolean(folderError)"
-                  aria-describedby="new-folder-error"
-                  @input="folderError = ''"
-                  @keydown.enter.prevent="createFolder"
-                  @keydown.esc.stop.prevent="cancelFolder"
-                />
-                <Button
-                  type="button"
-                  size="sm"
-                  class="h-8"
-                  data-action="create-folder"
-                  @click="createFolder"
-                >
-                  {{ t('dialogs.addFeed.createFolder') }}
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  class="h-8"
-                  data-action="cancel-folder"
-                  @click="cancelFolder"
-                >
-                  {{ t('dialogs.cancel') }}
-                </Button>
-              </div>
-              <p id="new-folder-error" class="min-h-4 text-[12px] text-destructive" role="alert">
-                {{ folderError ? t(folderError) : '' }}
-              </p>
-            </div>
-          </div>
+          <FolderPicker
+            ref="picker"
+            v-model="folder"
+            size="sm"
+            :disabled="isAdding"
+            :error="problem"
+            select-class="w-44"
+            field-class="ps-[3.25rem]"
+          >
+            <Label class="shrink-0 text-[13px]">{{ t('dialogs.addFeed.addTo') }}</Label>
+            <span
+              v-if="hasSyncAccounts"
+              data-add-to-account
+              class="flex max-w-40 min-w-0 items-center gap-2 text-[13px]"
+            >
+              <AccountMark :entry="current" :size="16" />
+              <span dir="auto" class="truncate">{{ localize(t, accountLabel(current)) }}</span>
+            </span>
+          </FolderPicker>
+
+          <p role="status" class="-mt-2 text-[12px] text-muted-foreground empty:hidden">
+            {{ isSlow ? t('dialogs.addFeed.takingLong') : '' }}
+          </p>
 
           <DialogFooter class="sm:justify-between">
             <Button
@@ -547,6 +517,7 @@ async function subscribe(): Promise<void> {
               variant="ghost"
               size="sm"
               class="text-muted-foreground"
+              :disabled="isAdding"
               @click="back"
             >
               <ArrowLeft class="rtl:-scale-x-100" /> {{ t('dialogs.addFeed.differentAddress') }}
@@ -555,10 +526,12 @@ async function subscribe(): Promise<void> {
               type="submit"
               size="sm"
               data-action="subscribe"
-              class="tabular-nums"
-              :disabled="!picked.length"
+              class="tabular-nums aria-disabled:opacity-70"
+              :disabled="!picked.length || !isChosen(folder)"
+              :aria-disabled="isAdding ? 'true' : undefined"
             >
-              {{ subscribeLabel }}
+              <Loader2 v-if="isAdding" class="animate-spin" />
+              {{ isAdding ? t('dialogs.addFeed.adding') : subscribeLabel }}
             </Button>
           </DialogFooter>
         </form>

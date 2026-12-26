@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { toast } from 'vue-sonner'
+import type { FolderChoice } from '@shared/sync/manage'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -12,42 +13,55 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select'
+import { useChanges } from '@/composables/useChanges'
 import { useI18n } from '@/composables/useI18n'
+import { useManage } from '@/composables/useManage'
+import { useManageMessages } from '@/composables/useManageMessages'
+import { useSaving } from '@/composables/useSaving'
+import { isNameProblem } from '@/lib/manageText'
 import { useLibraryStore } from '@/stores/library'
+import FolderPicker from './FolderPicker.vue'
 
-const UNFILED = '__unfiled'
 const open = defineModel<boolean>('open', { default: false })
 const props = defineProps<{ feedId: string | null }>()
+const emit = defineEmits<{
+  /** Prevent it to put the focus somewhere other than where it was before the dialog. */
+  closeAutoFocus: [event: Event]
+}>()
 
 const library = useLibraryStore()
 const { t } = useI18n()
+const { rules, isLocal } = useManage()
+const { change } = useChanges()
+const { problem } = useManageMessages()
 const feed = computed(() => (props.feedId ? library.feedsById.get(props.feedId) : undefined))
 const title = ref('')
 const url = ref('')
-const folder = ref(UNFILED)
-const error = ref<{ field: 'title' | 'url'; message: string } | null>(null)
+const folder = ref<FolderChoice | undefined>()
+const error = ref<{ field: 'title' | 'url' | 'folder'; message: string } | null>(null)
+const { isSaving, save } = useSaving(open)
+const picker = ref<InstanceType<typeof FolderPicker> | null>(null)
+/** What it was when the dialog opened: another app can change the feed while it is open. */
+let opened: { title: string; folder: FolderChoice | undefined } = { title: '', folder: undefined }
+
+/** Where the feed is now. In no folder means the server's own where every feed must be in one. */
+const currentFolder = (): FolderChoice | undefined =>
+  feed.value?.folderId ? { id: feed.value.folderId } : rules.value.unfiled ? null : undefined
 
 watch(open, (isOpen) => {
   if (!isOpen || !feed.value) return
-  title.value = feed.value.title
+  opened = { title: feed.value.title, folder: currentFolder() }
+  title.value = opened.title
   url.value = feed.value.url
-  folder.value = feed.value.folderId ?? UNFILED
+  folder.value = opened.folder
   error.value = null
 })
 
-function save(): void {
-  if (!feed.value) return
-  const result = library.updateFeed(feed.value.id, {
+function saveLocal(id: string): void {
+  const result = library.updateFeed(id, {
     title: title.value,
     url: url.value,
-    folderId: folder.value === UNFILED ? null : folder.value
+    folderId: folder.value && 'id' in folder.value ? folder.value.id : null
   })
   if (!result.ok) {
     error.value =
@@ -61,18 +75,65 @@ function save(): void {
   toast.success(t('dialogs.editFeed.updated'))
   open.value = false
 }
+
+/** Sends only what the reader changed, so a rename never moves a feed someone moved elsewhere. */
+async function saveSynced(id: string): Promise<void> {
+  const name = title.value.trim()
+  if (!name) {
+    error.value = { field: 'title', message: t('dialogs.editFeed.emptyName') }
+    return
+  }
+  const isRenamed = name !== opened.title
+  const isMoved = JSON.stringify(folder.value) !== JSON.stringify(opened.folder)
+  if (!isRenamed && !isMoved) {
+    open.value = false
+    return
+  }
+  const outcome = await save(() =>
+    change({ kind: 'edit', name }, [
+      {
+        kind: 'edit-feed',
+        feedId: id,
+        ...(isRenamed && { title: name }),
+        ...(isMoved && { folder: folder.value })
+      }
+    ])
+  )
+  if (outcome === 'saved') open.value = false
+  else if (outcome !== 'cancelled')
+    error.value = {
+      field: isMoved || isNameProblem(outcome) ? 'folder' : 'title',
+      message: problem(outcome)
+    }
+}
+
+async function onSubmit(): Promise<void> {
+  if (isSaving.value) return
+  error.value = null
+  if (!feed.value) {
+    error.value = { field: 'title', message: problem('not-found') } // went while this was open
+    return
+  }
+  const { id } = feed.value
+  if (!(await picker.value?.commit())) return
+  if (isLocal.value) saveLocal(id)
+  else await saveSynced(id)
+}
 </script>
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent class="sm:max-w-[460px]">
+    <DialogContent
+      class="sm:max-w-[460px]"
+      @close-auto-focus="(event) => emit('closeAutoFocus', event)"
+    >
       <DialogHeader>
         <DialogTitle class="text-[15px]">{{ t('dialogs.editFeed.title') }}</DialogTitle>
         <DialogDescription class="text-[13px]">{{
-          t('dialogs.editFeed.description')
+          isLocal ? t('dialogs.editFeed.description') : t('dialogs.editFeed.descriptionSynced')
         }}</DialogDescription>
       </DialogHeader>
-      <form class="grid gap-4" @submit.prevent="save">
+      <form class="grid gap-4" @submit.prevent="onSubmit">
         <div class="grid gap-2">
           <Label for="edit-title" class="text-[13px]">{{ t('dialogs.name') }}</Label>
           <Input
@@ -93,6 +154,8 @@ function save(): void {
             v-model="url"
             spellcheck="false"
             dir="ltr"
+            :readonly="!isLocal"
+            :class="isLocal ? '' : 'text-muted-foreground'"
             :aria-invalid="error?.field === 'url'"
             @input="error = null"
           />
@@ -102,23 +165,21 @@ function save(): void {
         </div>
         <div class="grid gap-2">
           <Label class="text-[13px]">{{ t('dialogs.folder.label') }}</Label>
-          <Select v-model="folder">
-            <SelectTrigger class="w-full" :aria-label="t('dialogs.folder.label')"
-              ><SelectValue
-            /></SelectTrigger>
-            <SelectContent>
-              <SelectItem :value="UNFILED">{{ t('shell.sidebar.unfiled') }}</SelectItem>
-              <SelectItem v-for="f in library.folders" :key="f.id" :value="f.id"
-                ><span dir="auto">{{ f.name }}</span></SelectItem
-              >
-            </SelectContent>
-          </Select>
+          <FolderPicker
+            ref="picker"
+            v-model="folder"
+            :error="error?.field === 'folder' ? error.message : ''"
+            :disabled="isSaving"
+            select-class="min-w-0 flex-1"
+          />
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" size="sm" @click="open = false">{{
             t('dialogs.cancel')
           }}</Button>
-          <Button type="submit" size="sm">{{ t('dialogs.editFeed.save') }}</Button>
+          <Button type="submit" size="sm" :disabled="isSaving">{{
+            t('dialogs.editFeed.save')
+          }}</Button>
         </DialogFooter>
       </form>
     </DialogContent>
