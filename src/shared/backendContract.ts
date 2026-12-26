@@ -476,14 +476,16 @@ export function runBackendContract(name: string, make: MakeBackend): void {
         expect((await b.get(rows[0].id))?.contentHtml).toBe('<p>x</p>')
       })
 
-      it('keeps only the newest 25 of a large backlog', async () => {
+      it('adds every item of a large backlog', async () => {
         const b = await make(contractFixture())
-        const many = Array.from({ length: 60 }, (_, i) =>
+        const many = Array.from({ length: 1000 }, (_, i) =>
           item(`g${i}`, new Date(Date.UTC(2026, 9, 1, i)).toISOString())
         )
-        expect(await b.importItems('f2', many)).toBe(25)
-        const rows = (await b.page(query({ source: { kind: 'feed', id: 'f2' }, limit: 200 }))).items
-        expect(rows).toHaveLength(27)
+        const unread = async (): Promise<number> =>
+          (await b.counts({ account: 'local', today: TODAY })).byFeed.f2 ?? 0
+        const before = await unread()
+        expect(await b.importItems('f2', many)).toBe(1000)
+        expect(await unread()).toBe(before + 1000)
       })
 
       it('ignores items for a feed that doesn’t exist', async () => {
@@ -508,6 +510,21 @@ export function runBackendContract(name: string, make: MakeBackend): void {
         url: `https://${feedId}.example/feed.xml`,
         feed: { siteUrl: 'https://x.example/', kind: 'article', items: [] },
         ...extra
+      })
+
+      // The validators say "I have this version", so the server may not send what was left out again.
+      it('leaves no article behind when it saves the validators of a busy feed', async () => {
+        const b = await make(contractFixture())
+        const many = Array.from({ length: 1000 }, (_, i) =>
+          item(`busy${i}`, new Date(Date.UTC(2026, 9, 1, i)).toISOString())
+        )
+        const check = good('f2', {
+          etag: '"v1"',
+          feed: { siteUrl: 'https://x.example/', kind: 'article', items: many }
+        })
+        expect((await b.applyFeedCheck(check)).added).toBe(1000)
+        expect((await b.refreshableFeeds()).find((f) => f.id === 'f2')?.etag).toBe('"v1"')
+        expect((await b.applyFeedCheck(check)).added).toBe(0)
       })
 
       it('lists the Local feeds that are not paused, and no sync account feed', async () => {

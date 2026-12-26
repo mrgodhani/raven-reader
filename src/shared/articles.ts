@@ -4,9 +4,6 @@ import { encodeError } from './errors'
 import type { Article, Feed, FeedCheckResult, ParsedItem } from './types'
 import { isSafeExternalUrl } from './url'
 
-/** How many articles one check may add per feed, so a long backlog can't swamp the store. */
-export const MAX_IMPORTED_PER_FEED = 25
-
 /** Short, stable hash so an item keeps the same article id across imports. */
 export function articleHash(input: string): string {
   let h = 0x811c9dc5
@@ -32,8 +29,10 @@ export function readingMinutes(html: string): number {
 }
 
 /**
- * The articles a feed check should add: items not already stored, newest first, at most
- * MAX_IMPORTED_PER_FEED. Unsafe links fall back to the feed's site or are dropped.
+ * The articles a feed check should add: every item not already stored, newest first. None may be
+ * held back for a later check: the check also saves the feed's validators, so the server may answer
+ * "not modified" until the rest have left the feed. Unsafe links fall back to the feed's site or are
+ * dropped.
  */
 export function newArticles(input: {
   feedId: string
@@ -50,7 +49,6 @@ export function newArticles(input: {
   )
   const added: Article[] = []
   for (const item of newestFirst) {
-    if (added.length >= MAX_IMPORTED_PER_FEED) break
     const id = articleId(feedId, item)
     if (seen.has(id)) continue
     seen.add(id)

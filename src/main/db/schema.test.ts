@@ -27,6 +27,21 @@ const names = (db: Db, type: string): string[] =>
     }[]
   ).map((r) => r.name)
 
+/** The migrations as Raven 2.4.3 shipped them: 0000 to 0005. */
+const released = (): string => {
+  const dir = mkdtempSync(join(tmpdir(), 'raven-mig-'))
+  dirs.push(dir)
+  mkdirSync(join(dir, 'meta'))
+  const journal = JSON.parse(readFileSync(join('drizzle', 'meta', '_journal.json'), 'utf8')) as {
+    entries: { tag: string }[]
+  }
+  journal.entries = journal.entries.slice(0, 6)
+  for (const { tag } of journal.entries)
+    cpSync(join('drizzle', `${tag}.sql`), join(dir, `${tag}.sql`))
+  writeFileSync(join(dir, 'meta', '_journal.json'), JSON.stringify(journal))
+  return dir
+}
+
 describe('openDb', () => {
   it('creates the file with the library tables, indexes and search table', () => {
     const db = track(openDb(tempFile()))
@@ -62,7 +77,7 @@ describe('openDb', () => {
     const second = track(openDb(file))
     expect(second.$client.prepare('select count(*) as n from folders').get()).toEqual({ n: 1 })
     expect(second.$client.prepare('select count(*) as n from __drizzle_migrations').get()).toEqual({
-      n: 7
+      n: 8
     })
   })
 
@@ -261,21 +276,6 @@ describe('sync tables (migration 0004)', () => {
 })
 
 describe('waiting feed and folder changes (migration 0006)', () => {
-  /** The migrations as Raven 2.4.3 shipped them: 0000 to 0005. */
-  const released = (): string => {
-    const dir = mkdtempSync(join(tmpdir(), 'raven-mig-'))
-    dirs.push(dir)
-    mkdirSync(join(dir, 'meta'))
-    const journal = JSON.parse(readFileSync(join('drizzle', 'meta', '_journal.json'), 'utf8')) as {
-      entries: { tag: string }[]
-    }
-    journal.entries = journal.entries.slice(0, 6)
-    for (const { tag } of journal.entries)
-      cpSync(join('drizzle', `${tag}.sql`), join(dir, `${tag}.sql`))
-    writeFileSync(join(dir, 'meta', '_journal.json'), JSON.stringify(journal))
-    return dir
-  }
-
   it('keeps one row per change for each account, in order, with no foreign keys', () => {
     const db = track(openDb(tempFile()))
     const c = db.$client
@@ -317,7 +317,8 @@ describe('waiting feed and folder changes (migration 0006)', () => {
     const adding = (extra: object) => (row: unknown) => ({ ...(row as object), ...extra })
     expect(rows(db)).toEqual({
       ...before,
-      feeds: before.feeds.map(adding({ hidden: 0 })),
+      // Migration 0007 forgets the validators.
+      feeds: before.feeds.map(adding({ hidden: 0, etag: null, last_modified: null })),
       sync_state: before.sync_state.map(
         adding({ list_json: null, refetch_json: null, check_json: null })
       )
@@ -329,5 +330,31 @@ describe('waiting feed and folder changes (migration 0006)', () => {
     expect(found.get('"cafe"')).toEqual({ n: 1 })
     expect(db.$client.pragma('foreign_key_check')).toEqual([])
     expect(db.$client.pragma('integrity_check', { simple: true })).toBe('ok')
+  })
+})
+
+describe('feeds checked by the versions that held articles back (migration 0007)', () => {
+  it('forgets every feed’s validators once, so the next check downloads the whole feed', () => {
+    const file = tempFile()
+    const old = openDb(file, { migrationsFolder: released() })
+    old.$client.exec(`
+      insert into feeds (id,title,url,site_url,color,kind,status,etag,last_modified,last_checked_at) values
+        ('e','Etag','https://e/x','https://e','#000','article','ok','"v1"',null,'2026-12-01T00:00:00.000Z'),
+        ('m','Modified','https://m/x','https://m','#000','article','ok',null,'Tue, 01 Dec 2026 00:00:00 GMT',null)`)
+    closeDb(old)
+
+    const read = (db: Db): unknown[] =>
+      db.$client
+        .prepare('select id, etag, last_modified, last_checked_at from feeds order by id')
+        .all()
+    const db = openDb(file)
+    expect(read(db)).toEqual([
+      { id: 'e', etag: null, last_modified: null, last_checked_at: '2026-12-01T00:00:00.000Z' },
+      { id: 'm', etag: null, last_modified: null, last_checked_at: null }
+    ])
+    // Validators saved after the upgrade are good, and stay.
+    db.$client.exec(`update feeds set etag = '"v2"' where id = 'e'`)
+    closeDb(db)
+    expect(read(track(openDb(file)))[0]).toMatchObject({ etag: '"v2"' })
   })
 })
