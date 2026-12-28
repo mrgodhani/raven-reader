@@ -19,6 +19,7 @@ function fakeAutoUpdater(
     allowPrerelease: true,
     forceDevUpdateConfig: false,
     logger: null as unknown,
+    requestHeaders: null as AutoUpdaterLike['requestHeaders'],
     checkForUpdates: vi.fn(async () => result),
     quitAndInstall: vi.fn()
   })
@@ -129,6 +130,24 @@ describe('createElectronUpdater', () => {
     const callback = vi.fn()
     updater.emit('login', { isProxy: true }, callback)
     expect(callback).toHaveBeenCalledWith()
+  })
+
+  it('never sends the per-install ID electron-updater makes', async () => {
+    const updater = fakeAutoUpdater()
+    createElectronUpdater(updater, { current: '2.0.0', dev: false })
+    // The library's own code for a check, so a release that renames the header fails here.
+    const { AppUpdater } = createRequire(import.meta.url)('electron-updater/out/AppUpdater')
+    const setRequestHeaders = vi.fn()
+    const client = { setRequestHeaders, getLatestVersion: async () => ({ version: '2.0.0' }) }
+    await AppUpdater.prototype.getUpdateInfoAndProvider.call({
+      app: { whenReady: async () => {} },
+      clientPromise: Promise.resolve(client),
+      stagingUserIdPromise: { value: Promise.resolve('unique-to-this-install') },
+      requestHeaders: updater.requestHeaders,
+      computeFinalHeaders: AppUpdater.prototype.computeFinalHeaders
+    })
+    expect(setRequestHeaders).toHaveBeenCalledOnce()
+    expect(JSON.stringify(setRequestHeaders.mock.calls)).not.toContain('unique-to-this-install')
   })
 
   it('names the Chromium partition electron-updater downloads through', () => {

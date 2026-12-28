@@ -1,55 +1,83 @@
 # Privacy policy
 
-Raven Reader is a feed reader that keeps your library on your computer. It has no account with its author, and nothing about you or your reading is sent to Raven Reader’s author. The app only connects to the internet to do what you ask: fetch the feeds and pages you subscribe to, talk to a sync server or AI provider you set up yourself, and (outside the Microsoft Store) check GitHub for a new version.
+Effective 28 December 2026. This policy is also at https://ravenreader.app/privacy.
 
-## What Raven Reader connects to, and why
+Raven Reader keeps your library on your computer. There is no Raven account, and we don’t receive your feeds, articles or reading history.
 
-Raven Reader connects to the places below, and only while you use the feature that needs them.
+The app connects to the internet to fetch your feeds, to use the services you set up, and to check for updates. AI features are off unless you turn them on.
 
-**The sites you subscribe to.** When you add a feed, and when it refreshes, Raven Reader requests the feed (and, to find a feed, the page address you pasted and a few likely feed addresses on that site) from that site’s server. If you press Full article, it requests that article’s page. Articles can show images, audio and video from the site that published them, and each feed’s small site icon is loaded from the site itself; those are loaded directly from the publisher’s servers or, for embedded videos, from YouTube’s privacy-enhanced player (youtube-nocookie.com) or Vimeo’s player. Like any website, these servers can see your internet address and that your computer asked for the file. Raven Reader sends its own name and version (“RavenReader/1.0”) with these requests, or a standard browser identifier for pages. It sends no account details to these sites.
+## Who we are
 
-**Sync servers you add yourself.** If you add a Feedbin, Miniflux or FreshRSS account, Raven Reader talks to that service (Feedbin’s own server, or the server address you typed). It signs in with the credentials you gave it, downloads your subscriptions, folders and articles, and sends back which articles you have read or starred. Raven Reader never contacts an account’s server except to sync that account. That service’s own privacy policy covers what it does with your data.
-
-**AI providers, only if you turn AI on.** AI features are off until you switch them on in Settings and save your own API key for Claude (Anthropic), Gemini (Google), OpenAI or OpenRouter. Nothing is sent to a provider until you ask for something:
-
-- Catch up sends the titles, feed names, dates and short excerpts of your newest unread articles.
-- Summarise sends the title, feed name and text of the article you chose.
-- Listen sends the text of the article you chose (up to 10,000 characters) to Gemini, to turn it into speech. The audio it gets back is kept on your computer so a replay sends nothing.
-- Choosing a model, or testing your key, sends your key to that provider to list its models or check it works.
-
-Your key is sent only to the provider you chose. That provider’s own terms and privacy policy apply to what you send it, and any charges are between you and the provider.
-
-**GitHub, for update checks (macOS and Linux downloads only).** The macOS and Linux versions ask GitHub for the latest Raven Reader release when they start and every 6 hours, unless you turn that off in Settings › About. Nothing about you or your library is sent, though GitHub, like any server, can see your internet address. The Microsoft Store version never checks GitHub: the Store keeps it up to date.
-
-**A proxy, if you set one.** If you choose a proxy in Settings › Proxy (manual, or your system’s), Raven Reader’s requests to feeds, pages and AI providers go through it, so whoever runs it can see them. Sync servers you added yourself are contacted directly, not through the proxy.
-
-Links you open (for example a story’s original page) open in your own web browser, which is then subject to that site’s and your browser’s privacy practices.
+Raven Reader is published by Meet Godhani, an individual developer in Ontario, Canada (“we”, “us”), who is responsible for this policy. The policy covers the Raven Reader app and this website, ravenreader.app. For any privacy question or request, write to [contact@ravenreader.app](mailto:contact@ravenreader.app).
 
 ## What stays on your computer
 
-- **Your library**: feeds, folders, articles, read and starred state, and any saved summaries and briefings, live in a database on your computer.
-- **Your settings**: stored in a file on your computer.
-- **Passwords and API keys**: encrypted with your operating system’s secure storage and never written as plain text. If a system cannot encrypt them (for example a Linux desktop without a keychain), Raven Reader refuses to save them rather than store them unprotected.
+- **Your library:** feeds, folders, articles, what you have read and starred, and any saved summaries and briefings.
+- **Your settings,** and audio made by Listen.
+- **Passwords and API keys,** encrypted with your operating system’s secure storage. If your system can’t encrypt them, Raven Reader won’t save them.
 
-## What Raven Reader doesn’t do
+The app has no analytics, advertising or tracking of its own, and it doesn’t send us crash reports.
 
-- It has no analytics, tracking, advertising or telemetry, and it doesn’t send crash reports anywhere. We looked for these and the app contains none.
-- It has no account, sign-in or registration with Raven Reader’s author.
-- It doesn’t sell or share your data, because it never receives it.
+## What the app connects to
 
-## Removing your data
+Every service below can see your IP address, as with any internet connection. Each handles information under its own privacy policy, and may do so outside Canada.
 
-The Microsoft Store version keeps your library, settings and encrypted keys in the app’s own storage, which Windows deletes when you uninstall it.
+| Connection       | When                                              | Your control                             |
+| ---------------- | ------------------------------------------------- | ---------------------------------------- |
+| Sites you follow | On your refresh schedule, and as you read         | Settings › Refresh, or remove the feed   |
+| Video players    | When you press play                               | Nothing loads from the player until then |
+| Sync services    | On your refresh schedule, and as you make changes | Off until you add an account             |
+| AI providers     | When you use an AI feature or set one up          | Off until you turn it on                 |
+| GitHub updates   | After launch and every 6 hours (macOS and Linux)  | Settings › About                         |
 
-The macOS and Linux versions keep them in a folder named “Raven Reader”, which uninstalling the app leaves in place. Delete that folder to remove them:
+- **Sites you follow.** The app requests feeds from their publishers. When you open an article, it can load images and media from the publisher or the hosts it uses, so they may be able to tell it was opened. Site icons and thumbnails load the same way. Feed requests identify the app as Raven Reader, and a publisher can infer that you follow its feed. Full article requests that article’s web page.
+- **Apple.** If you paste an Apple Podcasts link, the app asks Apple’s public directory for that show’s feed.
+- **YouTube and Vimeo.** Channels you follow, and their thumbnails, load from these services. Their video players load only when you press play. Raven Reader uses YouTube API Services to play YouTube videos, so [YouTube’s Terms of Service](https://www.youtube.com/t/terms) and [Google’s Privacy Policy](https://policies.google.com/privacy) apply when you watch one.
+- **Sync services you add.** If you connect Feedbin, Miniflux or FreshRSS, the app signs in with the details you gave it, downloads your subscriptions and articles, and sends back your changes, such as what you have read or starred.
+- **GitHub.** The macOS and Linux versions ask GitHub for new releases shortly after they start and every 6 hours. You can turn this off in Settings › About. In version 2.5.0 and earlier, the macOS and AppImage versions also send GitHub a random ID created on your computer. It isn’t linked to your name or library, we don’t receive it, and later versions don’t send it. The Microsoft Store version is updated by Microsoft and doesn’t check GitHub.
+- **A proxy, if you set one.** Whoever runs it can see the connections that pass through it. Sync services are contacted directly.
 
-- macOS: `~/Library/Application Support/Raven Reader`
-- Linux: `~/.config/Raven Reader`
+## AI features
 
-Anything you sent to a sync service or AI provider stays with them; remove it there.
+AI is off until you turn it on and add your own API key for Anthropic, Google, OpenAI or OpenRouter. Your key goes only to the provider it belongs to: when you save or test it, list models, or use a feature. Articles are sent only when you ask for one of these:
 
-## Contact
+- **Catch up** sends the titles, feed names, dates and short excerpts of up to 100 of your newest unread articles.
+- **Summarise** sends the title, feed name and text of the article you chose.
+- **Listen** sends the title and text of the article you chose, up to 10,000 characters, to Google Gemini.
 
-Questions or concerns about privacy: open an issue at https://github.com/mrgodhani/raven-reader/issues.
+Requests go straight to the provider and not through us. The provider’s terms apply, and some free plans may use what you send to improve their models.
 
-Last updated: 20 December 2026
+## This website
+
+This website has no analytics or advertising, and no forms or accounts. Cloudflare and Netlify deliver it, and process technical information such as your IP address, browser and the page requested to run and protect it. They may show us logs or traffic totals. Your browser also asks GitHub for the latest version number, and keeps small technical details, such as your scroll position, until you close the tab.
+
+## When you contact us
+
+If you email us, we receive your address and whatever you write. We use it only to reply and to keep a record of the request, and delete it when we no longer need it. Issues you open on GitHub are public, so please don’t put private information in them.
+
+## Sharing
+
+We don’t sell personal information. We share what we hold only with the providers that run this website and our email, or when the law requires it.
+
+## Deleting your data
+
+You can delete feeds, accounts and keys in the app. To remove everything:
+
+- **Windows:** uninstall the app. Windows deletes its data at the same time.
+- **macOS:** after uninstalling, delete `~/Library/Application Support/Raven Reader`.
+- **Linux (AppImage and .deb):** after uninstalling, delete `~/.config/Raven Reader`.
+- **Linux (snap):** run `snap remove --purge raven-reader`, which removes the app and its data.
+
+Anything already sent to a sync service or AI provider stays with them until you delete it there.
+
+## Your rights
+
+You can ask what personal information we hold about you, and ask us to correct or delete it. This will usually be only the messages you have sent us; we can’t see or retrieve anything in your library. If you aren’t satisfied with our answer, you can contact the [Office of the Privacy Commissioner of Canada](https://www.priv.gc.ca/) or the privacy regulator where you live.
+
+## Children
+
+Raven Reader isn’t directed at children under 13, and we don’t knowingly collect their personal information.
+
+## Changes
+
+If this policy changes, we will update this page and its effective date, and describe important changes in the app’s release notes.
