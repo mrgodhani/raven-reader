@@ -18,6 +18,7 @@ export interface AutoUpdaterLike {
   allowPrerelease: boolean
   forceDevUpdateConfig: boolean
   logger: unknown
+  requestHeaders: Record<string, string> | null
   checkForUpdates(): Promise<{
     isUpdateAvailable: boolean
     updateInfo: { version: string }
@@ -61,6 +62,9 @@ export function createElectronUpdater(
   if (!options.current.includes('-')) updater.allowPrerelease = false
   updater.forceDevUpdateConfig = options.dev
   updater.logger = logger
+  // electron-updater makes a random ID per install, for staged rollouts Raven doesn't use, and adds
+  // it to every check. These headers win over its own, so every install sends the same value.
+  updater.requestHeaders = { 'x-user-staging-id': 'none' }
 
   updater.on('login', (...args) => {
     const [authInfo, callback] = args as [Electron.AuthInfo, LoginCallback]
