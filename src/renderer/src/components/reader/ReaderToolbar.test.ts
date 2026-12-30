@@ -337,7 +337,14 @@ describe('ReaderToolbar Summarise button', () => {
       enabled: true,
       provider: 'anthropic',
       model: 'demo-model',
-      hasKey: { anthropic: true, gemini: false, openai: false, openrouter: false },
+      hasKey: {
+        anthropic: true,
+        gemini: false,
+        openai: false,
+        openrouter: false,
+        ollama: false,
+        'ollama-cloud': false
+      },
       keychain: 'ok'
     }
   }
@@ -350,7 +357,14 @@ describe('ReaderToolbar Summarise button', () => {
     aiReady()
     useAiStore().status = {
       ...useAiStore().status!,
-      hasKey: { anthropic: false, gemini: false, openai: false, openrouter: false }
+      hasKey: {
+        anthropic: false,
+        gemini: false,
+        openai: false,
+        openrouter: false,
+        ollama: false,
+        'ollama-cloud': false
+      }
     }
     expect(button(mountWith(longText())).exists()).toBe(false)
   })
@@ -437,7 +451,14 @@ describe('ReaderToolbar Listen button', () => {
       enabled: true,
       provider,
       model: 'demo-model',
-      hasKey: { anthropic: true, gemini: true, openai: false, openrouter: false },
+      hasKey: {
+        anthropic: true,
+        gemini: true,
+        openai: false,
+        openrouter: false,
+        ollama: false,
+        'ollama-cloud': false
+      },
       keychain: 'ok'
     }
   }

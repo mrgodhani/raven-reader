@@ -3,10 +3,15 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { inspect } from 'node:util'
 import { describe, expect, it, vi } from 'vitest'
-import { AI_PROVIDERS, defaultAiPrefs, type AiPrefs, type AiProvider } from '../../shared/ai/types'
+import {
+  defaultAiPrefs,
+  type AiPrefs,
+  type AiProvider,
+  type HostedProvider
+} from '../../shared/ai/types'
 import { SPEECH_FACTS } from '../../shared/ai/narration'
 import { wavSeconds } from '../../shared/ai/wav'
-import { PROVIDER_INFO } from '../../shared/ai/providers'
+import { HOSTED_PROVIDERS, PROVIDER_INFO } from '../../shared/ai/providers'
 import type { SecretResult } from '../../shared/types'
 import { adapters } from './adapters'
 import type { HttpRequest, ProviderAdapter, SseEvent } from './adapters/types'
@@ -95,6 +100,16 @@ const on = (provider: AiProvider | null, models: AiPrefs['models'] = {}): AiPref
   models
 })
 
+const unreachable: Fake = {
+  ...fakeTransport({}),
+  transport: {
+    getJson: () => Promise.reject(new Error('asked this computer')),
+    stream: () => {
+      throw new Error('asked this computer')
+    }
+  }
+}
+
 /** `prefs` is fixed, or a getter the test changes (main's mirror getter in the app). */
 function service(
   fake: Fake,
@@ -103,12 +118,15 @@ function service(
   extra: {
     keychainUsable?: () => boolean
     now?: () => number
-    adapters?: Record<AiProvider, ProviderAdapter>
+    adapters?: Record<HostedProvider, ProviderAdapter>
+    /** Ollama on this computer. A test that gives none must never reach it. */
+    local?: Fake
   } = {}
 ) {
   return createAiService({
     adapters: extra.adapters ?? adapters,
     transport: fake.transport,
+    local: (extra.local ?? unreachable).transport,
     secrets,
     prefs: typeof prefs === 'function' ? prefs : () => prefs,
     keychainUsable: extra.keychainUsable ?? (() => true),
@@ -130,15 +148,16 @@ const everything = (value: unknown): string =>
     (value as Error)?.stack
   ].join('\n')
 
-const modelsJson: Record<AiProvider, unknown> = {
+const modelsJson: Record<HostedProvider, unknown> = {
   anthropic: JSON.parse(fixtures('anthropic', 'models-page2.json')),
   gemini: JSON.parse(fixtures('gemini', 'models-page2.json')),
   openai: JSON.parse(fixtures('openai', 'models.json')),
-  openrouter: JSON.parse(fixtures('openrouter', 'models.json'))
+  openrouter: JSON.parse(fixtures('openrouter', 'models.json')),
+  'ollama-cloud': JSON.parse(fixtures('ollama', 'tags-cloud.json'))
 }
 
 describe('saveKey', () => {
-  it.each(AI_PROVIDERS)(
+  it.each(HOSTED_PROVIDERS)(
     '%s: checks the key with the provider, then saves it as ai.<provider> and returns the models',
     async (provider) => {
       const fake = fakeTransport({ json: () => ({ status: 200, json: modelsJson[provider] }) })
@@ -296,7 +315,14 @@ describe('status and removeKey', () => {
       enabled: true,
       provider: 'gemini',
       model: 'g-1',
-      hasKey: { anthropic: false, gemini: true, openai: false, openrouter: false },
+      hasKey: {
+        anthropic: false,
+        gemini: true,
+        openai: false,
+        openrouter: false,
+        ollama: false,
+        'ollama-cloud': false
+      },
       keychain: 'ok'
     })
     await svc.removeKey('gemini')
@@ -375,7 +401,9 @@ describe('generate', () => {
     const secrets = memorySecrets({ 'ai.openai': KEY })
     const code = async (prefs: AiPrefs, s = secrets): Promise<string> => {
       const svc = service(fake, prefs, s)
-      const early = await svc.prepare(req().target).catch((e: AiFailure) => e.error.code)
+      const early = await svc
+        .prepare(req().target, req().signal)
+        .catch((e: AiFailure) => e.error.code)
       try {
         await collect(svc.generate(req()))
       } catch (e) {
@@ -1018,5 +1046,259 @@ describe('synthesize', () => {
       expect(text).not.toContain(SENTINEL_KEY)
       expect(text).not.toContain('SENTINEL-ARTICLE-TEXT')
     })
+  })
+})
+
+describe('Ollama on this computer', () => {
+  const AT = 'http://127.0.0.1:11434'
+  const local = (model: string | null = 'qwen3:4b'): AiPrefs => ({
+    ...on('ollama', model ? { ollama: model } : {}),
+    ollamaAddress: AT
+  })
+  const target = { provider: 'ollama' as const, model: 'qwen3:4b', address: AT }
+  const signal = new AbortController().signal
+  const say = (content: string): SseEvent => ({
+    data: JSON.stringify({ message: { content }, done: false })
+  })
+  const done = (reason = 'stop'): SseEvent => ({
+    data: JSON.stringify({ message: { content: '' }, done: true, done_reason: reason })
+  })
+  const replies = (over: Record<string, JsonOut> = {}) =>
+    fakeTransport({
+      json: (req) => {
+        const path = new URL(req.url).pathname
+        const usual: Record<string, unknown> = {
+          '/api/version': { version: '0.40.26' },
+          '/api/tags': { models: [{ name: 'qwen3:4b', capabilities: ['completion'] }] },
+          '/api/show': {
+            capabilities: ['completion', 'thinking'],
+            model_info: { 'general.architecture': 'q', 'q.context_length': 8192 }
+          }
+        }
+        return over[path] ?? { status: 200, json: usual[path] }
+      },
+      stream: async function* () {
+        yield say('OK')
+        yield done()
+      }
+    })
+  /** No key, no keychain, and a hosted transport that must stay silent. */
+  function rig(fake: Fake, prefs: AiPrefs | (() => AiPrefs) = local()) {
+    const hosted = fakeTransport({})
+    const svc = service(hosted, prefs, memorySecrets(), {
+      local: fake,
+      keychainUsable: () => false
+    })
+    return { svc, hosted }
+  }
+  const http = (status: number, error = 'x'): Error => new TransportHttpError(status, { error })
+  const paths = (fake: Fake): string[] => fake.requests.map((r) => new URL(r.url).pathname)
+  const ask = { system: 's', input: 'i', maxOutputTokens: 9, contextTokens: 8192 }
+
+  it('connects, prepares, writes and tests with no key and no keychain', async () => {
+    const fake = replies()
+    const { svc, hosted } = rig(fake)
+    expect(await svc.listModels('ollama')).toEqual({
+      ok: true,
+      models: [{ id: 'qwen3:4b', name: 'qwen3:4b' }]
+    })
+    expect(await svc.prepare(target, signal)).toEqual({ window: 8192, thinking: true })
+    expect(await collect(svc.generate({ target, signal, ...ask }))).toEqual([
+      { type: 'text', text: 'OK' },
+      { type: 'end' }
+    ])
+    expect((await svc.test()).ok).toBe(true)
+    expect(paths(fake)).toEqual([
+      '/api/version',
+      '/api/tags',
+      '/api/show',
+      '/api/chat',
+      '/api/show',
+      '/api/chat'
+    ])
+    for (const r of fake.requests) expect(new URL(r.url).origin).toBe(AT)
+    // The test asks for the window the features will, so the model isn't loaded twice.
+    const bodies = fake.requests.filter((r) => r.url.endsWith('/chat')).map((r) => r.body as string)
+    for (const body of bodies) {
+      expect(JSON.parse(body)).toMatchObject({
+        model: 'qwen3:4b:local',
+        truncate: false,
+        shift: false,
+        options: { num_ctx: 8192 }
+      })
+    }
+    expect(hosted.requests).toHaveLength(0)
+  })
+
+  it('takes no key, and never says it has one', async () => {
+    const secrets = memorySecrets({ 'ai.ollama': KEY })
+    const svc = service(fakeTransport({}), local(), secrets, { local: replies() })
+    expect(await svc.saveKey('ollama', KEY)).toEqual({ ok: false, error: { code: 'check-failed' } })
+    await svc.removeKey('ollama')
+    expect((await svc.status()).hasKey.ollama).toBe(false)
+  })
+
+  const gone = new TransportFailure({ code: 'network' })
+  const cut = new TransportFailure({ code: 'network' }, true)
+  const slow = new TransportFailure({ code: 'timeout' })
+  it.each<[string, Record<string, JsonOut>, string]>([
+    ['nothing there', { '/api/version': gone }, 'ollama-unreachable'],
+    ['something silent', { '/api/version': slow }, 'ollama-unreachable'],
+    ['a page that isn’t JSON', { '/api/version': cut }, 'ollama-not-found'],
+    ['a redirect', { '/api/version': http(302) }, 'ollama-not-found'],
+    ['another server', { '/api/version': { status: 200, json: {} } }, 'ollama-not-found'],
+    [
+      'an old one',
+      { '/api/version': { status: 200, json: { version: '0.9.1' } } },
+      'ollama-outdated'
+    ],
+    ['a failing list', { '/api/tags': http(500) }, 'ollama-failed'],
+    ['a list that isn’t one', { '/api/tags': { status: 200, json: 'x' } }, 'ollama-failed']
+  ])('Connect finds %s', async (_name, over, code) => {
+    expect(await rig(replies(over)).svc.listModels('ollama')).toEqual({
+      ok: false,
+      error: { code }
+    })
+  })
+
+  it.each<[string, JsonOut, string]>([
+    ['not running', gone, 'ollama-unreachable'],
+    ['a removed model', http(404), 'ai-model-unavailable'],
+    [
+      'a model that runs elsewhere',
+      { status: 200, json: { remote_host: 'x' } },
+      'ollama-cloud-model'
+    ]
+  ])('refuses a job before it starts: %s', async (_name, reply, code) => {
+    const { svc } = rig(replies({ '/api/show': reply }))
+    await expect(svc.prepare(target, signal)).rejects.toMatchObject({ error: { code } })
+  })
+
+  it('refuses a cloud model by its name, asking nothing', async () => {
+    const fake = replies()
+    const cloud = { ...target, model: 'gpt-oss:20b-cloud' }
+    await expect(rig(fake).svc.prepare(cloud, signal)).rejects.toMatchObject({
+      error: { code: 'ollama-cloud-model' }
+    })
+    expect(fake.requests).toHaveLength(0)
+  })
+
+  async function* throwing(error: Error): AsyncGenerator<SseEvent> {
+    yield* []
+    throw error
+  }
+  it.each<[string, () => AsyncIterable<SseEvent>, string]>([
+    ['refused', () => throwing(gone), 'ollama-unreachable'],
+    ['slow to load', () => throwing(slow), 'ollama-timeout'],
+    [
+      'slow midway',
+      () => throwing(new TransportFailure({ code: 'timeout' }, true)),
+      'ollama-timeout'
+    ],
+    ['too big', () => throwing(new TransportFailure({ code: 'too-large' }, true)), 'ollama-failed'],
+    ['cut off', () => throwing(cut), 'ollama-failed'],
+    ['out of memory', () => throwing(http(500)), 'ollama-failed'],
+    ['busy', () => throwing(http(503)), 'ai-overloaded'],
+    ['too long', () => throwing(http(400, 'exceed_context_size_error')), 'ai-too-long']
+  ])('a chat that is %s', async (_name, stream, code) => {
+    const { svc } = rig(fakeTransport({ stream }))
+    const steps = await collect(svc.generate({ target, signal, ...ask }))
+    expect(steps).toEqual([{ type: 'error', error: { code } }])
+  })
+
+  it('takes a stream that just closes for a failure, not an answer', async () => {
+    const { svc } = rig(
+      fakeTransport({
+        stream: async function* () {
+          yield say('Half')
+        }
+      })
+    )
+    expect(await collect(svc.generate({ target, signal, ...ask }))).toEqual([
+      { type: 'text', text: 'Half' },
+      { type: 'error', error: { code: 'ollama-failed' } }
+    ])
+  })
+
+  it('asks nothing while AI is off, or with no model', async () => {
+    const fake = replies()
+    const off = rig(fake, { ...local(), enabled: false }).svc
+    expect(await off.listModels('ollama')).toEqual({ ok: false, error: { code: 'ai-off' } })
+    await expect(off.prepare(target, signal)).rejects.toMatchObject({ error: { code: 'ai-off' } })
+    expect(await rig(fake, local(null)).svc.test()).toEqual({
+      ok: false,
+      error: { code: 'ai-model-unavailable' }
+    })
+    expect(fake.requests).toHaveLength(0)
+  })
+
+  it('stops a test when the address it asked is no longer the one saved', async () => {
+    const fake = fakeTransport({
+      json: () => ({ status: 200, json: {} }),
+      stream: async function* (_req, s) {
+        yield* []
+        await new Promise((resolve) => s.addEventListener('abort', resolve, { once: true }))
+      }
+    })
+    let prefs = local()
+    const { svc } = rig(fake, () => prefs)
+    const run = svc.test()
+    await vi.waitFor(() => expect(fake.signals).toHaveLength(1))
+    svc.setPrefs(prefs)
+    expect(fake.signals[0].aborted).toBe(false)
+    prefs = { ...prefs, ollamaAddress: 'http://127.0.0.1:8080' }
+    svc.setPrefs(prefs)
+    expect(fake.signals[0].aborted).toBe(true)
+    expect((await run).ok).toBe(false)
+  })
+})
+
+describe('Ollama Cloud', () => {
+  const target = { provider: 'ollama-cloud' as const, model: 'hy4' }
+  const secrets = () => memorySecrets({ 'ai.ollama-cloud': KEY })
+
+  it('refuses a wrong key though the model list is public', async () => {
+    const fake = fakeTransport({
+      json: (req) =>
+        req.url.endsWith('/balance')
+          ? new TransportHttpError(401, { error: 'invalid credentials' })
+          : { status: 200, json: modelsJson['ollama-cloud'] }
+    })
+    const kept = memorySecrets()
+    expect(await service(fake, on('ollama-cloud'), kept).saveKey('ollama-cloud', KEY)).toEqual({
+      ok: false,
+      error: { code: 'ai-auth' }
+    })
+    expect(kept.map.size).toBe(0)
+  })
+
+  it('accepts a key whose plan has no balance to show', async () => {
+    const fake = fakeTransport({
+      json: (req) =>
+        req.url.endsWith('/balance')
+          ? new TransportHttpError(403, null)
+          : { status: 200, json: modelsJson['ollama-cloud'] }
+    })
+    const kept = memorySecrets()
+    const result = await service(fake, on('ollama-cloud'), kept).saveKey('ollama-cloud', KEY)
+    expect(result.ok).toBe(true)
+    expect(kept.map.get('ai.ollama-cloud')).toBe(KEY)
+  })
+
+  it('is hosted: no limits to fit, and a cut stream is a network failure', async () => {
+    const fake = fakeTransport({
+      stream: async function* () {
+        yield { data: '{"message":{"content":"Half"},"done":false}' }
+      }
+    })
+    const svc = service(fake, on('ollama-cloud', { 'ollama-cloud': 'hy4' }), secrets())
+    const signal = new AbortController().signal
+    expect(await svc.prepare(target, signal)).toBeNull()
+    const req = { target, signal, system: 's', input: 'i', maxOutputTokens: 9 }
+    expect(await collect(svc.generate(req))).toEqual([
+      { type: 'text', text: 'Half' },
+      { type: 'error', error: { code: 'network' } }
+    ])
+    expect(JSON.parse(fake.requests[0].body as string).options).toEqual({ num_predict: 9 })
   })
 })

@@ -117,7 +117,9 @@ describe('parseRefreshParam', () => {
 })
 
 describe('parseAiParam', () => {
-  it('reads the five states and nothing else', () => {
+  it('reads its states and nothing else', () => {
+    expect(parseAiParam('?ai=ollama-down')).toBe('ollama-down')
+    expect(parseAiParam('?ai=ollama-bogus')).toBeNull()
     expect(parseAiParam('?ai=saved')).toBe('saved')
     expect(parseAiParam('?ai=keychain')).toBe('keychain')
     expect(parseAiParam('?ai=bogus')).toBeNull()

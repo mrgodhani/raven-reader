@@ -61,9 +61,17 @@ function renderItem(n: number, item: DigestSource): string {
 
 export function buildDigestInput(
   items: readonly DigestSource[],
-  options: { total: number; budget?: number; limit?: number }
+  options: {
+    total: number
+    /** The most the input may come to, as `sizeOf` counts it. */
+    budget?: number
+    /** Characters unless given. */
+    sizeOf?: (text: string) => number
+    limit?: number
+  }
 ): { input: string; table: DigestItem[] } {
   const { total, budget = DIGEST_BUDGET, limit = MAX_DIGEST_ITEMS } = options
+  const sizeOf = options.sizeOf ?? ((text: string) => text.length)
   const rendered: string[] = []
   const table: DigestItem[] = []
   const headerFor = (sent: number): string =>
@@ -72,7 +80,7 @@ export function buildDigestInput(
   for (const item of items) {
     if (table.length >= limit) break
     const text = renderItem(table.length + 1, item)
-    const size = text.length + (rendered.length > 0 ? 2 : 0)
+    const size = sizeOf(text) + (rendered.length > 0 ? 2 : 0)
     if (table.length > 0 && headerFor(table.length + 1).length + used + size > budget) break
     rendered.push(text)
     used += size

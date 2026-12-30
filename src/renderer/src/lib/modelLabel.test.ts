@@ -5,7 +5,9 @@ const lists: ModelLists = {
   anthropic: { models: [] },
   gemini: { models: [{ id: 'g-1', name: 'g-1' }] },
   openai: { models: [{ id: 'gpt-test', name: 'GPT Test' }] },
-  openrouter: { models: [] }
+  openrouter: { models: [] },
+  ollama: { models: [] },
+  'ollama-cloud': { models: [] }
 }
 
 describe('modelLabel', () => {

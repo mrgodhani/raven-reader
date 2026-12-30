@@ -232,6 +232,7 @@ function wire(source: SummarySource): {
   const transport = fakeTransport(pieces)
   const aiService = createAiService({
     adapters,
+    local: null as never,
     transport,
     secrets,
     prefs: () => prefs,

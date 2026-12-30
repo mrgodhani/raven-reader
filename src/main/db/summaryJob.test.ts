@@ -39,7 +39,7 @@ function rig() {
   }
   const jobs = createAiJobs({
     target: () => ({ provider: 'openai', model: 'gpt-fake' }),
-    prepare: async () => undefined,
+    prepare: async () => null,
     generate,
     emit: (e) => events.push(e)
   })

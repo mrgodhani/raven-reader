@@ -51,11 +51,11 @@ export function parseCatchUpSource(search: string): SourceView | null {
   return match ? { kind: match[1] as 'folder' | 'feed', id: match[2] } : null
 }
 
-/** The error `?catchuperror=` names: an `ai-*` code, `check-failed` or `save-failed`; else `ai-overloaded`. */
+/** The error `?catchuperror=` names: an `ai-*` or `ollama-*` code, `check-failed` or `save-failed`; else `ai-overloaded`. */
 export function parseCatchUpErrorParam(search: string): Exclude<ErrorCode, 'http'> {
   const value = new URLSearchParams(search).get('catchuperror')
   if (!isErrorCode(value) || value === 'http') return 'ai-overloaded'
-  return value.startsWith('ai-') || value === 'check-failed' || value === 'save-failed'
+  return /^(ai|ollama)-/.test(value) || value === 'check-failed' || value === 'save-failed'
     ? value
     : 'ai-overloaded'
 }
@@ -85,7 +85,14 @@ export function previewCatchUpBridge(options: {
       enabled: true,
       provider: 'anthropic',
       model: options.model,
-      hasKey: { anthropic: true, gemini: false, openai: false, openrouter: false },
+      hasKey: {
+        anthropic: true,
+        gemini: false,
+        openai: false,
+        openrouter: false,
+        ollama: false,
+        'ollama-cloud': false
+      },
       keychain: 'ok'
     }),
     setPrefs: async () => undefined,

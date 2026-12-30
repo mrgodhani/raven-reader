@@ -17,7 +17,14 @@ function fakeBridge(initial: Partial<AiStatus> = {}) {
     enabled: false,
     provider: null,
     model: null,
-    hasKey: { anthropic: false, gemini: false, openai: false, openrouter: false },
+    hasKey: {
+      anthropic: false,
+      gemini: false,
+      openai: false,
+      openrouter: false,
+      ollama: false,
+      'ollama-cloud': false
+    },
     keychain: 'ok',
     ...initial
   }
@@ -80,6 +87,7 @@ describe('ai store: loading and pushing preferences', () => {
       provider: 'openai',
       models: { openai: 'gpt-5-mini' },
       outputLanguage: 'interface',
+      ollamaAddress: 'http://127.0.0.1:11434',
       narration: { voice: {}, speed: 1 }
     })
   })
@@ -101,6 +109,7 @@ describe('ai store: loading and pushing preferences', () => {
       provider: 'gemini',
       models: { gemini: 'g-1' },
       outputLanguage: 'article',
+      ollamaAddress: 'http://127.0.0.1:11434',
       narration: { voice: {}, speed: 1 }
     })
   })
@@ -278,7 +287,16 @@ describe('ai store: keys', () => {
   it('saves a key, adopts the models the check listed, and refreshes the status', async () => {
     const { store, bridge, setStatus } = await setup()
     bridge.saveKey.mockResolvedValue({ ok: true, models: [model('gemini-3-flash')] })
-    setStatus({ hasKey: { anthropic: false, gemini: true, openai: false, openrouter: false } })
+    setStatus({
+      hasKey: {
+        anthropic: false,
+        gemini: true,
+        openai: false,
+        openrouter: false,
+        ollama: false,
+        'ollama-cloud': false
+      }
+    })
     const result = await store.saveKey('gemini', 'AIza-key-12345')
     expect(result).toEqual({ ok: true })
     expect(bridge.saveKey).toHaveBeenCalledWith('gemini', 'AIza-key-12345')
@@ -312,7 +330,16 @@ describe('ai store: keys', () => {
     const { store, bridge, setStatus } = await setup()
     bridge.listModels.mockResolvedValue({ ok: true, models: [model('a')] })
     await store.loadModels('openai')
-    setStatus({ hasKey: { anthropic: false, gemini: false, openai: false, openrouter: false } })
+    setStatus({
+      hasKey: {
+        anthropic: false,
+        gemini: false,
+        openai: false,
+        openrouter: false,
+        ollama: false,
+        'ollama-cloud': false
+      }
+    })
     await store.removeKey('openai')
     expect(bridge.removeKey).toHaveBeenCalledWith('openai')
     expect(store.lists.openai.phase).toBe('idle')
@@ -352,7 +379,16 @@ describe('ai store: test connection', () => {
 
 describe('ai store: ready', () => {
   const on = { enabled: true, provider: 'openai', models: { openai: 'gpt-5-mini' } }
-  const keyed = { hasKey: { anthropic: false, gemini: false, openai: true, openrouter: false } }
+  const keyed = {
+    hasKey: {
+      anthropic: false,
+      gemini: false,
+      openai: true,
+      openrouter: false,
+      ollama: false,
+      'ollama-cloud': false
+    }
+  }
 
   it('needs the switch on, a key for the active provider, and a chosen model', async () => {
     expect((await setup(keyed, on)).store.ready).toBe(true)
@@ -523,7 +559,14 @@ describe('ai store: with no bridge at all (dev:web)', () => {
       enabled: false,
       provider: null,
       model: null,
-      hasKey: { anthropic: false, gemini: false, openai: false, openrouter: false },
+      hasKey: {
+        anthropic: false,
+        gemini: false,
+        openai: false,
+        openrouter: false,
+        ollama: false,
+        'ollama-cloud': false
+      },
       keychain: 'unavailable'
     })
     expect(store.ready).toBe(false)
@@ -579,5 +622,105 @@ describe('ai store: plain data to the real bridge', () => {
       { kind: 'summary', args: { articleId: 'a' } },
       { account: 'local', source: { kind: 'all' } }
     ])
+  })
+})
+
+describe('Ollama on this computer', () => {
+  const at = 'http://127.0.0.1:11434'
+  const saved = { enabled: true, provider: 'ollama', models: { ollama: 'm:1b' } }
+  /** listModels answers when the test says so, once per call. */
+  function held(bridge: Bridge) {
+    const answers: ((r: Awaited<ReturnType<Bridge['listModels']>>) => void)[] = []
+    vi.mocked(bridge.listModels).mockImplementation(
+      () => new Promise((resolve) => answers.push(resolve))
+    )
+    return answers
+  }
+
+  it('is ready after a restart with no key, no keychain and no request', async () => {
+    const { store, bridge } = await setup({ keychain: 'unavailable' }, saved)
+    expect(store.local).toBe(true)
+    expect(store.ready).toBe(true)
+    expect(bridge.listModels).not.toHaveBeenCalled()
+  })
+
+  it('is not ready with no model, or one the list no longer has', async () => {
+    const { store, bridge } = await setup({}, { ...saved, models: {} })
+    expect(store.ready).toBe(false)
+    vi.mocked(bridge.listModels).mockResolvedValue({
+      ok: true,
+      models: [model('a'), model('b')]
+    })
+    await store.connectOllama(at)
+    expect(store.model).toBeNull()
+    store.chooseModel('a')
+    expect(store.ready).toBe(true)
+    store.chooseModel('gone')
+    expect(store.modelGone).toBe(true)
+    expect(store.ready).toBe(false)
+  })
+
+  it('selects the only model', async () => {
+    const { store, bridge } = await setup({}, { ...saved, models: {} })
+    vi.mocked(bridge.listModels).mockResolvedValue({ ok: true, models: [model('only')] })
+    await store.connectOllama(at)
+    expect(store.model).toBe('only')
+  })
+
+  it('gives main the address before it asks for the models', async () => {
+    const { store, bridge, settings } = await setup({}, saved)
+    vi.mocked(bridge.setPrefs).mockClear()
+    expect(await store.connectOllama('localhost:8080')).toBe(true)
+    expect(settings.state.ai.ollamaAddress).toBe('http://localhost:8080')
+    expect(vi.mocked(bridge.setPrefs).mock.calls[0][0]).toMatchObject({
+      ollamaAddress: 'http://localhost:8080'
+    })
+    expect(vi.mocked(bridge.setPrefs).mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(bridge.listModels).mock.invocationCallOrder[0]
+    )
+  })
+
+  it('refuses an address elsewhere: nothing is saved or sent', async () => {
+    const { store, bridge, settings } = await setup({}, saved)
+    expect(await store.connectOllama('http://192.168.1.5:11434')).toBe(false)
+    expect(settings.state.ai.ollamaAddress).toBe(at)
+    expect(bridge.listModels).not.toHaveBeenCalled()
+  })
+
+  it('ignores a late list from the last address', async () => {
+    const { store, bridge } = await setup({}, saved)
+    const answers = held(bridge)
+    const first = store.connectOllama(at)
+    await vi.waitFor(() => expect(answers).toHaveLength(1))
+    const second = store.connectOllama('127.0.0.1:8080')
+    await vi.waitFor(() => expect(answers).toHaveLength(2))
+    answers[1]({ ok: true, models: [model('new')] })
+    await second
+    answers[0]({ ok: true, models: [model('old')] })
+    await first
+    expect(store.lists.ollama.models.map((m) => m.id)).toEqual(['new'])
+  })
+
+  it('counts a move of the Ollama in use as an interruption, and forgets what it knew', async () => {
+    const { store, bridge, settings } = await setup({}, saved)
+    vi.mocked(bridge.listModels).mockResolvedValue({ ok: true, models: [model('m:1b')] })
+    await store.connectOllama(at)
+    const before = store.interrupted
+    settings.state.ai.ollamaAddress = 'http://127.0.0.1:8080'
+    expect(store.interrupted).toBe(before + 1)
+    expect(store.lists.ollama.phase).toBe('idle')
+    store.chooseProvider('openai')
+    const elsewhere = store.interrupted
+    settings.state.ai.ollamaAddress = at
+    expect(store.interrupted).toBe(elsewhere)
+  })
+
+  it('shows a failure when main can’t be given the address', async () => {
+    const { store, bridge } = await setup({}, saved)
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    vi.mocked(bridge.setPrefs).mockRejectedValue(new Error('gone'))
+    await store.connectOllama('127.0.0.1:8080')
+    expect(store.lists.ollama).toMatchObject({ phase: 'failed', error: { code: 'check-failed' } })
+    expect(bridge.listModels).not.toHaveBeenCalled()
   })
 })

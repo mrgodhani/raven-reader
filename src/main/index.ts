@@ -57,6 +57,7 @@ import { createSummaryKind } from './ai/summaryKind'
 import { aiPrefsListener, createAiHandlers } from './ai/ipc'
 import { createAiJobs } from './ai/jobs'
 import { keychainUsable } from './ai/keychain'
+import { createLocalTransport } from './ai/localTransport'
 import { createAiService } from './ai/service'
 import { aiTarget } from './ai/target'
 import { createNarration, narrationPrefsListener } from './ai/narrationWiring'
@@ -630,11 +631,12 @@ app.whenReady().then(async () => {
       keychainUsable: keychainIsUsable
     })
   )
-  // AI: bring your own key. Calls go from here, never from the renderer, and nothing is sent until
+  // AI: the reader's own key, or Ollama on this computer. Calls go from here, never from the renderer, and nothing is sent until
   // the reader acts. The service reads the preferences from the mirror; the renderer reports changes.
   const aiService = createAiService({
     adapters,
     transport: createTransport(),
+    local: createLocalTransport(),
     secrets,
     prefs: () => mirror.get('ai'),
     keychainUsable: keychainIsUsable

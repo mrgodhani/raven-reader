@@ -120,8 +120,14 @@
     "ai-overloaded": "El proveïdor està ocupat ara mateix. Torna-ho a provar d’aquí a un moment.",
     "ai-too-long": "Això és més llarg del que el model pot llegir.",
     "ai-refused": "El proveïdor ha declinat respondre això.",
-    "ai-model-unavailable": "Aquest model no està disponible amb la teva clau.",
+    "ai-model-unavailable": "Aquest model no està disponible.",
     "ai-empty": "El model ha acabat sense escriure res. Un model que raona molt pot necessitar un pressupost més gran.",
+    "ollama-unreachable": "Raven no pot connectar amb Ollama. Comprova que estigui en marxa.",
+    "ollama-not-found": "El servidor d’aquesta adreça no és Ollama.",
+    "ollama-outdated": "Raven necessita Ollama 0.30 o posterior. Actualitza Ollama i torna-ho a provar.",
+    "ollama-cloud-model": "Aquest model s’executa als servidors d’Ollama, no en aquest ordinador. Tria’n un altre o fes servir Ollama Cloud.",
+    "ollama-failed": "Ollama no ha pogut acabar. Potser el model necessita més memòria de la que aquest ordinador té lliure.",
+    "ollama-timeout": "Ollama ha trigat massa a respondre. Un model més petit pot ser més ràpid.",
     "keychain-unavailable": "El clauer del sistema no està disponible, així que Raven no pot desar la clau de manera segura.",
     "sync-auth": "El servei no ha acceptat les dades d’inici de sessió.",
     "sync-rate-limit": "El servei ha demanat a Raven que vagi més a poc a poc. Raven ho tornarà a provar més tard.",
@@ -567,12 +573,12 @@
     },
     "ai": {
       "title": "IA",
-      "description": "Resums i repassos escrits per un model que triïs, amb la teva pròpia clau.",
-      "notice": "Les sol·licituds d’IA segueixen els paràmetres del proxy.",
+      "description": "Resums i repassos escrits per un model que triïs: amb la teva pròpia clau o en aquest ordinador.",
+      "notice": "Les sol·licituds d’IA segueixen els paràmetres del proxy, excepte les que van a l’Ollama d’aquest ordinador.",
       "enable": {
         "label": "Fes servir les funcions d’IA",
         "sent": "Raven envia els títols i el text dels articles que resumeixes o repasses.",
-        "where": "Van directament al proveïdor que triïs, amb la teva clau i segons les condicions d’aquest proveïdor. Res no passa per Raven.",
+        "where": "Van directament al proveïdor que triïs, amb la teva clau i segons les condicions d’aquest proveïdor, o a l’Ollama d’aquest ordinador. Res no passa per Raven.",
         "when": "No s’envia res fins que prems Resumeix o Posa’m al dia, o proves la connexió.",
         "caveat": "Els nivells gratuïts d’alguns proveïdors poden fer servir el que envies per millorar els seus models. Consulta les condicions del teu proveïdor."
       },
@@ -582,7 +588,9 @@
           "anthropic": "Models Claude d’Anthropic",
           "gemini": "Models Gemini de Google",
           "openai": "Models GPT d’OpenAI",
-          "openrouter": "Models de molts laboratoris amb una sola clau"
+          "openrouter": "Models de molts laboratoris amb una sola clau",
+          "ollama": "Models que s’executen en aquest ordinador",
+          "ollama-cloud": "Models allotjats per Ollama"
         },
         "keySaved": "Clau desada"
       },
@@ -600,6 +608,15 @@
         "removeBody": "La clau s’elimina del clauer d’aquest ordinador. Continua funcionant a {provider} fins que la revoquis allà.",
         "removeConfirm": "Elimina la clau"
       },
+      "server": {
+        "title": "Servidor",
+        "label": "Adreça d’Ollama",
+        "connect": "Connecta",
+        "connecting": "S’està connectant…",
+        "connected": "Connectat",
+        "get": "Aconsegueix Ollama",
+        "invalid": "Introdueix una adreça d’aquest ordinador, com ara {address}."
+      },
       "model": {
         "title": "Model",
         "placeholder": "Tria un model",
@@ -610,19 +627,22 @@
         "suggested": "Suggerit",
         "context": "{tokens} de context",
         "gone": "{model} ja no està disponible",
-        "refresh": "Actualitza la llista"
+        "refresh": "Actualitza la llista",
+        "emptyLocal": "Ollama no té cap model que Raven pugui fer servir. Instal·la’n un a Ollama i després actualitza la llista.",
+        "emptyCloudOnly": "Ollama no té cap model que Raven pugui fer servir. Instal·la’n un a Ollama i després actualitza la llista. Per als models al núvol d’Ollama, tria Ollama Cloud més amunt."
       },
       "test": {
         "button": "Prova la connexió",
         "testing": "S’està provant…",
-        "ok": "{model} ha respost en {time}"
+        "ok": "{model} ha respost en {time}",
+        "firstRun": "La primera execució pot trigar uns minuts mentre Ollama carrega el model."
       },
       "language": {
         "title": "Llengua de l’escriptura d’IA",
         "interface": "La llengua de la interfície ({language})",
         "article": "La llengua de cada article"
       },
-      "desktopOnly": "La IA necessita l’aplicació d’escriptori, perquè les claus es guarden al clauer del sistema.",
+      "desktopOnly": "La IA necessita l’aplicació d’escriptori.",
       "narration": {
         "title": "Escolta",
         "description": "Escolta envia el text de l’article a {provider} i fa servir la vostra clau.",

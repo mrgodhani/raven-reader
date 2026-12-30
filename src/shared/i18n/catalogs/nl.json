@@ -113,8 +113,14 @@
     "ai-overloaded": "De aanbieder is nu druk bezet. Probeer het zo meteen opnieuw.",
     "ai-too-long": "Dit is langer dan het model kan lezen.",
     "ai-refused": "De aanbieder wilde hier niet op antwoorden.",
-    "ai-model-unavailable": "Dit model is niet beschikbaar met je sleutel.",
+    "ai-model-unavailable": "Dit model is niet beschikbaar.",
     "ai-empty": "Het model is klaar zonder iets te schrijven. Een model dat uitgebreid redeneert, heeft misschien een groter budget nodig.",
+    "ollama-unreachable": "Raven kan Ollama niet bereiken. Controleer of het draait.",
+    "ollama-not-found": "De server op dit adres is niet Ollama.",
+    "ollama-outdated": "Raven heeft Ollama 0.30 of nieuwer nodig. Werk Ollama bij en probeer het opnieuw.",
+    "ollama-cloud-model": "Dit model draait op de servers van Ollama, niet op deze computer. Kies een ander model of gebruik Ollama Cloud.",
+    "ollama-failed": "Ollama kon het niet afmaken. Misschien heeft het model meer geheugen nodig dan deze computer vrij heeft.",
+    "ollama-timeout": "Ollama deed er te lang over om te antwoorden. Een kleiner model is misschien sneller.",
     "keychain-unavailable": "De sleutelhanger van je systeem is niet beschikbaar, dus Raven kan de sleutel niet veilig opslaan.",
     "sync-auth": "De dienst heeft de inloggegevens niet geaccepteerd.",
     "sync-rate-limit": "De dienst vroeg Raven om te vertragen. Raven probeert het later opnieuw.",
@@ -536,12 +542,12 @@
     },
     "ai": {
       "title": "AI",
-      "description": "Samenvattingen en updates, geschreven door een model naar keuze, met je eigen sleutel.",
-      "notice": "AI-verzoeken volgen je proxy-instellingen.",
+      "description": "Samenvattingen en updates, geschreven door een model naar keuze: met je eigen sleutel of op deze computer.",
+      "notice": "AI-verzoeken volgen je proxy-instellingen, behalve die naar Ollama op deze computer.",
       "enable": {
         "label": "AI-functies gebruiken",
         "sent": "Raven stuurt de titels en teksten mee van de artikelen die je samenvat of waarvan je een update wilt.",
-        "where": "Ze gaan rechtstreeks naar de aanbieder die je kiest, met je sleutel en onder de voorwaarden van die aanbieder. Er loopt niets via Raven.",
+        "where": "Ze gaan rechtstreeks naar de aanbieder die je kiest, met je sleutel en onder de voorwaarden van die aanbieder, of naar Ollama op deze computer. Er loopt niets via Raven.",
         "when": "Er wordt niets verstuurd totdat je op Samenvatten of Bijpraten drukt, of de verbinding test.",
         "caveat": "Bij sommige aanbieders mogen gratis abonnementen gebruiken wat je verstuurt om hun modellen te verbeteren. Lees de voorwaarden van je aanbieder."
       },
@@ -551,7 +557,9 @@
           "anthropic": "Claude-modellen van Anthropic",
           "gemini": "Gemini-modellen van Google",
           "openai": "GPT-modellen van OpenAI",
-          "openrouter": "Modellen van veel labs met één sleutel"
+          "openrouter": "Modellen van veel labs met één sleutel",
+          "ollama": "Modellen die op deze computer draaien",
+          "ollama-cloud": "Door Ollama gehoste modellen"
         },
         "keySaved": "Sleutel opgeslagen"
       },
@@ -569,6 +577,15 @@
         "removeBody": "De sleutel wordt verwijderd uit de sleutelhanger op deze computer. Hij blijft werken bij {provider} totdat je hem daar intrekt.",
         "removeConfirm": "Sleutel verwijderen"
       },
+      "server": {
+        "title": "Server",
+        "label": "Ollama-adres",
+        "connect": "Verbinden",
+        "connecting": "Verbinding maken…",
+        "connected": "Verbonden",
+        "get": "Ollama downloaden",
+        "invalid": "Voer een adres op deze computer in, zoals {address}."
+      },
       "model": {
         "title": "Model",
         "placeholder": "Kies een model",
@@ -579,19 +596,22 @@
         "suggested": "Voorgesteld",
         "context": "{tokens} context",
         "gone": "{model} is niet meer beschikbaar",
-        "refresh": "Lijst vernieuwen"
+        "refresh": "Lijst vernieuwen",
+        "emptyLocal": "Ollama heeft geen modellen die Raven kan gebruiken. Installeer er een in Ollama en vernieuw dan de lijst.",
+        "emptyCloudOnly": "Ollama heeft geen modellen die Raven kan gebruiken. Installeer er een in Ollama en vernieuw dan de lijst. Kies hierboven Ollama Cloud voor de cloudmodellen van Ollama."
       },
       "test": {
         "button": "Verbinding testen",
         "testing": "Testen…",
-        "ok": "{model} antwoordde in {time}"
+        "ok": "{model} antwoordde in {time}",
+        "firstRun": "De eerste keer kan een paar minuten duren terwijl Ollama het model laadt."
       },
       "language": {
         "title": "Taal van AI-teksten",
         "interface": "De taal van je interface ({language})",
         "article": "De eigen taal van elk artikel"
       },
-      "desktopOnly": "AI heeft de desktop-app nodig, omdat sleutels in de sleutelhanger van je systeem worden bewaard.",
+      "desktopOnly": "AI heeft de desktop-app nodig.",
       "narration": {
         "title": "Luisteren",
         "description": "Luisteren stuurt de tekst van het artikel naar {provider} en gebruikt je sleutel.",

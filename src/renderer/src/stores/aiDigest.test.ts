@@ -86,7 +86,14 @@ async function setup(opts: { outputLanguage?: 'interface' | 'article'; language?
       enabled: true,
       provider: null,
       model: null,
-      hasKey: { anthropic: false, gemini: false, openai: false, openrouter: false },
+      hasKey: {
+        anthropic: false,
+        gemini: false,
+        openai: false,
+        openrouter: false,
+        ollama: false,
+        'ollama-cloud': false
+      },
       keychain: 'ok' as const
     })),
     setPrefs: vi.fn<Bridge['setPrefs']>(async () => undefined),

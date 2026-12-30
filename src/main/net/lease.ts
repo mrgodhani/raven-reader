@@ -6,7 +6,13 @@
 import { isIP, type LookupFunction } from 'node:net'
 import { Agent, type Dispatcher } from 'undici'
 import { proxyRouter } from '../proxy/router'
-import { RAVEN_PRIVATE, guardedLookup, isPrivateAddress } from './address'
+import {
+  RAVEN_PRIVATE,
+  guardedLookup,
+  isLoopbackAddress,
+  isPrivateAddress,
+  loopbackLookup
+} from './address'
 import { classifyFailure, type NetCode } from './classify'
 
 export interface LeaseScope {
@@ -16,6 +22,11 @@ export interface LeaseScope {
    * with the address's hostname before the brackets are stripped.
    */
   privateHost: string | null
+  /**
+   * This computer only (AI's Ollama client): always direct, never to the router, and refused
+   * unless the address, literal or resolved, is loopback.
+   */
+  loopbackOnly?: boolean
   /** Direct connect timeout in ms, or none (fetchText today). */
   connectMs?: number
 }
@@ -54,10 +65,16 @@ export interface Lease {
 const directAgents = new Map<string, Agent>()
 
 function directAgent(scope: LeaseScope): Agent {
-  const key = JSON.stringify([scope.privateHost, scope.connectMs ?? null])
+  const key = JSON.stringify([
+    scope.privateHost,
+    scope.connectMs ?? null,
+    scope.loopbackOnly ?? false
+  ])
   let agent = directAgents.get(key)
   if (!agent) {
-    const lookup = guardedLookup(scope.privateHost) as unknown as LookupFunction
+    const lookup = (scope.loopbackOnly
+      ? loopbackLookup()
+      : guardedLookup(scope.privateHost)) as unknown as LookupFunction
     agent = new Agent({
       connect: scope.connectMs === undefined ? { lookup } : { lookup, timeout: scope.connectMs }
     })
@@ -113,6 +130,11 @@ export function openLease(url: URL, scope: LeaseScope, timing: LeaseTiming = {})
   }
 
   async function choose(): Promise<LeaseRoute> {
+    if (scope.loopbackOnly) {
+      const bare = url.hostname.replace(/^\[|\]$/g, '')
+      if (isIP(bare) !== 0 && !isLoopbackAddress(bare)) throw refusedPrivate()
+      return { dispatcher: timing.dispatcher ?? directAgent(scope), proxied: false }
+    }
     if (isUnscopedPrivateLiteral(url, scope.privateHost)) throw refusedPrivate()
     if (timing.dispatcher) return { dispatcher: timing.dispatcher, proxied: false }
     if (scope.privateHost !== null && url.hostname === scope.privateHost) {

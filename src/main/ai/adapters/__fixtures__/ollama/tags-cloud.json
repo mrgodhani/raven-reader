@@ -1,0 +1,68 @@
+{
+  "models": [
+    {
+      "name": "kimi-k2.7-code",
+      "model": "kimi-k2.7-code",
+      "modified_at": "2026-06-12T00:00:00Z",
+      "size": 595148192736,
+      "digest": "1a7e88d8c572",
+      "details": {
+        "parent_model": "",
+        "format": "",
+        "family": "",
+        "families": null,
+        "parameter_size": "",
+        "quantization_level": ""
+      },
+      "capabilities": ["vision", "thinking", "completion", "tools"]
+    },
+    {
+      "name": "hy4",
+      "model": "hy4",
+      "modified_at": "2026-11-19T15:00:00-08:00",
+      "size": 1548929595126,
+      "digest": "1de429535565",
+      "details": {
+        "parent_model": "",
+        "format": "",
+        "family": "",
+        "families": null,
+        "parameter_size": "",
+        "quantization_level": ""
+      },
+      "capabilities": ["thinking", "completion", "tools", "vision"]
+    },
+    {
+      "name": "mistral-large-4",
+      "model": "mistral-large-4",
+      "modified_at": "2026-10-06T06:00:00-07:00",
+      "size": 0,
+      "digest": "52309cacf736",
+      "details": {
+        "parent_model": "",
+        "format": "",
+        "family": "",
+        "families": null,
+        "parameter_size": "",
+        "quantization_level": ""
+      },
+      "capabilities": ["completion", "thinking", "tools", "vision"]
+    },
+    {
+      "name": "minimax-m3",
+      "model": "minimax-m3",
+      "modified_at": "2026-06-01T00:00:00Z",
+      "size": 0,
+      "digest": "9ce5291d9c0e",
+      "details": {
+        "parent_model": "",
+        "format": "",
+        "family": "",
+        "families": null,
+        "parameter_size": "",
+        "quantization_level": ""
+      },
+      "capabilities": ["completion", "tools", "thinking", "vision"]
+    }
+  ]
+}

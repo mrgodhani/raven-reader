@@ -115,6 +115,23 @@ describe('openLease: choosing the connection', () => {
     }
   })
 
+  it('keeps a loopback-only client on this computer, past any router', async () => {
+    const router = directRouter()
+    const origin = await track(startOrigin('here'))
+    const scope = (host: string) => ({ privateHost: host, loopbackOnly: true })
+    const here = `http://localhost:${origin.port}/`
+    const lease = openLease(new URL(here), scope('localhost'))
+    const away = openLease(new URL('http://192.168.1.5:11434/'), scope('192.168.1.5'))
+    try {
+      expect(await get(lease, here)).toBe('here')
+      expect(await codeOf(away, () => away.route())).toBe('private-network')
+      expect(router.choose).not.toHaveBeenCalled()
+    } finally {
+      lease.release()
+      away.release()
+    }
+  })
+
   it('refuses an unscoped name that resolves to a private address', async () => {
     directRouter()
     const origin = await track(startOrigin())

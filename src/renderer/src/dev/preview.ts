@@ -15,6 +15,8 @@
 // &ai=off|nokey|saved|testerror|keychain opens Settings > AI in one state, on a fake in-memory bridge
 // (no key is stored and nothing is sent): AI off, on with no key, a key saved with models listed,
 // a failed connection test, and an unusable system keychain. Add &view=settings&section=ai.
+// &ai=ollama|ollama-new|ollama-down|ollama-empty|ollama-cloudonly does the same for Ollama on this
+// computer: connected, not connected yet, not running, with no models, and with only cloud models.
 // &catchup=loading|streaming|done|stopped|error|truncated|uncited|stale|nothing opens the Catch-up
 // briefing for the open source in that state, on a fake in-memory bridge (nothing is stored or sent).
 // &source=all|today|favourites|folder:<id>|feed:<id> picks the source first (unknown values are
@@ -209,18 +211,24 @@ export function parseRefreshParam(
   }
 }
 
-export type AiPreview = 'off' | 'nokey' | 'saved' | 'testerror' | 'keychain'
+const AI_STATES = [
+  'off',
+  'nokey',
+  'saved',
+  'testerror',
+  'keychain',
+  'ollama',
+  'ollama-new',
+  'ollama-down',
+  'ollama-empty',
+  'ollama-cloudonly'
+] as const
+export type AiPreview = (typeof AI_STATES)[number]
 
 /** The AI state a `?ai=` value asks for, or null. */
 export function parseAiParam(search: string): AiPreview | null {
   const value = new URLSearchParams(search).get('ai')
-  return value === 'off' ||
-    value === 'nokey' ||
-    value === 'saved' ||
-    value === 'testerror' ||
-    value === 'keychain'
-    ? value
-    : null
+  return AI_STATES.find((s) => s === value) ?? null
 }
 
 export type SummaryPreview =
@@ -254,14 +262,20 @@ export function parseSummaryParam(search: string): SummaryPreview | null {
   return SUMMARY_STATES.find((s) => s === value) ?? null
 }
 
+const isAiCode = (code: ErrorCode): boolean => /^(ai|ollama)-/.test(code)
 const SUMMARY_ERRORS = ['check-failed', 'save-failed', 'timeout', 'network']
 
-/** The error `?summaryerror=` names (an `ai-*` code or one of a few others); else `ai-overloaded`. */
+/** The error `?summaryerror=` names (an `ai-*` or `ollama-*` code or one of a few others); else `ai-overloaded`. */
 export function parseSummaryErrorParam(search: string): Exclude<ErrorCode, 'http'> {
   const value = new URLSearchParams(search).get('summaryerror')
   if (!isErrorCode(value) || value === 'http') return 'ai-overloaded'
-  return value.startsWith('ai-') || SUMMARY_ERRORS.includes(value) ? value : 'ai-overloaded'
+  return isAiCode(value) || SUMMARY_ERRORS.includes(value) ? value : 'ai-overloaded'
 }
+
+const DEMO_OLLAMA_MODELS: AiModel[] = ['llama3.2:3b', 'qwen3:4b', 'gemma3:latest'].map((id) => ({
+  id,
+  name: id
+}))
 
 const DEMO_MODELS: AiModel[] = [
   { id: 'claude-sonnet-demo', name: 'Claude Sonnet (demo)', contextTokens: 200000 },
@@ -307,7 +321,7 @@ export function parseNarrateParam(search: string): NarratePreview | null {
 export function parseNarrateErrorParam(search: string): Exclude<ErrorCode, 'http'> {
   const value = new URLSearchParams(search).get('narrateerror')
   if (!isErrorCode(value) || value === 'http') return 'ai-rate-limit'
-  return value.startsWith('ai-') || ['check-failed', 'timeout', 'network'].includes(value)
+  return isAiCode(value) || ['check-failed', 'timeout', 'network'].includes(value)
     ? value
     : 'ai-rate-limit'
 }
@@ -332,6 +346,8 @@ export function previewAiBridge(
         gemini: false,
         openai: false,
         openrouter: false,
+        ollama: false,
+        'ollama-cloud': false,
         [provider]: hasKey
       },
       keychain: state === 'keychain' ? 'unavailable' : 'ok'
@@ -344,7 +360,12 @@ export function previewAiBridge(
     removeKey: async () => {
       hasKey = false
     },
-    listModels: async () => ({ ok: true, models }),
+    listModels: async () => {
+      if (state === 'ollama-down') return { ok: false, error: { code: 'ollama-unreachable' } }
+      if (state === 'ollama-empty') return { ok: true, models: [] }
+      if (state === 'ollama-cloudonly') return { ok: true, models: [], cloudOnly: true }
+      return { ok: true, models }
+    },
     test: async () =>
       state === 'testerror' ? { ok: false, error: { code: 'ai-quota' } } : { ok: true, ms: 1400 },
     start: async () => ({ ok: true, jobId: 'preview' }),
@@ -559,7 +580,16 @@ export async function applyPreviewParams(pinia: Pinia, search: string): Promise<
     }
   }
   const aiState = parseAiParam(search)
-  if (aiState) {
+  if (aiState?.startsWith('ollama')) {
+    settings.state.ai.enabled = true
+    settings.state.ai.provider = 'ollama'
+    delete settings.state.ai.models.ollama
+    if (aiState === 'ollama') settings.state.ai.models.ollama = DEMO_OLLAMA_MODELS[0].id
+    setBridge({ ai: previewAiBridge(aiState, 'ollama', DEMO_OLLAMA_MODELS) })
+    const ai = useAiStore(pinia)
+    await ai.init()
+    if (aiState !== 'ollama-new') await ai.connectOllama(ai.ollamaAddress)
+  } else if (aiState) {
     settings.state.ai.enabled = aiState !== 'off'
     settings.state.ai.provider = 'anthropic'
     if (aiState === 'saved' || aiState === 'testerror') {

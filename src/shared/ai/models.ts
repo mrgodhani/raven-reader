@@ -12,7 +12,8 @@ const flash: Family = (id) =>
 const mini: Family = (id) =>
   /(^|[-._/])mini($|[-._])/i.test(id) && !/audio|realtime|search|tts|transcribe|image/i.test(id)
 
-const FAMILY: Record<Exclude<AiProvider, 'openrouter'>, Family> = {
+/** A provider with no row has no family Raven knows, so nothing is suggested. */
+const FAMILY: Partial<Record<AiProvider, Family>> = {
   anthropic: haiku,
   gemini: flash,
   openai: mini
@@ -26,7 +27,7 @@ const VENDOR: Record<string, Family> = {
 }
 
 function familyFor(provider: AiProvider, id: string): boolean {
-  if (provider !== 'openrouter') return FAMILY[provider](id)
+  if (provider !== 'openrouter') return FAMILY[provider]?.(id) ?? false
   const slash = id.indexOf('/')
   if (slash === -1) return false
   const family = VENDOR[id.slice(0, slash).toLowerCase()]

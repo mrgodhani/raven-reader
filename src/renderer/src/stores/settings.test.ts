@@ -323,6 +323,7 @@ describe('settings store: AI preferences', () => {
       provider: null,
       models: {},
       outputLanguage: 'interface',
+      ollamaAddress: 'http://127.0.0.1:11434',
       narration: { voice: {}, speed: 1 }
     })
   })
@@ -346,6 +347,7 @@ describe('settings store: AI preferences', () => {
       provider: null,
       models: { openai: 'gpt-x' },
       outputLanguage: 'interface',
+      ollamaAddress: 'http://127.0.0.1:11434',
       narration: { voice: {}, speed: 1 }
     })
   })

@@ -21,6 +21,7 @@ const valid: Record<MirroredKey, unknown> = {
     provider: 'openai',
     models: { openai: 'm' },
     outputLanguage: 'article',
+    ollamaAddress: 'http://127.0.0.1:11434',
     narration: { voice: { gemini: 'Puck' }, speed: 1.5 }
   }
 }
@@ -84,6 +85,7 @@ describe('literal defaults', () => {
       provider: null,
       models: {},
       outputLanguage: 'interface',
+      ollamaAddress: 'http://127.0.0.1:11434',
       narration: { voice: {}, speed: 1 }
     })
   })
@@ -132,6 +134,7 @@ describe('ai repair', () => {
         provider: 'nope',
         models: { openai: 'gpt-x', evil: 'x' },
         outputLanguage: 'article',
+        ollamaAddress: 'http://127.0.0.1:11434',
         narration: { voice: {}, speed: 1 }
       })
     ).toEqual({
@@ -139,12 +142,14 @@ describe('ai repair', () => {
       provider: null,
       models: { openai: 'gpt-x' },
       outputLanguage: 'article',
+      ollamaAddress: 'http://127.0.0.1:11434',
       narration: { voice: {}, speed: 1 }
     })
   })
   it('round-trips narration through JSON, as the settings file and the bridge carry it', () => {
     const prefs = {
       ...ai.defaults(),
+      ollamaAddress: 'http://127.0.0.1:11434',
       narration: { voice: { gemini: 'Fenrir' }, speed: 1.25 }
     }
     const wire = JSON.parse(JSON.stringify(prefs))
@@ -154,6 +159,7 @@ describe('ai repair', () => {
   it('repairs narration on its own when the rest is fine', () => {
     const parsed = ai.parse({
       ...ai.defaults(),
+      ollamaAddress: 'http://127.0.0.1:11434',
       narration: { voice: { gemini: 'Nobody' }, speed: 9 }
     })
     expect(parsed.narration).toEqual({ voice: {}, speed: 1 })
@@ -175,6 +181,7 @@ describe('ai repair', () => {
       provider: 'gemini',
       models: { gemini: 'g' },
       outputLanguage: 'interface',
+      ollamaAddress: 'http://127.0.0.1:11434',
       narration: { voice: {}, speed: 1 }
     })
     expect('extra' in parsed).toBe(false)

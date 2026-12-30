@@ -64,7 +64,7 @@ function setup() {
   const s = steerable()
   const jobs = createAiJobs({
     target: () => TARGET,
-    prepare: async () => undefined,
+    prepare: async () => null,
     generate: (() => none()) as never,
     emit: (e) => events.push(e),
     now: () => Date.now()
@@ -108,7 +108,7 @@ describe('starting jobs', () => {
   it('refuses when the kind’s own validator or target throws', () => {
     const jobs = createAiJobs({
       target: () => TARGET,
-      prepare: async () => undefined,
+      prepare: async () => null,
       generate: (() => none()) as never,
       emit: () => undefined
     })
@@ -178,7 +178,7 @@ describe('concurrency', () => {
     const events: AiJobEvent[] = []
     const jobs = createAiJobs({
       target: () => TARGET,
-      prepare: async () => undefined,
+      prepare: async () => null,
       generate: (() => none()) as never,
       emit: (e) => events.push(e)
     })
@@ -235,7 +235,7 @@ describe('coalescing', () => {
     const s = steerable()
     const jobs = createAiJobs({
       target: () => TARGET,
-      prepare: async () => undefined,
+      prepare: async () => null,
       generate: (() => none()) as never,
       emit: (e) => e.type === 'delta' && times.push(Date.now())
     })
@@ -366,7 +366,7 @@ describe('failure', () => {
     let calls = 0
     const jobs = createAiJobs({
       target: () => TARGET,
-      prepare: async () => undefined,
+      prepare: async () => null,
       generate: (() => none()) as never,
       emit: () => {
         calls += 1
@@ -565,7 +565,10 @@ describe('the target', () => {
     const s = steerable()
     const jobs = createAiJobs({
       target: () => current,
-      prepare: async (target) => void prepared.push(target),
+      prepare: async (target) => {
+        prepared.push(target)
+        return null
+      },
       generate: (req) => {
         sent.push(req.target)
         return none()
@@ -607,5 +610,38 @@ describe('the target', () => {
 
   it('missing refuses the start as ai-no-key', () => {
     expect(rig(null).start('a')).toEqual({ ok: false, error: { code: 'ai-no-key' } })
+  })
+})
+
+describe('models on this computer', () => {
+  const LOCAL: AiTarget = { provider: 'ollama', model: 'm', address: 'http://127.0.0.1:11434' }
+
+  it('run one at a time, and don’t hold up a hosted provider', async () => {
+    let target = LOCAL
+    const s = steerable()
+    const jobs = createAiJobs({
+      target: () => target,
+      prepare: async () => null,
+      generate: (() => none()) as never,
+      emit: () => undefined
+    })
+    jobs.register('fake', s.kind)
+    const start = (id: string): ReturnType<typeof jobs.start> =>
+      jobs.start({ kind: 'fake', args: { id } })
+    const running = (): string[] => [...s.runs.keys()]
+    start('local-1')
+    start('local-2')
+    await tick()
+    expect(running()).toEqual(['local-1'])
+    target = TARGET
+    start('hosted')
+    await tick()
+    expect(running()).toEqual(['local-1', 'hosted'])
+    s.runs.get('hosted')!.end()
+    await tick()
+    expect(running()).not.toContain('local-2')
+    s.runs.get('local-1')!.fail(new AiFailure({ code: 'ollama-failed' }))
+    await tick()
+    expect(running()).toContain('local-2')
   })
 })

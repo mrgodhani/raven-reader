@@ -1,0 +1,9 @@
+{"model":"llama3.2:1b:local","created_at":"2026-12-30T02:55:45.754860251Z","message":{"role":"assistant","content":"Hello"},"done":false}
+{"model":"llama3.2:1b:local","created_at":"2026-12-30T02:55:45.837461274Z","message":{"role":"assistant","content":","},"done":false}
+{"model":"llama3.2:1b:local","created_at":"2026-12-30T02:55:45.899562491Z","message":{"role":"assistant","content":" it"},"done":false}
+{"model":"llama3.2:1b:local","created_at":"2026-12-30T02:55:46.686722067Z","message":{"role":"assistant","content":"'s"},"done":false}
+{"model":"llama3.2:1b:local","created_at":"2026-12-30T02:55:46.855475976Z","message":{"role":"assistant","content":" nice"},"done":false}
+{"model":"llama3.2:1b:local","created_at":"2026-12-30T02:55:46.937270709Z","message":{"role":"assistant","content":" to"},"done":false}
+{"model":"llama3.2:1b:local","created_at":"2026-12-30T02:55:46.993324587Z","message":{"role":"assistant","content":" meet"},"done":false}
+{"model":"llama3.2:1b:local","created_at":"2026-12-30T02:55:47.062188856Z","message":{"role":"assistant","content":"."},"done":false}
+{"model":"llama3.2:1b:local","created_at":"2026-12-30T02:55:47.150243979Z","message":{"role":"assistant","content":""},"done":true,"done_reason":"stop","total_duration":1491246940,"load_duration":1969647,"prompt_eval_count":34,"prompt_eval_cached_count":33,"prompt_eval_duration":92606000,"eval_count":9,"eval_duration":1394424000}

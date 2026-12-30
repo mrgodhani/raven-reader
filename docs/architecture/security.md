@@ -28,3 +28,5 @@ Moved out of `CLAUDE.md`, which keeps the rules most tasks need. Sections named 
 - It ignores `NODE_OPTIONS` and `NODE_EXTRA_CA_CERTS`, so a corporate root certificate can't be added through that variable.
 - `--inspect` doesn't attach to it. Chromium's `--remote-debugging-port` still works for the renderer.
 - `npm run test:db` is unaffected: it runs under the unpackaged Electron in `node_modules`, whose fuses are not flipped.
+
+**Plain http.** AI requests to hosted providers are https only, to a fixed list of hosts. The one exception is Ollama on this computer (`src/main/ai/localTransport.ts`): plain http, always direct, to loopback addresses and four fixed paths only. It carries no key. The hosted transport can't reach this computer, and this one can't leave it (`ai.md`, **Ollama**).

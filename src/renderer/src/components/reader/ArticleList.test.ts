@@ -217,7 +217,14 @@ describe('ArticleList Catch up button', () => {
         enabled: true,
         provider: 'openai',
         model: 'gpt-x',
-        hasKey: { anthropic: false, gemini: false, openai: true, openrouter: false },
+        hasKey: {
+          anthropic: false,
+          gemini: false,
+          openai: true,
+          openrouter: false,
+          ollama: false,
+          'ollama-cloud': false
+        },
         keychain: 'ok',
         ...status
       })),
@@ -242,7 +249,14 @@ describe('ArticleList Catch up button', () => {
 
   it('is absent when AI is on but not ready (no key)', async () => {
     await turnAiOn({
-      hasKey: { anthropic: false, gemini: false, openai: false, openrouter: false }
+      hasKey: {
+        anthropic: false,
+        gemini: false,
+        openai: false,
+        openrouter: false,
+        ollama: false,
+        'ollama-cloud': false
+      }
     })
     const w = mountList()
     await flushPromises()

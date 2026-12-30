@@ -103,7 +103,14 @@ export const WEB = {
       enabled: false,
       provider: null,
       model: null,
-      hasKey: { anthropic: false, gemini: false, openai: false, openrouter: false },
+      hasKey: {
+        anthropic: false,
+        gemini: false,
+        openai: false,
+        openrouter: false,
+        ollama: false,
+        'ollama-cloud': false
+      },
       keychain: 'unavailable'
     }),
     setPrefs: async () => undefined,

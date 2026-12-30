@@ -245,7 +245,13 @@ describe('SummaryBlock', () => {
   })
 
   describe('errors', () => {
-    const settingsCodes: ErrorCode[] = ['ai-no-key', 'ai-auth', 'ai-quota', 'ai-model-unavailable']
+    const settingsCodes: ErrorCode[] = [
+      'ai-no-key',
+      'ai-auth',
+      'ai-quota',
+      'ai-model-unavailable',
+      'ollama-outdated'
+    ]
     const retryCodes: ErrorCode[] = [
       'ai-overloaded',
       'ai-rate-limit',
@@ -276,6 +282,21 @@ describe('SummaryBlock', () => {
       await buttons[0].trigger('click')
       expect(again).toHaveBeenCalledWith(article)
     })
+
+    it.each(['ollama-unreachable', 'ollama-failed', 'ollama-timeout'] as const)(
+      '%s offers Try again first, then Open AI settings',
+      async (code) => {
+        const { store, ui } = setup({ error: code as never })
+        const again = vi.spyOn(store, 'again').mockImplementation(() => undefined)
+        const open = vi.spyOn(ui, 'openSettings')
+        const buttons = mountBlock().get('[role="alert"]').findAll('button')
+        expect(buttons.map((b) => b.text())).toEqual(['Try again', 'Open AI settings'])
+        await buttons[0].trigger('click')
+        expect(again).toHaveBeenCalledWith(article)
+        await buttons[1].trigger('click')
+        expect(open).toHaveBeenCalledWith('ai')
+      }
+    )
 
     it('shows partial text before the error and keeps Copy', () => {
       const { store } = setup({ error: 'ai-overloaded' })

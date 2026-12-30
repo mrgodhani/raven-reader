@@ -13,6 +13,12 @@ export function isPrivateAddress(ip: string): boolean {
   return isPrivateHost(ip)
 }
 
+/** Whether a resolved or literal IP address is this computer's own loopback. */
+export function isLoopbackAddress(ip: string): boolean {
+  const bare = ip.replace(/^\[|\]$/g, '')
+  return bare === '::1' || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(bare)
+}
+
 type LookupCallback = (
   err: NodeJS.ErrnoException | null,
   address?: string | LookupAddress[],
@@ -23,6 +29,30 @@ export type Resolver = (
   options: { all: true },
   callback: (err: NodeJS.ErrnoException | null, addresses: LookupAddress[]) => void
 ) => void
+
+function refuse(callback: LookupCallback): void {
+  const refused: NodeJS.ErrnoException = new Error('Refused a local-network address')
+  refused.code = RAVEN_PRIVATE
+  callback(refused)
+}
+
+/**
+ * A DNS lookup that refuses everything but loopback, for a client that may reach only this
+ * computer: whatever the hosts file or DNS says about `localhost`, nothing leaves the machine.
+ */
+export function loopbackLookup(
+  resolve: Resolver = dnsLookup as unknown as Resolver
+): (hostname: string, options: { all?: boolean }, callback: LookupCallback) => void {
+  return (hostname, options, callback) => {
+    resolve(hostname, { all: true }, (err, addresses) => {
+      if (err) return callback(err)
+      if (addresses.length === 0 || !addresses.every((a) => isLoopbackAddress(a.address)))
+        return refuse(callback)
+      if (options.all) return callback(null, addresses)
+      return callback(null, addresses[0].address, addresses[0].family)
+    })
+  }
+}
 
 /**
  * A DNS lookup for outgoing connections that refuses private and loopback addresses, except for
@@ -37,9 +67,7 @@ export function guardedLookup(
     resolve(hostname, { all: true }, (err, addresses) => {
       if (err) return callback(err)
       if (hostname !== allowedHost && addresses.some((a) => isPrivateAddress(a.address))) {
-        const refused: NodeJS.ErrnoException = new Error('Refused a local-network address')
-        refused.code = RAVEN_PRIVATE
-        return callback(refused)
+        return refuse(callback)
       }
       if (options.all) return callback(null, addresses)
       const [first] = addresses

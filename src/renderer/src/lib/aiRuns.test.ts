@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AiJob, AiJobEvent, AiResult } from '@shared/ai/types'
-import { createAiRuns, fixedInAiSettings, isRunning, type AiRunEvent } from './aiRuns'
+import {
+  createAiRuns,
+  fixedInAiSettings,
+  isRunning,
+  maybeFixedInAiSettings,
+  type AiRunEvent
+} from './aiRuns'
 
 const job: AiJob = { kind: 'summary', args: {} }
 
@@ -190,5 +196,26 @@ describe('fixedInAiSettings', () => {
     expect(fixedInAiSettings({ code: 'ai-model-unavailable' })).toBe(true)
     expect(fixedInAiSettings({ code: 'ai-overloaded' })).toBe(false)
     expect(fixedInAiSettings(null)).toBe(false)
+  })
+})
+
+describe('errors from Ollama on this computer', () => {
+  it.each(['ollama-not-found', 'ollama-outdated', 'ollama-cloud-model'] as const)(
+    '%s is fixed in Settings',
+    (code) => {
+      expect(fixedInAiSettings({ code })).toBe(true)
+      expect(maybeFixedInAiSettings({ code })).toBe(false)
+    }
+  )
+  it.each(['ollama-unreachable', 'ollama-failed', 'ollama-timeout'] as const)(
+    '%s is worth another try, then Settings',
+    (code) => {
+      expect(fixedInAiSettings({ code })).toBe(false)
+      expect(maybeFixedInAiSettings({ code })).toBe(true)
+    }
+  )
+  it('offers Settings for no other retry', () => {
+    expect(maybeFixedInAiSettings({ code: 'ai-overloaded' })).toBe(false)
+    expect(maybeFixedInAiSettings(null)).toBe(false)
   })
 })

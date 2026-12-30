@@ -113,8 +113,14 @@
     "ai-overloaded": "Sağlayıcı şu anda meşgul. Birazdan yeniden deneyin.",
     "ai-too-long": "Bu, modelin okuyabileceğinden daha uzun.",
     "ai-refused": "Sağlayıcı buna yanıt vermeyi reddetti.",
-    "ai-model-unavailable": "Bu model anahtarınızla kullanılamıyor.",
+    "ai-model-unavailable": "Bu model kullanılamıyor.",
     "ai-empty": "Model hiçbir şey yazmadan bitirdi. Uzun uzun akıl yürüten bir model daha büyük bir bütçeye ihtiyaç duyabilir.",
+    "ollama-unreachable": "Raven, Ollama’ya ulaşamıyor. Çalıştığından emin olun.",
+    "ollama-not-found": "Bu adresteki sunucu Ollama değil.",
+    "ollama-outdated": "Raven için Ollama 0.30 veya sonrası gerekir. Ollama’yı güncelleyip yeniden deneyin.",
+    "ollama-cloud-model": "Bu model bu bilgisayarda değil, Ollama’nın sunucularında çalışır. Başka bir model seçin veya Ollama Cloud’u kullanın.",
+    "ollama-failed": "Ollama işlemi bitiremedi. Model, bu bilgisayardaki boş bellekten fazlasına ihtiyaç duyuyor olabilir.",
+    "ollama-timeout": "Ollama’nın yanıt vermesi çok uzun sürdü. Daha küçük bir model daha hızlı olabilir.",
     "keychain-unavailable": "Sistem anahtar zinciriniz kullanılamıyor, bu yüzden Raven anahtarı güvenle saklayamıyor.",
     "sync-auth": "Hizmet oturum açma bilgilerini kabul etmedi.",
     "sync-rate-limit": "Hizmet Raven’dan yavaşlamasını istedi. Raven daha sonra yeniden deneyecek.",
@@ -536,12 +542,12 @@
     },
     "ai": {
       "title": "Yapay zekâ",
-      "description": "Seçtiğiniz bir modelin kendi anahtarınızla yazdığı özetler ve toparlamalar.",
-      "notice": "Yapay zekâ istekleri proxy ayarlarınızı izler.",
+      "description": "Seçtiğiniz bir modelin, kendi anahtarınızla ya da bu bilgisayarda yazdığı özetler ve toparlamalar.",
+      "notice": "Yapay zekâ istekleri, bu bilgisayardaki Ollama’ya gidenler dışında proxy ayarlarınızı izler.",
       "enable": {
         "label": "Yapay zekâ özelliklerini kullan",
         "sent": "Raven, özetlediğiniz veya toparlattığınız makalelerin başlıklarını ve metnini gönderir.",
-        "where": "Seçtiğiniz sağlayıcıya, anahtarınızla ve o sağlayıcının koşullarıyla doğrudan gider. Hiçbir şey Raven üzerinden geçmez.",
+        "where": "Seçtiğiniz sağlayıcıya, anahtarınızla ve o sağlayıcının koşullarıyla ya da bu bilgisayardaki Ollama’ya doğrudan gider. Hiçbir şey Raven üzerinden geçmez.",
         "when": "Özetle veya Toparla düğmesine basana ya da bağlantıyı sınayana kadar hiçbir şey gönderilmez.",
         "caveat": "Bazı sağlayıcıların ücretsiz katmanları gönderdiklerinizi modellerini geliştirmek için kullanabilir. Sağlayıcınızın koşullarına göz atın."
       },
@@ -551,7 +557,9 @@
           "anthropic": "Anthropic’in Claude modelleri",
           "gemini": "Google’ın Gemini modelleri",
           "openai": "OpenAI’ın GPT modelleri",
-          "openrouter": "Pek çok laboratuvarın modelleri, tek anahtarla"
+          "openrouter": "Pek çok laboratuvarın modelleri, tek anahtarla",
+          "ollama": "Bu bilgisayarda çalışan modeller",
+          "ollama-cloud": "Ollama’nın barındırdığı modeller"
         },
         "keySaved": "Anahtar kayıtlı"
       },
@@ -569,6 +577,15 @@
         "removeBody": "Anahtar, bu bilgisayarın anahtarlığından silinir. Siz orada iptal edene kadar {provider} nezdinde geçerli kalır.",
         "removeConfirm": "Anahtarı kaldır"
       },
+      "server": {
+        "title": "Sunucu",
+        "label": "Ollama adresi",
+        "connect": "Bağlan",
+        "connecting": "Bağlanıyor…",
+        "connected": "Bağlandı",
+        "get": "Ollama’yı edinin",
+        "invalid": "Bu bilgisayardaki bir adresi girin, örneğin {address}."
+      },
       "model": {
         "title": "Model",
         "placeholder": "Bir model seçin",
@@ -579,19 +596,22 @@
         "suggested": "Önerilen",
         "context": "{tokens} bağlam",
         "gone": "{model} artık kullanılamıyor",
-        "refresh": "Listeyi yenile"
+        "refresh": "Listeyi yenile",
+        "emptyLocal": "Ollama’da Raven’ın kullanabileceği bir model yok. Ollama’ya bir model yükleyip listeyi yenileyin.",
+        "emptyCloudOnly": "Ollama’da Raven’ın kullanabileceği bir model yok. Ollama’ya bir model yükleyip listeyi yenileyin. Ollama’nın bulut modelleri için yukarıdan Ollama Cloud’u seçin."
       },
       "test": {
         "button": "Bağlantıyı sına",
         "testing": "Sınanıyor…",
-        "ok": "{model}, {time} içinde yanıt verdi"
+        "ok": "{model}, {time} içinde yanıt verdi",
+        "firstRun": "Ollama modeli yüklerken ilk çalıştırma birkaç dakika sürebilir."
       },
       "language": {
         "title": "Yapay zekâ yazısının dili",
         "interface": "Arayüz diliniz ({language})",
         "article": "Her makalenin kendi dili"
       },
-      "desktopOnly": "Yapay zekâ için masaüstü uygulaması gerekir, çünkü anahtarlar sistem anahtarlığında tutulur.",
+      "desktopOnly": "Yapay zekâ için masaüstü uygulaması gerekir.",
       "narration": {
         "title": "Dinle",
         "description": "Dinle, makalenin metnini {provider} sağlayıcısına gönderir ve anahtarınızı kullanır.",

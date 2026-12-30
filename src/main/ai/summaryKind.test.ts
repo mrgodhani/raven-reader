@@ -11,6 +11,7 @@ import {
   type SummarySource
 } from '../../shared/ai/summary'
 import { buildSummaryInput, firstHalf, summarySystemPrompt } from '../../shared/ai/summaryPrompt'
+import { localBudget, utf8Length, type LocalFit } from '../../shared/ai/budget'
 import type { CodedError } from '../../shared/errors'
 import type { GenerateRequest, StreamStep } from './adapters/types'
 import { AiFailure } from './failure'
@@ -82,6 +83,8 @@ function setup(
     attempts?: Attempt[]
     /** Why the provider can't be used, checked before anything is read. */
     refused?: CodedError
+    /** What a model on this computer can take; hosted when absent. */
+    fit?: LocalFit
     save?: SummaryWriter['save']
   } = {}
 ) {
@@ -105,6 +108,7 @@ function setup(
   }
   const prepare = vi.fn(async () => {
     if (opts.refused) throw new AiFailure(opts.refused)
+    return opts.fit ?? null
   })
 
   // Like the real service, the fake holds a key and never hands it out.
@@ -534,7 +538,7 @@ describe('through the jobs runner', () => {
     const settled = new Promise<void>((resolve) => (finished = resolve))
     const jobs = createAiJobs({
       target: () => ({ provider: PROVIDER, model: MODEL }),
-      prepare: async () => undefined,
+      prepare: async () => null,
       generate: steps,
       emit: (event) => {
         events.push(event)
@@ -644,5 +648,54 @@ describe('through the jobs runner', () => {
     expect(r.events[0]).toMatchObject({ type: 'error', error: { code: 'check-failed' } })
     expect(generate).not.toHaveBeenCalled()
     expect(r.save).not.toHaveBeenCalled()
+  })
+})
+
+describe('a model on this computer', () => {
+  const fit: LocalFit = { window: 4096, thinking: false }
+  const budget = localBudget(fit, summarySystemPrompt('fr'), 2048)
+
+  it('sends an article that fits whole, with the window and output it computed', async () => {
+    const s = setup({ fit })
+    await s.drain()
+    expect(s.metas).toEqual([meta()])
+    expect(s.requests[0]).toMatchObject({
+      input: inputFor(FEED_HTML),
+      contextTokens: 4096,
+      maxOutputTokens: 1024
+    })
+  })
+
+  it.each([
+    ['English', sentence],
+    ['Japanese', '市議会は長い議論の末に自転車レーンの新設を可決した。'],
+    ['escaped text', 'A < B & C > D, "so they say". ']
+  ])('cuts a long article to fit, and says so: %s', async (_name, unit) => {
+    const article = source({
+      contentHtml: `<p>${unit.replace(/&/g, '&amp;').replace(/</g, '&lt;').repeat(2000)}</p>`
+    })
+    const s = setup({ fit, article })
+    await s.drain()
+    expect(s.metas).toEqual([meta({ trimmed: true })])
+    const size = utf8Length(s.requests[0].input)
+    expect(size).toBeLessThanOrEqual(budget.inputBytes)
+    // Close to all the room there is.
+    expect(size).toBeGreaterThan(budget.inputBytes * 0.8)
+    expect(s.saved[0].trimmed).toBe(true)
+  })
+
+  it('still retries once with half of what it had already cut', async () => {
+    const article = source({ contentHtml: `<p>${sentence.repeat(2000)}</p>` })
+    const s = setup({ fit, article, attempts: [[fail('ai-too-long')], [text('Short'), end]] })
+    expect((await s.drain()).pieces).toEqual(['Short'])
+    const [first, second] = s.requests.map((r) => r.input.length)
+    expect(second).toBeLessThan(first * 0.55)
+    expect(s.requests).toHaveLength(2)
+  })
+
+  it('says so when nothing fits, sending nothing', async () => {
+    const s = setup({ fit: { window: 512, thinking: false } })
+    expect(codeOf((await s.drain()).error)).toBe('ai-too-long')
+    expect(s.requests).toHaveLength(0)
   })
 })

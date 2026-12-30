@@ -106,8 +106,14 @@
     "ai-overloaded": "プロバイダはただいま混み合っています。しばらくしてからもう一度お試しください。",
     "ai-too-long": "モデルが読み取れる長さを超えています。",
     "ai-refused": "プロバイダがこの回答を断りました。",
-    "ai-model-unavailable": "このモデルはお使いのキーでは利用できません。",
+    "ai-model-unavailable": "このモデルは利用できません。",
     "ai-empty": "モデルは何も書かずに終了しました。長く推論するモデルでは、より大きな上限が必要な場合があります。",
+    "ollama-unreachable": "RavenからOllamaに接続できません。Ollamaが起動しているか確認してください。",
+    "ollama-not-found": "このアドレスのサーバーはOllamaではありません。",
+    "ollama-outdated": "RavenにはOllama 0.30以降が必要です。Ollamaをアップデートしてから、もう一度お試しください。",
+    "ollama-cloud-model": "このモデルは、このコンピュータではなくOllamaのサーバーで動作します。別のモデルを選ぶか、Ollama Cloudをお使いください。",
+    "ollama-failed": "Ollamaは処理を完了できませんでした。このコンピュータの空きメモリがモデルに足りない可能性があります。",
+    "ollama-timeout": "Ollamaの応答に時間がかかりすぎました。小さいモデルのほうが速い場合があります。",
     "keychain-unavailable": "システムのキーチェーンが利用できないため、Ravenはキーを安全に保存できません。",
     "sync-auth": "サービスがサインイン情報を受け付けませんでした。",
     "sync-rate-limit": "サービスからRavenに速度を落とすよう求められました。Ravenは後でもう一度試します。",
@@ -505,12 +511,12 @@
     },
     "ai": {
       "title": "AI",
-      "description": "ご自身のキーで、お好みのモデルが書く要約とまとめ読み。",
-      "notice": "AIのリクエストはプロキシ設定に従います。",
+      "description": "お好みのモデルが、ご自身のキーまたはこのコンピュータ上で書く要約とまとめ読み。",
+      "notice": "AIのリクエストはプロキシ設定に従います。ただし、このコンピュータのOllamaへのリクエストは除きます。",
       "enable": {
         "label": "AI機能を使う",
         "sent": "要約やまとめ読みをする記事のタイトルと本文を、Ravenが送信します。",
-        "where": "選んだプロバイダに、あなたのキーでそのプロバイダの規約に従って直接送られます。Ravenを経由するものはありません。",
+        "where": "選んだプロバイダに、あなたのキーでそのプロバイダの規約に従って直接送られるか、このコンピュータのOllamaに送られます。Ravenを経由するものはありません。",
         "when": "「要約」や「まとめ読み」を押すか、接続をテストするまで、何も送信されません。",
         "caveat": "プロバイダによっては、無料プランで送信した内容がモデルの改善に使われることがあります。プロバイダの規約をご確認ください。"
       },
@@ -520,7 +526,9 @@
           "anthropic": "Anthropicの Claudeモデル",
           "gemini": "Googleの Geminiモデル",
           "openai": "OpenAIの GPTモデル",
-          "openrouter": "多くの研究所のモデルを1つのキーで"
+          "openrouter": "多くの研究所のモデルを1つのキーで",
+          "ollama": "このコンピュータで動作するモデル",
+          "ollama-cloud": "Ollamaがホストするモデル"
         },
         "keySaved": "キー保存済み"
       },
@@ -538,6 +546,15 @@
         "removeBody": "このコンピュータのキーチェーンからキーを削除します。{provider}側で無効にするまで、キー自体は引き続き使えます。",
         "removeConfirm": "キーを削除"
       },
+      "server": {
+        "title": "サーバー",
+        "label": "Ollamaのアドレス",
+        "connect": "接続",
+        "connecting": "接続中…",
+        "connected": "接続しました",
+        "get": "Ollamaを入手",
+        "invalid": "このコンピュータのアドレスを入力してください（例：{address}）。"
+      },
       "model": {
         "title": "モデル",
         "placeholder": "モデルを選択",
@@ -548,19 +565,22 @@
         "suggested": "おすすめ",
         "context": "コンテキスト {tokens}",
         "gone": "{model}は利用できなくなりました",
-        "refresh": "一覧を更新"
+        "refresh": "一覧を更新",
+        "emptyLocal": "OllamaにRavenで使えるモデルがありません。Ollamaにモデルをインストールしてから、一覧を更新してください。",
+        "emptyCloudOnly": "OllamaにRavenで使えるモデルがありません。Ollamaにモデルをインストールしてから、一覧を更新してください。Ollamaのクラウドモデルを使うには、上でOllama Cloudを選んでください。"
       },
       "test": {
         "button": "接続をテスト",
         "testing": "テスト中…",
-        "ok": "{model}が{time}で応答しました"
+        "ok": "{model}が{time}で応答しました",
+        "firstRun": "初回は、Ollamaがモデルを読み込むのに数分かかることがあります。"
       },
       "language": {
         "title": "AIが書く言語",
         "interface": "インターフェースの言語({language})",
         "article": "各記事の言語"
       },
-      "desktopOnly": "キーはシステムのキーチェーンに保管されるため、AIにはデスクトップアプリが必要です。",
+      "desktopOnly": "AIにはデスクトップアプリが必要です。",
       "narration": {
         "title": "聞く",
         "description": "「聞く」は記事のテキストを{provider}に送信し、あなたのキーを使います。",

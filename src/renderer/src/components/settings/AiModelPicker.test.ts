@@ -55,6 +55,7 @@ function mountPicker(props: Record<string, unknown> = {}): VueWrapper {
       modelValue: null,
       suggested: 'claude-sonnet-x',
       gone: false,
+      emptyText: 'Nothing here.',
       ...props
     }
   })
@@ -144,9 +145,21 @@ describe('AiModelPicker', () => {
     expect(w.get('[data-state="model-gone"]').text()).toBe('old-model isn’t available any more')
   })
 
-  it('says when the key has no text models', async () => {
+  it('says why the list failed, not that there are no models', async () => {
+    const failed = { models: [], phase: 'failed', error: { code: 'ollama-unreachable' } }
+    const w = mountPicker(failed)
+    await open(w)
+    const list = document.querySelector('[data-slot="combobox-list"]')
+    expect(list?.textContent).toContain('Raven can’t reach Ollama.')
+    expect(document.body.textContent).not.toContain('Nothing here.')
+    expect(w.find('[data-state="models-failed"]').exists()).toBe(true)
+    await w.setProps({ errorShown: true })
+    expect(w.find('[data-state="models-failed"]').exists()).toBe(false)
+  })
+
+  it('says what it is told to when there are no models', async () => {
     const w = mountPicker({ models: [] })
     await open(w)
-    expect(document.body.textContent).toContain('This key has no text models available.')
+    expect(document.body.textContent).toContain('Nothing here.')
   })
 })

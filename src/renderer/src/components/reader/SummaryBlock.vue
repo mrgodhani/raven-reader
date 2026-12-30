@@ -8,7 +8,7 @@ import { isLocaleCode } from '@shared/i18n/locales'
 import type { Article } from '@shared/types'
 import { Button } from '@/components/ui/button'
 import { useI18n } from '@/composables/useI18n'
-import { fixedInAiSettings, isRunning } from '@/lib/aiRuns'
+import { fixedInAiSettings, isRunning, maybeFixedInAiSettings } from '@/lib/aiRuns'
 import { modelLabel } from '@/lib/modelLabel'
 import { useAiStore } from '@/stores/ai'
 import { useAiSummaryStore } from '@/stores/aiSummary'
@@ -91,6 +91,7 @@ const Caret: FunctionalComponent = () =>
 // ---- Errors ----
 
 const fixInSettings = computed(() => fixedInAiSettings(state.value.error))
+const orInSettings = computed(() => maybeFixedInAiSettings(state.value.error))
 
 // ---- Actions ----
 
@@ -271,20 +272,22 @@ const actionClass =
       <span>
         {{ t('summary.failed', { reason: t(errorMessage(state.error)) }) }}
         <button
-          v-if="fixInSettings"
+          v-if="!fixInSettings"
           type="button"
-          class="ms-1 font-medium text-foreground underline underline-offset-2"
-          @click="ui.openSettings('ai')"
-        >
-          {{ t('summary.openSettings') }}
-        </button>
-        <button
-          v-else
-          type="button"
+          data-action="try-again"
           class="ms-1 font-medium text-foreground underline underline-offset-2"
           @click="again"
         >
           {{ t('summary.tryAgain') }}
+        </button>
+        <button
+          v-if="fixInSettings || orInSettings"
+          type="button"
+          data-action="open-ai-settings"
+          class="ms-1 font-medium text-foreground underline underline-offset-2"
+          @click="ui.openSettings('ai')"
+        >
+          {{ t('summary.openSettings') }}
         </button>
       </span>
     </p>
