@@ -165,7 +165,7 @@ describe('on a real connection', () => {
       firstEventMs: 300_000,
       idleMs: 120_000,
       totalMs: 1_800_000,
-      maxStreamBytes: 8 * 1024 * 1024
+      maxNdjsonBytes: 8 * 1024 * 1024
     })
   })
 })

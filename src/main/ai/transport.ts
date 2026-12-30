@@ -76,6 +76,8 @@ export interface TransportLimits {
   jsonMs: number
   /** Response text a stream may carry before it is cut. */
   maxStreamBytes: number
+  /** The same for `ndjson`: every token has an envelope of its own, so it is many times its text. */
+  maxNdjsonBytes: number
   maxJsonBytes: number
 }
 
@@ -86,6 +88,7 @@ export const DEFAULT_LIMITS: TransportLimits = {
   totalMs: 5 * 60_000,
   jsonMs: 30_000,
   maxStreamBytes: 512 * 1024,
+  maxNdjsonBytes: 8 * 1024 * 1024,
   // An OpenRouter list is large; this only stops a runaway body.
   maxJsonBytes: 8 * 1024 * 1024
 }
@@ -341,7 +344,8 @@ export function buildTransport(options: TransportOptions, policy: TransportPolic
         res = await send(req, guard.signal)
         await failOnStatus(res)
         const parse = format === 'ndjson' ? parseNdjson : parseSse
-        yield* parse(bytesOf(res, guard, limits.maxStreamBytes))
+        const cap = format === 'ndjson' ? limits.maxNdjsonBytes : limits.maxStreamBytes
+        yield* parse(bytesOf(res, guard, cap))
       } catch (error) {
         if (error instanceof TransportHttpError) throw error
         // Stopping is never an error: the caller keeps what it already has.
