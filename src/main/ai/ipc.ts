@@ -9,8 +9,7 @@ import {
   type AiModel,
   type AiPrefs,
   type AiProvider,
-  type AiResult,
-  type AiStatus
+  type AiResult
 } from '../../shared/ai/types'
 import { normalizeKey } from '../../shared/ai/key'
 import type { AiJobs } from './jobs'
@@ -62,13 +61,6 @@ function plainDigestRecord(record: DigestRecord): DigestRecord {
     truncated: record.truncated,
     createdAt: record.createdAt
   }
-}
-
-/** The provider and model a job would use: null unless AI is on with a model and that provider's key. */
-export function activeModel(status: AiStatus): { provider: AiProvider; model: string } | null {
-  const { enabled, provider, model } = status
-  if (!enabled || provider === null || !model || !status.hasKey[provider]) return null
-  return { provider, model }
 }
 
 /** Reads saved briefings for `ai:digestLatest`; main's database, injected so the handlers stay testable. */
@@ -128,14 +120,16 @@ export interface AiPrefsSource {
 
 /**
  * What a change to the AI preferences sets off, subscribed to the mirror's `ai` key. Turning AI off
- * stops everything that is running, then the service hears of the change.
+ * or changing provider stops everything that is running, then the service hears of the change. The
+ * renderer's stores show those runs as stopped (`ai.interrupted`), since a cancelled job says nothing.
  */
 export function aiPrefsListener(
   service: Pick<AiService, 'setPrefs'>,
   jobs: Pick<AiJobs, 'cancelAll'>
 ): (next: AiPrefs, previous: AiPrefs) => void {
   return (next, previous) => {
-    if (previous.enabled && !next.enabled) jobs.cancelAll()
+    const off = previous.enabled && !next.enabled
+    if (off || previous.provider !== next.provider) jobs.cancelAll()
     service.setPrefs(next)
   }
 }

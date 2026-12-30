@@ -1,6 +1,6 @@
 // The `summary` job kind: reads one article, sends its plain text under the fixed prompt, streams
-// the summary and saves it once it has ended cleanly. No Electron imports: the reader, the store
-// and the active model are injected. Nothing it emits, throws or saves carries a key, the prompt,
+// the summary and saves it once it has ended cleanly. No Electron imports: the reader and
+// the store are injected. Nothing it emits, throws or saves carries a key, the prompt,
 // the article text or a provider's message; the saved record holds only the model's own answer.
 import { MIN_SUMMARY_TEXT, articleText } from '../../shared/ai/articleText'
 import {
@@ -13,7 +13,6 @@ import {
   type SummaryText
 } from '../../shared/ai/summary'
 import { buildSummaryInput, firstHalf, summarySystemPrompt } from '../../shared/ai/summaryPrompt'
-import type { AiProvider } from '../../shared/ai/types'
 import { AiFailure, codedErrorOf } from './failure'
 import { textOf, type AiJobContext, type AiJobKind } from './jobs'
 
@@ -43,17 +42,14 @@ export function chooseHtml(
 export function createSummaryKind(deps: {
   articles: SummaryReader
   store: SummaryWriter
-  active: () => Promise<{ provider: AiProvider; model: string } | null>
   now?: () => Date
 }): AiJobKind<SummaryArgs> {
   const now = deps.now ?? (() => new Date())
 
   async function* build(args: SummaryArgs, ctx: AiJobContext): AsyncGenerator<string> {
-    // Read once, so the saved record names the model that wrote it.
-    const active = await deps.active()
-    if (active === null) throw new AiFailure({ code: 'ai-no-key' })
+    const { provider, model } = ctx.target
+    await ctx.prepare()
     if (ctx.signal.aborted) return
-    const { provider, model } = active
 
     const article = deps.articles.read(args.articleId)
     if (article === null || article.hasMedia) throw new AiFailure({ code: 'check-failed' })

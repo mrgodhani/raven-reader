@@ -104,11 +104,13 @@ async function setup(opts: { outputLanguage?: 'interface' | 'article'; language?
     })
   } satisfies Bridge
   setBridge({ ai: bridge })
-  await useAiStore().init()
+  const ai = useAiStore()
+  await ai.init()
   const library = useLibraryStore()
   const noteFlags = vi.spyOn(library, 'noteFlags')
   return {
     digest: useAiDigestStore(),
+    ai,
     library,
     bridge,
     noteFlags,
@@ -522,5 +524,20 @@ describe('ai digest store: derived helpers', () => {
   it('uncoveredItems are the items no point cites', async () => {
     const { digest, key } = await withText('## T\n- A [1]\n- B [3]\n')
     expect(digest.uncoveredItems(key).map((i) => i.id)).toEqual(['a2', 'a4'])
+  })
+})
+
+describe('ai digest store: when main stops every job', () => {
+  it('running briefings show as stopped with their text, and finished ones stay', async () => {
+    const { digest, ai, bridge, emit } = await setup()
+    ai.chooseProvider('anthropic')
+    bridge.digestLatest.mockResolvedValueOnce(record())
+    const saved = await digest.open(allSource)
+    const key = await digest.open(feedSource)
+    emit({ jobId: 'j1', type: 'meta', meta: metaItems(2) })
+    emit({ jobId: 'j1', type: 'delta', text: 'Part' })
+    ai.chooseProvider('openai')
+    expect(digest.stateByKey(key)).toMatchObject({ phase: 'stopped', text: 'Part' })
+    expect(digest.stateByKey(saved).phase).toBe('done')
   })
 })

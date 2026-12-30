@@ -6,11 +6,11 @@
 import { describe, expect, it } from 'vitest'
 import type { GenerateRequest, StreamStep } from '../ai/adapters/types'
 import { createDigestKind } from '../ai/digestKind'
-import { activeModel, aiPrefsListener, createAiHandlers, type AiHandlers } from '../ai/ipc'
+import { aiPrefsListener, createAiHandlers, type AiHandlers } from '../ai/ipc'
 import { createAiJobs } from '../ai/jobs'
 import type { AiService } from '../ai/service'
 import { MAX_DIGEST_ITEMS, type DigestMeta } from '../../shared/ai/digest'
-import type { AiJobEvent, AiStatus } from '../../shared/ai/types'
+import type { AiJobEvent } from '../../shared/ai/types'
 import { contractFixture } from '../../shared/backendContract'
 import type { LibraryState } from '../../shared/types'
 import { latestDigest, saveDigest, unreadForDigest } from './digest'
@@ -32,16 +32,9 @@ interface Rig {
 function rig(fixture: LibraryState): Rig {
   const db = memoryDb(fixture)
   const calls: GenerateRequest[] = []
-  const status: AiStatus = {
-    enabled: true,
-    provider: 'openai',
-    model: 'gpt-fake',
-    hasKey: { anthropic: false, gemini: false, openai: true, openrouter: false },
-    keychain: 'ok'
-  }
-  // Only what starting a job and reading a briefing use: the status and a streamed answer.
+  // Only what starting a job and reading a briefing use: a provider that is ready and streams an answer.
   const service = {
-    status: async () => status,
+    prepare: async () => undefined,
     async *generate(req: GenerateRequest & { signal: AbortSignal }): AsyncGenerator<StreamStep> {
       calls.push({ system: req.system, input: req.input, maxOutputTokens: req.maxOutputTokens })
       for (const text of PIECES) yield { type: 'text', text }
@@ -49,13 +42,17 @@ function rig(fixture: LibraryState): Rig {
     }
   } as unknown as AiService
   const events: AiJobEvent[] = []
-  const jobs = createAiJobs({ generate: service.generate, emit: (e) => events.push(e) })
+  const jobs = createAiJobs({
+    target: () => ({ provider: 'openai', model: 'gpt-fake' }),
+    prepare: service.prepare,
+    generate: service.generate,
+    emit: (e) => events.push(e)
+  })
   jobs.register(
     'digest',
     createDigestKind({
       items: { unread: (args, limit) => unreadForDigest(db, args, limit) },
       store: { save: (key, row) => saveDigest(db, key, row) },
-      active: async () => activeModel(await service.status()),
       now: () => new Date(NOW)
     })
   )

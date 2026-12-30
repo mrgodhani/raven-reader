@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { reactive } from 'vue'
+import { reactive, watch } from 'vue'
 import { MIN_SUMMARY_TEXT, articleText, summaryOffer } from '@shared/ai/articleText'
 import { parseSummaryMeta, type SummaryMeta, type SummaryText } from '@shared/ai/summary'
 import { parseSummary, type SummaryTree } from '@shared/ai/summaryFormat'
@@ -188,6 +188,12 @@ export const useAiSummaryStore = defineStore('aiSummary', () => {
     state.phase = 'stopped'
     loaded.delete(id)
   }
+
+  watch(
+    () => ai.interrupted,
+    () => [...states.keys()].forEach(stop),
+    { flush: 'sync' }
+  )
 
   /**
    * Reads the article's saved summary, once per session and only while AI is ready: a local read,

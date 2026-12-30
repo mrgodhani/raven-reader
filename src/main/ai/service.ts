@@ -16,6 +16,7 @@ import type { CodedError } from '../../shared/errors'
 import type { SecretStore } from '../secrets'
 import { AiFailure } from './failure'
 import type { GenerateRequest, HttpRequest, ProviderAdapter, StreamStep } from './adapters/types'
+import type { AiTarget } from './target'
 import { TransportFailure, TransportHttpError, type Transport } from './transport'
 
 export interface AiService {
@@ -26,8 +27,12 @@ export interface AiService {
   removeKey(provider: AiProvider): Promise<void>
   listModels(provider: AiProvider): Promise<AiResult<{ models: AiModel[] }>>
   test(): Promise<AiResult<{ ms: number }>>
-  /** Streams text from the active provider and model. Throws AiFailure before it starts; after, errors are steps. */
-  generate(req: GenerateRequest & { signal: AbortSignal }): AsyncIterable<StreamStep>
+  /** Throws an AiFailure when the target can't be used now. It sends nothing. */
+  prepare(target: AiTarget): Promise<void>
+  /** Streams text from the target. Throws AiFailure before it starts; after, errors are steps. */
+  generate(
+    req: GenerateRequest & { target: AiTarget; signal: AbortSignal }
+  ): AsyncIterable<StreamStep>
   /**
    * Speaks one piece of text with the active provider's speech model (never the chat model).
    * Never throws. After the caller aborts it answers `check-failed` with no data.
@@ -123,19 +128,24 @@ export function createAiService(deps: AiServiceDeps): AiService {
     }
   }
 
-  /** The raw steps of one generation, with no empty-text check: `test` needs them as they come. */
-  async function* run(req: GenerateRequest, signal: AbortSignal): AsyncGenerator<StreamStep> {
-    const p = prefs()
-    if (!p.enabled) throw new AiFailure({ code: 'ai-off' })
-    if (!p.provider) throw new AiFailure({ code: 'ai-no-key' })
-    const provider = p.provider
-    const model = p.models[provider]
-    if (!model) throw new AiFailure({ code: 'ai-model-unavailable' })
+  /** The target's key, read at call time and held only for that call. Throws when there is none to use. */
+  async function keyFor({ provider }: AiTarget): Promise<string> {
+    if (!prefs().enabled) throw new AiFailure({ code: 'ai-off' })
     if (!keychainUsable()) throw new AiFailure({ code: 'keychain-unavailable' })
-    // Read at call time, held only for this request.
     const key = await secrets.get(secretName(provider))
     if (!key) throw new AiFailure({ code: 'ai-no-key' })
+    return key
+  }
 
+  /** The raw steps of one generation, with no empty-text check: `test` needs them as they come. */
+  async function* run(
+    target: AiTarget,
+    req: GenerateRequest,
+    signal: AbortSignal
+  ): AsyncGenerator<StreamStep> {
+    const key = await keyFor(target)
+    if (signal.aborted) return
+    const { provider, model } = target
     const adapter = adapters[provider]
     try {
       for await (const event of transport.stream(
@@ -207,11 +217,16 @@ export function createAiService(deps: AiServiceDeps): AiService {
     },
 
     async test() {
+      const { enabled, provider, models } = prefs()
+      if (!enabled) return { ok: false, error: { code: 'ai-off' } }
+      if (!provider) return { ok: false, error: { code: 'ai-no-key' } }
+      const model = models[provider]
+      if (!model) return { ok: false, error: { code: 'ai-model-unavailable' } }
       const started = now()
       const controller = new AbortController()
       tests.add(controller)
       try {
-        for await (const step of run(TEST_REQUEST, controller.signal)) {
+        for await (const step of run({ provider, model }, TEST_REQUEST, controller.signal)) {
           if (step.type === 'error') return { ok: false, error: step.error }
           if (step.type === 'end') return { ok: true, ms: Math.max(0, now() - started) }
         }
@@ -225,9 +240,13 @@ export function createAiService(deps: AiServiceDeps): AiService {
       return controller.signal.aborted ? stopped() : { ok: false, error: { code: 'network' } }
     },
 
-    async *generate(req) {
+    async prepare(target) {
+      await keyFor(target)
+    },
+
+    async *generate({ target, signal, ...req }) {
       let wroteText = false
-      for await (const step of run(req, req.signal)) {
+      for await (const step of run(target, req, signal)) {
         if (step.type === 'text') wroteText = true
         // A model that finished without writing anything has not answered.
         if (step.type === 'end' && !wroteText) {

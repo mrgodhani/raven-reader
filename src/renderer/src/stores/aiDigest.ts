@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { reactive } from 'vue'
+import { reactive, watch } from 'vue'
 import {
   digestKey,
   parseDigestMeta,
@@ -220,6 +220,12 @@ export const useAiDigestStore = defineStore('aiDigest', () => {
     state.phase = 'stopped'
     runs.stop(key)
   }
+
+  watch(
+    () => ai.interrupted,
+    () => [...states.keys()].forEach(stop),
+    { flush: 'sync' }
+  )
 
   /** The reader left the briefing: a stopped or failed one is dropped, a finished one stays. */
   function release(key: string): void {
