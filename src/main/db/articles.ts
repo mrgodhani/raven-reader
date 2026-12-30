@@ -14,6 +14,7 @@ import {
   type SQL
 } from 'drizzle-orm'
 import { articleId, feedAfterCheck, newArticles, readingMinutes } from '../../shared/articles'
+import { compileRules, type CompiledRules } from '../../shared/rules'
 import { foldForIndex, normalizeText } from '../../shared/text'
 import type {
   RefreshableFeed,
@@ -31,6 +32,7 @@ import type {
 } from '../../shared/types'
 import type { Db } from './index'
 import { chunks, feedFromRow, feedToRow, isShown } from './library'
+import { readRules } from './ruleRows'
 import { articles, feeds, meta, syncOutbox } from './schema'
 
 /** What the read and insert helpers need, so a transaction works as well as the database. */
@@ -107,10 +109,10 @@ const articleFromRow = (r: ArticleRow): Article => ({
   ...optionalFields(r)
 })
 
-/** The row to store for an article. `read` and `favourite` are its starting flags. */
+/** The row to store for an article, with its starting flags and the rule that hides it, if any. */
 export function articleToRow(
   a: Article,
-  flags: { read?: boolean; favourite?: boolean } = {},
+  flags: { read?: boolean; favourite?: boolean; hiddenBy?: string | null } = {},
   now = new Date().toISOString()
 ): ArticleRow {
   return {
@@ -128,7 +130,8 @@ export function articleToRow(
     media: a.media ? JSON.stringify(a.media) : null,
     readingMinutes: readingMinutes(a.fullContentHtml ?? a.contentHtml),
     isRead: flags.read ?? false,
-    isFavourite: flags.favourite ?? false
+    isFavourite: flags.favourite ?? false,
+    hiddenBy: flags.hiddenBy ?? null
   }
 }
 
@@ -181,10 +184,14 @@ function searchCondition(db: Executor, query: string | undefined): SQL | undefin
 const shownIn = (account: string): SQL =>
   and(account === 'local' ? isNull(feeds.accountId) : eq(feeds.accountId, account), isShown) as SQL
 
+/** What a rule hides is in no list or count, except a favourite, which is never hidden. */
+const isVisible = sql`(${articles.hiddenBy} is null or ${articles.isFavourite} = 1)`
+
 /** Everything a filter means, as a SQL condition on `articles` joined to `feeds`. */
 export function filterCondition(db: Executor, filter: ArticleFilter, useQuery: boolean): SQL {
   const { source, unreadOnly, keepId, today } = filter
   const conditions: (SQL | undefined)[] = [shownIn(filter.account)]
+  if (source.kind !== 'hidden') conditions.push(isVisible)
   switch (source.kind) {
     case 'today':
       conditions.push(
@@ -204,6 +211,9 @@ export function filterCondition(db: Executor, filter: ArticleFilter, useQuery: b
       break
     case 'folder':
       conditions.push(eq(feeds.folderId, source.id))
+      break
+    case 'hidden':
+      conditions.push(eq(articles.hiddenBy, source.ruleId), eq(articles.isFavourite, false))
       break
   }
   if (unreadOnly) {
@@ -252,7 +262,8 @@ export function getArticle(db: Db, id: string): Article | null {
 
 /** Unread counts for the sidebar: per feed, overall, published today, and favourite. */
 export function counts(db: Db, { account, today }: CountsQuery): Counts {
-  const unread = and(shownIn(account), eq(articles.isRead, false))
+  // Written out, not bound: SQLite uses a partial index only when it can see the value.
+  const unread = and(shownIn(account), sql`${articles.isRead} = 0`, isVisible)
   const countWhere = (extra: SQL): number =>
     db
       .select({ n: sql<number>`count(*)` })
@@ -440,7 +451,36 @@ export function markAllRead(db: Db, filter: ArticleFilter, queued?: Set<string>)
   })
 }
 
+/**
+ * What the reader's rules do to a synced article that has just been stored: read and favourite
+ * changes go out to the service like any other. Call it in the transaction that stored the row.
+ */
+export function actOnSyncedArrival(
+  tx: Tx,
+  id: string,
+  has: { read: boolean; favourite: boolean },
+  wanted: ReturnType<CompiledRules['arrival']>
+): boolean {
+  const read = wanted.read && !has.read
+  const favourite = wanted.favourite && !has.favourite
+  if (read) writeRead(tx, [id], true, undefined)
+  if (favourite) {
+    tx.update(articles).set({ isFavourite: true }).where(eq(articles.id, id)).run()
+    queueChanges(tx, [id], 'favourite', true, undefined)
+  }
+  return read || favourite
+}
+
 // ---- Import and feed checks ----
+
+/** Whether the feed holds any article, so what comes next isn't its first import. */
+const hasArticles = (db: Executor, feedId: string): boolean =>
+  db
+    .select({ id: articles.id })
+    .from(articles)
+    .where(eq(articles.feedId, feedId))
+    .limit(1)
+    .get() !== undefined
 
 function insertNew(db: Executor, feed: Feed, items: ParsedItem[], now: Date): number {
   const candidates = items.map((i) => articleId(feed.id, i))
@@ -461,9 +501,19 @@ function insertNew(db: Executor, feed: Feed, items: ParsedItem[], now: Date): nu
     existingIds: existing,
     now
   })
+  if (added.length === 0) return 0
+  const rules = compileRules(readRules(db))
+  // Hiding can be undone; the other actions can't, so they skip a feed's first import.
+  const acts = !feed.accountId && hasArticles(db, feed.id)
   for (const a of added)
     db.insert(articles)
-      .values(articleToRow(a, {}, now.toISOString()))
+      .values(
+        articleToRow(
+          a,
+          { ...(acts && rules.arrival(a)), hiddenBy: rules.hiddenBy(a) },
+          now.toISOString()
+        )
+      )
       .onConflictDoNothing()
       .run()
   return added.length

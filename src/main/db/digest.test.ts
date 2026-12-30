@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   MAX_SAVED_DIGESTS,
   digestKey,
+  parseDigestRequest,
   type DigestRequest,
   type SavedDigest
 } from '../../shared/ai/digest'
@@ -360,5 +361,30 @@ describe('removeAccountData', () => {
     ).toEqual(['local'])
     await repo.removeAccountData('local')
     expect(db.select().from(aiDigests).all()).toHaveLength(1)
+  })
+})
+
+describe('articles a rule hides', () => {
+  it('are left out of a briefing, and can’t be asked for one', async () => {
+    const { db, repo } = repoFor(fixture())
+    const request = requestFor('local', { kind: 'feed', id: 'f3' })
+    const before = unreadForDigest(db, request, 100)
+    expect(before.items.map((i) => i.id)).toContain('f3:today2')
+    await repo.saveRule({
+      id: 'r',
+      name: '',
+      enabled: true,
+      match: 'all',
+      action: 'hide',
+      conditions: [{ field: 'title', test: 'contains', value: 'today2' }],
+      feedIds: null,
+      createdAt: '2026-11-01T00:00:00.000Z'
+    })
+    const after = unreadForDigest(db, request, 100)
+    expect(after.total).toBe(before.total - 1)
+    expect(after.items.map((i) => i.id)).not.toContain('f3:today2')
+    expect(
+      parseDigestRequest({ account: 'local', source: { kind: 'hidden', ruleId: 'r' } })
+    ).toBeNull()
   })
 })

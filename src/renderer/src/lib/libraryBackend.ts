@@ -3,6 +3,16 @@
 // dev:web) and is what renderer tests run against.
 import { feedAfterCheck, newArticles, readingMinutes } from '@shared/articles'
 import { mergeFeed } from '@shared/feedOwnership'
+import {
+  MAX_RULES,
+  PREVIEW_SAMPLES,
+  compileRules,
+  ruleMatcher,
+  withoutFeeds,
+  type Rule,
+  type RulePreview,
+  type RuleRow
+} from '@shared/rules'
 import type {
   Article,
   ArticleState,
@@ -68,6 +78,28 @@ function toSummary(lib: LibraryState, a: Article): ArticleSummary {
   }
 }
 
+/** The rules once these feeds have gone. */
+const rulesWithout = (lib: LibraryState, gone: ReadonlySet<string>): Rule[] =>
+  (lib.rules ?? []).map((r) => withoutFeeds(r, gone))
+
+const oldestFirst = (a: Rule, b: Rule): number =>
+  a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)
+
+/** The library with new articles in it, as the rules leave them. Hiding is judged when listing. */
+function withArrivals(lib: LibraryState, feed: Feed, added: Article[]): LibraryState {
+  if (added.length === 0) return lib
+  const states = { ...lib.states }
+  // As in SQLite: only hiding applies to a feed's first import.
+  if (!feed.accountId && lib.articles.some((a) => a.feedId === feed.id)) {
+    const { arrival } = compileRules(lib.rules ?? [])
+    for (const a of added) {
+      const wanted = arrival(a)
+      if (wanted.read || wanted.favourite) states[a.id] = wanted
+    }
+  }
+  return { ...lib, articles: [...lib.articles, ...added], states }
+}
+
 /** The open account's articles that the filter matches, newest first. */
 function select(lib: LibraryState, filter: ArticleFilter, useQuery: boolean): Article[] {
   const feeds = new Map(
@@ -75,10 +107,14 @@ function select(lib: LibraryState, filter: ArticleFilter, useQuery: boolean): Ar
   )
   const { source, unreadOnly, keepId, today } = filter
   const query = useQuery ? (filter.query ?? '') : ''
+  const { hiddenBy } = compileRules(lib.rules ?? [])
   return lib.articles
     .filter((a) => {
       const feed = feeds.get(a.feedId)
       if (!feed) return false
+      // A favourite is never hidden.
+      const rule = stateOf(lib, a.id).favourite ? null : hiddenBy(a)
+      if (rule !== (source.kind === 'hidden' ? source.ruleId : null)) return false
       switch (source.kind) {
         case 'all':
           break
@@ -170,6 +206,7 @@ export async function createMemoryLibrary(options: MemoryLibraryOptions): Promis
         ),
         feeds,
         articles,
+        rules: rulesWithout(state, goneFeeds),
         states: Object.fromEntries(Object.entries(state.states).filter(([id]) => keep.has(id)))
       })
     },
@@ -247,7 +284,7 @@ export async function createMemoryLibrary(options: MemoryLibraryOptions): Promis
         existingIds: new Set(state.articles.map((a) => a.id)),
         now: now ? new Date(now) : new Date()
       })
-      if (added.length) commit({ ...state, articles: [...state.articles, ...added] })
+      if (added.length) commit(withArrivals(state, feed, added))
       return added.length
     },
 
@@ -276,7 +313,7 @@ export async function createMemoryLibrary(options: MemoryLibraryOptions): Promis
           ...(check.lastModified ? { lastModified: check.lastModified } : {})
         })
       }
-      commit({ ...state, feeds, articles: [...state.articles, ...added] })
+      commit({ ...withArrivals(state, updated, added), feeds })
       return { feed: structuredClone(updated), added: added.length }
     },
 
@@ -295,7 +332,59 @@ export async function createMemoryLibrary(options: MemoryLibraryOptions): Promis
     },
 
     async removeAccountData(accountId: string): Promise<void> {
-      commit(removeAccountData(state, accountId))
+      const left = removeAccountData(state, accountId)
+      const kept = new Set(left.feeds.map((f) => f.id))
+      const gone = new Set(state.feeds.map((f) => f.id).filter((id) => !kept.has(id)))
+      commit({ ...left, rules: rulesWithout(left, gone) })
+    },
+
+    async rules(): Promise<RuleRow[]> {
+      const { hiddenBy } = compileRules(state.rules ?? [])
+      const shown = new Set(state.feeds.filter((f) => !f.hidden).map((f) => f.id))
+      const hidden = new Map<string, number>()
+      for (const a of state.articles) {
+        const by = shown.has(a.feedId) && !stateOf(state, a.id).favourite ? hiddenBy(a) : null
+        if (by) hidden.set(by, (hidden.get(by) ?? 0) + 1)
+      }
+      return [...(state.rules ?? [])]
+        .sort(oldestFirst)
+        .map((rule) => ({ rule: structuredClone(rule), hidden: hidden.get(rule.id) ?? 0 }))
+    },
+
+    async saveRule(rule: Rule): Promise<void> {
+      const rules = state.rules ?? []
+      const before = rules.find((r) => r.id === rule.id)
+      if (!before && rules.length >= MAX_RULES) throw new Error('Too many rules')
+      const there = new Set(state.feeds.map((f) => f.id))
+      const gone = new Set((rule.feedIds ?? []).filter((id) => !there.has(id)))
+      const after = {
+        ...withoutFeeds(structuredClone(rule), gone),
+        createdAt: before?.createdAt ?? rule.createdAt
+      }
+      commit({ ...state, rules: [...rules.filter((r) => r.id !== rule.id), after] })
+    },
+
+    async deleteRule(id: string): Promise<void> {
+      commit({ ...state, rules: (state.rules ?? []).filter((r) => r.id !== id) })
+    },
+
+    async previewRule(rule: Rule, since: string): Promise<RulePreview> {
+      const matches = ruleMatcher(rule)
+      const from = new Date(since).toISOString()
+      const feeds = new Set(
+        state.feeds
+          .filter((f) => !f.hidden && (rule.feedIds?.includes(f.id) ?? true))
+          .map((f) => f.id)
+      )
+      const recent = state.articles.filter((a) => feeds.has(a.feedId) && a.publishedAt >= from)
+      const matched = recent.filter(matches).sort(newestFirst)
+      return {
+        matched: matched.length,
+        total: recent.length,
+        samples: matched
+          .slice(0, PREVIEW_SAMPLES)
+          .map(({ id, feedId, title }) => ({ id, feedId, title }))
+      }
     }
   }
 }

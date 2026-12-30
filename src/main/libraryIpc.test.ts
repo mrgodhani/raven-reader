@@ -28,7 +28,11 @@ function stub(): { lib: LibraryBackend; calls: Record<string, unknown[][]> } {
     refreshableFeeds: spy('refreshableFeeds', []),
     lastRefreshAt: spy('lastRefreshAt', null),
     setLastRefreshAt: spy('setLastRefreshAt', undefined),
-    removeAccountData: spy('removeAccountData', undefined)
+    removeAccountData: spy('removeAccountData', undefined),
+    rules: spy('rules', []),
+    saveRule: spy('saveRule', undefined),
+    deleteRule: spy('deleteRule', undefined),
+    previewRule: spy('previewRule', { matched: 0, total: 0, samples: [] })
   }
   return { lib, calls }
 }
@@ -103,6 +107,35 @@ describe('library bridge handlers', () => {
     ]
     for (const q of bad) await expect(h.page(q)).rejects.toThrow()
     expect(calls.page).toBeUndefined()
+  })
+
+  it('rebuilds a rule from known fields, and refuses a bad one without calling the library', async () => {
+    const { lib, calls } = stub()
+    const h = createLibraryHandlers(lib)
+    const rule = {
+      id: 'r1',
+      name: '',
+      enabled: true,
+      match: 'all',
+      action: 'hide',
+      conditions: [{ field: 'title', test: 'word', value: 'ads' }],
+      feedIds: null,
+      createdAt: '2026-12-01T00:00:00.000Z'
+    }
+    await h.saveRule({ ...rule, extra: 1 })
+    expect(calls.saveRule[0]).toEqual([rule])
+    await h.previewRule(rule, today.from)
+    expect(calls.previewRule[0]).toEqual([rule, today.from])
+    await h.page({ ...filter, limit: 10, source: { kind: 'hidden', ruleId: 'r1', extra: 1 } })
+    expect(calls.page[0][0]).toMatchObject({ source: { kind: 'hidden', ruleId: 'r1' } })
+
+    await expect(h.saveRule({ ...rule, action: 'delete' })).rejects.toThrow('Invalid rule')
+    await expect(h.previewRule(rule, 'soon')).rejects.toThrow()
+    await expect(h.deleteRule(5)).rejects.toThrow()
+    await expect(h.page({ ...filter, limit: 10, source: { kind: 'hidden' } })).rejects.toThrow()
+    expect(calls.saveRule).toHaveLength(1)
+    expect(calls.previewRule).toHaveLength(1)
+    expect(calls.deleteRule).toBeUndefined()
   })
 
   it('accepts null for the optional cursor and open article', async () => {

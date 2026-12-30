@@ -46,7 +46,7 @@ describe('openDb', () => {
   it('creates the file with the library tables, indexes and search table', () => {
     const db = track(openDb(tempFile()))
     expect(names(db, 'table')).toEqual(
-      expect.arrayContaining(['articles', 'articles_fts', 'feeds', 'folders', 'meta'])
+      expect.arrayContaining(['articles', 'articles_fts', 'feeds', 'folders', 'meta', 'rules'])
     )
     expect(names(db, 'index')).toEqual(
       expect.arrayContaining([
@@ -54,6 +54,8 @@ describe('openDb', () => {
         'articles_feed_recent',
         'articles_unread_recent',
         'articles_favourite_recent',
+        'articles_unread_counts',
+        'articles_hidden_recent',
         'feeds_url_local',
         'feeds_url_account'
       ])
@@ -77,7 +79,7 @@ describe('openDb', () => {
     const second = track(openDb(file))
     expect(second.$client.prepare('select count(*) as n from folders').get()).toEqual({ n: 1 })
     expect(second.$client.prepare('select count(*) as n from __drizzle_migrations').get()).toEqual({
-      n: 8
+      n: 9
     })
   })
 
@@ -317,6 +319,8 @@ describe('waiting feed and folder changes (migration 0006)', () => {
     const adding = (extra: object) => (row: unknown) => ({ ...(row as object), ...extra })
     expect(rows(db)).toEqual({
       ...before,
+      // Migration 0008 hides nothing by itself.
+      articles: before.articles.map(adding({ hidden_by: null })),
       // Migration 0007 forgets the validators.
       feeds: before.feeds.map(adding({ hidden: 0, etag: null, last_modified: null })),
       sync_state: before.sync_state.map(

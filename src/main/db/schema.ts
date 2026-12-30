@@ -65,7 +65,13 @@ export const articles = sqliteTable(
     media: text('media'),
     readingMinutes: integer('reading_minutes').notNull(),
     isRead: integer('is_read', { mode: 'boolean' }).notNull().default(false),
-    isFavourite: integer('is_favourite', { mode: 'boolean' }).notNull().default(false)
+    isFavourite: integer('is_favourite', { mode: 'boolean' }).notNull().default(false),
+    /**
+     * The oldest enabled Hide rule that matches, written only by the rules code. A favourite keeps
+     * its value and is shown all the same (`isVisible`). Not `feeds.hidden`, which is a feed
+     * waiting to be unsubscribed.
+     */
+    hiddenBy: text('hidden_by')
   },
   (t) => [
     index('articles_recent').on(sql`${t.publishedAt} desc`, sql`${t.id} desc`),
@@ -73,9 +79,30 @@ export const articles = sqliteTable(
     index('articles_unread_recent').on(t.isRead, sql`${t.publishedAt} desc`, sql`${t.id} desc`),
     index('articles_favourite_recent')
       .on(sql`${t.publishedAt} desc`, sql`${t.id} desc`)
-      .where(sql`${t.isFavourite} = 1`)
+      .where(sql`${t.isFavourite} = 1`),
+    // The unread counts, from the index alone.
+    index('articles_unread_counts')
+      .on(t.feedId, t.isFavourite, t.hiddenBy)
+      .where(sql`${t.isRead} = 0`),
+    index('articles_hidden_recent')
+      .on(t.hiddenBy, sql`${t.publishedAt} desc`, sql`${t.id} desc`, t.isFavourite)
+      .where(sql`${t.hiddenBy} is not null`)
   ]
 )
+
+// The reader's rules. The shape of the JSON columns belongs to `src/shared/rules.ts`, whose
+// `parseRule` reads each row back.
+export const rules = sqliteTable('rules', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  enabled: integer('enabled', { mode: 'boolean' }).notNull(),
+  match: text('match').notNull(),
+  action: text('action').notNull(),
+  conditionsJson: text('conditions_json').notNull(),
+  /** Null: every feed. */
+  feedIdsJson: text('feed_ids_json'),
+  createdAt: text('created_at').notNull()
+})
 
 export const meta = sqliteTable('meta', {
   key: text('key').primaryKey(),

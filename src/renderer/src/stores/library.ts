@@ -174,6 +174,8 @@ export const useLibraryStore = defineStore('library', () => {
         return counts.value.byFeed[source.id] ?? 0
       case 'folder':
         return feedsIn(source.id).reduce((sum, f) => sum + (counts.value.byFeed[f.id] ?? 0), 0)
+      case 'hidden':
+        return 0 // hidden articles count as unread nowhere
     }
   }
 

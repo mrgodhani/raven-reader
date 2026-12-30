@@ -6,6 +6,7 @@ import type { UiLocale } from './i18n/pseudo'
 import type { BRIDGE } from './bridge/capabilities'
 import type { ApiOfAll } from './bridge/expose'
 import type { UpdatePrefs } from './update'
+import type { Rule, RulePreview, RuleRow } from './rules'
 
 export type ThemeMode = 'system' | 'light' | 'dark'
 
@@ -171,6 +172,7 @@ export interface LibraryState {
   feeds: Feed[]
   articles: Article[]
   states: Record<string, ArticleState>
+  rules?: Rule[]
 }
 
 /** One item read from a feed document. Its HTML stays untrusted: it is sanitised at render time. */
@@ -313,6 +315,18 @@ export interface LibraryBackend {
   setLastRefreshAt(iso: string): Promise<void>
   /** Forgets a sync account's folders, feeds and articles. Local is never removed. */
   removeAccountData(accountId: string): Promise<void>
+  /** Every rule, oldest first, with how many articles each hides now. */
+  rules(): Promise<RuleRow[]>
+  /**
+   * Adds the rule or replaces the one with its id, then judges stored articles again: a Hide rule
+   * applies to them at once, the other actions only to articles that arrive later. Feeds that have
+   * gone are left out of it.
+   */
+  saveRule(rule: Rule): Promise<void>
+  /** Deletes a rule; what only it hid comes back as it was. */
+  deleteRule(id: string): Promise<void>
+  /** What a rule, saved or not, matches among articles published since `since`. Changes nothing. */
+  previewRule(rule: Rule, since: string): Promise<RulePreview>
 }
 
 /**
@@ -335,6 +349,8 @@ export type SourceView =
   | { kind: 'favourites' }
   | { kind: 'folder'; id: string }
   | { kind: 'feed'; id: string }
+  /** What one rule hides, wherever it is in the account. The only list that shows hidden articles. */
+  | { kind: 'hidden'; ruleId: string }
 
 /** Per-request options the renderer may pass to the main-process fetcher. */
 export interface FetchOptions {

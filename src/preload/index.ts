@@ -21,7 +21,11 @@ const api: RavenApi = {
     refreshableFeeds: () => ipcRenderer.invoke('library:refreshableFeeds'),
     lastRefreshAt: () => ipcRenderer.invoke('library:lastRefreshAt'),
     setLastRefreshAt: (iso) => ipcRenderer.invoke('library:setLastRefreshAt', iso),
-    removeAccountData: (accountId) => ipcRenderer.invoke('library:removeAccountData', accountId)
+    removeAccountData: (accountId) => ipcRenderer.invoke('library:removeAccountData', accountId),
+    rules: () => ipcRenderer.invoke('library:rules'),
+    saveRule: (rule) => ipcRenderer.invoke('library:saveRule', rule),
+    deleteRule: (id) => ipcRenderer.invoke('library:deleteRule', id),
+    previewRule: (rule, since) => ipcRenderer.invoke('library:previewRule', rule, since)
   },
   // Generated from the declarations; the rest move onto the form one capability at a time.
   ...exposeBridge(ipcRenderer, BRIDGE),

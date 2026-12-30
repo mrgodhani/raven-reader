@@ -1,6 +1,7 @@
 // The behaviour every LibraryBackend must have. The in-memory backend (renderer, dev:web, tests)
 // and the SQLite repository (main process) both run this suite, so they can't drift apart.
 import { describe, expect, it } from 'vitest'
+import { MAX_RULES, type Rule } from './rules'
 import type {
   FeedCheckResult,
   Article,
@@ -10,6 +11,7 @@ import type {
   Feed,
   LibraryBackend,
   LibraryState,
+  MetaChange,
   ParsedItem
 } from './types'
 
@@ -110,6 +112,19 @@ const item = (guid: string, publishedAt: string, over: Partial<ParsedItem> = {})
   publishedAt,
   summary: '',
   contentHtml: '<p>x</p>',
+  ...over
+})
+
+/** Hides articles with this word in the title, unless `over` says otherwise. */
+const ruleFor = (word: string, over: Partial<Rule> = {}): Rule => ({
+  id: `rule-${word}`,
+  name: '',
+  enabled: true,
+  match: 'all',
+  action: 'hide',
+  conditions: [{ field: 'title', test: 'word', value: word }],
+  feedIds: null,
+  createdAt: '2026-11-01T00:00:00.000Z',
   ...over
 })
 
@@ -911,6 +926,261 @@ export function runBackendContract(name: string, make: MakeBackend): void {
         })
         const after = (await b.loadMeta()).feeds.find((f) => f.id === 's1')
         expect(after).toMatchObject({ title: 'Renamed', hidden: true })
+      })
+    })
+
+    describe('rules', () => {
+      const day = '2026-11-29'
+      /** Two ads (one read), a favourite ad and news in f1, an ad in f3, an ad in the account. */
+      const withAds = (): LibraryState => ({
+        ...contractFixture(),
+        articles: [
+          article('news', 'f1', `${day}T10:00:00.000Z`, { title: 'News', summary: 'Buy ad space' }),
+          article('ad1', 'f1', `${day}T09:00:00.000Z`, { title: 'An ad', author: 'Ann' }),
+          article('ad2', 'f1', `${day}T08:00:00.000Z`, { title: 'Ad again' }),
+          article('loved', 'f1', `${day}T07:00:00.000Z`, { title: 'Loved ad' }),
+          article('ad3', 'f3', `${day}T06:00:00.000Z`, { title: 'Ad three' }),
+          article('ad4', 's1', `${day}T05:00:00.000Z`, { title: 'Synced ad' })
+        ],
+        states: {
+          ad2: { read: true, favourite: false },
+          loved: { read: false, favourite: true }
+        }
+      })
+      const list = async (b: LibraryBackend, over: Partial<ArticleQuery> = {}): Promise<string[]> =>
+        ids((await b.page(query(over))).items)
+      const hiddenBy = async (b: LibraryBackend, id = 'rule-ad'): Promise<number | undefined> =>
+        (await b.rules()).find((r) => r.rule.id === id)?.hidden
+      const drop = (deleteFeedIds: string[]): MetaChange => ({
+        upsertFolders: [],
+        deleteFolderIds: [],
+        upsertFeeds: [],
+        deleteFeedIds
+      })
+
+      it('has none to begin with, and lists saved ones oldest first', async () => {
+        const b = await make(contractFixture())
+        expect(await b.rules()).toEqual([])
+        const newer = ruleFor('b', { createdAt: '2026-11-02T00:00:00.000Z', feedIds: ['f1'] })
+        await b.saveRule(newer)
+        await b.saveRule(ruleFor('a'))
+        expect(await b.rules()).toEqual([
+          { rule: ruleFor('a'), hidden: 0 },
+          { rule: newer, hidden: 0 }
+        ])
+      })
+
+      it('hides stored articles from every list, search and count, and never a favourite', async () => {
+        const b = await make(withAds())
+        await b.saveRule(ruleFor('ad'))
+        const left = ['news', 'loved']
+        expect(await list(b)).toEqual(left)
+        expect(await list(b, { source: { kind: 'today' } })).toEqual(left)
+        expect(await list(b, { source: { kind: 'feed', id: 'f1' } })).toEqual(left)
+        expect(await list(b, { source: { kind: 'feed', id: 'f3' } })).toEqual([])
+        expect(await list(b, { source: { kind: 'folder', id: 'fo-tech' } })).toEqual(left)
+        expect(await list(b, { source: { kind: 'favourites' } })).toEqual(['loved'])
+        expect(await list(b, { query: 'ad' })).toEqual(left)
+        expect(await list(b, { query: 'again' })).toEqual([])
+        expect(await b.counts({ account: 'local', today: TODAY })).toEqual({
+          all: 2,
+          today: 2,
+          favourites: 1,
+          byFeed: { f1: 2 }
+        })
+        expect((await b.counts({ account: 'acct1', today: TODAY })).all).toBe(0)
+        expect(await hiddenBy(b)).toBe(4)
+      })
+
+      it('lists what a rule hides in the open account, with search and paging', async () => {
+        const b = await make(withAds())
+        await b.saveRule(ruleFor('ad'))
+        const source = { kind: 'hidden', ruleId: 'rule-ad' } as const
+        expect(await list(b, { source })).toEqual(['ad1', 'ad2', 'ad3'])
+        expect(await list(b, { source, unreadOnly: true })).toEqual(['ad1', 'ad3'])
+        expect(await list(b, { source, query: 'three' })).toEqual(['ad3'])
+        expect(await list(b, { source, account: 'acct1' })).toEqual(['ad4'])
+        const first = await b.page(query({ source, limit: 2 }))
+        expect(ids(first.items)).toEqual(['ad1', 'ad2'])
+        expect(await list(b, { source, cursor: first.next })).toEqual(['ad3'])
+        expect(await list(b, { source: { kind: 'hidden', ruleId: 'other' } })).toEqual([])
+        expect(await b.get('ad1')).toMatchObject({ title: 'An ad' })
+      })
+
+      it('brings every article back as it was when it is turned off, edited or deleted', async () => {
+        const b = await make(withAds())
+        const before = await b.page(query())
+        const counts = await b.counts({ account: 'local', today: TODAY })
+        const undo = [
+          () => b.saveRule(ruleFor('ad', { enabled: false })),
+          () => b.saveRule({ ...ruleFor('ad'), conditions: ruleFor('zebra').conditions }),
+          () => b.saveRule(ruleFor('ad', { action: 'read' })),
+          () => b.deleteRule('rule-ad')
+        ]
+        for (const back of undo) {
+          await b.saveRule(ruleFor('ad'))
+          expect(await list(b)).toEqual(['news', 'loved'])
+          await back()
+          expect(await b.page(query())).toEqual(before)
+          expect(await b.counts({ account: 'local', today: TODAY })).toEqual(counts)
+        }
+        expect(await b.rules()).toEqual([])
+      })
+
+      it('gives an article to its oldest rule, and to the next when that one goes', async () => {
+        const b = await make(withAds())
+        await b.saveRule(ruleFor('again', { createdAt: '2026-11-02T00:00:00.000Z' }))
+        await b.saveRule(ruleFor('ad'))
+        expect([await hiddenBy(b), await hiddenBy(b, 'rule-again')]).toEqual([4, 0])
+        await b.deleteRule('rule-ad')
+        expect(await hiddenBy(b, 'rule-again')).toBe(1)
+        expect(await list(b)).toEqual(['news', 'ad1', 'loved', 'ad3'])
+      })
+
+      it('hides an article again once it is no longer a favourite', async () => {
+        const b = await make(withAds())
+        await b.saveRule(ruleFor('ad'))
+        await b.toggleFavourite('loved')
+        expect(await list(b)).toEqual(['news'])
+        await b.toggleFavourite('ad1')
+        expect(await list(b)).toEqual(['news', 'ad1'])
+        expect(await hiddenBy(b)).toBe(4)
+      })
+
+      it('leaves hidden articles unread when everything is marked read', async () => {
+        const b = await make(withAds())
+        await b.saveRule(ruleFor('ad'))
+        expect((await b.markAllRead({ ...base })).sort()).toEqual(['loved', 'news'])
+        await b.deleteRule('rule-ad')
+        expect(await list(b, { unreadOnly: true })).toEqual(['ad1', 'ad3'])
+      })
+
+      it('hides new articles as they arrive, on a feed’s first import too', async () => {
+        const b = await make(withAds())
+        await b.saveRule(ruleFor('ad'))
+        const fresh = (guid: string): ParsedItem[] => [
+          item(`${guid}-ad`, `${day}T12:00:00.000Z`, { title: 'New ad' }),
+          item(`${guid}-ok`, `${day}T11:00:00.000Z`, { title: 'Fine' })
+        ]
+        expect(await b.importItems('f1', fresh('a'))).toBe(2)
+        expect(await b.importItems('f2', fresh('b'))).toBe(2)
+        const titles = (await b.page(query())).items.map((a) => a.title)
+        expect(titles).toEqual(['Fine', 'Fine', 'News', 'Loved ad'])
+      })
+
+      it('marks and favourites only articles that arrive after a feed’s first import', async () => {
+        const b = await make(withAds())
+        await b.saveRule(ruleFor('ad', { action: 'read' }))
+        await b.saveRule(ruleFor('new', { action: 'favourite' }))
+        expect((await b.page(query())).items.find((a) => a.id === 'ad1')?.read).toBe(false)
+
+        const arrive = async (feedId: string): Promise<ArticleSummary> => {
+          await b.importItems(feedId, [item('x', `${day}T12:00:00.000Z`, { title: 'New ad' })])
+          return (await b.page(query({ source: { kind: 'feed', id: feedId } }))).items[0]
+        }
+        const later = await arrive('f1')
+        expect(later).toMatchObject({ title: 'New ad', read: true, favourite: true })
+        expect(await arrive('f2')).toMatchObject({ read: false, favourite: false })
+
+        // The reader's own change stands: the article doesn't arrive a second time.
+        await b.setRead([later.id], false)
+        expect(await arrive('f1')).toMatchObject({ read: false })
+      })
+
+      it('applies to a feed check as to an import', async () => {
+        const b = await make(withAds())
+        await b.saveRule(ruleFor('ad', { action: 'read' }))
+        await b.applyFeedCheck({
+          feedId: 'f1',
+          ok: true,
+          url: 'https://f1.example/feed.xml',
+          feed: {
+            title: 'Alpha',
+            siteUrl: 'https://f1.example',
+            kind: 'article',
+            items: [item('c', `${day}T12:00:00.000Z`, { title: 'Checked ad' })]
+          }
+        } as FeedCheckResult)
+        expect((await b.page(query())).items[0]).toMatchObject({ title: 'Checked ad', read: true })
+      })
+
+      it('applies only to the feeds it names', async () => {
+        const b = await make(withAds())
+        await b.saveRule(ruleFor('ad', { feedIds: ['f3', 's1'] }))
+        expect(await list(b)).toEqual(['news', 'ad1', 'ad2', 'loved'])
+        expect(await hiddenBy(b)).toBe(2)
+      })
+
+      it('loses a feed that goes, and goes off, never wider, with the last one', async () => {
+        const b = await make(withAds())
+        await b.saveRule(ruleFor('ad', { feedIds: ['f3', 's1'] }))
+        await b.saveRule(ruleFor('news'))
+        const rule = async (): Promise<Rule> => (await b.rules())[0].rule
+        await b.applyMetaChange(drop(['f3']))
+        expect(await rule()).toMatchObject({ enabled: true, feedIds: ['s1'] })
+        await b.removeAccountData('acct1')
+        expect(await rule()).toMatchObject({ enabled: false, feedIds: [] })
+        expect(await list(b)).toEqual(['ad1', 'ad2', 'loved'])
+        expect((await b.rules())[1].rule).toEqual(ruleFor('news'))
+      })
+
+      it('leaves out feeds that went while the rule was being written', async () => {
+        const b = await make(withAds())
+        await b.saveRule(ruleFor('ad', { feedIds: ['f3', 'gone'] }))
+        await b.saveRule(ruleFor('news', { feedIds: ['gone'] }))
+        expect((await b.rules()).map((r) => [r.rule.enabled, r.rule.feedIds])).toEqual([
+          [true, ['f3']],
+          [false, []]
+        ])
+      })
+
+      it('keeps when it was made through an edit, and refuses one rule too many', async () => {
+        const b = await make(contractFixture())
+        for (let i = 0; i < MAX_RULES; i++) await b.saveRule(ruleFor(`w${i}`, { enabled: false }))
+        await expect(b.saveRule(ruleFor('more'))).rejects.toThrow('Too many rules')
+        await b.saveRule(ruleFor('w0', { name: 'Kept', createdAt: '2026-12-01T00:00:00.000Z' }))
+        const rules = await b.rules()
+        expect(rules).toHaveLength(MAX_RULES)
+        expect(rules.find((r) => r.rule.id === 'rule-w0')?.rule).toEqual(
+          ruleFor('w0', { name: 'Kept' })
+        )
+      })
+
+      it('previews what a rule matches in every account, and changes nothing', async () => {
+        const b = await make(withAds())
+        const before = await b.page(query())
+        const preview = await b.previewRule(ruleFor('ad'), `${day}T05:30:00.000Z`)
+        expect(preview).toEqual({
+          matched: 4,
+          total: 5,
+          samples: [
+            { id: 'ad1', feedId: 'f1', title: 'An ad' },
+            { id: 'ad2', feedId: 'f1', title: 'Ad again' },
+            { id: 'loved', feedId: 'f1', title: 'Loved ad' },
+            { id: 'ad3', feedId: 'f3', title: 'Ad three' }
+          ]
+        })
+        const since = `${day}T00:00:00.000Z`
+        expect((await b.previewRule(ruleFor('ad'), since)).matched).toBe(5)
+        expect(await b.previewRule(ruleFor('ad', { feedIds: ['f3'] }), since)).toMatchObject({
+          matched: 1,
+          total: 1
+        })
+        expect(await b.rules()).toEqual([])
+        expect(await b.page(query())).toEqual(before)
+        // Saving hides what the preview counted, less the favourite.
+        await b.saveRule(ruleFor('ad'))
+        expect(await hiddenBy(b)).toBe(4)
+      })
+
+      it('shows at most five samples', async () => {
+        const b = await make(withAds())
+        await b.importItems(
+          'f1',
+          Array.from({ length: 9 }, (_, i) => item(`n${i}`, `${day}T12:0${i}:00.000Z`))
+        )
+        const preview = await b.previewRule(ruleFor('item'), `${day}T00:00:00.000Z`)
+        expect([preview.matched, preview.samples.length]).toEqual([9, 5])
       })
     })
   })

@@ -3,6 +3,7 @@ import { eq, inArray, sql } from 'drizzle-orm'
 import { CHECK_OWNED } from '../../shared/feedOwnership'
 import type { Feed, Folder, LibraryMeta, MetaChange } from '../../shared/types'
 import type { Db } from './index'
+import { dropFeedsFromRules } from './ruleRows'
 import { feeds, folders } from './schema'
 
 /**
@@ -108,6 +109,7 @@ function writeMeta(
   toUpdate: (row: NewFeedRow) => Partial<NewFeedRow>
 ): void {
   db.transaction((tx) => {
+    dropFeedsFromRules(tx, change.deleteFeedIds)
     // An address is unique in an account and SQLite checks it row by row, so addresses are freed
     // first: a feed followed again has the address of the one it replaces, and two may trade.
     for (const ids of chunks(change.deleteFeedIds))
