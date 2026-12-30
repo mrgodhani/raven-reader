@@ -66,10 +66,13 @@ export const useArticleListStore = defineStore('articleList', () => {
   let more: Promise<void> | null = null
   let searchTimer: ReturnType<typeof setTimeout> | null = null
 
+  /** The hidden list shows all its rule hides, so its length is the count that led to it. */
+  const unreadOnly = computed(() => settings.state.unreadOnly && ui.source.kind !== 'hidden')
+
   const currentFilter = (): ArticleFilter => ({
     account: settings.state.account,
     source: ui.source,
-    unreadOnly: settings.state.unreadOnly,
+    unreadOnly: unreadOnly.value,
     query: ui.query.trim() || undefined,
     keepId: ui.selectedId,
     today: localDayRange(new Date())
@@ -177,7 +180,9 @@ export const useArticleListStore = defineStore('articleList', () => {
     items.value.filter((a) => {
       const state = library.stateFor(a.id)
       if (ui.source.kind === 'favourites' && !state.favourite) return false
-      if (settings.state.unreadOnly && state.read && a.id !== ui.selectedId) return false
+      // A favourite isn't hidden any more.
+      if (ui.source.kind === 'hidden' && state.favourite && a.id !== ui.selectedId) return false
+      if (unreadOnly.value && state.read && a.id !== ui.selectedId) return false
       return true
     })
   )

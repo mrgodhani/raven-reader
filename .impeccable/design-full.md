@@ -447,7 +447,7 @@ The picture of an account, wherever accounts are listed: 22px in the switcher, 1
 
 ### Settings Navigation
 
-The Settings sidebar keeps the sidebar's tone, rows and type: a 38px window-button band (macOS, and Settings on Windows), a 30px muted "Back to reading" row with a left arrow, a 12px muted "Settings" label, then seven 30px items, each a 16px muted lucide icon and a 14px label: Feeds & folders (Rss), Import & export (ArrowDownUp), Accounts (CircleUserRound), Refresh schedule (Clock), Appearance (Palette), AI (Sparkles), Proxy (Network). The current item takes the Active tone, Ink and 500; the others sit in Sidebar Ink at 85%. Escape returns to reading when no dialog or menu is open.
+The Settings sidebar keeps the sidebar's tone, rows and type: a 38px window-button band (macOS, and Settings on Windows), a 30px muted "Back to reading" row with a left arrow, a 12px muted "Settings" label, then 30px items, each a 16px muted lucide icon and a 14px label: Feeds & folders (Rss), Rules (ListFilter), Import & export (ArrowDownUp), Accounts (CircleUserRound), Refresh schedule (Clock), Appearance (Palette), AI (Sparkles), Proxy (Network). The current item takes the Active tone, Ink and 500; the others sit in Sidebar Ink at 85%. Escape returns to reading when no dialog or menu is open.
 
 ### List Header
 
@@ -537,7 +537,16 @@ A change to a sync account's feeds or folders shows as done at once. Until the s
 
 ### Dialogs
 
-Centered, 400 to 460px wide (folder 400, confirmation 420, Add feed 440, Edit feed 460), 8px corners, over an 80% black scrim. A 15px title and 13px description, form fields with 13px labels, and a footer of small Cancel (outline) and confirm (primary or destructive) buttons. Destructive confirmations say exactly what happens to the data.
+Centered, 400 to 460px wide (folder 400, confirmation 420, Add feed 440, Edit feed 460; the rule editor alone is 560, for a condition's three controls on one line), 8px corners, over an 80% black scrim. A 15px title and 13px description, form fields with 13px labels, and a footer of small Cancel (outline) and confirm (primary or destructive) buttons. Destructive confirmations say exactly what happens to the data.
+
+### Rules (Settings) and the Rule Editor
+
+- **List:** one hairline box with 8px corners and hairline rows, no table header. A rule is a sentence, "**Hide** when the title has “grid”", in 14px with only the action at 500; with a name, the name takes that line (14px, 500) and the sentence drops to 13px Muted Ink. Below, a 12px muted line joined by a middle dot: where it applies, then an underlined Ink "N hidden" that opens the articles, or "New articles only". Then the switch and a 28px row menu. A rule that is off goes to Muted Ink, not to lower opacity.
+- **Gone feeds:** a 14px amber alert icon, "Its feeds are gone." in amber 12px and an underlined Ink "Choose where it applies" take the place of that line, and the switch is disabled.
+- **Editor:** a 560px dialog where only the form scrolls. What to do, When, Applies to, then the optional name; each condition is two selects and a field that wraps under them when the language needs the room. The match select and the remove buttons appear from the second condition on.
+- **Preview:** under the form, over a hairline, always in sight: a 13px medium tabular "Matches 3 of 40 articles from the last 7 days", then up to five 12px titles with their feed in Muted Ink. The space for five is always held (two in a window under 700px high), so nothing moves while typing. More than half adds an amber icon and one sentence beside the count; it never blocks saving.
+- **Feed picker:** a 320px popover with a filter, then a checkbox tree by account and folder. A folder's box shows a minus when only some of its feeds are chosen.
+- **Hidden articles:** the list header with a 28px ghost back arrow before the title, and without the Unread/All switch, Catch up and Mark all as read.
 
 ### Add Feed Dialog (two steps)
 

@@ -101,6 +101,14 @@
       "few": "Podsumuj {count} nieprzeczytane artykuły",
       "many": "Podsumuj {count} nieprzeczytanych artykułów",
       "other": "Podsumuj {count} nieprzeczytanego artykułu"
+    },
+    "hidden": {
+      "by": "Ukryte przez regułę „{rule}”",
+      "when": "Ukryte, gdy {conditions}",
+      "otherTitle": "Brak na tym koncie",
+      "otherBody": "Artykuły ukryte przez tę regułę są na innych kontach. Otwórz jedno z nich, aby je zobaczyć.",
+      "noneTitle": "Nic nie jest ukryte",
+      "noneBody": "Ta reguła nie ukrywa teraz żadnych artykułów."
     }
   },
   "errors": {
@@ -256,6 +264,7 @@
       "title": "Ustawienia",
       "backToReading": "Wróć do czytania",
       "feeds": "Kanały i foldery",
+      "rules": "Reguły",
       "import": "Import i eksport",
       "accounts": "Konta",
       "refresh": "Harmonogram odświeżania",
@@ -341,6 +350,122 @@
       "foldersDescriptionAsk": "Usunięcie folderu nigdy nie anuluje subskrypcji: wybierasz, dokąd trafią jego kanały.",
       "foldersDescriptionDefault": "Usunięcie folderu nigdy nie anuluje subskrypcji: jego kanały trafiają do domyślnego folderu serwera.",
       "foldersDescriptionSeveral": "Usunięcie folderu nigdy nie anuluje subskrypcji: kanały, których nie ma w innym folderze, trafiają do sekcji „Bez folderu”."
+    },
+    "rules": {
+      "description": "Ukrywaj niechciane artykuły albo oznaczaj nowe lub dodawaj je do ulubionych, gdy się pojawią.",
+      "notice": "Reguły zostają na tym komputerze. Ukrywanie nigdy nie usuwa artykułu, a ulubione nigdy nie są ukrywane.",
+      "new": "Nowa reguła",
+      "emptyTitle": "Nie ma jeszcze reguł",
+      "emptyBody": "Reguła może na przykład ukryć każdy artykuł z określonym słowem w tytule. Przed zapisaniem widać, co by znalazła.",
+      "full": "Masz {max} reguł, więcej Raven nie przechowuje. Usuń jedną, aby dodać inną.",
+      "describe": {
+        "hide": "{#action}Ukryj{/action}, gdy {conditions}",
+        "read": "{#action}Oznacz jako przeczytane{/action}, gdy {conditions}",
+        "favourite": "{#action}Dodaj do ulubionych{/action}, gdy {conditions}"
+      },
+      "condition": {
+        "title": {
+          "word": "w tytule jest „{value}”",
+          "contains": "tytuł zawiera „{value}”",
+          "not-word": "w tytule nie ma „{value}”"
+        },
+        "text": {
+          "word": "w tytule lub fragmencie jest „{value}”",
+          "contains": "tytuł lub fragment zawiera „{value}”",
+          "not-word": "w tytule ani fragmencie nie ma „{value}”"
+        },
+        "author": {
+          "word": "w nazwie autora jest „{value}”",
+          "contains": "nazwa autora zawiera „{value}”",
+          "not-word": "w nazwie autora nie ma „{value}”"
+        }
+      },
+      "moreConditions": {
+        "one": "jeszcze {count}",
+        "few": "jeszcze {count}",
+        "many": "jeszcze {count}",
+        "other": "jeszcze {count}"
+      },
+      "everyFeed": "Wszystkie kanały",
+      "newOnly": "Tylko nowe artykuły",
+      "hidden": {
+        "one": "{count} ukryty",
+        "few": "{count} ukryte",
+        "many": "{count} ukrytych",
+        "other": "{count} ukrytego"
+      },
+      "gone": "Jej kanałów już nie ma.",
+      "chooseWhere": "Wybierz, gdzie działa",
+      "options": "Opcje reguły: {rule}",
+      "edit": "Edytuj…",
+      "delete": "Usuń…",
+      "deleteTitle": "Usunąć tę regułę?",
+      "deleteHides": {
+        "one": "Wróci {count} ukryty artykuł, chyba że ukrywa go też inna reguła.",
+        "few": "Wrócą {count} ukryte artykuły, chyba że ukrywa je też inna reguła.",
+        "many": "Wróci {count} ukrytych artykułów, chyba że ukrywa je też inna reguła.",
+        "other": "Wróci {count} ukrytego artykułu, chyba że ukrywa je też inna reguła."
+      },
+      "deleteNothing": "Teraz niczego nie ukrywa.",
+      "deleteKeeps": "Artykuły, które już zmieniła, zostają bez zmian.",
+      "deleteConfirm": "Usuń regułę",
+      "editor": {
+        "editTitle": "Edytuj regułę",
+        "lead": "Raven sprawdza regułę na ostatnich artykułach w trakcie pisania.",
+        "action": "Co zrobić",
+        "hide": "Ukryj",
+        "read": "Oznacz jako przeczytane",
+        "favourite": "Dodaj do ulubionych",
+        "hideHelp": "Ukrywa też artykuły, które już są w bibliotece. Wrócą po wyłączeniu reguły.",
+        "newHelp": "Tylko nowe artykuły. Te, które już są w bibliotece, zostają bez zmian.",
+        "syncHide": "Na synchronizowanych kontach artykuły są ukrywane tylko w Raven. W usłudze pozostają nieprzeczytane.",
+        "syncSend": "Na synchronizowanych kontach zmiana jest też wysyłana do usługi.",
+        "when": "Kiedy",
+        "matchLabel": "Ile warunków musi być spełnionych",
+        "match": {
+          "all": "Wszystkie są spełnione",
+          "any": "Dowolny jest spełniony"
+        },
+        "fieldLabel": "Gdzie szukać",
+        "field": {
+          "title": "Tytuł",
+          "text": "Tytuł lub fragment",
+          "author": "Autor"
+        },
+        "testLabel": "Jak porównywać",
+        "test": {
+          "word": "ma słowo lub frazę",
+          "contains": "zawiera",
+          "not-word": "nie ma słowa ani frazy"
+        },
+        "valueLabel": "Słowo lub fraza",
+        "addCondition": "Dodaj warunek",
+        "removeCondition": "Usuń warunek",
+        "where": "Dotyczy",
+        "chosenFeeds": "Wybrane kanały",
+        "pickFeeds": "Wybierz kanały",
+        "filterFeeds": "Filtruj kanały",
+        "noFeeds": "Brak pasujących kanałów.",
+        "name": "Nazwa (opcjonalnie)",
+        "valueMissing": "Wpisz słowo lub frazę.",
+        "feedsMissing": "Wybierz co najmniej jeden kanał.",
+        "create": "Utwórz regułę"
+      },
+      "preview": {
+        "label": "Podgląd",
+        "idle": "Wpisz słowo lub frazę, aby zobaczyć, co znalazłaby reguła.",
+        "counting": "Sprawdzanie ostatnich artykułów…",
+        "matches": {
+          "one": "Pasuje {matched} z {count} artykułu z ostatnich {days} dni",
+          "few": "Pasuje {matched} z {count} artykułów z ostatnich {days} dni",
+          "many": "Pasuje {matched} z {count} artykułów z ostatnich {days} dni",
+          "other": "Pasuje {matched} z {count} artykułu z ostatnich {days} dni"
+        },
+        "none": "Nic nie pasuje z ostatnich {days} dni",
+        "nothing": "Nie ma artykułów z ostatnich {days} dni do sprawdzenia",
+        "half": "To ponad połowa.",
+        "failed": "Raven nie zdołał sprawdzić artykułów."
+      }
     },
     "export": {
       "title": "Eksport do OPML",

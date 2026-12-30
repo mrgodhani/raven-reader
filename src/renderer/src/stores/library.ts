@@ -13,6 +13,7 @@ import type {
   SourceView
 } from '@shared/types'
 import { mergeFeed } from '@shared/feedOwnership'
+import type { Rule, RulePreview } from '@shared/rules'
 import type { ManageReply } from '@shared/sync/manage'
 import { useI18n } from '@/composables/useI18n'
 import { defaultLibraryBackend } from '@/lib/backend'
@@ -174,6 +175,8 @@ export const useLibraryStore = defineStore('library', () => {
         return counts.value.byFeed[source.id] ?? 0
       case 'folder':
         return feedsIn(source.id).reduce((sum, f) => sum + (counts.value.byFeed[f.id] ?? 0), 0)
+      case 'hidden':
+        return 0 // hidden articles count as unread nowhere
     }
   }
 
@@ -247,6 +250,11 @@ export const useLibraryStore = defineStore('library', () => {
   /** One page of the article list for the open account. */
   async function page(query: ArticleQuery): Promise<ArticlePage> {
     return (await backend?.page(query)) ?? { items: [], next: null }
+  }
+
+  /** Not queued behind writes and not reported as one: the editor says when it fails. */
+  async function previewRule(rule: Rule, since: string): Promise<RulePreview> {
+    return (await backend?.previewRule(rule, since)) ?? { matched: 0, total: 0, samples: [] }
   }
 
   async function getArticle(id: string): Promise<Article | null> {
@@ -460,7 +468,9 @@ export const useLibraryStore = defineStore('library', () => {
     setReadMany,
     toggleFavourite,
     markAllRead,
+    articlesChanged,
     page,
+    previewRule,
     getArticle,
     setFullContent,
     newestIn,

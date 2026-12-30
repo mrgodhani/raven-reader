@@ -80,6 +80,14 @@
     },
     "catchUp": {
       "other": "回顾 {count} 篇未读"
+    },
+    "hidden": {
+      "by": "被“{rule}”隐藏",
+      "when": "已隐藏：{conditions}",
+      "otherTitle": "此账户中没有",
+      "otherBody": "这条规则隐藏的文章在你的其他账户中。打开其中一个账户即可查看。",
+      "noneTitle": "没有隐藏的文章",
+      "noneBody": "这条规则目前没有隐藏任何文章。"
     }
   },
   "errors": {
@@ -220,6 +228,7 @@
       "title": "设置",
       "backToReading": "返回阅读",
       "feeds": "订阅源和文件夹",
+      "rules": "规则",
       "import": "导入和导出",
       "accounts": "账户",
       "refresh": "刷新计划",
@@ -287,6 +296,110 @@
       "foldersDescriptionAsk": "删除文件夹不会取消订阅：你可以选择其中的订阅源移到哪里。",
       "foldersDescriptionDefault": "删除文件夹不会取消订阅：其中的订阅源会移到服务器的默认文件夹。",
       "foldersDescriptionSeveral": "删除文件夹不会取消订阅：不在其他文件夹中的订阅源会移到“未分类”。"
+    },
+    "rules": {
+      "description": "隐藏不想看的文章，或在新文章到达时将其标为已读或添加到收藏。",
+      "notice": "规则只保存在这台电脑上。隐藏不会删除文章，收藏的文章也不会被隐藏。",
+      "new": "新建规则",
+      "emptyTitle": "还没有规则",
+      "emptyBody": "例如，规则可以隐藏标题中有某个词的所有文章。保存之前可以先看到它会匹配哪些文章。",
+      "full": "你已有 {max} 条规则，达到 Raven 的上限。请先删除一条再添加。",
+      "describe": {
+        "hide": "{#action}隐藏{/action}：{conditions}",
+        "read": "{#action}标为已读{/action}：{conditions}",
+        "favourite": "{#action}添加到收藏{/action}：{conditions}"
+      },
+      "condition": {
+        "title": {
+          "word": "标题中有“{value}”",
+          "contains": "标题包含“{value}”",
+          "not-word": "标题中没有“{value}”"
+        },
+        "text": {
+          "word": "标题或摘录中有“{value}”",
+          "contains": "标题或摘录包含“{value}”",
+          "not-word": "标题和摘录中没有“{value}”"
+        },
+        "author": {
+          "word": "作者中有“{value}”",
+          "contains": "作者包含“{value}”",
+          "not-word": "作者中没有“{value}”"
+        }
+      },
+      "moreConditions": {
+        "other": "另外 {count} 项"
+      },
+      "everyFeed": "所有订阅源",
+      "newOnly": "仅限新文章",
+      "hidden": {
+        "other": "已隐藏 {count} 篇"
+      },
+      "gone": "这条规则的订阅源已不存在。",
+      "chooseWhere": "选择应用范围",
+      "options": "规则选项：{rule}",
+      "edit": "编辑…",
+      "delete": "删除…",
+      "deleteTitle": "删除这条规则？",
+      "deleteHides": {
+        "other": "它隐藏的 {count} 篇文章会重新出现，除非其他规则也隐藏了它们。"
+      },
+      "deleteNothing": "它目前没有隐藏任何文章。",
+      "deleteKeeps": "它已更改的文章会保持现状。",
+      "deleteConfirm": "删除规则",
+      "editor": {
+        "editTitle": "编辑规则",
+        "lead": "你编写规则时，Raven 会用最近的文章进行测试。",
+        "action": "执行操作",
+        "hide": "隐藏",
+        "read": "标为已读",
+        "favourite": "添加到收藏",
+        "hideHelp": "也会隐藏已有的文章。关闭规则后，它们会重新出现。",
+        "newHelp": "仅限新文章。已有的文章保持不变。",
+        "syncHide": "对于同步账户，文章只在 Raven 中隐藏，在服务上仍为未读。",
+        "syncSend": "对于同步账户，更改也会发送到服务。",
+        "when": "条件",
+        "matchLabel": "需要满足多少条件",
+        "match": {
+          "all": "满足所有条件",
+          "any": "满足任一条件"
+        },
+        "fieldLabel": "查找位置",
+        "field": {
+          "title": "标题",
+          "text": "标题或摘录",
+          "author": "作者"
+        },
+        "testLabel": "匹配方式",
+        "test": {
+          "word": "有这个词或短语",
+          "contains": "包含",
+          "not-word": "没有这个词或短语"
+        },
+        "valueLabel": "词或短语",
+        "addCondition": "添加条件",
+        "removeCondition": "移除条件",
+        "where": "应用于",
+        "chosenFeeds": "所选订阅源",
+        "pickFeeds": "选择订阅源",
+        "filterFeeds": "筛选订阅源",
+        "noFeeds": "没有匹配的订阅源。",
+        "name": "名称（可选）",
+        "valueMissing": "请输入词或短语。",
+        "feedsMissing": "请至少选择一个订阅源。",
+        "create": "创建规则"
+      },
+      "preview": {
+        "label": "预览",
+        "idle": "输入词或短语，即可查看规则会匹配哪些文章。",
+        "counting": "正在检查最近的文章…",
+        "matches": {
+          "other": "最近 {days} 天的 {count} 篇文章中有 {matched} 篇匹配"
+        },
+        "none": "最近 {days} 天没有匹配的文章",
+        "nothing": "最近 {days} 天没有可检查的文章",
+        "half": "超过了一半。",
+        "failed": "Raven 无法检查你的文章。"
+      }
     },
     "export": {
       "title": "导出为 OPML",

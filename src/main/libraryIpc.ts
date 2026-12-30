@@ -2,6 +2,7 @@
 // one is checked here and rebuilt from known fields before it reaches the database. Kept free of
 // Electron imports so it can be tested in plain Node; ipc.ts registers these on ipcMain.
 import { ERROR_CODES, isHttpStatus, type CodedError } from '../shared/errors'
+import { parseRule, type Rule } from '../shared/rules'
 import { remoteIdOf } from '../shared/sync/ids'
 import { VIMEO_HASH, VIMEO_ID } from '../shared/media'
 import { isSafeExternalUrl } from '../shared/url'
@@ -113,9 +114,13 @@ function source(v: unknown): SourceView {
     case 'folder':
     case 'feed':
       return { kind: o.kind, id: id(o.id, 'source') }
+    case 'hidden':
+      return { kind: 'hidden', ruleId: id(o.ruleId, 'source') }
   }
   return fail('source')
 }
+
+const rule = (v: unknown): Rule => parseRule(v) ?? fail('rule')
 
 function today(v: unknown): { from: string; to: string } {
   const o = object(v, 'today')
@@ -427,6 +432,10 @@ export function createLibraryHandlers(
     refreshableFeeds: async () => library.refreshableFeeds(),
     lastRefreshAt: async () => library.lastRefreshAt(),
     setLastRefreshAt: async (iso) => library.setLastRefreshAt(isoTime(iso)),
-    removeAccountData: async (accountId) => library.removeAccountData(id(accountId, 'account'))
+    removeAccountData: async (accountId) => library.removeAccountData(id(accountId, 'account')),
+    rules: async () => library.rules(),
+    saveRule: async (r) => library.saveRule(rule(r)),
+    deleteRule: async (ruleId) => library.deleteRule(id(ruleId, 'rule')),
+    previewRule: async (r, since) => library.previewRule(rule(r), isoTime(since))
   }
 }

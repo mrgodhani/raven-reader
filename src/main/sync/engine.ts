@@ -32,6 +32,9 @@ import { applyServiceChange, chunks, loadMeta } from '../db/library'
 import { articles, feeds, syncOutbox } from '../db/schema'
 import { pendingChanges, pendingKeys, readSyncState, writeSyncState } from '../db/sync'
 import { readQueue, readRefetch, writeRefetch } from '../db/syncEdits'
+import { actOnSyncedArrival } from '../db/articles'
+import { readRules } from '../db/ruleRows'
+import { compileRules, type CompiledRules } from '../../shared/rules'
 import { entryRow } from './articles'
 import type { RemoteStructure, SyncContext, SyncHttp, SyncProvider } from './protocols/types'
 import {
@@ -96,6 +99,8 @@ export type SyncOutcome = {
   changed: boolean
   unplaceable: string[]
   feedsAdded: boolean
+  /** The reader's rules marked or favourited new articles, which the service hasn't been told. */
+  ruleChanges?: true
 } & (
   | { ok: true }
   | { ok: false; cancelled: true }
@@ -149,6 +154,34 @@ function accountFeeds(tx: Tx, accountId: string): Map<string, { siteUrl: string 
   )
 }
 
+/** The reader's rules for one sync, and the feeds whose new articles they may act on. */
+interface ArrivalRules {
+  compiled: CompiledRules
+  /**
+   * Hiding applies everywhere, because it can be undone. Marking read and favouriting skip a feed's
+   * first import, or a first sync would send the service hundreds of changes. This is settled once,
+   * when the sync starts, because a first import runs over many transactions; and an account whose
+   * first sync never finished, or a feed still to be read whole, is still being imported.
+   */
+  actsOn: ReadonlySet<string>
+}
+
+function arrivalRules(db: Db, accountId: string, hasSynced: boolean): ArrivalRules {
+  const compiled = compileRules(readRules(db))
+  if (!hasSynced) return { compiled, actsOn: new Set() }
+  const actsOn = new Set(
+    db
+      .selectDistinct({ id: articles.feedId })
+      .from(articles)
+      .innerJoin(feeds, eq(articles.feedId, feeds.id))
+      .where(eq(feeds.accountId, accountId))
+      .all()
+      .map((r) => r.id)
+  )
+  for (const id of readRefetch(db, accountId)) actsOn.delete(localFeedId(accountId, id))
+  return { compiled, actsOn }
+}
+
 /**
  * Inserts the entries the account doesn't hold yet; ones it holds are left exactly as they are,
  * and entries of a feed the account doesn't have are skipped. Returns how many were added, the
@@ -159,12 +192,14 @@ function insertEntries(
   accountId: string,
   entries: RemoteEntry[],
   flagsOf: (entry: RemoteEntry) => { read: boolean; favourite: boolean },
-  stamp: string
-): { added: number; feedIds: Set<string>; unowned: string[] } {
+  stamp: string,
+  rules: ArrivalRules
+): { added: number; feedIds: Set<string>; unowned: string[]; ruleChanges: boolean } {
   const owned = accountFeeds(tx, accountId)
   const feedIds = new Set<string>()
   const unowned: string[] = []
   let added = 0
+  let ruleChanges = false
   for (const entry of entries) {
     const feedId = localFeedId(accountId, entry.remoteFeedId)
     const feed = owned.get(feedId)
@@ -172,17 +207,24 @@ function insertEntries(
       unowned.push(entry.remoteId)
       continue
     }
+    const flags = flagsOf(entry)
+    const row = entryRow(accountId, entry, feed, flags, stamp)
     const result = tx
       .insert(articles)
-      .values(entryRow(accountId, entry, feed, flagsOf(entry), stamp))
+      .values({ ...row, hiddenBy: rules.compiled.hiddenBy(row) })
       .onConflictDoNothing()
       .run()
     if (result.changes > 0) {
       added++
       feedIds.add(feedId)
+      if (
+        rules.actsOn.has(feedId) &&
+        actOnSyncedArrival(tx, row.id, flags, rules.compiled.arrival(row))
+      )
+        ruleChanges = true
     }
   }
-  return { added, feedIds, unowned }
+  return { added, feedIds, unowned, ruleChanges }
 }
 
 /** Sets each feed's kind from the media of its newest articles, by Local's rule. */
@@ -379,12 +421,14 @@ export function createSyncEngine({ db, now = () => new Date() }: SyncEngineDeps)
       let added = 0
       let changed = false
       let feedsAdded = false
+      let ruleChanges = false
       const unplaceable = new Set<string>()
       const soFar = (): Omit<Extract<SyncOutcome, { ok: true }>, 'ok'> => ({
         added,
         changed,
         unplaceable: [...unplaceable],
-        feedsAdded
+        feedsAdded,
+        ...(ruleChanges && { ruleChanges })
       })
       let step: Step = 'start'
       try {
@@ -394,6 +438,7 @@ export function createSyncEngine({ db, now = () => new Date() }: SyncEngineDeps)
         const stamp = started.toISOString()
         const ctx: SyncContext = { http, signal, validators: { ...(saved?.validators ?? {}) } }
         const { capabilities } = provider
+        const articleRules = arrivalRules(db, accountId, saved?.lastSyncAt != null)
 
         // 1. Push: every queued change, oldest first, in batches the service accepts. Rows
         // queued while this runs are picked up by a later batch; a row already sent this time
@@ -489,18 +534,21 @@ export function createSyncEngine({ db, now = () => new Date() }: SyncEngineDeps)
         const from = new Date(started.getTime() - FIRST_SYNC_DAYS * 86_400_000)
         /** Inserts entries with the state they carry, and saves what goes with them. */
         const savePage = (entries: RemoteEntry[], alsoSave: (tx: Tx) => void): void => {
-          const pageAdded = db.transaction((tx) => {
+          const page = db.transaction((tx) => {
             const result = insertEntries(
               tx,
               accountId,
               entries,
               (e) => ({ read: e.state?.read ?? false, favourite: e.state?.starred ?? false }),
-              stamp
+              stamp,
+              articleRules
             )
             updateKinds(tx, result.feedIds)
             alsoSave(tx)
-            return result.added
+            return result
           })
+          const pageAdded = page.added
+          if (page.ruleChanges) ruleChanges = true
           added += pageAdded
           if (pageAdded > 0) changed = true
         }
@@ -555,7 +603,7 @@ export function createSyncEngine({ db, now = () => new Date() }: SyncEngineDeps)
             checkSignal(signal)
             const returned = new Set(entries.map((e) => e.remoteId))
             for (const id of batch) if (!returned.has(id)) unplaceable.add(id)
-            const batchAdded = db.transaction((tx) => {
+            const inserted = db.transaction((tx) => {
               const result = insertEntries(
                 tx,
                 accountId,
@@ -564,12 +612,15 @@ export function createSyncEngine({ db, now = () => new Date() }: SyncEngineDeps)
                   read: !state.unread.has(e.remoteId),
                   favourite: state.starred.has(e.remoteId)
                 }),
-                stamp
+                stamp,
+                articleRules
               )
               updateKinds(tx, result.feedIds)
               for (const id of result.unowned) unplaceable.add(id)
-              return result.added
+              return result
             })
+            const batchAdded = inserted.added
+            if (inserted.ruleChanges) ruleChanges = true
             added += batchAdded
             if (batchAdded > 0) changed = true
           }
@@ -580,7 +631,7 @@ export function createSyncEngine({ db, now = () => new Date() }: SyncEngineDeps)
           const carried = deltaEntries(state)
           if (carried.length > 0) {
             const flagsById = new Map(carried.map((c) => [c.entry.remoteId, c]))
-            const deltaAdded = db.transaction((tx) => {
+            const inserted = db.transaction((tx) => {
               const result = insertEntries(
                 tx,
                 accountId,
@@ -589,11 +640,14 @@ export function createSyncEngine({ db, now = () => new Date() }: SyncEngineDeps)
                   const flags = flagsById.get(e.remoteId)
                   return { read: flags?.read ?? false, favourite: flags?.starred ?? false }
                 },
-                stamp
+                stamp,
+                articleRules
               )
               updateKinds(tx, result.feedIds)
-              return result.added
+              return result
             })
+            const deltaAdded = inserted.added
+            if (inserted.ruleChanges) ruleChanges = true
             added += deltaAdded
             if (deltaAdded > 0) changed = true
           }

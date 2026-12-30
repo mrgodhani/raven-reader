@@ -6,6 +6,8 @@ import * as articleOps from './articles'
 import { deleteAccountDigests } from './digest'
 import type { Db } from './index'
 import * as libraryOps from './library'
+import { dropFeedsFromRules } from './ruleRows'
+import * as ruleOps from './rules'
 import { feeds, folders, syncEdits, syncOutbox, syncState } from './schema'
 
 export interface LibraryRepositoryOptions {
@@ -55,6 +57,15 @@ export function createLibraryRepository(
     removeAccountData: async (accountId) => {
       if (accountId === 'local') return
       db.transaction((tx) => {
+        const gone = tx
+          .select({ id: feeds.id })
+          .from(feeds)
+          .where(eq(feeds.accountId, accountId))
+          .all()
+        dropFeedsFromRules(
+          tx,
+          gone.map((f) => f.id)
+        )
         // Articles go with their feeds (cascade); folders are removed explicitly.
         tx.delete(feeds).where(eq(feeds.accountId, accountId)).run()
         tx.delete(folders).where(eq(folders.accountId, accountId)).run()
@@ -63,6 +74,10 @@ export function createLibraryRepository(
         tx.delete(syncOutbox).where(eq(syncOutbox.accountId, accountId)).run()
         tx.delete(syncEdits).where(eq(syncEdits.accountId, accountId)).run()
       })
-    }
+    },
+    rules: async () => ruleOps.listRules(db),
+    saveRule: async (rule) => ruleOps.saveRule(db, rule),
+    deleteRule: async (id) => ruleOps.deleteRule(db, id),
+    previewRule: async (rule, since) => ruleOps.previewRule(db, rule, since)
   }
 }

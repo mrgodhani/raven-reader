@@ -29,6 +29,14 @@ Moved out of `CLAUDE.md`, which keeps the rules most tasks need. Sections named 
 - `lib/library.ts` holds pure folder and feed functions that return new metadata; `stores/library.ts` wraps them and sends each change to the backend as a `MetaChange` diff (`lib/metaDiff.ts`) through one write queue.
 - Article ids are stable (`${feedId}:${hash}`), so re-importing never duplicates. One check imports every new article among the items it is given, and never holds any back for a later check, because it also saves the feed’s validators and the next answer may be a `304`. (Until 2.4.3 it added 25 at a time; migration 0007 clears the validators saved then.) The bridge and the refresh worker’s answers both pass through `items` in `libraryIpc.ts`, which keeps a feed’s newest 1,000 items by date (`MAX_ITEMS`), so only in a longer feed can an undated or backdated item be left out. The article rules are in `src/shared/articles.ts`, shared by both backends.
 
+**Rules.**
+
+- `src/shared/rules.ts` is the one matcher, used by both backends and the sync engine: `parseRule` rebuilds a rule from unknown input, `compileRules` prepares a set of them once for many articles.
+- A Hide rule is stored on the articles it hides (`articles.hidden_by`, the first matching rule by creation), so lists and counts stay index reads. `saveRule` and `deleteRule` (`src/main/db/rules.ts`) save the rule and judge the stored articles again in one transaction. Lists, counts, search and Catch up leave out an article that has `hidden_by` and is not a favourite; the `hidden` source view lists only those of one rule.
+- Mark as read and Add to favourites run once, as an article is first saved: never on articles already there, nor on a feed’s first import. What they do on a synced account is in `sync.md`.
+- A rule on chosen feeds keeps feed ids. Removing a feed takes it out of the rules; one left with none is turned off and stays, and Settings asks where it should apply.
+- Renderer: `stores/rules.ts` (rows, saving, the preview), `lib/ruleText.ts` (a rule in words), `RulesSettings.vue`, `RuleDialog.vue` and `RuleFeedPicker.vue`. The preview is a read: it bypasses the write queue, and an answer for an earlier version of the rule is dropped.
+
 **Feeds in, feeds out.**
 
 - `lib/discovery.ts` finds a site's feeds (https then http fallback, `feed:` addresses, site rules, results de-duplicated by `canonicalFeedKey` from `src/shared/url.ts`); `lib/feedparse.ts` parses RSS 0.9x/1.0/1.1/2.0, RDF, Atom 0.3/1.0 and JSON Feed, and takes audio or video from enclosures, `media:content`, Atom enclosure links and JSON attachments (`ArticleMedia`: audio, YouTube video, Vimeo video, or a direct video file). What it covers and why is in `spec/SPEC-discovery-coverage.md`.

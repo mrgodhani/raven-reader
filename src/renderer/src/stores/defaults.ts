@@ -28,5 +28,5 @@ export function defaultSettings(): Settings {
 }
 
 export function emptyLibrary(): LibraryState {
-  return { version: 1, seeded: false, folders: [], feeds: [], articles: [], states: {} }
+  return { version: 1, seeded: false, folders: [], feeds: [], articles: [], states: {}, rules: [] }
 }

@@ -94,6 +94,14 @@
       "one": "Rattraper {count} non lu",
       "many": "Rattraper {count} non lus",
       "other": "Rattraper {count} non lus"
+    },
+    "hidden": {
+      "by": "Masqués par {rule}",
+      "when": "Masqués quand {conditions}",
+      "otherTitle": "Aucun dans ce compte",
+      "otherBody": "Les articles que cette règle masque sont dans vos autres comptes. Ouvrez-en un pour les voir.",
+      "noneTitle": "Rien de masqué",
+      "noneBody": "Cette règle ne masque aucun article en ce moment."
     }
   },
   "errors": {
@@ -244,6 +252,7 @@
       "title": "Paramètres",
       "backToReading": "Retour à la lecture",
       "feeds": "Flux et dossiers",
+      "rules": "Règles",
       "import": "Importation et exportation",
       "accounts": "Comptes",
       "refresh": "Calendrier d’actualisation",
@@ -323,6 +332,118 @@
       "foldersDescriptionAsk": "Supprimer un dossier ne vous désabonne jamais\u00a0: vous choisissez où vont ses flux.",
       "foldersDescriptionDefault": "Supprimer un dossier ne vous désabonne jamais\u00a0: ses flux passent dans le dossier par défaut du serveur.",
       "foldersDescriptionSeveral": "Supprimer un dossier ne vous désabonne jamais\u00a0: les flux qui ne sont dans aucun autre dossier passent dans Sans dossier."
+    },
+    "rules": {
+      "description": "Masquez les articles dont vous ne voulez pas, ou marquez les nouveaux comme lus ou favoris dès leur arrivée.",
+      "notice": "Les règles restent sur cet ordinateur. Masquer ne supprime jamais un article, et un favori n’est jamais masqué.",
+      "new": "Nouvelle règle",
+      "emptyTitle": "Aucune règle pour l’instant",
+      "emptyBody": "Une règle peut par exemple masquer tous les articles dont le titre comporte un certain mot. Vous voyez ce qu’elle trouverait avant de l’enregistrer.",
+      "full": "Vous avez {max} règles, le maximum que Raven conserve. Supprimez-en une pour en ajouter une autre.",
+      "describe": {
+        "hide": "{#action}Masquer{/action} quand {conditions}",
+        "read": "{#action}Marquer comme lu{/action} quand {conditions}",
+        "favourite": "{#action}Ajouter aux favoris{/action} quand {conditions}"
+      },
+      "condition": {
+        "title": {
+          "word": "le titre comporte «\u202f{value}\u202f»",
+          "contains": "le titre contient «\u202f{value}\u202f»",
+          "not-word": "le titre ne comporte pas «\u202f{value}\u202f»"
+        },
+        "text": {
+          "word": "le titre ou l’extrait comporte «\u202f{value}\u202f»",
+          "contains": "le titre ou l’extrait contient «\u202f{value}\u202f»",
+          "not-word": "le titre ou l’extrait ne comporte pas «\u202f{value}\u202f»"
+        },
+        "author": {
+          "word": "l’auteur comporte «\u202f{value}\u202f»",
+          "contains": "l’auteur contient «\u202f{value}\u202f»",
+          "not-word": "l’auteur ne comporte pas «\u202f{value}\u202f»"
+        }
+      },
+      "moreConditions": {
+        "one": "{count} de plus",
+        "many": "{count} de plus",
+        "other": "{count} de plus"
+      },
+      "everyFeed": "Tous les flux",
+      "newOnly": "Nouveaux articles uniquement",
+      "hidden": {
+        "one": "{count} masqué",
+        "many": "{count} de masqués",
+        "other": "{count} masqués"
+      },
+      "gone": "Ses flux n’existent plus.",
+      "chooseWhere": "Choisir où elle s’applique",
+      "options": "Options de la règle\u00a0: {rule}",
+      "edit": "Modifier…",
+      "delete": "Supprimer…",
+      "deleteTitle": "Supprimer cette règle\u202f?",
+      "deleteHides": {
+        "one": "{count} article masqué réapparaît, sauf si une autre règle le masque aussi.",
+        "many": "{count} d’articles masqués réapparaissent, sauf si une autre règle les masque aussi.",
+        "other": "{count} articles masqués réapparaissent, sauf si une autre règle les masque aussi."
+      },
+      "deleteNothing": "Elle ne masque rien en ce moment.",
+      "deleteKeeps": "Les articles déjà modifiés restent tels quels.",
+      "deleteConfirm": "Supprimer la règle",
+      "editor": {
+        "editTitle": "Modifier la règle",
+        "lead": "Raven essaie la règle sur vos articles récents pendant que vous l’écrivez.",
+        "action": "Que faire",
+        "hide": "Masquer",
+        "read": "Marquer comme lu",
+        "favourite": "Ajouter aux favoris",
+        "hideHelp": "Masque aussi les articles que vous avez déjà. Ils réapparaissent si vous désactivez la règle.",
+        "newHelp": "Nouveaux articles uniquement. Ceux que vous avez déjà restent tels quels.",
+        "syncHide": "Sur les comptes synchronisés, les articles ne sont masqués que dans Raven. Ils restent non lus sur le service.",
+        "syncSend": "Sur les comptes synchronisés, la modification est aussi envoyée au service.",
+        "when": "Quand",
+        "matchLabel": "Combien doivent être vraies",
+        "match": {
+          "all": "Toutes sont vraies",
+          "any": "L’une d’elles est vraie"
+        },
+        "fieldLabel": "Où chercher",
+        "field": {
+          "title": "Titre",
+          "text": "Titre ou extrait",
+          "author": "Auteur"
+        },
+        "testLabel": "Comment comparer",
+        "test": {
+          "word": "comporte le mot ou l’expression",
+          "contains": "contient",
+          "not-word": "ne comporte pas le mot ou l’expression"
+        },
+        "valueLabel": "Mot ou expression",
+        "addCondition": "Ajouter une condition",
+        "removeCondition": "Retirer la condition",
+        "where": "S’applique à",
+        "chosenFeeds": "Flux choisis",
+        "pickFeeds": "Choisir des flux",
+        "filterFeeds": "Filtrer les flux",
+        "noFeeds": "Aucun flux ne correspond.",
+        "name": "Nom (facultatif)",
+        "valueMissing": "Écrivez un mot ou une expression.",
+        "feedsMissing": "Choisissez au moins un flux.",
+        "create": "Créer la règle"
+      },
+      "preview": {
+        "label": "Aperçu",
+        "idle": "Écrivez un mot ou une expression pour voir ce que la règle trouverait.",
+        "counting": "Vérification des articles récents…",
+        "matches": {
+          "one": "Correspond à {matched} article sur {count} des {days} derniers jours",
+          "many": "Correspond à {matched} articles sur {count} des {days} derniers jours",
+          "other": "Correspond à {matched} articles sur {count} des {days} derniers jours"
+        },
+        "none": "Aucune correspondance ces {days} derniers jours",
+        "nothing": "Aucun article des {days} derniers jours à vérifier",
+        "half": "C’est plus de la moitié.",
+        "failed": "Raven n’a pas pu vérifier vos articles."
+      }
     },
     "export": {
       "title": "Exporter au format OPML",

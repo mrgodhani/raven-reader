@@ -87,6 +87,14 @@
     "catchUp": {
       "one": "Überblick über {count} ungelesenen Artikel",
       "other": "Überblick über {count} ungelesene Artikel"
+    },
+    "hidden": {
+      "by": "Ausgeblendet durch {rule}",
+      "when": "Ausgeblendet, wenn {conditions}",
+      "otherTitle": "Keine in diesem Konto",
+      "otherBody": "Die Artikel, die diese Regel ausblendet, sind in Ihren anderen Konten. Öffnen Sie eines davon, um sie zu sehen.",
+      "noneTitle": "Nichts ausgeblendet",
+      "noneBody": "Diese Regel blendet derzeit keine Artikel aus."
     }
   },
   "errors": {
@@ -232,6 +240,7 @@
       "title": "Einstellungen",
       "backToReading": "Zurück zum Lesen",
       "feeds": "Feeds und Ordner",
+      "rules": "Regeln",
       "import": "Import und Export",
       "accounts": "Konten",
       "refresh": "Aktualisierungsplan",
@@ -305,6 +314,114 @@
       "foldersDescriptionAsk": "Das Löschen eines Ordners beendet kein Abonnement: Sie wählen, wohin seine Feeds kommen.",
       "foldersDescriptionDefault": "Das Löschen eines Ordners beendet kein Abonnement: Seine Feeds wandern in den Standardordner des Servers.",
       "foldersDescriptionSeveral": "Das Löschen eines Ordners beendet kein Abonnement: Feeds, die in keinem anderen Ordner sind, wandern zu „Ohne Ordner“."
+    },
+    "rules": {
+      "description": "Blenden Sie unerwünschte Artikel aus, oder markieren Sie neue beim Eintreffen als gelesen oder als Favorit.",
+      "notice": "Regeln bleiben auf diesem Computer. Ausblenden löscht nie einen Artikel, und Favoriten werden nie ausgeblendet.",
+      "new": "Neue Regel",
+      "emptyTitle": "Noch keine Regeln",
+      "emptyBody": "Eine Regel kann zum Beispiel jeden Artikel mit einem bestimmten Wort im Titel ausblenden. Vor dem Speichern sehen Sie, was sie erfassen würde.",
+      "full": "Sie haben {max} Regeln, mehr speichert Raven nicht. Löschen Sie eine, um eine neue hinzuzufügen.",
+      "describe": {
+        "hide": "{#action}Ausblenden{/action}, wenn {conditions}",
+        "read": "{#action}Als gelesen markieren{/action}, wenn {conditions}",
+        "favourite": "{#action}Zu Favoriten hinzufügen{/action}, wenn {conditions}"
+      },
+      "condition": {
+        "title": {
+          "word": "im Titel „{value}“ steht",
+          "contains": "der Titel „{value}“ enthält",
+          "not-word": "im Titel nicht „{value}“ steht"
+        },
+        "text": {
+          "word": "im Titel oder Auszug „{value}“ steht",
+          "contains": "der Titel oder Auszug „{value}“ enthält",
+          "not-word": "weder im Titel noch im Auszug „{value}“ steht"
+        },
+        "author": {
+          "word": "beim Autor „{value}“ steht",
+          "contains": "der Autor „{value}“ enthält",
+          "not-word": "beim Autor nicht „{value}“ steht"
+        }
+      },
+      "moreConditions": {
+        "one": "{count} weitere",
+        "other": "{count} weitere"
+      },
+      "everyFeed": "Alle Feeds",
+      "newOnly": "Nur neue Artikel",
+      "hidden": {
+        "one": "{count} ausgeblendet",
+        "other": "{count} ausgeblendet"
+      },
+      "gone": "Die Feeds dieser Regel gibt es nicht mehr.",
+      "chooseWhere": "Geltungsbereich wählen",
+      "options": "Optionen für Regel: {rule}",
+      "edit": "Bearbeiten…",
+      "delete": "Löschen…",
+      "deleteTitle": "Diese Regel löschen?",
+      "deleteHides": {
+        "one": "Der {count} ausgeblendete Artikel erscheint wieder, sofern ihn keine andere Regel ausblendet.",
+        "other": "Die {count} ausgeblendeten Artikel erscheinen wieder, sofern sie keine andere Regel ausblendet."
+      },
+      "deleteNothing": "Sie blendet derzeit nichts aus.",
+      "deleteKeeps": "Bereits geänderte Artikel bleiben, wie sie sind.",
+      "deleteConfirm": "Regel löschen",
+      "editor": {
+        "editTitle": "Regel bearbeiten",
+        "lead": "Raven probiert die Regel beim Schreiben an Ihren neuesten Artikeln aus.",
+        "action": "Aktion",
+        "hide": "Ausblenden",
+        "read": "Als gelesen markieren",
+        "favourite": "Zu Favoriten hinzufügen",
+        "hideHelp": "Blendet auch vorhandene Artikel aus. Sie erscheinen wieder, wenn Sie die Regel ausschalten.",
+        "newHelp": "Nur neue Artikel. Vorhandene bleiben, wie sie sind.",
+        "syncHide": "Bei synchronisierten Konten werden Artikel nur in Raven ausgeblendet. Beim Dienst bleiben sie ungelesen.",
+        "syncSend": "Bei synchronisierten Konten wird die Änderung auch an den Dienst gesendet.",
+        "when": "Wenn",
+        "matchLabel": "Wie viele zutreffen müssen",
+        "match": {
+          "all": "Alle Bedingungen zutreffen",
+          "any": "Eine der Bedingungen zutrifft"
+        },
+        "fieldLabel": "Wo gesucht wird",
+        "field": {
+          "title": "Titel",
+          "text": "Titel oder Auszug",
+          "author": "Autor"
+        },
+        "testLabel": "Art der Übereinstimmung",
+        "test": {
+          "word": "hat das Wort oder die Wortgruppe",
+          "contains": "enthält",
+          "not-word": "hat das Wort oder die Wortgruppe nicht"
+        },
+        "valueLabel": "Wort oder Wortgruppe",
+        "addCondition": "Bedingung hinzufügen",
+        "removeCondition": "Bedingung entfernen",
+        "where": "Gilt für",
+        "chosenFeeds": "Ausgewählte Feeds",
+        "pickFeeds": "Feeds auswählen",
+        "filterFeeds": "Feeds filtern",
+        "noFeeds": "Keine passenden Feeds.",
+        "name": "Name (optional)",
+        "valueMissing": "Geben Sie ein Wort oder eine Wortgruppe ein.",
+        "feedsMissing": "Wählen Sie mindestens einen Feed aus.",
+        "create": "Regel erstellen"
+      },
+      "preview": {
+        "label": "Vorschau",
+        "idle": "Geben Sie ein Wort oder eine Wortgruppe ein, um zu sehen, was die Regel erfassen würde.",
+        "counting": "Neueste Artikel werden geprüft…",
+        "matches": {
+          "one": "Trifft auf {matched} von {count} Artikel der letzten {days} Tage zu",
+          "other": "Trifft auf {matched} von {count} Artikeln der letzten {days} Tage zu"
+        },
+        "none": "Keine Treffer in den letzten {days} Tagen",
+        "nothing": "Aus den letzten {days} Tagen gibt es keine Artikel zum Prüfen",
+        "half": "Das ist mehr als die Hälfte.",
+        "failed": "Raven konnte Ihre Artikel nicht prüfen."
+      }
     },
     "export": {
       "title": "Als OPML exportieren",

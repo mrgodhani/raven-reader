@@ -80,6 +80,14 @@
     },
     "catchUp": {
       "other": "回顧 {count} 篇未讀"
+    },
+    "hidden": {
+      "by": "被「{rule}」隱藏",
+      "when": "已隱藏：{conditions}",
+      "otherTitle": "此帳號中沒有",
+      "otherBody": "這條規則隱藏的文章在你的其他帳號中。開啟其中一個帳號即可查看。",
+      "noneTitle": "沒有隱藏的文章",
+      "noneBody": "這條規則目前沒有隱藏任何文章。"
     }
   },
   "errors": {
@@ -220,6 +228,7 @@
       "title": "設定",
       "backToReading": "返回閱讀",
       "feeds": "訂閱源與資料夾",
+      "rules": "規則",
       "import": "匯入與匯出",
       "accounts": "帳號",
       "refresh": "重新整理排程",
@@ -287,6 +296,110 @@
       "foldersDescriptionAsk": "刪除資料夾不會取消訂閱：你可以選擇其中的訂閱源要移到哪裡。",
       "foldersDescriptionDefault": "刪除資料夾不會取消訂閱：其中的訂閱源會移到伺服器的預設資料夾。",
       "foldersDescriptionSeveral": "刪除資料夾不會取消訂閱：不在其他資料夾中的訂閱源會移到「未分類」。"
+    },
+    "rules": {
+      "description": "隱藏不想看的文章，或在新文章送達時將其標示為已讀或加入收藏。",
+      "notice": "規則只儲存在這台電腦上。隱藏不會刪除文章，收藏的文章也不會被隱藏。",
+      "new": "新增規則",
+      "emptyTitle": "還沒有規則",
+      "emptyBody": "例如，規則可以隱藏標題中有某個詞的所有文章。儲存之前可以先看到它會符合哪些文章。",
+      "full": "你已有 {max} 條規則，達到 Raven 的上限。請先刪除一條再新增。",
+      "describe": {
+        "hide": "{#action}隱藏{/action}：{conditions}",
+        "read": "{#action}標示為已讀{/action}：{conditions}",
+        "favourite": "{#action}加入收藏{/action}：{conditions}"
+      },
+      "condition": {
+        "title": {
+          "word": "標題中有「{value}」",
+          "contains": "標題包含「{value}」",
+          "not-word": "標題中沒有「{value}」"
+        },
+        "text": {
+          "word": "標題或摘錄中有「{value}」",
+          "contains": "標題或摘錄包含「{value}」",
+          "not-word": "標題和摘錄中沒有「{value}」"
+        },
+        "author": {
+          "word": "作者中有「{value}」",
+          "contains": "作者包含「{value}」",
+          "not-word": "作者中沒有「{value}」"
+        }
+      },
+      "moreConditions": {
+        "other": "另外 {count} 項"
+      },
+      "everyFeed": "所有訂閱源",
+      "newOnly": "僅限新文章",
+      "hidden": {
+        "other": "已隱藏 {count} 篇"
+      },
+      "gone": "這條規則的訂閱源已不存在。",
+      "chooseWhere": "選擇套用範圍",
+      "options": "規則選項：{rule}",
+      "edit": "編輯…",
+      "delete": "刪除…",
+      "deleteTitle": "刪除這條規則？",
+      "deleteHides": {
+        "other": "它隱藏的 {count} 篇文章會重新出現，除非其他規則也隱藏了它們。"
+      },
+      "deleteNothing": "它目前沒有隱藏任何文章。",
+      "deleteKeeps": "它已變更的文章會維持現狀。",
+      "deleteConfirm": "刪除規則",
+      "editor": {
+        "editTitle": "編輯規則",
+        "lead": "你撰寫規則時，Raven 會用最近的文章進行測試。",
+        "action": "執行動作",
+        "hide": "隱藏",
+        "read": "標示為已讀",
+        "favourite": "加入收藏",
+        "hideHelp": "也會隱藏現有的文章。關閉規則後，它們會重新出現。",
+        "newHelp": "僅限新文章。現有的文章維持不變。",
+        "syncHide": "對於同步帳號，文章只在 Raven 中隱藏，在服務上仍為未讀。",
+        "syncSend": "對於同步帳號，變更也會傳送到服務。",
+        "when": "條件",
+        "matchLabel": "需要符合多少條件",
+        "match": {
+          "all": "符合所有條件",
+          "any": "符合任一條件"
+        },
+        "fieldLabel": "尋找位置",
+        "field": {
+          "title": "標題",
+          "text": "標題或摘錄",
+          "author": "作者"
+        },
+        "testLabel": "比對方式",
+        "test": {
+          "word": "有這個詞或片語",
+          "contains": "包含",
+          "not-word": "沒有這個詞或片語"
+        },
+        "valueLabel": "詞或片語",
+        "addCondition": "新增條件",
+        "removeCondition": "移除條件",
+        "where": "套用至",
+        "chosenFeeds": "所選訂閱源",
+        "pickFeeds": "選擇訂閱源",
+        "filterFeeds": "篩選訂閱源",
+        "noFeeds": "沒有符合的訂閱源。",
+        "name": "名稱（選填）",
+        "valueMissing": "請輸入詞或片語。",
+        "feedsMissing": "請至少選擇一個訂閱源。",
+        "create": "建立規則"
+      },
+      "preview": {
+        "label": "預覽",
+        "idle": "輸入詞或片語，即可查看規則會符合哪些文章。",
+        "counting": "正在檢查最近的文章…",
+        "matches": {
+          "other": "最近 {days} 天的 {count} 篇文章中有 {matched} 篇符合"
+        },
+        "none": "最近 {days} 天沒有符合的文章",
+        "nothing": "最近 {days} 天沒有可檢查的文章",
+        "half": "超過了一半。",
+        "failed": "Raven 無法檢查你的文章。"
+      }
     },
     "export": {
       "title": "匯出為 OPML",

@@ -94,6 +94,14 @@
       "one": "Posa’m al dia amb {count} sense llegir",
       "many": "Posa’m al dia amb {count} sense llegir",
       "other": "Posa’m al dia amb {count} sense llegir"
+    },
+    "hidden": {
+      "by": "Amagats per {rule}",
+      "when": "Amagats quan {conditions}",
+      "otherTitle": "Cap en aquest compte",
+      "otherBody": "Els articles que amaga aquesta regla són en altres comptes. Obriu-ne un per veure’ls.",
+      "noneTitle": "Res amagat",
+      "noneBody": "Ara mateix aquesta regla no amaga cap article."
     }
   },
   "errors": {
@@ -244,6 +252,7 @@
       "title": "Configuració",
       "backToReading": "Tornar a la lectura",
       "feeds": "Canals i carpetes",
+      "rules": "Regles",
       "import": "Importació i exportació",
       "accounts": "Comptes",
       "refresh": "Programació d’actualització",
@@ -323,6 +332,118 @@
       "foldersDescriptionAsk": "Eliminar una carpeta mai no us dona de baixa: vós trieu on van els seus canals.",
       "foldersDescriptionDefault": "Eliminar una carpeta mai no us dona de baixa: els seus canals passen a la carpeta predeterminada del servidor.",
       "foldersDescriptionSeveral": "Eliminar una carpeta mai no us dona de baixa: els canals que no són en cap altra carpeta passen a Sense carpeta."
+    },
+    "rules": {
+      "description": "Amagueu els articles que no voleu, o marqueu o afegiu a favorits els nous quan arriben.",
+      "notice": "Les regles es queden en aquest ordinador. Amagar no elimina mai cap article, i un favorit no s’amaga mai.",
+      "new": "Regla nova",
+      "emptyTitle": "Encara no hi ha cap regla",
+      "emptyBody": "Una regla pot amagar, per exemple, tots els articles amb una paraula concreta al títol. Abans de desar-la es veu què trobaria.",
+      "full": "Hi ha {max} regles, el màxim que desa Raven. Elimineu-ne una per afegir-ne una altra.",
+      "describe": {
+        "hide": "{#action}Amagar{/action} quan {conditions}",
+        "read": "{#action}Marcar com a llegit{/action} quan {conditions}",
+        "favourite": "{#action}Afegir a favorits{/action} quan {conditions}"
+      },
+      "condition": {
+        "title": {
+          "word": "el títol té «{value}»",
+          "contains": "el títol conté «{value}»",
+          "not-word": "el títol no té «{value}»"
+        },
+        "text": {
+          "word": "el títol o l’extracte té «{value}»",
+          "contains": "el títol o l’extracte conté «{value}»",
+          "not-word": "el títol o l’extracte no té «{value}»"
+        },
+        "author": {
+          "word": "l’autor té «{value}»",
+          "contains": "l’autor conté «{value}»",
+          "not-word": "l’autor no té «{value}»"
+        }
+      },
+      "moreConditions": {
+        "one": "{count} més",
+        "many": "{count} més",
+        "other": "{count} més"
+      },
+      "everyFeed": "Tots els canals",
+      "newOnly": "Només articles nous",
+      "hidden": {
+        "one": "{count} amagat",
+        "many": "{count} d’amagats",
+        "other": "{count} amagats"
+      },
+      "gone": "Els seus canals ja no hi són.",
+      "chooseWhere": "Triar on s’aplica",
+      "options": "Opcions de la regla: {rule}",
+      "edit": "Editar…",
+      "delete": "Eliminar…",
+      "deleteTitle": "Voleu eliminar aquesta regla?",
+      "deleteHides": {
+        "one": "L’article que amaga ({count}) torna, si no l’amaga també una altra regla.",
+        "many": "Els {count} d’articles que amaga tornen, si no els amaga també una altra regla.",
+        "other": "Els {count} articles que amaga tornen, si no els amaga també una altra regla."
+      },
+      "deleteNothing": "Ara mateix no amaga res.",
+      "deleteKeeps": "Els articles que ja ha canviat es queden com estan.",
+      "deleteConfirm": "Eliminar la regla",
+      "editor": {
+        "editTitle": "Editar la regla",
+        "lead": "Raven prova la regla amb els articles recents mentre l’escriviu.",
+        "action": "Què ha de fer",
+        "hide": "Amagar",
+        "read": "Marcar com a llegit",
+        "favourite": "Afegir a favorits",
+        "hideHelp": "També amaga els articles que ja hi ha. Tornen si es desactiva la regla.",
+        "newHelp": "Només articles nous. Els que ja hi ha es queden com estan.",
+        "syncHide": "Als comptes sincronitzats, els articles només s’amaguen a Raven. Al servei continuen sense llegir.",
+        "syncSend": "Als comptes sincronitzats, el canvi també s’envia al servei.",
+        "when": "Quan",
+        "matchLabel": "Quantes s’han de complir",
+        "match": {
+          "all": "Es compleixen totes",
+          "any": "Se’n compleix alguna"
+        },
+        "fieldLabel": "On buscar",
+        "field": {
+          "title": "Títol",
+          "text": "Títol o extracte",
+          "author": "Autor"
+        },
+        "testLabel": "Com comparar",
+        "test": {
+          "word": "té la paraula o frase",
+          "contains": "conté",
+          "not-word": "no té la paraula o frase"
+        },
+        "valueLabel": "Paraula o frase",
+        "addCondition": "Afegir una condició",
+        "removeCondition": "Treure la condició",
+        "where": "S’aplica a",
+        "chosenFeeds": "Canals triats",
+        "pickFeeds": "Triar canals",
+        "filterFeeds": "Filtrar canals",
+        "noFeeds": "Cap canal coincideix.",
+        "name": "Nom (opcional)",
+        "valueMissing": "Escriviu una paraula o frase.",
+        "feedsMissing": "Trieu almenys un canal.",
+        "create": "Crear la regla"
+      },
+      "preview": {
+        "label": "Previsualització",
+        "idle": "Escriviu una paraula o frase per veure què trobaria la regla.",
+        "counting": "S’estan comprovant els articles recents…",
+        "matches": {
+          "one": "Coincideix amb {matched} de {count} article dels últims {days} dies",
+          "many": "Coincideix amb {matched} de {count} d’articles dels últims {days} dies",
+          "other": "Coincideix amb {matched} de {count} articles dels últims {days} dies"
+        },
+        "none": "Res no coincideix en els últims {days} dies",
+        "nothing": "No hi ha articles dels últims {days} dies per comprovar",
+        "half": "És més de la meitat.",
+        "failed": "Raven no ha pogut comprovar els articles."
+      }
     },
     "export": {
       "title": "Exportar a OPML",

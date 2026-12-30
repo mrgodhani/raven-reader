@@ -5,6 +5,7 @@ import { mkdtempSync, rmSync, statSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import type { Rule } from '../../shared/rules'
 import type { ArticleQuery } from '../../shared/types'
 import { seedLargeLibrary } from './fixture'
 import { closeDb, openDb, type Db } from './index'
@@ -125,6 +126,81 @@ describe('50,000-article library', () => {
     const id = (await repo.page(base)).items[0].id
     expect(await best(() => repo.setRead([id], true))).toBeLessThan(20)
     expect(await best(() => repo.get(id))).toBeLessThan(20)
+  })
+
+  // Rules as a heavy reader might have them: one catches about a tenth of the library, the rest
+  // little. Turned off afterwards, so the tests below measure what they did before.
+  describe('with 20 Hide rules', () => {
+    const ruleFor = (i: number, value: string): Rule => ({
+      id: `r${i}`,
+      name: '',
+      enabled: true,
+      match: 'all',
+      action: 'hide',
+      conditions: [{ field: 'title', test: 'word', value }],
+      feedIds: null,
+      createdAt: new Date(NOW.getTime() + i).toISOString()
+    })
+    const SINCE = new Date(NOW.getTime() - 7 * 86_400_000).toISOString()
+    const wide: Rule = {
+      ...ruleFor(0, ''),
+      match: 'any',
+      conditions: ['release', 'weekly', 'notes'].map((value) => ({
+        field: 'title',
+        test: 'word',
+        value
+      }))
+    }
+    const hidden = async (): Promise<number> =>
+      (await repo.rules()).reduce((sum, r) => sum + r.hidden, 0)
+
+    beforeAll(async () => {
+      for (let i = 1; i < 20; i++) await repo.saveRule(ruleFor(i, `term${(i * 7919) % 100003}x`))
+    }, 60_000)
+    afterAll(async () => {
+      for (const { rule } of await repo.rules()) await repo.deleteRule(rule.id)
+    }, 60_000)
+
+    it('saves one that hides up to 5,000 articles in under 500 ms', async () => {
+      const before = await hidden()
+      let ms = Infinity
+      for (let i = 0; i < 3; i++) {
+        await repo.saveRule({ ...wide, enabled: false })
+        const t = performance.now()
+        await repo.saveRule(wide)
+        ms = Math.min(ms, performance.now() - t)
+      }
+      const more = (await hidden()) - before
+      report(`save a rule that hides ${more}`, ms)
+      expect(more).toBeGreaterThan(3_000)
+      expect(more).toBeLessThanOrEqual(5_000)
+      expect(ms).toBeLessThan(500)
+    })
+
+    it('previews one over the last 7 days in under 100 ms', async () => {
+      const ms = await best(async () => {
+        expect((await repo.previewRule(wide, SINCE)).matched).toBeGreaterThan(0)
+      })
+      report('preview a rule', ms)
+      expect(ms).toBeLessThan(100)
+    })
+
+    it('still serves the counts in under 200 ms, and lists in under 50 ms', async () => {
+      const countsMs = await best(() => repo.counts({ account: 'local', today: TODAY }))
+      report('counts, with rules', countsMs)
+      expect(countsMs).toBeLessThan(200)
+      const shown: [string, Partial<ArticleQuery>][] = [
+        ...views,
+        ['hidden by a rule', { source: { kind: 'hidden', ruleId: wide.id } }]
+      ]
+      for (const [name, over] of shown) {
+        const ms = await best(async () => {
+          expect((await repo.page({ ...base, ...over })).items.length).toBeGreaterThan(0)
+        })
+        report(`first page, ${name}, with rules`, ms)
+        expect(ms, name).toBeLessThan(50)
+      }
+    })
   })
 
   it('marks everything read, and undoes it', async () => {

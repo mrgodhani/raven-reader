@@ -80,6 +80,14 @@
     },
     "catchUp": {
       "other": "未読{count}件をまとめ読み"
+    },
+    "hidden": {
+      "by": "「{rule}」で非表示の記事",
+      "when": "非表示の記事：{conditions}",
+      "otherTitle": "このアカウントにはありません",
+      "otherBody": "このルールで非表示の記事は、ほかのアカウントにあります。アカウントを開くと表示されます。",
+      "noneTitle": "非表示の記事はありません",
+      "noneBody": "現在、このルールで非表示になっている記事はありません。"
     }
   },
   "errors": {
@@ -220,6 +228,7 @@
       "title": "設定",
       "backToReading": "閲覧に戻る",
       "feeds": "フィードとフォルダ",
+      "rules": "ルール",
       "import": "インポートとエクスポート",
       "accounts": "アカウント",
       "refresh": "更新スケジュール",
@@ -287,6 +296,110 @@
       "foldersDescriptionAsk": "フォルダを削除しても購読は解除されません。フォルダ内のフィードの移動先を選べます。",
       "foldersDescriptionDefault": "フォルダを削除しても購読は解除されません。フォルダ内のフィードはサーバーの既定のフォルダに移動します。",
       "foldersDescriptionSeveral": "フォルダを削除しても購読は解除されません。ほかのフォルダに入っていないフィードは未分類に移動します。"
+    },
+    "rules": {
+      "description": "不要な記事を非表示にしたり、新しい記事を届いたときに既読やお気に入りにしたりします。",
+      "notice": "ルールはこのコンピュータにだけ保存されます。非表示にしても記事は削除されません。お気に入りは非表示になりません。",
+      "new": "新規ルール",
+      "emptyTitle": "ルールはまだありません",
+      "emptyBody": "たとえば、タイトルに特定の語がある記事をすべて非表示にできます。保存する前に、どの記事が当てはまるかを確認できます。",
+      "full": "ルールは Raven の上限の{max}件に達しています。追加するには、どれかを削除してください。",
+      "describe": {
+        "hide": "{#action}非表示にする{/action}：{conditions}",
+        "read": "{#action}既読にする{/action}：{conditions}",
+        "favourite": "{#action}お気に入りに追加{/action}：{conditions}"
+      },
+      "condition": {
+        "title": {
+          "word": "タイトルに「{value}」がある",
+          "contains": "タイトルが「{value}」を含む",
+          "not-word": "タイトルに「{value}」がない"
+        },
+        "text": {
+          "word": "タイトルまたは抜粋に「{value}」がある",
+          "contains": "タイトルまたは抜粋が「{value}」を含む",
+          "not-word": "タイトルまたは抜粋に「{value}」がない"
+        },
+        "author": {
+          "word": "著者に「{value}」がある",
+          "contains": "著者が「{value}」を含む",
+          "not-word": "著者に「{value}」がない"
+        }
+      },
+      "moreConditions": {
+        "other": "ほか{count}件"
+      },
+      "everyFeed": "すべてのフィード",
+      "newOnly": "新しい記事のみ",
+      "hidden": {
+        "other": "{count}件を非表示"
+      },
+      "gone": "対象のフィードがなくなりました。",
+      "chooseWhere": "適用先を選ぶ",
+      "options": "ルールのオプション：{rule}",
+      "edit": "編集…",
+      "delete": "削除…",
+      "deleteTitle": "このルールを削除しますか？",
+      "deleteHides": {
+        "other": "非表示の{count}件の記事が再び表示されます。ほかのルールにも当てはまる記事は非表示のままです。"
+      },
+      "deleteNothing": "現在、非表示にしている記事はありません。",
+      "deleteKeeps": "すでに変更された記事はそのまま残ります。",
+      "deleteConfirm": "ルールを削除",
+      "editor": {
+        "editTitle": "ルールを編集",
+        "lead": "入力に合わせて、最近の記事でルールを試します。",
+        "action": "動作",
+        "hide": "非表示にする",
+        "read": "既読にする",
+        "favourite": "お気に入りに追加",
+        "hideHelp": "すでにある記事も非表示になります。ルールをオフにすると元に戻ります。",
+        "newHelp": "新しい記事のみが対象です。すでにある記事は変わりません。",
+        "syncHide": "同期アカウントでは、Raven の中だけで非表示になります。サービス側では未読のままです。",
+        "syncSend": "同期アカウントでは、変更がサービスにも送信されます。",
+        "when": "条件",
+        "matchLabel": "当てはまる必要がある条件",
+        "match": {
+          "all": "すべてに当てはまる",
+          "any": "いずれかに当てはまる"
+        },
+        "fieldLabel": "検索する場所",
+        "field": {
+          "title": "タイトル",
+          "text": "タイトルまたは抜粋",
+          "author": "著者"
+        },
+        "testLabel": "一致の方法",
+        "test": {
+          "word": "次の語句がある",
+          "contains": "次を含む",
+          "not-word": "次の語句がない"
+        },
+        "valueLabel": "語またはフレーズ",
+        "addCondition": "条件を追加",
+        "removeCondition": "条件を削除",
+        "where": "適用先",
+        "chosenFeeds": "選んだフィード",
+        "pickFeeds": "フィードを選ぶ",
+        "filterFeeds": "フィードを絞り込む",
+        "noFeeds": "一致するフィードはありません。",
+        "name": "名前（任意）",
+        "valueMissing": "語またはフレーズを入力してください。",
+        "feedsMissing": "フィードを1つ以上選んでください。",
+        "create": "ルールを作成"
+      },
+      "preview": {
+        "label": "プレビュー",
+        "idle": "語またはフレーズを入力すると、当てはまる記事が表示されます。",
+        "counting": "最近の記事を確認しています…",
+        "matches": {
+          "other": "過去{days}日間の記事{count}件のうち{matched}件が一致"
+        },
+        "none": "過去{days}日間に一致する記事はありません",
+        "nothing": "過去{days}日間に確認できる記事がありません",
+        "half": "半分を超えています。",
+        "failed": "Raven は記事を確認できませんでした。"
+      }
     },
     "export": {
       "title": "OPMLにエクスポート",

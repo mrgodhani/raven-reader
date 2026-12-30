@@ -7,6 +7,7 @@ import {
   CircleUserRound,
   Clock,
   Info,
+  ListFilter,
   Network,
   Palette,
   Rss,
@@ -28,6 +29,7 @@ import FeedsSettings from './FeedsSettings.vue'
 import ImportExportSettings from './ImportExportSettings.vue'
 import ProxySettings from './ProxySettings.vue'
 import RefreshSettings from './RefreshSettings.vue'
+import RulesSettings from './RulesSettings.vue'
 
 const ui = useUiStore()
 const settings = useSettingsStore()
@@ -40,6 +42,7 @@ const { t } = useI18n()
 
 const sections: { id: SettingsSection; label: MessageKey; icon: typeof Rss }[] = [
   { id: 'feeds', label: 'settings.nav.feeds', icon: Rss },
+  { id: 'rules', label: 'settings.nav.rules', icon: ListFilter },
   { id: 'import', label: 'settings.nav.import', icon: ArrowDownUp },
   { id: 'sync', label: 'settings.nav.accounts', icon: CircleUserRound },
   { id: 'refresh', label: 'settings.nav.refresh', icon: Clock },
@@ -51,6 +54,7 @@ const sections: { id: SettingsSection; label: MessageKey; icon: typeof Rss }[] =
 
 const views = {
   feeds: FeedsSettings,
+  rules: RulesSettings,
   import: ImportExportSettings,
   sync: AccountsSettings,
   refresh: RefreshSettings,

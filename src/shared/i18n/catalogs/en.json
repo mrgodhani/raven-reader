@@ -87,6 +87,14 @@
     "catchUp": {
       "one": "Catch up on {count} unread",
       "other": "Catch up on {count} unread"
+    },
+    "hidden": {
+      "by": "Hidden by {rule}",
+      "when": "Hidden when {conditions}",
+      "otherTitle": "None in this account",
+      "otherBody": "The articles this rule hides are in your other accounts. Open one of them to see its articles.",
+      "noneTitle": "Nothing hidden",
+      "noneBody": "This rule hides no articles at the moment."
     }
   },
   "errors": {
@@ -232,6 +240,7 @@
       "title": "Settings",
       "backToReading": "Back to reading",
       "feeds": "Feeds & folders",
+      "rules": "Rules",
       "import": "Import & export",
       "accounts": "Accounts",
       "refresh": "Refresh schedule",
@@ -305,6 +314,114 @@
       "foldersDescriptionAsk": "Deleting a folder never unsubscribes you: you choose where its feeds go.",
       "foldersDescriptionDefault": "Deleting a folder never unsubscribes you: its feeds move to the server’s default folder.",
       "foldersDescriptionSeveral": "Deleting a folder never unsubscribes you: feeds in no other folder become unfiled."
+    },
+    "rules": {
+      "description": "Hide articles you don’t want, or mark or favourite new ones as they arrive.",
+      "notice": "Rules stay on this computer. Hiding never deletes an article, and a favourite is never hidden.",
+      "new": "New rule",
+      "emptyTitle": "No rules yet",
+      "emptyBody": "A rule can hide every article with a certain word in its title, for example. You see what it would catch before you save it.",
+      "full": "You have {max} rules, the most Raven keeps. Delete one to add another.",
+      "describe": {
+        "hide": "{#action}Hide{/action} when {conditions}",
+        "read": "{#action}Mark as read{/action} when {conditions}",
+        "favourite": "{#action}Add to favourites{/action} when {conditions}"
+      },
+      "condition": {
+        "title": {
+          "word": "the title has “{value}”",
+          "contains": "the title contains “{value}”",
+          "not-word": "the title doesn’t have “{value}”"
+        },
+        "text": {
+          "word": "the title or excerpt has “{value}”",
+          "contains": "the title or excerpt contains “{value}”",
+          "not-word": "the title or excerpt doesn’t have “{value}”"
+        },
+        "author": {
+          "word": "the author has “{value}”",
+          "contains": "the author contains “{value}”",
+          "not-word": "the author doesn’t have “{value}”"
+        }
+      },
+      "moreConditions": {
+        "one": "{count} more",
+        "other": "{count} more"
+      },
+      "everyFeed": "Every feed",
+      "newOnly": "New articles only",
+      "hidden": {
+        "one": "{count} hidden",
+        "other": "{count} hidden"
+      },
+      "gone": "Its feeds are gone.",
+      "chooseWhere": "Choose where it applies",
+      "options": "Options for rule: {rule}",
+      "edit": "Edit…",
+      "delete": "Delete…",
+      "deleteTitle": "Delete this rule?",
+      "deleteHides": {
+        "one": "The {count} article it hides comes back, unless another rule hides it too.",
+        "other": "The {count} articles it hides come back, unless another rule hides them too."
+      },
+      "deleteNothing": "It hides nothing at the moment.",
+      "deleteKeeps": "Articles it already changed stay as they are.",
+      "deleteConfirm": "Delete rule",
+      "editor": {
+        "editTitle": "Edit rule",
+        "lead": "Raven tries the rule on your recent articles as you write it.",
+        "action": "What to do",
+        "hide": "Hide",
+        "read": "Mark as read",
+        "favourite": "Add to favourites",
+        "hideHelp": "Also hides articles you already have. They come back if you turn the rule off.",
+        "newHelp": "New articles only. The ones you already have stay as they are.",
+        "syncHide": "On synced accounts, articles are hidden only in Raven. They stay unread on the service.",
+        "syncSend": "On synced accounts, the change is sent to the service too.",
+        "when": "When",
+        "matchLabel": "How many must be true",
+        "match": {
+          "all": "All of these are true",
+          "any": "Any of these is true"
+        },
+        "fieldLabel": "Where to look",
+        "field": {
+          "title": "Title",
+          "text": "Title or excerpt",
+          "author": "Author"
+        },
+        "testLabel": "How to match",
+        "test": {
+          "word": "has the word or phrase",
+          "contains": "contains",
+          "not-word": "doesn’t have the word or phrase"
+        },
+        "valueLabel": "Word or phrase",
+        "addCondition": "Add condition",
+        "removeCondition": "Remove condition",
+        "where": "Applies to",
+        "chosenFeeds": "Chosen feeds",
+        "pickFeeds": "Choose feeds",
+        "filterFeeds": "Filter feeds",
+        "noFeeds": "No feeds match.",
+        "name": "Name (optional)",
+        "valueMissing": "Write a word or phrase.",
+        "feedsMissing": "Choose at least one feed.",
+        "create": "Create rule"
+      },
+      "preview": {
+        "label": "Preview",
+        "idle": "Write a word or phrase to see what the rule would catch.",
+        "counting": "Checking recent articles…",
+        "matches": {
+          "one": "Matches {matched} of {count} article from the last {days} days",
+          "other": "Matches {matched} of {count} articles from the last {days} days"
+        },
+        "none": "Nothing matches in the last {days} days",
+        "nothing": "There are no articles from the last {days} days to check",
+        "half": "That’s more than half of them.",
+        "failed": "Raven couldn’t check your articles."
+      }
     },
     "export": {
       "title": "Export to OPML",
