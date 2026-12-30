@@ -424,6 +424,31 @@ describe('sync service', () => {
     expect(statusOf(A.id)!.pending).toBe(0)
   })
 
+  it('sends what the reader’s rules changed in a sync straight after it', async () => {
+    const { service, db, remotes, calls, statusOf } = setup({ accounts: [A] })
+    await service.syncNow(A.id)
+    await createLibraryRepository(db).saveRule({
+      id: 'r',
+      name: '',
+      enabled: true,
+      match: 'all',
+      action: 'read',
+      conditions: [{ field: 'title', test: 'word', value: 'ad' }],
+      feedIds: null,
+      createdAt: '2026-11-01T00:00:00.000Z'
+    })
+    const { account } = remotes.get(A.id)!
+    const [ad] = account.addEntries(account.feedList()[0].remoteId, [{ title: 'An ad' }])
+    await service.syncNow(A.id)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(account.isRead(ad.remoteId)).toBe(true)
+    expect(statusOf(A.id)).toMatchObject({ phase: 'synced', pending: 0 })
+    // One more sync, not a loop.
+    await vi.advanceTimersByTimeAsync(PUSH_DEBOUNCE_MS * 3)
+    expect(calls(A.id, '/push')).toBe(1)
+    expect(calls(A.id, '/structure')).toBe(3)
+  })
+
   it('setAccounts adds accounts, and removing one cancels its sync and its timers', async () => {
     const { service, db, remotes, broadcasts, calls, statusOf } = setup({
       accounts: [A, B],

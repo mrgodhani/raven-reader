@@ -438,6 +438,8 @@ export function createSyncService(deps: SyncServiceDeps): SyncService {
         : settle({ phase: 'failed', error: { code: 'check-failed' } })
     }
     if (outcome.feedsAdded) account.unplaceable.clear()
+    // Rules act after this sync has sent its changes, so what they changed needs another.
+    if (outcome.ruleChanges) account.pushAfter = true
     for (const remoteId of outcome.unplaceable) account.unplaceable.add(remoteId)
     if (account.removed) return
 

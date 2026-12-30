@@ -12,6 +12,7 @@ export default defineConfig({
     include: [
       'src/main/db/**/*.test.ts',
       'src/main/sync/adapterEdits.test.ts',
+      'src/main/sync/arrivals.test.ts',
       'src/main/sync/engine.test.ts',
       'src/main/sync/manage.test.ts',
       'src/main/sync/sendEdits.test.ts',
