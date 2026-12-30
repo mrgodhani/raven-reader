@@ -8,9 +8,18 @@ describe('repairAiPrefs', () => {
       provider: null,
       models: {},
       outputLanguage: 'interface',
+      ollamaAddress: 'http://127.0.0.1:11434',
       narration: { voice: {}, speed: 1 }
     }
     for (const bad of [undefined, null, 'x', 5, []]) expect(repairAiPrefs(bad)).toEqual(defaults)
+  })
+
+  it('takes only an address on this computer, in its stored form', () => {
+    const address = (ollamaAddress: unknown): string =>
+      repairAiPrefs({ ollamaAddress }).ollamaAddress
+    expect(address('localhost:8080')).toBe('http://localhost:8080')
+    for (const bad of ['http://192.168.1.5:11434', 'https://ollama.com', '', 5, null, undefined])
+      expect(address(bad)).toBe('http://127.0.0.1:11434')
   })
 
   it('keeps good values', () => {
@@ -19,6 +28,7 @@ describe('repairAiPrefs', () => {
       provider: 'gemini',
       models: { gemini: 'g-1', openai: 'o-1' },
       outputLanguage: 'article',
+      ollamaAddress: 'http://127.0.0.1:11434',
       narration: { voice: { gemini: 'Puck' }, speed: 1.25 }
     }
     expect(repairAiPrefs(good)).toEqual(good)

@@ -5,12 +5,16 @@
 import { parseDigestRequest, type DigestRecord, type DigestRequest } from '../../shared/ai/digest'
 import { parseArticleId, type SummaryRecord } from '../../shared/ai/summary'
 import {
+  AI_PROVIDERS,
   isAiProvider,
   type AiModel,
+  type AiModelList,
   type AiPrefs,
   type AiProvider,
-  type AiResult
+  type AiResult,
+  type AiStatus
 } from '../../shared/ai/types'
+import { isLocalProvider } from '../../shared/ai/providers'
 import { normalizeKey } from '../../shared/ai/key'
 import type { AiJobs } from './jobs'
 import type { AiService } from './service'
@@ -102,7 +106,7 @@ export interface AiHandlers {
   setPrefs(prefs: unknown): Promise<void>
   saveKey(provider: unknown, key: unknown): Promise<AiResult<{ models: AiModel[] }>>
   removeKey(provider: unknown): Promise<void>
-  listModels(provider: unknown): Promise<AiResult<{ models: AiModel[] }>>
+  listModels(provider: unknown): Promise<AiResult<AiModelList>>
   test: AiService['test']
   start(job: unknown): Promise<AiResult<{ jobId: string }>>
   cancel(jobId: unknown): Promise<void>
@@ -119,9 +123,9 @@ export interface AiPrefsSource {
 }
 
 /**
- * What a change to the AI preferences sets off, subscribed to the mirror's `ai` key. Turning AI off
- * or changing provider stops everything that is running, then the service hears of the change. The
- * renderer's stores show those runs as stopped (`ai.interrupted`), since a cancelled job says nothing.
+ * What a change to the AI preferences sets off, subscribed to the mirror's `ai` key. Turning AI
+ * off, changing provider, or moving the Ollama in use to another address stops everything that is
+ * running, then the service hears of the change. The renderer's stores show those runs as stopped (`ai.interrupted`), since a cancelled job says nothing.
  */
 export function aiPrefsListener(
   service: Pick<AiService, 'setPrefs'>,
@@ -129,7 +133,11 @@ export function aiPrefsListener(
 ): (next: AiPrefs, previous: AiPrefs) => void {
   return (next, previous) => {
     const off = previous.enabled && !next.enabled
-    if (off || previous.provider !== next.provider) jobs.cancelAll()
+    const moved =
+      next.provider !== null &&
+      isLocalProvider(next.provider) &&
+      previous.ollamaAddress !== next.ollamaAddress
+    if (off || moved || previous.provider !== next.provider) jobs.cancelAll()
     service.setPrefs(next)
   }
 }
@@ -147,12 +155,9 @@ export function createAiHandlers(
         enabled: s.enabled,
         provider: s.provider,
         model: s.model,
-        hasKey: {
-          anthropic: s.hasKey.anthropic,
-          gemini: s.hasKey.gemini,
-          openai: s.hasKey.openai,
-          openrouter: s.hasKey.openrouter
-        },
+        hasKey: Object.fromEntries(
+          AI_PROVIDERS.map((p) => [p, s.hasKey[p] === true])
+        ) as AiStatus['hasKey'],
         keychain: s.keychain
       }
     },
@@ -179,7 +184,11 @@ export function createAiHandlers(
 
     async listModels(provider) {
       if (!isAiProvider(provider)) return check('check-failed')
-      return plainModelsResult(await service.listModels(provider))
+      const result = await service.listModels(provider)
+      const plain = plainModelsResult(result)
+      return result.ok && result.cloudOnly === true && plain.ok
+        ? { ...plain, cloudOnly: true }
+        : plain
     },
 
     test: async () => {

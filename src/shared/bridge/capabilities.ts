@@ -7,6 +7,7 @@ import type {
   AiJob,
   AiJobEvent,
   AiModel,
+  AiModelList,
   AiPrefs,
   AiProvider,
   AiResult,
@@ -81,7 +82,7 @@ export const ai = capability('ai', {
   /** Checks the key with the provider, and keeps it in the keychain only if accepted. */
   saveKey: call<(provider: AiProvider, key: string) => Promise<AiResult<{ models: AiModel[] }>>>(),
   removeKey: call<(provider: AiProvider) => Promise<void>>(),
-  listModels: call<(provider: AiProvider) => Promise<AiResult<{ models: AiModel[] }>>>(),
+  listModels: call<(provider: AiProvider) => Promise<AiResult<AiModelList>>>(),
   /** Sends one tiny request to the active provider and model. */
   test: call<() => Promise<AiResult<{ ms: number }>>>(),
   start: call<(job: AiJob) => Promise<AiResult<{ jobId: string }>>>(),

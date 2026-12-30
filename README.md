@@ -5,7 +5,7 @@
 # Raven Reader
 
 **A calm, local-first desktop reader for RSS, podcasts and YouTube.**<br>
-Your feeds live on your computer. Sync is bring-your-own. AI is optional, off by default, and runs on your own key.
+Your feeds live on your computer. Sync is bring-your-own. AI is optional, off by default, and runs on your own key or on your own computer.
 
 [![CI](https://github.com/mrgodhani/raven-reader/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/mrgodhani/raven-reader/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/mrgodhani/raven-reader?color=2f6feb)](https://github.com/mrgodhani/raven-reader/releases/latest)
@@ -57,7 +57,7 @@ Bring your own **Feedbin**, **Miniflux** or **FreshRSS** account, or several. Re
 
 ### AI, only when you ask
 
-Off until you switch it on in Settings › AI, then on your own key for **Claude, Gemini, OpenAI or OpenRouter**. Models are listed live from the provider, and Raven hardcodes none. Nothing is sent until you press a button, and Settings says what is sent where.
+Off until you switch it on in Settings › AI, then on your own key for **Claude, Gemini, OpenAI, OpenRouter or Ollama Cloud**, or with no key on a model on your computer through **Ollama** (0.30 or later). Models are listed live from the provider, and Raven hardcodes none. Nothing is sent until you press a button, and Settings says what is sent where.
 
 <table>
 <tr>

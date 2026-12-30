@@ -127,8 +127,14 @@
     "ai-overloaded": "Dostawca jest teraz zajęty. Spróbuj ponownie za chwilę.",
     "ai-too-long": "To jest dłuższe, niż model jest w stanie przeczytać.",
     "ai-refused": "Dostawca odmówił odpowiedzi na to.",
-    "ai-model-unavailable": "Ten model jest niedostępny z Twoim kluczem.",
+    "ai-model-unavailable": "Ten model jest niedostępny.",
     "ai-empty": "Model zakończył bez napisania czegokolwiek. Model, który długo rozumuje, może potrzebować większego budżetu.",
+    "ollama-unreachable": "Raven nie może połączyć się z Ollama. Sprawdź, czy jest uruchomiona.",
+    "ollama-not-found": "Serwer pod tym adresem to nie Ollama.",
+    "ollama-outdated": "Raven wymaga Ollama w wersji 0.30 lub nowszej. Zaktualizuj Ollama i spróbuj ponownie.",
+    "ollama-cloud-model": "Ten model działa na serwerach Ollama, a nie na tym komputerze. Wybierz inny lub użyj Ollama Cloud.",
+    "ollama-failed": "Ollama nie zdołała dokończyć. Model może potrzebować więcej pamięci, niż jest wolnej na tym komputerze.",
+    "ollama-timeout": "Ollama odpowiadała zbyt długo. Mniejszy model może być szybszy.",
     "keychain-unavailable": "Systemowy pęk kluczy jest niedostępny, więc Raven nie może bezpiecznie zapisać klucza.",
     "sync-auth": "Usługa nie przyjęła danych logowania.",
     "sync-rate-limit": "Usługa poprosiła Ravena o zwolnienie tempa. Raven spróbuje ponownie później.",
@@ -598,12 +604,12 @@
     },
     "ai": {
       "title": "SI",
-      "description": "Streszczenia i podsumowania pisane przez wybrany przez Ciebie model, z Twoim własnym kluczem.",
-      "notice": "Zapytania AI korzystają z Twoich ustawień proxy.",
+      "description": "Streszczenia i podsumowania pisane przez wybrany przez Ciebie model: z Twoim własnym kluczem lub na tym komputerze.",
+      "notice": "Zapytania AI korzystają z Twoich ustawień proxy, z wyjątkiem zapytań do Ollama na tym komputerze.",
       "enable": {
         "label": "Używaj funkcji SI",
         "sent": "Raven wysyła tytuły i treść artykułów, które streszczasz lub podsumowujesz.",
-        "where": "Trafiają prosto do wybranego dostawcy, z Twoim kluczem i na warunkach tego dostawcy. Nic nie przechodzi przez Raven.",
+        "where": "Trafiają prosto do wybranego dostawcy, z Twoim kluczem i na warunkach tego dostawcy, albo do Ollama na tym komputerze. Nic nie przechodzi przez Raven.",
         "when": "Nic nie jest wysyłane, dopóki nie naciśniesz Streść lub Podsumuj albo nie przetestujesz połączenia.",
         "caveat": "Darmowe plany niektórych dostawców mogą wykorzystywać to, co wysyłasz, do ulepszania swoich modeli. Sprawdź warunki swojego dostawcy."
       },
@@ -613,7 +619,9 @@
           "anthropic": "Modele Claude od Anthropic",
           "gemini": "Modele Gemini od Google",
           "openai": "Modele GPT od OpenAI",
-          "openrouter": "Modele wielu laboratoriów z jednym kluczem"
+          "openrouter": "Modele wielu laboratoriów z jednym kluczem",
+          "ollama": "Modele działające na tym komputerze",
+          "ollama-cloud": "Modele hostowane przez Ollama"
         },
         "keySaved": "Klucz zapisany"
       },
@@ -631,6 +639,15 @@
         "removeBody": "Klucz zostanie usunięty z pęku kluczy na tym komputerze. U dostawcy {provider} nadal działa, dopóki go tam nie unieważnisz.",
         "removeConfirm": "Usuń klucz"
       },
+      "server": {
+        "title": "Serwer",
+        "label": "Adres Ollama",
+        "connect": "Połącz",
+        "connecting": "Łączenie…",
+        "connected": "Połączono",
+        "get": "Pobierz Ollama",
+        "invalid": "Wpisz adres na tym komputerze, na przykład {address}."
+      },
       "model": {
         "title": "Model",
         "placeholder": "Wybierz model",
@@ -641,19 +658,22 @@
         "suggested": "Sugerowany",
         "context": "{tokens} kontekstu",
         "gone": "{model} nie jest już dostępny",
-        "refresh": "Odśwież listę"
+        "refresh": "Odśwież listę",
+        "emptyLocal": "Ollama nie ma modeli, których Raven może użyć. Zainstaluj model w Ollama, a potem odśwież listę.",
+        "emptyCloudOnly": "Ollama nie ma modeli, których Raven może użyć. Zainstaluj model w Ollama, a potem odśwież listę. Aby użyć modeli Ollama w chmurze, wybierz powyżej Ollama Cloud."
       },
       "test": {
         "button": "Testuj połączenie",
         "testing": "Testowanie…",
-        "ok": "{model} odpowiedział w {time}"
+        "ok": "{model} odpowiedział w {time}",
+        "firstRun": "Pierwsze uruchomienie może potrwać kilka minut, zanim Ollama wczyta model."
       },
       "language": {
         "title": "Język tekstów SI",
         "interface": "Język interfejsu ({language})",
         "article": "Język każdego artykułu"
       },
-      "desktopOnly": "SI wymaga aplikacji na komputer, bo klucze są przechowywane w systemowym pęku kluczy.",
+      "desktopOnly": "SI wymaga aplikacji na komputer.",
       "narration": {
         "title": "Słuchaj",
         "description": "Funkcja Słuchaj wysyła tekst artykułu do dostawcy {provider} i używa Twojego klucza.",

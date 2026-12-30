@@ -134,7 +134,14 @@ async function setup(opts: Setup = {}) {
       enabled: opts.enabled ?? true,
       provider: opts.provider ?? 'gemini',
       model: 'gemini-test',
-      hasKey: { anthropic: true, gemini: true, openai: false, openrouter: false },
+      hasKey: {
+        anthropic: true,
+        gemini: true,
+        openai: false,
+        openrouter: false,
+        ollama: false,
+        'ollama-cloud': false
+      },
       keychain: 'ok' as const
     })),
     setPrefs: vi.fn<AiBridge['setPrefs']>(async () => undefined),

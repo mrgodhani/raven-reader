@@ -1,0 +1,6 @@
+{"model":"llama3.2:1b:local","created_at":"2026-12-30T02:55:49.210875287Z","message":{"role":"assistant","content":"**"},"done":false}
+{"model":"llama3.2:1b:local","created_at":"2026-12-30T02:55:49.245065781Z","message":{"role":"assistant","content":"The"},"done":false}
+{"model":"llama3.2:1b:local","created_at":"2026-12-30T02:55:49.277010617Z","message":{"role":"assistant","content":" Island"},"done":false}
+{"model":"llama3.2:1b:local","created_at":"2026-12-30T02:55:49.313283196Z","message":{"role":"assistant","content":" of"},"done":false}
+{"model":"llama3.2:1b:local","created_at":"2026-12-30T02:55:49.34586139Z","message":{"role":"assistant","content":" Lost"},"done":false}
+{"model":"llama3.2:1b:local","created_at":"2026-12-30T02:55:49.346346933Z","message":{"role":"assistant","content":""},"done":true,"done_reason":"length","total_duration":432415300,"load_duration":898685,"prompt_eval_count":33,"prompt_eval_cached_count":23,"prompt_eval_duration":294290000,"eval_count":5,"eval_duration":134911000}

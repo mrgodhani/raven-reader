@@ -1,6 +1,6 @@
 # Privacy policy
 
-Effective 28 December 2026. This policy is also at https://ravenreader.app/privacy.
+Effective 30 December 2026. This policy is also at https://ravenreader.app/privacy.
 
 Raven Reader keeps your library on your computer. There is no Raven account, and we don’t receive your feeds, articles or reading history.
 
@@ -39,13 +39,15 @@ Every service below can see your IP address, as with any internet connection. Ea
 
 ## AI features
 
-AI is off until you turn it on and add your own API key for Anthropic, Google, OpenAI or OpenRouter. Your key goes only to the provider it belongs to: when you save or test it, list models, or use a feature. Articles are sent only when you ask for one of these:
+AI is off until you turn it on and either add your own API key for Anthropic, Google, OpenAI, OpenRouter or Ollama Cloud, or choose Ollama on your own computer. Your key goes only to the provider it belongs to: when you save or test it, list models, or use a feature. Articles are sent only when you ask for one of these:
 
 - **Catch up** sends the titles, feed names, dates and short excerpts of up to 100 of your newest unread articles.
 - **Summarise** sends the title, feed name and text of the article you chose.
 - **Listen** sends the title and text of the article you chose, up to 10,000 characters, to Google Gemini.
 
-Requests go straight to the provider and not through us. The provider’s terms apply, and some free plans may use what you send to improve their models.
+With Ollama on your own computer, the app sends articles only to an address on that computer, and refuses models that run on Ollama’s servers. It can’t see what happens after that: if another program answers at that address, or you forward it to another machine, the articles go there.
+
+Other requests go straight to the provider and not through us. The provider’s terms apply, and some free plans may use what you send to improve their models.
 
 ## This website
 

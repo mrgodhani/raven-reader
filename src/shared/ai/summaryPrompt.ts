@@ -67,6 +67,36 @@ function splitsPair(text: string, index: number): boolean {
   return before >= 0xd800 && before <= 0xdbff && at >= 0xdc00 && at <= 0xdfff
 }
 
+/** The start of `text`, at most `limit` long: cut at a paragraph or a sentence when one is near. */
+function startOf(text: string, limit: number): string {
+  if (limit >= text.length) return text
+  const near = limit / 2
+  const paragraph = text.lastIndexOf('\n\n', limit)
+  if (paragraph > near) return text.slice(0, paragraph).trim()
+  let end = -1
+  for (const m of text.slice(0, limit + 1).matchAll(/[.!?](?=\s)|[。！？]/g)) {
+    if (m.index + 1 <= limit) end = m.index + 1
+  }
+  const cut = end > near ? end : splitsPair(text, limit) ? limit - 1 : limit
+  return text.slice(0, cut).trim()
+}
+
+/**
+ * As much of the start of `text` as makes an input of `maxBytes` or less, where `sizeOf` measures
+ * the input it would make. The whole text when it fits; empty when nothing does.
+ */
+export function fitText(text: string, sizeOf: (text: string) => number, maxBytes: number): string {
+  let limit = text.length
+  let cut = text
+  for (;;) {
+    const size = sizeOf(cut)
+    if (size <= maxBytes) return cut
+    limit = Math.min(Math.floor((limit * maxBytes) / size), Math.floor(limit * 0.98) - 1)
+    if (limit <= 0) return ''
+    cut = startOf(text, limit)
+  }
+}
+
 /**
  * The start of `text` for the ai-too-long retry: up to the last paragraph break at or before the
  * midpoint, else the last sentence end there, else the midpoint itself. Always shorter than `text`.

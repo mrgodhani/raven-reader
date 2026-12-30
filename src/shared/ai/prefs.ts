@@ -8,6 +8,7 @@ import {
   type AiPrefs,
   type AiProvider
 } from './types'
+import { normalizeOllamaAddress } from './ollamaAddress'
 import { NARRATION_SPEEDS, SPEECH_FACTS, type NarrationPrefs } from './narration'
 
 function repairNarration(value: unknown): NarrationPrefs {
@@ -46,6 +47,7 @@ export function repairAiPrefs(value: unknown): AiPrefs {
     enabled: typeof o.enabled === 'boolean' ? o.enabled : defaults.enabled,
     provider: isAiProvider(o.provider) ? o.provider : defaults.provider,
     models,
+    ollamaAddress: normalizeOllamaAddress(o.ollamaAddress) ?? defaults.ollamaAddress,
     outputLanguage:
       o.outputLanguage === 'interface' || o.outputLanguage === 'article'
         ? o.outputLanguage

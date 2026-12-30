@@ -21,12 +21,16 @@ const props = defineProps<{
   models: AiModel[]
   phase: 'idle' | 'loading' | 'ready' | 'failed'
   error: CodedError | null
+  /** The error is already on the page, so only the open list repeats it. */
+  errorShown?: boolean
   /** The chosen model id. */
   modelValue: string | null
   /** The id Raven suggests, shown with a pill. */
   suggested: string | null
   /** The chosen model is no longer offered. */
   gone: boolean
+  /** What to say when the provider has no models Raven can use. */
+  emptyText: string
 }>()
 const emit = defineEmits<{ 'update:modelValue': [id: string]; refresh: [] }>()
 
@@ -82,7 +86,10 @@ function choose(id: unknown): void {
         <ComboboxList>
           <ComboboxEmpty class="px-2 py-3 text-[13px] text-muted-foreground">
             <template v-if="phase === 'loading'">{{ t('settings.ai.model.loading') }}</template>
-            <template v-else-if="models.length === 0">{{ t('settings.ai.model.empty') }}</template>
+            <template v-else-if="phase === 'failed' && error">{{
+              t(errorMessage(error))
+            }}</template>
+            <template v-else-if="models.length === 0">{{ emptyText }}</template>
             <template v-else>{{
               t('settings.ai.model.noMatch', { query: query.trim() })
             }}</template>
@@ -131,7 +138,7 @@ function choose(id: unknown): void {
       {{ t('settings.ai.model.loading') }}
     </p>
     <p
-      v-else-if="phase === 'failed' && error"
+      v-else-if="phase === 'failed' && error && !errorShown"
       class="mt-2 text-[12px] text-destructive"
       role="alert"
       data-state="models-failed"

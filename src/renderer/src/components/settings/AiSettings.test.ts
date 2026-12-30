@@ -86,7 +86,14 @@ async function setup(
     enabled: false,
     provider: null,
     model: null,
-    hasKey: { anthropic: false, gemini: false, openai: false, openrouter: false },
+    hasKey: {
+      anthropic: false,
+      gemini: false,
+      openai: false,
+      openrouter: false,
+      ollama: false,
+      'ollama-cloud': false
+    },
     keychain: 'ok',
     ...options.status
   }
@@ -106,7 +113,16 @@ async function setup(
 }
 
 const ON = { enabled: true, provider: 'anthropic', models: { anthropic: 'claude-sonnet-x' } }
-const KEYED = { hasKey: { anthropic: true, gemini: false, openai: false, openrouter: false } }
+const KEYED = {
+  hasKey: {
+    anthropic: true,
+    gemini: false,
+    openai: false,
+    openrouter: false,
+    ollama: false,
+    'ollama-cloud': false
+  }
+}
 
 describe('AiSettings', () => {
   it('shows only a notice outside the desktop app', async () => {
@@ -126,12 +142,12 @@ describe('AiSettings', () => {
     expect(settings.state.ai.enabled).toBe(false)
   })
 
-  it('turns on with the switch and then offers the four providers', async () => {
+  it('turns on with the switch and then offers the six providers', async () => {
     const { w, settings } = await setup()
     await w.get('[data-action="ai-enabled"]').trigger('click')
     expect(settings.state.ai.enabled).toBe(true)
     const names = w.findAll('[data-provider]').map((n) => n.attributes('data-provider'))
-    expect(names).toEqual(['anthropic', 'gemini', 'openai', 'openrouter'])
+    expect(names).toEqual(['anthropic', 'gemini', 'openai', 'openrouter', 'ollama', 'ollama-cloud'])
     expect(w.text()).toContain('Claude models from Anthropic')
   })
 
@@ -387,5 +403,148 @@ describe('AiSettings', () => {
       const { w } = await setup({ saved: GEM, cache: caches() })
       expect(group(w).html()).not.toMatch(/class="[^"]*\b(pl|pr|ml|mr|left|right|text-left)-/)
     })
+  })
+})
+
+describe('Ollama on this computer', () => {
+  const OLLAMA = { enabled: true, provider: 'ollama' }
+  const NO_KEYCHAIN = { status: { keychain: 'unavailable' as const } }
+  type W = Awaited<ReturnType<typeof setup>>['w']
+  const connect = async (w: W, address?: string): Promise<void> => {
+    if (address !== undefined) await w.get('[data-action="ollama-address"]').setValue(address)
+    await w.get('form').trigger('submit')
+    await flushPromises()
+  }
+  const chosen = (id: string) => ({ ...OLLAMA, models: { ollama: id } })
+
+  it('asks for an address, not a key, and sends nothing by itself', async () => {
+    const { w, bridge } = await setup({ saved: OLLAMA, ...NO_KEYCHAIN })
+    const field = w.get<HTMLInputElement>('[data-action="ollama-address"]')
+    expect(field.element.value).toBe('http://127.0.0.1:11434')
+    expect(field.attributes('dir')).toBe('ltr')
+    expect(w.find('[data-action="key-input"]').exists()).toBe(false)
+    expect(w.find('[data-state="keychain-unavailable"]').exists()).toBe(false)
+    expect(w.find('[data-action="model-input"]').exists()).toBe(false)
+    expect(bridge.listModels).not.toHaveBeenCalled()
+    await w.get('[data-action="get-ollama"]').trigger('click')
+    expect(openExternal).toHaveBeenCalledWith('https://ollama.com/download')
+  })
+
+  it('connects, tidies the address and offers the models', async () => {
+    const { w, bridge, settings } = await setup({ saved: OLLAMA, ...NO_KEYCHAIN })
+    await connect(w, '127.0.0.1')
+    expect(bridge.listModels).toHaveBeenCalledWith('ollama')
+    expect(w.get<HTMLInputElement>('[data-action="ollama-address"]').element.value).toBe(
+      'http://127.0.0.1:11434'
+    )
+    expect(w.get('[data-state="connected"]').text()).toBe('Connected')
+    expect(settings.state.ai.models.ollama).toBe('claude-sonnet-x')
+    expect(w.find('[data-action="test-connection"]').attributes('disabled')).toBeUndefined()
+    expect(w.get('[data-state="first-run"]').text()).toContain('a few minutes')
+  })
+
+  it('refuses an address elsewhere beside the field', async () => {
+    const { w, bridge } = await setup({ saved: OLLAMA })
+    await connect(w, 'http://192.168.1.5:11434')
+    expect(w.get('[data-state="address-invalid"]').text()).toBe(
+      'Enter an address on this computer, like http://127.0.0.1:11434.'
+    )
+    expect(w.get('[data-action="ollama-address"]').attributes('aria-invalid')).toBe('true')
+    expect(bridge.listModels).not.toHaveBeenCalled()
+    await w.get('[data-action="ollama-address"]').setValue('localhost')
+    expect(w.find('[data-state="address-invalid"]').exists()).toBe(false)
+  })
+
+  it('says once why it can’t connect', async () => {
+    const { w, bridge } = await setup({ saved: chosen('m') })
+    vi.mocked(bridge.listModels).mockResolvedValue({
+      ok: false,
+      error: { code: 'ollama-unreachable' }
+    })
+    await connect(w)
+    expect(w.findAll('[role="alert"]').map((a) => a.text())).toEqual([
+      'Raven can’t reach Ollama. Check that it’s running.'
+    ])
+  })
+
+  it('says why in the picker while an address is being typed', async () => {
+    const { w, bridge } = await setup({ saved: chosen('m') })
+    vi.mocked(bridge.listModels).mockResolvedValue({
+      ok: false,
+      error: { code: 'ollama-unreachable' }
+    })
+    await w.get('[data-action="ollama-address"]').setValue('http://127.0.0.1:9')
+    await w.get('[data-action="refresh-models"]').trigger('click')
+    await flushPromises()
+    expect(w.findAll('[role="alert"]')).toHaveLength(1)
+    expect(w.get('[data-state="models-failed"]').text()).toContain('Raven can’t reach Ollama.')
+  })
+
+  it('keeps the picker and its Refresh button through a refresh, even a failed one', async () => {
+    const { w, bridge } = await setup({ saved: OLLAMA })
+    vi.mocked(bridge.listModels).mockResolvedValue({ ok: true, models: [] })
+    await connect(w)
+    const button = w.get('[data-action="refresh-models"]').element
+    let answer: (reply: Awaited<ReturnType<Bridge['listModels']>>) => void = () => undefined
+    vi.mocked(bridge.listModels).mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    await w.get('[data-action="refresh-models"]').trigger('click')
+    expect(w.get('[data-action="refresh-models"]').element).toBe(button)
+    answer({ ok: false, error: { code: 'ollama-unreachable' } })
+    await flushPromises()
+    expect(w.get('[data-action="refresh-models"]').element).toBe(button)
+  })
+
+  it('can connect to another address while the first is still being asked', async () => {
+    const { w, bridge } = await setup({ saved: OLLAMA })
+    vi.mocked(bridge.listModels).mockReturnValueOnce(new Promise(() => undefined))
+    await connect(w, '127.0.0.1:8080')
+    const button = w.get('[data-action="connect"]')
+    expect(button.attributes('disabled')).toBeDefined()
+    await w.get('[data-action="ollama-address"]').setValue('127.0.0.1:11434')
+    expect(button.attributes('disabled')).toBeUndefined()
+    await connect(w)
+    expect(w.get('[data-state="connected"]').text()).toBe('Connected')
+  })
+
+  it('shows a saved model after a restart, asking only when the picker opens', async () => {
+    const { w, bridge } = await setup({ saved: chosen('m') })
+    const picker = w.get<HTMLInputElement>('[data-action="model-input"]')
+    expect(picker.element.value).toBe('m')
+    expect(bridge.listModels).not.toHaveBeenCalled()
+    await picker.trigger('focusin')
+    expect(bridge.listModels).toHaveBeenCalledTimes(1)
+  })
+
+  it('says what to do with no models, and points cloud models to Ollama Cloud', async () => {
+    const { w, bridge } = await setup({ saved: OLLAMA })
+    vi.mocked(bridge.listModels).mockResolvedValue({ ok: true, models: [] })
+    await connect(w)
+    const none = 'Ollama has no models Raven can use. Install one in Ollama, then refresh the list.'
+    expect(w.get('[data-state="no-models"]').text()).toBe(none)
+    vi.mocked(bridge.listModels).mockResolvedValue({ ok: true, models: [], cloudOnly: true })
+    await connect(w)
+    expect(w.get('[data-state="no-models"]').text()).toBe(
+      `${none} For Ollama’s cloud models, choose Ollama Cloud above.`
+    )
+  })
+
+  it('mentions a key only in what is said of every provider', async () => {
+    const { w } = await setup({ saved: chosen('m'), ...NO_KEYCHAIN })
+    await connect(w)
+    const shared = [
+      w.get('label').text(),
+      'on your own key, or on this computer',
+      'through one key'
+    ]
+    const rest = shared.reduce((text, part) => text.replace(part, ''), w.text())
+    expect(rest).not.toMatch(/\bkeys?\b/i)
+  })
+
+  it('Ollama Cloud takes a key like the others', async () => {
+    const { w } = await setup({ saved: { enabled: true, provider: 'ollama-cloud' } })
+    expect(w.find('[data-action="ollama-address"]').exists()).toBe(false)
+    expect(w.find('[data-action="key-input"]').exists()).toBe(true)
+    await w.get('[data-action="get-key"]').trigger('click')
+    expect(openExternal).toHaveBeenCalledWith('https://ollama.com/settings/keys')
   })
 })

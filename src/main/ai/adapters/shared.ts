@@ -1,4 +1,4 @@
-// Small helpers the four adapters share. Pure.
+// Small helpers the adapters share. Pure.
 import type { CodedError } from '../../../shared/errors'
 
 export type Json = Record<string, unknown>

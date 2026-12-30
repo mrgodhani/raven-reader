@@ -675,7 +675,14 @@ describe('ArticleView summary', () => {
       enabled: true,
       provider: 'anthropic',
       model: 'demo-model',
-      hasKey: { anthropic: true, gemini: false, openai: false, openrouter: false },
+      hasKey: {
+        anthropic: true,
+        gemini: false,
+        openai: false,
+        openrouter: false,
+        ollama: false,
+        'ollama-cloud': false
+      },
       keychain: 'ok'
     }
   }

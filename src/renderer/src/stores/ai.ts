@@ -1,11 +1,14 @@
 import { defineStore } from 'pinia'
 import { computed, reactive, ref, watch } from 'vue'
 import { suggestModel } from '@shared/ai/models'
+import { normalizeOllamaAddress } from '@shared/ai/ollamaAddress'
+import { isLocalProvider } from '@shared/ai/providers'
 import {
   AI_PROVIDERS,
   type AiJob,
   type AiJobEvent,
   type AiModel,
+  type AiModelList,
   type AiProvider,
   type AiResult,
   type AiStatus
@@ -24,6 +27,10 @@ export interface ModelList {
   phase: 'idle' | 'loading' | 'ready' | 'failed'
   models: AiModel[]
   error: CodedError | null
+  /** Ollama on this computer has only cloud models, which its provider leaves out. */
+  cloudOnly?: true
+  /** A list has been fetched, though it may be refreshing or have failed since. */
+  held?: true
 }
 
 const emptyList = (): ModelList => ({ phase: 'idle', models: [], error: null })
@@ -32,7 +39,9 @@ const NO_KEYS: AiStatus['hasKey'] = {
   anthropic: false,
   gemini: false,
   openai: false,
-  openrouter: false
+  openrouter: false,
+  ollama: false,
+  'ollama-cloud': false
 }
 
 /**
@@ -50,7 +59,9 @@ export const useAiStore = defineStore('ai', () => {
     anthropic: emptyList(),
     gemini: emptyList(),
     openai: emptyList(),
-    openrouter: emptyList()
+    openrouter: emptyList(),
+    ollama: emptyList(),
+    'ollama-cloud': emptyList()
   })
   const keyAction = reactive<{
     provider: AiProvider | null
@@ -64,14 +75,14 @@ export const useAiStore = defineStore('ai', () => {
   })
 
   /**
-   * Counts the times main stopped every job: AI turned off, the provider changed, or the key in use
-   * removed. A cancelled job sends no event, so the stores watch this to show their runs as stopped.
+   * Counts the times main stopped every job: AI turned off, the provider changed, the Ollama in use
+   * moved to another address, or the key in use removed. A cancelled job sends no event, so the stores watch this to show their runs as stopped.
    */
   const interrupted = ref(0)
 
   let mirror: MirroredSetting | null = null
   let stopJobs: (() => void) | null = null
-  const loads = new Map<AiProvider, Promise<void>>()
+  const loads = new Map<AiProvider, { done: Promise<void> }>()
   const jobListeners = new Set<(event: AiJobEvent) => void>()
 
   const prefs = computed(() => settings.state.ai)
@@ -82,6 +93,9 @@ export const useAiStore = defineStore('ai', () => {
   const model = computed(() =>
     provider.value ? (prefs.value.models[provider.value] ?? null) : null
   )
+  /** The active provider runs on this computer: it takes no key, only an address. */
+  const local = computed(() => provider.value !== null && isLocalProvider(provider.value))
+  const ollamaAddress = computed(() => prefs.value.ollamaAddress)
   const hasKey = computed(() => status.value?.hasKey ?? NO_KEYS)
   const keychainOk = computed(() => status.value?.keychain === 'ok')
   const activeList = computed(() => (provider.value ? lists[provider.value] : null))
@@ -100,14 +114,14 @@ export const useAiStore = defineStore('ai', () => {
     )
   })
 
-  /** AI is on, the active provider has a key, and a model is chosen that the list still has. */
+  /** The active provider can be asked: it has a key, or needs none. */
+  const reachable = computed(
+    () => provider.value !== null && (local.value || hasKey.value[provider.value])
+  )
+
+  /** AI is on, the active provider has a key or needs none, and a model is chosen that the list still has. */
   const ready = computed(
-    () =>
-      prefs.value.enabled &&
-      provider.value !== null &&
-      hasKey.value[provider.value] &&
-      model.value !== null &&
-      !modelGone.value
+    () => prefs.value.enabled && reachable.value && model.value !== null && !modelGone.value
   )
 
   async function refreshStatus(): Promise<void> {
@@ -120,16 +134,31 @@ export const useAiStore = defineStore('ai', () => {
 
   function preselect(forProvider: AiProvider, models: AiModel[]): void {
     if (prefs.value.models[forProvider]) return
-    const suggested = suggestModel(forProvider, models)
+    // On this computer the reader installed them: one is no choice, and Raven has no view on more.
+    const suggested = isLocalProvider(forProvider)
+      ? models.length === 1 && models[0].id
+      : suggestModel(forProvider, models)
     if (suggested) settings.state.ai.models[forProvider] = suggested
   }
 
-  function adopt(forProvider: AiProvider, result: AiResult<{ models: AiModel[] }>): void {
+  function adopt(forProvider: AiProvider, result: AiResult<AiModelList>): void {
     if (result.ok) {
-      lists[forProvider] = { phase: 'ready', models: result.models, error: null }
+      lists[forProvider] = {
+        phase: 'ready',
+        models: result.models,
+        error: null,
+        held: true,
+        ...(result.cloudOnly ? { cloudOnly: true } : {})
+      }
       preselect(forProvider, result.models)
     } else {
-      lists[forProvider] = { phase: 'failed', models: [], error: result.error }
+      const { held } = lists[forProvider]
+      lists[forProvider] = {
+        phase: 'failed',
+        models: [],
+        error: result.error,
+        ...(held ? { held } : {})
+      }
     }
   }
 
@@ -163,20 +192,54 @@ export const useAiStore = defineStore('ai', () => {
   /** Fetches the provider's model list; once a list is held it is reused unless `force` is set. */
   function loadModels(forProvider: AiProvider, options: { force?: boolean } = {}): Promise<void> {
     const pending = loads.get(forProvider)
-    if (pending) return pending
+    if (pending) return pending.done
     if (lists[forProvider].phase === 'ready' && !options.force) return Promise.resolve()
     lists[forProvider] = { ...lists[forProvider], phase: 'loading', error: null }
-    const run = (async () => {
+    const load = { done: Promise.resolve() }
+    loads.set(forProvider, load)
+    load.done = (async () => {
+      let result: AiResult<AiModelList>
       try {
-        adopt(forProvider, await bridge().ai.listModels(forProvider))
+        result = await bridge().ai.listModels(forProvider)
       } catch {
-        lists[forProvider] = { phase: 'failed', models: [], error: { code: 'check-failed' } }
-      } finally {
-        loads.delete(forProvider)
+        result = { ok: false, error: { code: 'check-failed' } }
       }
+      // A reply to a request that was dropped (Ollama's address changed) says nothing about now.
+      if (loads.get(forProvider) !== load) return
+      loads.delete(forProvider)
+      adopt(forProvider, result)
     })()
-    loads.set(forProvider, run)
-    return run
+    return load.done
+  }
+
+  /** Forgets what the last address said, and drops any request still waiting on it. */
+  function forgetOllama(): void {
+    loads.delete('ollama')
+    lists.ollama = emptyList()
+    if (provider.value === 'ollama') resetTest()
+  }
+
+  /**
+   * Saves where Ollama is and asks it for its models, always with a new request. False when the
+   * address isn't one on this computer: nothing is saved or sent then.
+   */
+  async function connectOllama(address: string): Promise<boolean> {
+    const next = normalizeOllamaAddress(address)
+    if (next === null) return false
+    settings.state.ai.ollamaAddress = next
+    forgetOllama()
+    lists.ollama = { ...emptyList(), phase: 'loading' }
+    try {
+      // Main asks the address it holds, so it must have this one first.
+      await mirror?.push()
+    } catch (error) {
+      console.error('Couldn’t send the AI settings', error)
+      if (ollamaAddress.value === next)
+        lists.ollama = { phase: 'failed', models: [], error: { code: 'check-failed' } }
+      return true
+    }
+    if (ollamaAddress.value === next) await loadModels('ollama', { force: true })
+    return true
   }
 
   async function saveKey(forProvider: AiProvider, key: string): Promise<AiResult<object>> {
@@ -240,7 +303,12 @@ export const useAiStore = defineStore('ai', () => {
   // A result belongs to the provider and model it was for.
   watch([provider, model], resetTest)
 
-  watch([provider, enabled], () => (interrupted.value += 1), { flush: 'sync' })
+  watch(ollamaAddress, forgetOllama, { flush: 'sync' })
+  watch(
+    [provider, enabled, () => (local.value ? ollamaAddress.value : null)],
+    () => (interrupted.value += 1),
+    { flush: 'sync' }
+  )
 
   function setEnabled(enabled: boolean): void {
     settings.state.ai.enabled = enabled
@@ -301,6 +369,10 @@ export const useAiStore = defineStore('ai', () => {
     testAction,
     provider,
     model,
+    local,
+    reachable,
+    ollamaAddress,
+    connectOllama,
     hasKey,
     keychainOk,
     modelGone,

@@ -120,8 +120,14 @@
     "ai-overloaded": "O provedor está ocupado agora. Tente de novo em instantes.",
     "ai-too-long": "Isto é mais longo do que o modelo consegue ler.",
     "ai-refused": "O provedor recusou-se a responder a isto.",
-    "ai-model-unavailable": "Este modelo não está disponível com a sua chave.",
+    "ai-model-unavailable": "Este modelo não está disponível.",
     "ai-empty": "O modelo terminou sem escrever nada. Um modelo que raciocina por muito tempo pode precisar de um orçamento maior.",
+    "ollama-unreachable": "O Raven não consegue acessar o Ollama. Verifique se ele está em execução.",
+    "ollama-not-found": "O servidor neste endereço não é o Ollama.",
+    "ollama-outdated": "O Raven precisa do Ollama 0.30 ou mais recente. Atualize o Ollama e tente de novo.",
+    "ollama-cloud-model": "Este modelo roda nos servidores do Ollama, não neste computador. Escolha outro ou use o Ollama Cloud.",
+    "ollama-failed": "O Ollama não conseguiu terminar. O modelo pode precisar de mais memória do que este computador tem livre.",
+    "ollama-timeout": "O Ollama demorou demais para responder. Um modelo menor pode ser mais rápido.",
     "keychain-unavailable": "O chaveiro do sistema não está disponível, então o Raven não pode guardar a chave com segurança.",
     "sync-auth": "O serviço não aceitou os dados de login.",
     "sync-rate-limit": "O serviço pediu ao Raven que fosse mais devagar. O Raven tentará de novo mais tarde.",
@@ -567,12 +573,12 @@
     },
     "ai": {
       "title": "IA",
-      "description": "Resumos e atualizações escritos por um modelo que você escolhe, com a sua própria chave.",
-      "notice": "As solicitações de IA seguem os ajustes do seu proxy.",
+      "description": "Resumos e atualizações escritos por um modelo que você escolhe: com a sua própria chave ou neste computador.",
+      "notice": "As solicitações de IA seguem os ajustes do seu proxy, exceto as que vão para o Ollama neste computador.",
       "enable": {
         "label": "Usar recursos de IA",
         "sent": "O Raven envia os títulos e o texto dos artigos que você resume ou dos quais quer uma atualização.",
-        "where": "Eles vão direto ao provedor que você escolher, com a sua chave e sob os termos desse provedor. Nada passa pelo Raven.",
+        "where": "Eles vão direto ao provedor que você escolher, com a sua chave e sob os termos desse provedor, ou ao Ollama neste computador. Nada passa pelo Raven.",
         "when": "Nada é enviado até você tocar em Resumir ou Atualizar, ou testar a conexão.",
         "caveat": "Os planos gratuitos de alguns provedores podem usar o que você envia para melhorar seus modelos. Confira os termos do seu provedor."
       },
@@ -582,7 +588,9 @@
           "anthropic": "Modelos Claude da Anthropic",
           "gemini": "Modelos Gemini do Google",
           "openai": "Modelos GPT da OpenAI",
-          "openrouter": "Modelos de vários laboratórios com uma só chave"
+          "openrouter": "Modelos de vários laboratórios com uma só chave",
+          "ollama": "Modelos que rodam neste computador",
+          "ollama-cloud": "Modelos hospedados pelo Ollama"
         },
         "keySaved": "Chave salva"
       },
@@ -600,6 +608,15 @@
         "removeBody": "A chave é apagada do chaveiro deste computador. Ela continua valendo no {provider} até você revogá-la lá.",
         "removeConfirm": "Remover chave"
       },
+      "server": {
+        "title": "Servidor",
+        "label": "Endereço do Ollama",
+        "connect": "Conectar",
+        "connecting": "Conectando…",
+        "connected": "Conectado",
+        "get": "Baixar o Ollama",
+        "invalid": "Digite um endereço neste computador, como {address}."
+      },
       "model": {
         "title": "Modelo",
         "placeholder": "Escolha um modelo",
@@ -610,19 +627,22 @@
         "suggested": "Sugerido",
         "context": "{tokens} de contexto",
         "gone": "{model} não está mais disponível",
-        "refresh": "Atualizar lista"
+        "refresh": "Atualizar lista",
+        "emptyLocal": "O Ollama não tem modelos que o Raven possa usar. Instale um no Ollama e depois atualize a lista.",
+        "emptyCloudOnly": "O Ollama não tem modelos que o Raven possa usar. Instale um no Ollama e depois atualize a lista. Para os modelos em nuvem do Ollama, escolha Ollama Cloud acima."
       },
       "test": {
         "button": "Testar conexão",
         "testing": "Testando…",
-        "ok": "{model} respondeu em {time}"
+        "ok": "{model} respondeu em {time}",
+        "firstRun": "A primeira execução pode levar alguns minutos enquanto o Ollama carrega o modelo."
       },
       "language": {
         "title": "Idioma dos textos de IA",
         "interface": "O idioma da sua interface ({language})",
         "article": "O idioma de cada artigo"
       },
-      "desktopOnly": "A IA precisa do app para computador, porque as chaves ficam no chaveiro do sistema.",
+      "desktopOnly": "A IA precisa do app para computador.",
       "narration": {
         "title": "Ouvir",
         "description": "Ouvir envia o texto do artigo para o {provider} e usa a sua chave.",

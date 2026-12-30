@@ -15,6 +15,7 @@ import {
   type SavedDigest
 } from '../../shared/ai/digest'
 import { buildDigestInput, digestSystemPrompt } from '../../shared/ai/digestPrompt'
+import { LOCAL_DIGEST_OUTPUT_TOKENS, localBudget, utf8Length } from '../../shared/ai/budget'
 import { AiFailure, codedErrorOf } from './failure'
 import { textOf, type AiJobContext, type AiJobKind } from './jobs'
 
@@ -35,7 +36,7 @@ export function createDigestKind(deps: {
 
   async function* build(args: DigestArgs, ctx: AiJobContext): AsyncGenerator<string> {
     const { provider, model } = ctx.target
-    await ctx.prepare()
+    const fit = await ctx.prepare()
     if (ctx.signal.aborted) return
 
     const { items, total } = deps.items.unread(args, MAX_DIGEST_ITEMS)
@@ -51,7 +52,11 @@ export function createDigestKind(deps: {
       ctx.emitMeta(meta)
     }
 
-    let { input, table } = buildDigestInput(items, { total })
+    const system = digestSystemPrompt(args.language)
+    // A model on this computer has a small window, so only the items that fit in it are sent.
+    const local = fit ? localBudget(fit, system, LOCAL_DIGEST_OUTPUT_TOKENS) : null
+    const room = local ? { budget: local.inputBytes, sizeOf: utf8Length } : {}
+    let { input, table } = buildDigestInput(items, { total, ...room })
     announce(table)
     // Everything was read meanwhile: nothing to send, nothing to save.
     if (table.length === 0) return
@@ -68,9 +73,10 @@ export function createDigestKind(deps: {
     for (;;) {
       try {
         const steps = ctx.generate({
-          system: digestSystemPrompt(args.language),
+          system,
           input,
-          maxOutputTokens: DIGEST_MAX_OUTPUT_TOKENS,
+          maxOutputTokens: local?.maxOutputTokens ?? DIGEST_MAX_OUTPUT_TOKENS,
+          ...(fit ? { contextTokens: fit.window } : {}),
           signal: ctx.signal
         })
         for await (const piece of textOf(steps, marks)) {
@@ -83,7 +89,11 @@ export function createDigestKind(deps: {
         // Too long before any text: once, with the newest half of the items.
         const tooLong = codedErrorOf(error).code === 'ai-too-long'
         if (!tooLong || retried || text !== '' || ctx.signal.aborted) throw error
-        const smaller = buildDigestInput(items, { total, limit: Math.floor(table.length / 2) })
+        const smaller = buildDigestInput(items, {
+          total,
+          ...room,
+          limit: Math.floor(table.length / 2)
+        })
         if (smaller.table.length === 0) throw error
         retried = true
         ;({ input, table } = smaller)

@@ -22,7 +22,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useSourceTitle } from '@/composables/useApp'
 import { useI18n } from '@/composables/useI18n'
 import { useWindowControls } from '@/composables/useWindowControls'
-import { fixedInAiSettings, isRunning } from '@/lib/aiRuns'
+import { fixedInAiSettings, isRunning, maybeFixedInAiSettings } from '@/lib/aiRuns'
 import { modelLabel } from '@/lib/modelLabel'
 import { formatAgo, formatDateTime } from '@/lib/time'
 import { useAiStore } from '@/stores/ai'
@@ -203,6 +203,7 @@ async function markRead(): Promise<void> {
 }
 
 const fixInSettings = computed(() => fixedInAiSettings(state.value.error))
+const orInSettings = computed(() => maybeFixedInAiSettings(state.value.error))
 
 // ---- Accessibility: one announcement when the briefing is ready ----
 
@@ -502,20 +503,22 @@ defineExpose({ scroller })
           <span>
             {{ t('catchUp.failed', { reason: t(errorMessage(state.error)) }) }}
             <button
-              v-if="fixInSettings"
+              v-if="!fixInSettings"
               type="button"
-              class="ms-1 font-medium text-foreground underline underline-offset-2"
-              @click="ui.openSettings('ai')"
-            >
-              {{ t('catchUp.openSettings') }}
-            </button>
-            <button
-              v-else
-              type="button"
+              data-action="try-again"
               class="ms-1 font-medium text-foreground underline underline-offset-2"
               @click="again"
             >
               {{ t('reader.article.tryAgain') }}
+            </button>
+            <button
+              v-if="fixInSettings || orInSettings"
+              type="button"
+              data-action="open-ai-settings"
+              class="ms-1 font-medium text-foreground underline underline-offset-2"
+              @click="ui.openSettings('ai')"
+            >
+              {{ t('catchUp.openSettings') }}
             </button>
           </span>
         </p>

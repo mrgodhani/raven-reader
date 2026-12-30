@@ -106,8 +106,14 @@
     "ai-overloaded": "服務供應商目前忙碌中。請稍後再試。",
     "ai-too-long": "內容長度超出模型可讀取的範圍。",
     "ai-refused": "服務供應商拒絕回答此內容。",
-    "ai-model-unavailable": "你的金鑰無法使用此模型。",
+    "ai-model-unavailable": "此模型無法使用。",
     "ai-empty": "模型結束時沒有寫出任何內容。長時間推理的模型可能需要更大的額度。",
+    "ollama-unreachable": "Raven 無法連線到 Ollama。請檢查它是否正在執行。",
+    "ollama-not-found": "此位址的伺服器不是 Ollama。",
+    "ollama-outdated": "Raven 需要 Ollama 0.30 或更新版本。請更新 Ollama，然後再試一次。",
+    "ollama-cloud-model": "此模型在 Ollama 的伺服器上執行，而不是在這部電腦上。請選擇其他模型，或使用 Ollama Cloud。",
+    "ollama-failed": "Ollama 無法完成。模型需要的記憶體可能超過這部電腦的可用記憶體。",
+    "ollama-timeout": "Ollama 回應時間過長。較小的模型可能更快。",
     "keychain-unavailable": "系統鑰匙圈無法使用，因此 Raven 無法安全地儲存金鑰。",
     "sync-auth": "服務未接受登入資訊。",
     "sync-rate-limit": "服務要求 Raven 放慢速度。Raven 稍後會重試。",
@@ -505,12 +511,12 @@
     },
     "ai": {
       "title": "AI",
-      "description": "由你選擇的模型，使用你自己的金鑰撰寫摘要與回顧。",
-      "notice": "AI 請求會遵循你的代理伺服器設定。",
+      "description": "由你選擇的模型撰寫摘要與回顧：使用你自己的金鑰，或在這部電腦上執行。",
+      "notice": "AI 請求會遵循你的代理伺服器設定，傳送到這部電腦上 Ollama 的請求除外。",
       "enable": {
         "label": "使用 AI 功能",
         "sent": "Raven 會傳送你要摘要或回顧的文章標題與內文。",
-        "where": "它們會直接傳送給你選擇的服務供應商，使用你的金鑰，並依該供應商的條款處理。不會經過 Raven。",
+        "where": "它們會直接傳送給你選擇的服務供應商，使用你的金鑰，並依該供應商的條款處理；或者傳送給這部電腦上的 Ollama。不會經過 Raven。",
         "when": "在你按下「摘要」或「回顧」，或測試連線之前，不會傳送任何內容。",
         "caveat": "部分服務供應商的免費方案可能會使用你傳送的內容來改進其模型。請查看供應商的條款。"
       },
@@ -520,7 +526,9 @@
           "anthropic": "Anthropic 的 Claude 模型",
           "gemini": "Google 的 Gemini 模型",
           "openai": "OpenAI 的 GPT 模型",
-          "openrouter": "一把金鑰使用眾多實驗室的模型"
+          "openrouter": "一把金鑰使用眾多實驗室的模型",
+          "ollama": "在這部電腦上執行的模型",
+          "ollama-cloud": "由 Ollama 代管的模型"
         },
         "keySaved": "金鑰已儲存"
       },
@@ -538,6 +546,15 @@
         "removeBody": "金鑰會從這台電腦的鑰匙圈中刪除。在你到 {provider} 撤銷之前，它仍然有效。",
         "removeConfirm": "移除金鑰"
       },
+      "server": {
+        "title": "伺服器",
+        "label": "Ollama 位址",
+        "connect": "連線",
+        "connecting": "正在連線…",
+        "connected": "已連線",
+        "get": "取得 Ollama",
+        "invalid": "請輸入這部電腦上的位址，例如 {address}。"
+      },
       "model": {
         "title": "模型",
         "placeholder": "選擇模型",
@@ -548,19 +565,22 @@
         "suggested": "建議",
         "context": "上下文 {tokens}",
         "gone": "{model} 已無法使用",
-        "refresh": "重新整理清單"
+        "refresh": "重新整理清單",
+        "emptyLocal": "Ollama 中沒有 Raven 可用的模型。請在 Ollama 中安裝一個，然後重新整理清單。",
+        "emptyCloudOnly": "Ollama 中沒有 Raven 可用的模型。請在 Ollama 中安裝一個，然後重新整理清單。若要使用 Ollama 的雲端模型，請在上方選擇 Ollama Cloud。"
       },
       "test": {
         "button": "測試連線",
         "testing": "正在測試…",
-        "ok": "{model} 在 {time} 內回應"
+        "ok": "{model} 在 {time} 內回應",
+        "firstRun": "首次執行時，Ollama 載入模型可能需要幾分鐘。"
       },
       "language": {
         "title": "AI 寫作語言",
         "interface": "你的介面語言（{language}）",
         "article": "每篇文章本身的語言"
       },
-      "desktopOnly": "AI 需要桌面版應用程式，因為金鑰儲存在系統鑰匙圈中。",
+      "desktopOnly": "AI 需要桌面版應用程式。",
       "narration": {
         "title": "聆聽",
         "description": "「聆聽」會將文章文字傳送給 {provider}，並使用你的金鑰。",

@@ -1,8 +1,10 @@
 // The jobs runner: feature modules register a kind (`summary`, `digest`), the renderer starts and
 // cancels jobs by name and receives ordered events (`delta`, `meta`, `done`, `error`). At most two
-// jobs run at once and the rest queue; a job for a target that already has one joins it. No
+// jobs run at once, one if the model is on this computer, and the rest queue; a job for a target that already has one joins it. No
 // Electron imports: `emit` is injected.
 import type { AiJob, AiJobEvent, AiResult } from '../../shared/ai/types'
+import type { LocalFit } from '../../shared/ai/budget'
+import { isLocalProvider } from '../../shared/ai/providers'
 import type { CodedError } from '../../shared/errors'
 import type { GenerateRequest, StreamStep } from './adapters/types'
 import { AiFailure, codedErrorOf } from './failure'
@@ -12,8 +14,11 @@ import type { AiTarget } from './target'
 export interface AiJobContext {
   /** The provider and model chosen when the job started. Every request of the job goes there. */
   target: AiTarget
-  /** Throws an AiFailure when the target can't be used. Call it before reading or announcing anything. */
-  prepare(): Promise<void>
+  /**
+   * Throws an AiFailure when the target can't be used. Call it before reading or announcing
+   * anything. Gives what a model on this computer can take, or null for a hosted provider.
+   */
+  prepare(): Promise<LocalFit | null>
   generate(req: GenerateRequest & { signal: AbortSignal }): AsyncIterable<StreamStep>
   signal: AbortSignal
   /** Call when the model stopped because it ran out of output budget; the job then ends `truncated`. */
@@ -86,6 +91,7 @@ export function createAiJobs(deps: {
   const byKey = new Map<string, Entry>()
   const queue: Entry[] = []
   let running = 0
+  let runningLocal = 0
   let counter = 0
 
   const emit = (event: AiJobEvent): void => {
@@ -102,9 +108,13 @@ export function createAiJobs(deps: {
   }
 
   function pump(): void {
-    while (running < MAX_RUNNING_JOBS && queue.length > 0) {
-      const next = queue.shift() as Entry
+    while (running < MAX_RUNNING_JOBS) {
+      // Two at once would load the reader's computer twice over; Ollama would only queue them.
+      const at = queue.findIndex((e) => runningLocal === 0 || !isLocalProvider(e.target.provider))
+      if (at === -1) return
+      const [next] = queue.splice(at, 1)
       running += 1
+      if (isLocalProvider(next.target.provider)) runningLocal += 1
       next.state = 'running'
       void execute(next)
     }
@@ -130,7 +140,7 @@ export function createAiJobs(deps: {
     try {
       const ctx: AiJobContext = {
         target: entry.target,
-        prepare: () => deps.prepare(entry.target),
+        prepare: () => deps.prepare(entry.target, signal),
         generate: (req) => deps.generate({ ...req, target: entry.target }),
         signal,
         markTruncated: () => {
@@ -168,6 +178,7 @@ export function createAiJobs(deps: {
       clearTimeout(timer)
       forget(entry)
       running -= 1
+      if (isLocalProvider(entry.target.provider)) runningLocal -= 1
       pump()
     }
   }

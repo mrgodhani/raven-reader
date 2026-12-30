@@ -49,10 +49,22 @@ export const ERROR_CODES = [
   'ai-too-long',
   /** The provider or model declined the request or blocked the answer. */
   'ai-refused',
-  /** The model doesn't exist, or this key can't use it. */
+  /** The model doesn't exist, or this reader can't use it. */
   'ai-model-unavailable',
   /** The model finished without writing any text. */
   'ai-empty',
+  /** Nothing answers at the address saved for Ollama. */
+  'ollama-unreachable',
+  /** Something answers at the address saved for Ollama, but it isn't Ollama. */
+  'ollama-not-found',
+  /** This Ollama is older than the oldest version Raven can use. */
+  'ollama-outdated',
+  /** The model chosen for this computer runs on Ollama's servers instead. */
+  'ollama-cloud-model',
+  /** Ollama stopped before it finished: often too little memory for the model. */
+  'ollama-failed',
+  /** Ollama took too long to load the model or to write. */
+  'ollama-timeout',
   /** The OS keychain can't encrypt, so a key wasn't saved. */
   'keychain-unavailable',
   /** The sync service didn't accept the account's sign-in details. */

@@ -1,0 +1,38 @@
+{
+  "details": {
+    "parent_model": "",
+    "format": "gguf",
+    "family": "qwen3",
+    "families": ["qwen3"],
+    "parameter_size": "751.63M",
+    "quantization_level": "Q4_K_M"
+  },
+  "capabilities": ["completion", "tools", "thinking"],
+  "modified_at": "2026-12-30T02:52:15.250717331Z",
+  "model_info": {
+    "general.architecture": "qwen3",
+    "general.basename": "Qwen3",
+    "general.file_type": 15,
+    "general.license": "apache-2.0",
+    "general.parameter_count": 751632384,
+    "general.quantization_version": 2,
+    "general.size_label": "0.6B",
+    "general.type": "model",
+    "qwen3.attention.head_count": 16,
+    "qwen3.attention.head_count_kv": 8,
+    "qwen3.attention.key_length": 128,
+    "qwen3.attention.layer_norm_rms_epsilon": 1e-6,
+    "qwen3.attention.value_length": 128,
+    "qwen3.block_count": 28,
+    "qwen3.context_length": 40960,
+    "qwen3.embedding_length": 1024,
+    "qwen3.feed_forward_length": 3072,
+    "qwen3.rope.freq_base": 1000000,
+    "tokenizer.ggml.add_bos_token": false,
+    "tokenizer.ggml.bos_token_id": 151643,
+    "tokenizer.ggml.eos_token_id": 151645,
+    "tokenizer.ggml.model": "gpt2",
+    "tokenizer.ggml.padding_token_id": 151643,
+    "tokenizer.ggml.pre": "qwen2"
+  }
+}

@@ -411,7 +411,14 @@ describe('web fallbacks', () => {
       enabled: false,
       provider: null,
       model: null,
-      hasKey: { anthropic: false, gemini: false, openai: false, openrouter: false },
+      hasKey: {
+        anthropic: false,
+        gemini: false,
+        openai: false,
+        openrouter: false,
+        ollama: false,
+        'ollama-cloud': false
+      },
       keychain: 'unavailable'
     })
     const needs = { ok: false, error: { code: 'needs-desktop' } }

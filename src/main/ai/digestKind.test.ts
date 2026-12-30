@@ -13,6 +13,7 @@ import {
   type SavedDigest
 } from '../../shared/ai/digest'
 import { buildDigestInput, digestSystemPrompt } from '../../shared/ai/digestPrompt'
+import { localBudget, utf8Length, type LocalFit } from '../../shared/ai/budget'
 import type { CodedError } from '../../shared/errors'
 import type { GenerateRequest, StreamStep } from './adapters/types'
 import { createDigestKind, type DigestReader, type DigestWriter } from './digestKind'
@@ -56,6 +57,8 @@ function setup(
     attempts?: Attempt[]
     /** Why the provider can't be used, checked before anything is read. */
     refused?: CodedError
+    /** What a model on this computer can take; hosted when absent. */
+    fit?: LocalFit
     save?: DigestWriter['save']
   } = {}
 ) {
@@ -85,6 +88,7 @@ function setup(
   }
   const prepare = vi.fn(async () => {
     if (opts.refused) throw new AiFailure(opts.refused)
+    return opts.fit ?? null
   })
 
   // Like the real service, the fake holds a key and never hands it out.
@@ -467,7 +471,7 @@ describe('through the jobs runner', () => {
     const settled = new Promise<void>((resolve) => (finished = resolve))
     const jobs = createAiJobs({
       target: () => ({ provider: PROVIDER, model: MODEL }),
-      prepare: async () => undefined,
+      prepare: async () => null,
       generate: async function* () {
         yield text('Hello ')
         yield text('world')
@@ -512,5 +516,34 @@ describe('through the jobs runner', () => {
       digestKey(ARGS),
       expect.objectContaining({ text: 'Hello world' })
     )
+  })
+})
+
+describe('a model on this computer', () => {
+  const fit: LocalFit = { window: 4096, thinking: false }
+  const budget = localBudget(fit, digestSystemPrompt('fr'), 3072)
+
+  it('gets only the items that fit, and the reader hears how many', async () => {
+    const items = sources(90).map((i) => ({ ...i, summary: '新しい自転車レーン。'.repeat(12) }))
+    const s = setup({ fit, items })
+    await s.drain()
+    const [request] = s.requests
+    expect(request).toMatchObject({ contextTokens: 4096, maxOutputTokens: 1024 })
+    expect(utf8Length(request.input)).toBeLessThanOrEqual(budget.inputBytes)
+    const { sent } = s.metas[0] as DigestMeta
+    expect(sent).toBeGreaterThan(1)
+    expect(sent).toBeLessThan(90)
+    expect(request.input.match(/<item /g)).toHaveLength(sent)
+  })
+
+  it('halves the items it sent when Ollama still says too long', async () => {
+    const s = setup({
+      fit,
+      items: sources(8),
+      attempts: [[fail('ai-too-long')], [text('Short'), end]]
+    })
+    await s.drain()
+    expect(s.metas.map((m) => (m as DigestMeta).sent)).toEqual([8, 4])
+    expect(s.requests[1].contextTokens).toBe(4096)
   })
 })

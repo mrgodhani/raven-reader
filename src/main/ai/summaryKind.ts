@@ -12,7 +12,13 @@ import {
   type SummarySource,
   type SummaryText
 } from '../../shared/ai/summary'
-import { buildSummaryInput, firstHalf, summarySystemPrompt } from '../../shared/ai/summaryPrompt'
+import {
+  buildSummaryInput,
+  firstHalf,
+  fitText,
+  summarySystemPrompt
+} from '../../shared/ai/summaryPrompt'
+import { LOCAL_SUMMARY_OUTPUT_TOKENS, localBudget, utf8Length } from '../../shared/ai/budget'
 import { AiFailure, codedErrorOf } from './failure'
 import { textOf, type AiJobContext, type AiJobKind } from './jobs'
 
@@ -48,7 +54,7 @@ export function createSummaryKind(deps: {
 
   async function* build(args: SummaryArgs, ctx: AiJobContext): AsyncGenerator<string> {
     const { provider, model } = ctx.target
-    await ctx.prepare()
+    const fit = await ctx.prepare()
     if (ctx.signal.aborted) return
 
     const article = deps.articles.read(args.articleId)
@@ -58,16 +64,23 @@ export function createSummaryKind(deps: {
     // Too little to summarise: refused before anything reaches the model.
     if (full.length < MIN_SUMMARY_TEXT) throw new AiFailure({ code: 'check-failed' })
 
-    let trimmed = false
+    const inputOf = (text: string): string =>
+      buildSummaryInput({ title: article.title, feedTitle: article.feedTitle, text })
+
+    const system = summarySystemPrompt(args.language)
+    // A model on this computer has a small window: the text is cut to fit before it is sent. A
+    // hosted one gets the whole article.
+    const budget = fit ? localBudget(fit, system, LOCAL_SUMMARY_OUTPUT_TOKENS) : null
+    let sent = budget ? fitText(full, (t) => utf8Length(inputOf(t)), budget.inputBytes) : full
+    if (sent === '') throw new AiFailure({ code: 'ai-too-long' })
+    let trimmed = sent !== full
     const announce = (): void => {
       const meta: SummaryMeta = { text: used, trimmed, provider, model, language: args.language }
       ctx.emitMeta(meta)
     }
-    const inputOf = (text: string): string =>
-      buildSummaryInput({ title: article.title, feedTitle: article.feedTitle, text })
-
-    let input = inputOf(full)
     announce()
+
+    let retried = false
 
     let output = ''
     let truncated = false
@@ -80,9 +93,10 @@ export function createSummaryKind(deps: {
     for (;;) {
       try {
         const steps = ctx.generate({
-          system: summarySystemPrompt(args.language),
-          input,
-          maxOutputTokens: SUMMARY_MAX_OUTPUT_TOKENS,
+          system,
+          input: inputOf(sent),
+          maxOutputTokens: budget?.maxOutputTokens ?? SUMMARY_MAX_OUTPUT_TOKENS,
+          ...(fit ? { contextTokens: fit.window } : {}),
           signal: ctx.signal
         })
         for await (const piece of textOf(steps, marks)) {
@@ -92,13 +106,14 @@ export function createSummaryKind(deps: {
         }
         break
       } catch (error) {
-        // Too long before any text: once, with the start of the article.
+        // Too long before any text: once, with the first half of what was sent.
         const tooLong = codedErrorOf(error).code === 'ai-too-long'
-        if (!tooLong || trimmed || output !== '' || ctx.signal.aborted) throw error
-        const half = firstHalf(full)
+        if (!tooLong || retried || output !== '' || ctx.signal.aborted) throw error
+        const half = firstHalf(sent)
         if (half === '') throw error
+        retried = true
         trimmed = true
-        input = inputOf(half)
+        sent = half
         announce()
       }
     }

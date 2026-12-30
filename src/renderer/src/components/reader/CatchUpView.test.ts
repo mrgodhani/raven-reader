@@ -72,7 +72,14 @@ async function setup(opts: { outputLanguage?: 'interface' | 'article' } = {}) {
       enabled: true,
       provider: 'openai' as const,
       model: 'gpt-test',
-      hasKey: { anthropic: false, gemini: false, openai: true, openrouter: false },
+      hasKey: {
+        anthropic: false,
+        gemini: false,
+        openai: true,
+        openrouter: false,
+        ollama: false,
+        'ollama-cloud': false
+      },
       keychain: 'ok' as const
     })),
     setPrefs: vi.fn<Bridge['setPrefs']>(async () => undefined),
@@ -439,7 +446,7 @@ describe('CatchUpView: states', () => {
         'ai-no-key': 'No API key is saved for this provider.',
         'ai-auth': 'The provider didn’t accept your API key.',
         'ai-quota': 'Your account with the provider is out of credit or over its spending limit.',
-        'ai-model-unavailable': 'This model isn’t available with your key.'
+        'ai-model-unavailable': 'This model isn’t available.'
       }
       expect(box.text()).toContain(`Couldn’t write the catch-up. ${reasons[code]}`)
       expect(box.classes()).toEqual(
@@ -474,6 +481,18 @@ describe('CatchUpView: states', () => {
     expect(w.find('[role="alert"]').exists()).toBe(false)
     expect(actions(w)).toEqual(['stop'])
     expect(document.activeElement).toBe(action(w, 'stop').element)
+  })
+
+  it('error ollama-unreachable: Try again first, then Open AI settings', async () => {
+    const ctx = await setup()
+    const w = await building(ctx)
+    await ctx.emit({ type: 'error', error: { code: 'ollama-unreachable' } })
+    const box = w.get('[role="alert"]')
+    expect(box.text()).toContain('Raven can’t reach Ollama. Check that it’s running.')
+    const buttons = box.findAll('button')
+    expect(buttons.map((b) => b.text())).toEqual(['Try again', 'Open AI settings'])
+    await buttons[1].trigger('click')
+    expect(ctx.ui.settingsSection).toBe('ai')
   })
 
   it('error: partial text stays above the box', async () => {

@@ -106,8 +106,14 @@
     "ai-overloaded": "服务商目前繁忙。请稍后重试。",
     "ai-too-long": "内容长度超出了模型可读取的范围。",
     "ai-refused": "服务商拒绝回答此内容。",
-    "ai-model-unavailable": "你的密钥无法使用此模型。",
+    "ai-model-unavailable": "此模型不可用。",
     "ai-empty": "模型结束时没有写出任何内容。长时间推理的模型可能需要更大的额度。",
+    "ollama-unreachable": "Raven 无法连接到 Ollama。请检查它是否正在运行。",
+    "ollama-not-found": "此地址的服务器不是 Ollama。",
+    "ollama-outdated": "Raven 需要 Ollama 0.30 或更高版本。请更新 Ollama，然后重试。",
+    "ollama-cloud-model": "此模型在 Ollama 的服务器上运行，而不是在这台电脑上。请选择其他模型，或使用 Ollama Cloud。",
+    "ollama-failed": "Ollama 未能完成。模型需要的内存可能超过了这台电脑的可用内存。",
+    "ollama-timeout": "Ollama 响应时间过长。较小的模型可能更快。",
     "keychain-unavailable": "系统钥匙串不可用，因此 Raven 无法安全地保存密钥。",
     "sync-auth": "服务未接受登录信息。",
     "sync-rate-limit": "服务要求 Raven 放慢速度。Raven 稍后会重试。",
@@ -505,12 +511,12 @@
     },
     "ai": {
       "title": "AI",
-      "description": "由你选择的模型使用你自己的密钥撰写摘要和回顾。",
-      "notice": "AI 请求会遵循你的代理设置。",
+      "description": "由你选择的模型撰写摘要和回顾：使用你自己的密钥，或在这台电脑上运行。",
+      "notice": "AI 请求会遵循你的代理设置，发送到这台电脑上 Ollama 的请求除外。",
       "enable": {
         "label": "使用 AI 功能",
         "sent": "Raven 会发送你要摘要或回顾的文章的标题和正文。",
-        "where": "它们会直接发送给你选择的服务商，使用你的密钥，并遵循该服务商的条款。不会经过 Raven。",
+        "where": "它们会直接发送给你选择的服务商，使用你的密钥，并遵循该服务商的条款；或者发送给这台电脑上的 Ollama。不会经过 Raven。",
         "when": "在你点按“摘要”或“回顾”，或测试连接之前，不会发送任何内容。",
         "caveat": "部分服务商的免费套餐可能会用你发送的内容改进其模型。请查看服务商的条款。"
       },
@@ -520,7 +526,9 @@
           "anthropic": "Anthropic 的 Claude 模型",
           "gemini": "Google 的 Gemini 模型",
           "openai": "OpenAI 的 GPT 模型",
-          "openrouter": "一个密钥使用众多实验室的模型"
+          "openrouter": "一个密钥使用众多实验室的模型",
+          "ollama": "在这台电脑上运行的模型",
+          "ollama-cloud": "由 Ollama 托管的模型"
         },
         "keySaved": "密钥已保存"
       },
@@ -538,6 +546,15 @@
         "removeBody": "密钥会从这台电脑的钥匙串中删除。在你到 {provider} 撤销之前，它仍然有效。",
         "removeConfirm": "移除密钥"
       },
+      "server": {
+        "title": "服务器",
+        "label": "Ollama 地址",
+        "connect": "连接",
+        "connecting": "正在连接…",
+        "connected": "已连接",
+        "get": "获取 Ollama",
+        "invalid": "请输入这台电脑上的地址，例如 {address}。"
+      },
       "model": {
         "title": "模型",
         "placeholder": "选择模型",
@@ -548,19 +565,22 @@
         "suggested": "推荐",
         "context": "上下文 {tokens}",
         "gone": "{model} 已不可用",
-        "refresh": "刷新列表"
+        "refresh": "刷新列表",
+        "emptyLocal": "Ollama 中没有 Raven 可用的模型。请在 Ollama 中安装一个，然后刷新列表。",
+        "emptyCloudOnly": "Ollama 中没有 Raven 可用的模型。请在 Ollama 中安装一个，然后刷新列表。如需使用 Ollama 的云端模型，请在上方选择 Ollama Cloud。"
       },
       "test": {
         "button": "测试连接",
         "testing": "正在测试…",
-        "ok": "{model} 在 {time} 内作出了响应"
+        "ok": "{model} 在 {time} 内作出了响应",
+        "firstRun": "首次运行时，Ollama 加载模型可能需要几分钟。"
       },
       "language": {
         "title": "AI 写作语言",
         "interface": "你的界面语言（{language}）",
         "article": "每篇文章自身的语言"
       },
-      "desktopOnly": "AI 需要桌面应用，因为密钥保存在系统钥匙串中。",
+      "desktopOnly": "AI 需要桌面应用。",
       "narration": {
         "title": "收听",
         "description": "“收听”会把文章文本发送给 {provider}，并使用你的密钥。",

@@ -91,9 +91,23 @@ const FIXED_IN_SETTINGS: ReadonlySet<ErrorCode> = new Set<ErrorCode>([
   'ai-no-key',
   'ai-auth',
   'ai-quota',
-  'ai-model-unavailable'
+  'ai-model-unavailable',
+  'ollama-not-found',
+  'ollama-outdated',
+  'ollama-cloud-model'
+])
+
+/** Worth another attempt first, but a change in Settings may be what helps. */
+const MAYBE_IN_SETTINGS: ReadonlySet<ErrorCode> = new Set<ErrorCode>([
+  'ollama-unreachable',
+  'ollama-failed',
+  'ollama-timeout'
 ])
 
 /** An error the reader fixes in Settings › AI; any other is worth another attempt. */
 export const fixedInAiSettings = (error: CodedError | null): boolean =>
   error !== null && FIXED_IN_SETTINGS.has(error.code)
+
+/** An error that offers Settings › AI after Try again. */
+export const maybeFixedInAiSettings = (error: CodedError | null): boolean =>
+  error !== null && MAYBE_IN_SETTINGS.has(error.code)

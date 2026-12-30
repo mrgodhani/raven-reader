@@ -120,8 +120,14 @@
     "ai-overloaded": "Le fournisseur est occupé en ce moment. Réessayez dans un instant.",
     "ai-too-long": "Ce contenu est plus long que ce que le modèle peut lire.",
     "ai-refused": "Le fournisseur a refusé de répondre à cela.",
-    "ai-model-unavailable": "Ce modèle n’est pas disponible avec votre clé.",
+    "ai-model-unavailable": "Ce modèle n’est pas disponible.",
     "ai-empty": "Le modèle a terminé sans rien écrire. Un modèle qui raisonne longuement peut avoir besoin d’un budget plus large.",
+    "ollama-unreachable": "Raven n’arrive pas à joindre Ollama. Vérifiez qu’il est en cours d’exécution.",
+    "ollama-not-found": "Le serveur à cette adresse n’est pas Ollama.",
+    "ollama-outdated": "Raven a besoin d’Ollama 0.30 ou d’une version ultérieure. Mettez Ollama à jour, puis réessayez.",
+    "ollama-cloud-model": "Ce modèle s’exécute sur les serveurs d’Ollama, pas sur cet ordinateur. Choisissez-en un autre ou utilisez Ollama Cloud.",
+    "ollama-failed": "Ollama n’a pas pu terminer. Le modèle a peut-être besoin de plus de mémoire que cet ordinateur n’en a de libre.",
+    "ollama-timeout": "Ollama a mis trop de temps à répondre. Un modèle plus petit sera peut-être plus rapide.",
     "keychain-unavailable": "Le trousseau de votre système n’est pas disponible, donc Raven ne peut pas stocker la clé en toute sécurité.",
     "sync-auth": "Le service n’a pas accepté les identifiants de connexion.",
     "sync-rate-limit": "Le service a demandé à Raven de ralentir. Raven réessaiera plus tard.",
@@ -567,12 +573,12 @@
     },
     "ai": {
       "title": "IA",
-      "description": "Des résumés et des mises à jour rédigés par un modèle de votre choix, avec votre propre clé.",
-      "notice": "Les requêtes d’IA suivent vos réglages de proxy.",
+      "description": "Des résumés et des mises à jour rédigés par un modèle de votre choix\u00a0: avec votre propre clé ou sur cet ordinateur.",
+      "notice": "Les requêtes d’IA suivent vos réglages de proxy, sauf vers Ollama sur cet ordinateur.",
       "enable": {
         "label": "Utiliser les fonctions d’IA",
         "sent": "Raven envoie les titres et le texte des articles que vous résumez ou dont vous voulez un récapitulatif.",
-        "where": "Ils vont directement au fournisseur que vous choisissez, avec votre clé et selon ses conditions. Rien ne passe par Raven.",
+        "where": "Ils vont directement au fournisseur que vous choisissez, avec votre clé et selon ses conditions, ou à Ollama sur cet ordinateur. Rien ne passe par Raven.",
         "when": "Rien n’est envoyé tant que vous n’appuyez pas sur Résumer ou Rattraper, ou que vous ne testez pas la connexion.",
         "caveat": "Les offres gratuites de certains fournisseurs peuvent utiliser ce que vous envoyez pour améliorer leurs modèles. Consultez les conditions de votre fournisseur."
       },
@@ -582,7 +588,9 @@
           "anthropic": "Modèles Claude d’Anthropic",
           "gemini": "Modèles Gemini de Google",
           "openai": "Modèles GPT d’OpenAI",
-          "openrouter": "Des modèles de nombreux laboratoires avec une seule clé"
+          "openrouter": "Des modèles de nombreux laboratoires avec une seule clé",
+          "ollama": "Modèles exécutés sur cet ordinateur",
+          "ollama-cloud": "Modèles hébergés par Ollama"
         },
         "keySaved": "Clé enregistrée"
       },
@@ -600,6 +608,15 @@
         "removeBody": "La clé est supprimée du trousseau de cet ordinateur. Elle reste valable chez {provider} tant que vous ne la révoquez pas là-bas.",
         "removeConfirm": "Supprimer la clé"
       },
+      "server": {
+        "title": "Serveur",
+        "label": "Adresse d’Ollama",
+        "connect": "Se connecter",
+        "connecting": "Connexion…",
+        "connected": "Connecté",
+        "get": "Obtenir Ollama",
+        "invalid": "Saisissez une adresse sur cet ordinateur, par exemple {address}."
+      },
       "model": {
         "title": "Modèle",
         "placeholder": "Choisir un modèle",
@@ -610,19 +627,22 @@
         "suggested": "Suggéré",
         "context": "{tokens} de contexte",
         "gone": "{model} n’est plus disponible",
-        "refresh": "Actualiser la liste"
+        "refresh": "Actualiser la liste",
+        "emptyLocal": "Ollama n’a aucun modèle que Raven puisse utiliser. Installez-en un dans Ollama, puis actualisez la liste.",
+        "emptyCloudOnly": "Ollama n’a aucun modèle que Raven puisse utiliser. Installez-en un dans Ollama, puis actualisez la liste. Pour les modèles cloud d’Ollama, choisissez Ollama Cloud ci-dessus."
       },
       "test": {
         "button": "Tester la connexion",
         "testing": "Test en cours…",
-        "ok": "{model} a répondu en {time}"
+        "ok": "{model} a répondu en {time}",
+        "firstRun": "La première exécution peut prendre quelques minutes, le temps qu’Ollama charge le modèle."
       },
       "language": {
         "title": "Langue de rédaction de l’IA",
         "interface": "La langue de votre interface ({language})",
         "article": "La langue de chaque article"
       },
-      "desktopOnly": "L’IA nécessite l’application de bureau, car les clés sont conservées dans le trousseau du système.",
+      "desktopOnly": "L’IA nécessite l’application de bureau.",
       "narration": {
         "title": "Écouter",
         "description": "Écouter envoie le texte de l’article à {provider} et utilise votre clé.",

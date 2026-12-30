@@ -37,7 +37,8 @@ const ALLOW_IDENTICAL: Readonly<Record<string, ReadonlySet<string>>> = {
     'list.readingMinutes',
     'reader.toolbar.label'
   ]),
-  de: new Set(['settings.nav.proxy', 'list.fallbackFeed']),
+  // “Server” is the same word in German, Italian and Dutch.
+  de: new Set(['settings.nav.proxy', 'list.fallbackFeed', 'settings.ai.server.title']),
   es: new Set([
     'settings.nav.proxy',
     'shell.accounts.local',
@@ -54,6 +55,7 @@ const ALLOW_IDENTICAL: Readonly<Record<string, ReadonlySet<string>>> = {
     'reader.toolbar.label'
   ]),
   it: new Set([
+    'settings.ai.server.title',
     'settings.nav.proxy',
     'settings.ai.provider.title',
     'list.readingMinutes',
@@ -63,6 +65,7 @@ const ALLOW_IDENTICAL: Readonly<Record<string, ReadonlySet<string>>> = {
   // "Accounts" is the Dutch word too.
   // "min" is the usual compact form for minutes in Dutch and Polish too, without a period.
   nl: new Set([
+    'settings.ai.server.title',
     // "Focus" is the Dutch word too, and the name macOS gives its own Focus feature.
     'reader.toolbar.focus',
     'settings.nav.ai',

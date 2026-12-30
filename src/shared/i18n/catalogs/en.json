@@ -113,8 +113,14 @@
     "ai-overloaded": "The provider is busy right now. Try again in a moment.",
     "ai-too-long": "This is longer than the model can read.",
     "ai-refused": "The provider declined to answer this.",
-    "ai-model-unavailable": "This model isn’t available with your key.",
+    "ai-model-unavailable": "This model isn’t available.",
     "ai-empty": "The model finished without writing anything. A model that reasons at length may need a larger budget.",
+    "ollama-unreachable": "Raven can’t reach Ollama. Check that it’s running.",
+    "ollama-not-found": "The server at this address isn’t Ollama.",
+    "ollama-outdated": "Raven needs Ollama 0.30 or later. Update Ollama, then try again.",
+    "ollama-cloud-model": "This model runs on Ollama’s servers, not on this computer. Choose another, or use Ollama Cloud.",
+    "ollama-failed": "Ollama couldn’t finish. The model may need more memory than this computer has free.",
+    "ollama-timeout": "Ollama took too long to answer. A smaller model may be quicker.",
     "keychain-unavailable": "Your system keychain isn’t available, so Raven can’t store the key safely.",
     "sync-auth": "The service didn’t accept the sign-in details.",
     "sync-rate-limit": "The service asked Raven to slow down. Raven will try again later.",
@@ -536,12 +542,12 @@
     },
     "ai": {
       "title": "AI",
-      "description": "Summaries and catch-ups, written by a model you choose, using your own key.",
-      "notice": "AI requests follow your proxy settings.",
+      "description": "Summaries and catch-ups, written by a model you choose: on your own key, or on this computer.",
+      "notice": "AI requests follow your proxy settings, except to Ollama on this computer.",
       "enable": {
         "label": "Use AI features",
         "sent": "Raven sends the titles and text of the articles you summarise or catch up on.",
-        "where": "They go straight to the provider you choose, using your key and under that provider’s terms. Nothing passes through Raven.",
+        "where": "They go straight to the provider you choose, using your key and under that provider’s terms, or to Ollama on this computer. Nothing passes through Raven.",
         "when": "Nothing is sent until you press Summarise or Catch up, or test the connection.",
         "caveat": "Some providers’ free tiers may use what you send to improve their models. Check your provider’s terms."
       },
@@ -551,7 +557,9 @@
           "anthropic": "Claude models from Anthropic",
           "gemini": "Gemini models from Google",
           "openai": "GPT models from OpenAI",
-          "openrouter": "Models from many labs through one key"
+          "openrouter": "Models from many labs through one key",
+          "ollama": "Models that run on this computer",
+          "ollama-cloud": "Ollama’s hosted models"
         },
         "keySaved": "Key saved"
       },
@@ -569,6 +577,15 @@
         "removeBody": "The key is deleted from your keychain on this computer. It still works at {provider} until you revoke it there.",
         "removeConfirm": "Remove key"
       },
+      "server": {
+        "title": "Server",
+        "label": "Ollama address",
+        "connect": "Connect",
+        "connecting": "Connecting…",
+        "connected": "Connected",
+        "get": "Get Ollama",
+        "invalid": "Enter an address on this computer, like {address}."
+      },
       "model": {
         "title": "Model",
         "placeholder": "Choose a model",
@@ -579,19 +596,22 @@
         "suggested": "Suggested",
         "context": "{tokens} context",
         "gone": "{model} isn’t available any more",
-        "refresh": "Refresh list"
+        "refresh": "Refresh list",
+        "emptyLocal": "Ollama has no models Raven can use. Install one in Ollama, then refresh the list.",
+        "emptyCloudOnly": "Ollama has no models Raven can use. Install one in Ollama, then refresh the list. For Ollama’s cloud models, choose Ollama Cloud above."
       },
       "test": {
         "button": "Test connection",
         "testing": "Testing…",
-        "ok": "{model} answered in {time}"
+        "ok": "{model} answered in {time}",
+        "firstRun": "The first run can take a few minutes while Ollama loads the model."
       },
       "language": {
         "title": "Language of AI writing",
         "interface": "Your interface language ({language})",
         "article": "Each article’s own language"
       },
-      "desktopOnly": "AI needs the desktop app, because keys are kept in your system keychain.",
+      "desktopOnly": "AI needs the desktop app.",
       "narration": {
         "title": "Listen",
         "description": "Listen sends the article’s text to {provider} and uses your key.",

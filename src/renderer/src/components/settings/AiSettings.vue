@@ -26,6 +26,7 @@ import { useI18n } from '@/composables/useI18n'
 import { bridge } from '@/lib/bridge/port'
 import { useAiStore } from '@/stores/ai'
 import AiModelPicker from './AiModelPicker.vue'
+import AiServerGroup from './AiServerGroup.vue'
 import SettingsGroup from './SettingsGroup.vue'
 import SettingsHeader from './SettingsHeader.vue'
 
@@ -36,11 +37,14 @@ const BLURBS: Record<AiProvider, MessageKey> = {
   anthropic: 'settings.ai.provider.blurb.anthropic',
   gemini: 'settings.ai.provider.blurb.gemini',
   openai: 'settings.ai.provider.blurb.openai',
-  openrouter: 'settings.ai.provider.blurb.openrouter'
+  openrouter: 'settings.ai.provider.blurb.openrouter',
+  ollama: 'settings.ai.provider.blurb.ollama',
+  'ollama-cloud': 'settings.ai.provider.blurb.ollama-cloud'
 }
 
 const provider = computed(() => ai.provider)
 const info = computed(() => (provider.value ? PROVIDER_INFO[provider.value] : null))
+const hosted = computed(() => (info.value?.kind === 'hosted' ? info.value : null))
 const enabled = computed({
   get: () => ai.enabled,
   set: (on) => ai.setEnabled(on)
@@ -57,6 +61,18 @@ const keyError = computed(() =>
   ai.keyAction.provider === provider.value ? ai.keyAction.error : null
 )
 const list = computed(() => (provider.value ? ai.lists[provider.value] : null))
+// With a key the picker can always ask; for Ollama it waits for Connect or a model saved before.
+const showModels = computed(() =>
+  ai.local ? list.value?.held === true || ai.model !== null : hasKey.value
+)
+// The server group shows the list's error, unless another address is being typed in it.
+const serverHeard = ref(true)
+const emptyText = computed(() => {
+  if (!ai.local) return t('settings.ai.model.empty')
+  return list.value?.cloudOnly
+    ? t('settings.ai.model.emptyCloudOnly')
+    : t('settings.ai.model.emptyLocal')
+})
 const suggested = computed(() =>
   provider.value && list.value ? (suggestModel(provider.value, list.value.models) ?? null) : null
 )
@@ -86,12 +102,12 @@ async function remove(): Promise<void> {
 }
 
 function onPickerOpen(): void {
-  if (provider.value && hasKey.value && list.value?.phase === 'idle') {
+  if (provider.value && ai.reachable && list.value?.phase === 'idle') {
     void ai.loadModels(provider.value)
   }
 }
 
-const canTest = computed(() => hasKey.value && ai.model !== null && !ai.testAction.pending)
+const canTest = computed(() => ai.reachable && ai.model !== null && !ai.testAction.pending)
 const testTime = computed(() =>
   ai.testAction.ms === null
     ? ''
@@ -223,7 +239,8 @@ const interfaceLanguage = computed(() =>
         </SettingsGroup>
 
         <template v-if="provider && info">
-          <SettingsGroup :title="t('settings.ai.key.title')">
+          <AiServerGroup v-if="ai.local" @heard="serverHeard = $event" />
+          <SettingsGroup v-if="hosted" :title="t('settings.ai.key.title')">
             <p
               v-if="!ai.keychainOk"
               class="text-[13px] text-destructive"
@@ -292,7 +309,7 @@ const interfaceLanguage = computed(() =>
                 type="button"
                 class="flex w-fit items-center gap-1.5 text-[13px] text-primary underline-offset-2 hover:underline"
                 data-action="get-key"
-                @click="bridge().shell.openExternal(info.keyPageUrl)"
+                @click="bridge().shell.openExternal(hosted.keyPageUrl)"
               >
                 <ExternalLink class="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
                 {{ t('settings.ai.key.getKey', { provider: info.name }) }}
@@ -327,19 +344,29 @@ const interfaceLanguage = computed(() =>
             </div>
           </SettingsGroup>
 
-          <SettingsGroup v-if="hasKey" :title="t('settings.ai.model.title')">
+          <SettingsGroup v-if="showModels" :title="t('settings.ai.model.title')">
             <div @click.capture="onPickerOpen" @focusin="onPickerOpen">
               <AiModelPicker
                 :models="list?.models ?? []"
                 :phase="list?.phase ?? 'idle'"
                 :error="list?.error ?? null"
+                :error-shown="ai.local && serverHeard"
                 :model-value="ai.model"
                 :suggested="suggested"
                 :gone="ai.modelGone"
+                :empty-text="emptyText"
                 @update:model-value="ai.chooseModel"
                 @refresh="ai.loadModels(provider, { force: true })"
               />
             </div>
+            <p
+              v-if="ai.local && list?.phase === 'ready' && list.models.length === 0"
+              class="mt-2 text-[13px] text-muted-foreground"
+              role="status"
+              data-state="no-models"
+            >
+              {{ emptyText }}
+            </p>
             <div class="mt-3 flex flex-wrap items-center gap-3">
               <Button
                 type="button"
@@ -373,6 +400,13 @@ const interfaceLanguage = computed(() =>
                 {{ t(errorMessage(ai.testAction.error)) }}
               </p>
             </div>
+            <p
+              v-if="ai.local"
+              class="mt-2 text-[12px] text-muted-foreground"
+              data-state="first-run"
+            >
+              {{ t('settings.ai.test.firstRun') }}
+            </p>
           </SettingsGroup>
         </template>
 

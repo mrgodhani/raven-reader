@@ -5,18 +5,30 @@
 import {
   AI_PROVIDERS,
   type AiModel,
+  type AiModelList,
   type AiPrefs,
   type AiProvider,
   type AiResult,
-  type AiStatus
+  type AiStatus,
+  type HostedProvider
 } from '../../shared/ai/types'
+import type { LocalFit } from '../../shared/ai/budget'
+import { isHostedProvider, isLocalProvider } from '../../shared/ai/providers'
 import { normalizeKey } from '../../shared/ai/key'
 import { canSpeak, SPEECH_FACTS } from '../../shared/ai/narration'
 import type { CodedError } from '../../shared/errors'
 import type { SecretStore } from '../secrets'
 import { AiFailure } from './failure'
-import type { GenerateRequest, HttpRequest, ProviderAdapter, StreamStep } from './adapters/types'
-import type { AiTarget } from './target'
+import type {
+  GenerateRequest,
+  HttpRequest,
+  ProviderAdapter,
+  SseEvent,
+  StreamParser,
+  StreamStep
+} from './adapters/types'
+import * as ollama from './adapters/ollama'
+import { aiTarget, type AiTarget } from './target'
 import { TransportFailure, TransportHttpError, type Transport } from './transport'
 
 export interface AiService {
@@ -25,10 +37,14 @@ export interface AiService {
   setPrefs(prefs: AiPrefs): void
   saveKey(provider: AiProvider, key: string): Promise<AiResult<{ models: AiModel[] }>>
   removeKey(provider: AiProvider): Promise<void>
-  listModels(provider: AiProvider): Promise<AiResult<{ models: AiModel[] }>>
+  listModels(provider: AiProvider): Promise<AiResult<AiModelList>>
   test(): Promise<AiResult<{ ms: number }>>
-  /** Throws an AiFailure when the target can't be used now. It sends nothing. */
-  prepare(target: AiTarget): Promise<void>
+  /**
+   * Checks the target before a job reads or announces anything, and throws an AiFailure when it
+   * can't be used now. A hosted provider is asked nothing and gives null: its own limits apply. For
+   * a model on this computer, Ollama says what the model can take, and that it really is here.
+   */
+  prepare(target: AiTarget, signal: AbortSignal): Promise<LocalFit | null>
   /** Streams text from the target. Throws AiFailure before it starts; after, errors are steps. */
   generate(
     req: GenerateRequest & { target: AiTarget; signal: AbortSignal }
@@ -45,8 +61,10 @@ export interface AiService {
 }
 
 export interface AiServiceDeps {
-  adapters: Record<AiProvider, ProviderAdapter>
+  adapters: Record<HostedProvider, ProviderAdapter>
   transport: Transport
+  /** The transport that reaches only this computer (`localTransport.ts`). */
+  local: Transport
   secrets: Pick<SecretStore, 'get' | 'set' | 'has' | 'delete'>
   /** The live preferences (main's settings mirror), read on every call. */
   prefs: () => AiPrefs
@@ -68,16 +86,16 @@ const TEST_REQUEST: GenerateRequest = {
 export const secretName = (provider: AiProvider): string => `ai.${provider}`
 
 export function createAiService(deps: AiServiceDeps): AiService {
-  const { adapters, transport, secrets, keychainUsable } = deps
+  const { adapters, transport, local, secrets, keychainUsable } = deps
   const now = deps.now ?? Date.now
   const prefs = (): AiPrefs => deps.prefs()
 
   // Connection tests and speech requests in flight, so turning AI off or removing the key can stop
   // them.
-  const tests = new Set<AbortController>()
+  const tests = new Map<AbortController, AiTarget>()
   const syntheses = new Set<AbortController>()
   function abortInFlight(): void {
-    for (const controller of tests) controller.abort()
+    for (const controller of tests.keys()) controller.abort()
     for (const controller of syntheses) controller.abort()
   }
   /** What a stopped call reports: AI was turned off, or its key went. */
@@ -94,6 +112,62 @@ export function createAiService(deps: AiServiceDeps): AiService {
     if (error instanceof DOMException && error.name === 'AbortError')
       return { code: 'check-failed' }
     return { code: 'network' }
+  }
+
+  /**
+   * A failed call to Ollama on this computer, as a code. Only `chat` waits for a model to load, so
+   * only there can silence mean slowness; anywhere else it means that nothing is there.
+   */
+  function toLocalCode(error: unknown, asking: 'version' | 'list' | 'show' | 'chat'): CodedError {
+    if (error instanceof AiFailure) return error.error
+    if (error instanceof TransportHttpError) {
+      if (asking === 'version') return { code: 'ollama-not-found' }
+      if (asking === 'list') return { code: 'ollama-failed' }
+      return ollama.mapError(error.status, error.body)
+    }
+    if (error instanceof DOMException && error.name === 'AbortError')
+      return { code: 'check-failed' }
+    if (!(error instanceof TransportFailure)) return { code: 'ollama-failed' }
+    const slow = error.error.code === 'timeout'
+    if (!error.answered && !(slow && asking === 'chat')) return { code: 'ollama-unreachable' }
+    if (slow) return { code: 'ollama-timeout' }
+    return { code: asking === 'version' ? 'ollama-not-found' : 'ollama-failed' }
+  }
+
+  async function listLocal(): Promise<AiResult<AiModelList>> {
+    const address = prefs().ollamaAddress
+    let asking: 'version' | 'list' = 'version'
+    try {
+      const version = await local.getJson(ollama.versionRequest(address))
+      const problem = ollama.checkVersion(version.json)
+      if (problem) return { ok: false, error: problem }
+      asking = 'list'
+      const list = ollama.parseModels((await local.getJson(ollama.tagsRequest(address))).json)
+      return list ? { ok: true, ...list } : { ok: false, error: { code: 'ollama-failed' } }
+    } catch (error) {
+      return { ok: false, error: toLocalCode(error, asking) }
+    }
+  }
+
+  /** The address of a target on this computer. `aiTarget` always gives one. */
+  function addressOf(target: AiTarget): string {
+    if (!target.address) throw new AiFailure({ code: 'check-failed' })
+    return target.address
+  }
+
+  async function localFit(target: AiTarget, signal?: AbortSignal): Promise<LocalFit> {
+    if (!prefs().enabled) throw new AiFailure({ code: 'ai-off' })
+    if (ollama.isCloudName(target.model)) throw new AiFailure({ code: 'ollama-cloud-model' })
+    const request = ollama.showRequest(addressOf(target), target.model)
+    let json: unknown
+    try {
+      ;({ json } = await local.getJson(request, signal))
+    } catch (error) {
+      throw new AiFailure(toLocalCode(error, 'show'))
+    }
+    const fit = ollama.parseShow(json)
+    if ('code' in fit) throw new AiFailure(fit)
+    return fit
   }
 
   async function fetchPages(adapter: ProviderAdapter, key: string): Promise<AiModel[]> {
@@ -115,13 +189,21 @@ export function createAiService(deps: AiServiceDeps): AiService {
   }
 
   async function listWith(
-    provider: AiProvider,
+    provider: HostedProvider,
     key: string
   ): Promise<AiResult<{ models: AiModel[] }>> {
     const adapter = adapters[provider]
     try {
       const check: HttpRequest | undefined = adapter.keyCheckRequest?.(key)
-      if (check) await transport.getJson(check)
+      if (check) {
+        try {
+          await transport.getJson(check)
+        } catch (error) {
+          const accepted =
+            error instanceof TransportHttpError && adapter.keyAcceptedDespite?.(error.status)
+          if (!accepted) throw error
+        }
+      }
       return { ok: true, models: await fetchPages(adapter, key) }
     } catch (error) {
       return { ok: false, error: toCode(adapter, error) }
@@ -129,7 +211,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
   }
 
   /** The target's key, read at call time and held only for that call. Throws when there is none to use. */
-  async function keyFor({ provider }: AiTarget): Promise<string> {
+  async function keyFor(provider: HostedProvider): Promise<string> {
     if (!prefs().enabled) throw new AiFailure({ code: 'ai-off' })
     if (!keychainUsable()) throw new AiFailure({ code: 'keychain-unavailable' })
     const key = await secrets.get(secretName(provider))
@@ -143,16 +225,45 @@ export function createAiService(deps: AiServiceDeps): AiService {
     req: GenerateRequest,
     signal: AbortSignal
   ): AsyncGenerator<StreamStep> {
-    const key = await keyFor(target)
-    if (signal.aborted) return
     const { provider, model } = target
+    if (isLocalProvider(provider)) {
+      if (!prefs().enabled) throw new AiFailure({ code: 'ai-off' })
+      yield* stepsOf(
+        () => local.stream(ollama.chatRequest(addressOf(target), model, req), signal, 'ndjson'),
+        ollama.createParser(),
+        { signal, codeOf: (error) => toLocalCode(error, 'chat'), cutOff: { code: 'ollama-failed' } }
+      )
+      return
+    }
+    const key = await keyFor(provider)
+    if (signal.aborted) return
     const adapter = adapters[provider]
+    yield* stepsOf(
+      () =>
+        transport.stream(adapter.generateRequest(key, model, req), signal, adapter.streamFormat),
+      adapter.createParser?.() ?? ((event) => adapter.parseEvent(event)),
+      {
+        signal,
+        codeOf: (error) => toCode(adapter, error),
+        cutOff: adapter.saysWhenDone ? { code: 'network' } : null
+      }
+    )
+  }
+
+  /** The steps of one stream. `cutOff` is what a stream that just closes means: null, it finished. */
+  async function* stepsOf(
+    open: () => AsyncIterable<SseEvent>,
+    parse: StreamParser,
+    how: {
+      signal: AbortSignal
+      codeOf: (error: unknown) => CodedError
+      cutOff: CodedError | null
+    }
+  ): AsyncGenerator<StreamStep> {
+    const { signal, codeOf, cutOff } = how
     try {
-      for await (const event of transport.stream(
-        adapter.generateRequest(key, model, req),
-        signal
-      )) {
-        const output = adapter.parseEvent(event)
+      for await (const event of open()) {
+        const output = parse(event)
         const steps = Array.isArray(output)
           ? (output as readonly StreamStep[])
           : [output as StreamStep]
@@ -162,11 +273,10 @@ export function createAiService(deps: AiServiceDeps): AiService {
           if (step.type === 'end' || step.type === 'error') return
         }
       }
-      // The stream closed without a closing event: it finished.
-      if (!signal.aborted) yield { type: 'end' }
+      if (!signal.aborted) yield cutOff ? { type: 'error', error: cutOff } : { type: 'end' }
     } catch (error) {
       if (signal.aborted) return
-      yield { type: 'error', error: toCode(adapter, error) }
+      yield { type: 'error', error: codeOf(error) }
     }
   }
 
@@ -175,7 +285,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
       const p = prefs()
       const hasKey = {} as Record<AiProvider, boolean>
       for (const provider of AI_PROVIDERS)
-        hasKey[provider] = await secrets.has(secretName(provider))
+        hasKey[provider] = isHostedProvider(provider) && (await secrets.has(secretName(provider)))
       return {
         enabled: p.enabled,
         provider: p.provider,
@@ -186,11 +296,17 @@ export function createAiService(deps: AiServiceDeps): AiService {
     },
 
     setPrefs(next) {
-      if (!next.enabled) abortInFlight()
+      if (!next.enabled) return abortInFlight()
+      // A test that is still waiting for a provider or an address no longer chosen says nothing.
+      for (const [controller, target] of tests) {
+        const now = aiTarget(next)
+        if (now?.provider !== target.provider || now.address !== target.address) controller.abort()
+      }
     },
 
     async saveKey(provider, rawKey) {
       if (!prefs().enabled) return { ok: false, error: { code: 'ai-off' } }
+      if (isLocalProvider(provider)) return { ok: false, error: { code: 'check-failed' } }
       const key = normalizeKey(rawKey)
       if (!key) return { ok: false, error: { code: 'ai-auth' } }
       if (!keychainUsable()) return { ok: false, error: { code: 'keychain-unavailable' } }
@@ -203,6 +319,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
     },
 
     async removeKey(provider) {
+      if (isLocalProvider(provider)) return
       // A connection test or a speech request is using the key being removed: stop it.
       if (provider === prefs().provider) abortInFlight()
       await secrets.delete(secretName(provider))
@@ -210,6 +327,7 @@ export function createAiService(deps: AiServiceDeps): AiService {
 
     async listModels(provider) {
       if (!prefs().enabled) return { ok: false, error: { code: 'ai-off' } }
+      if (isLocalProvider(provider)) return listLocal()
       if (!keychainUsable()) return { ok: false, error: { code: 'keychain-unavailable' } }
       const key = await secrets.get(secretName(provider))
       if (!key) return { ok: false, error: { code: 'ai-no-key' } }
@@ -217,16 +335,22 @@ export function createAiService(deps: AiServiceDeps): AiService {
     },
 
     async test() {
-      const { enabled, provider, models } = prefs()
-      if (!enabled) return { ok: false, error: { code: 'ai-off' } }
-      if (!provider) return { ok: false, error: { code: 'ai-no-key' } }
-      const model = models[provider]
-      if (!model) return { ok: false, error: { code: 'ai-model-unavailable' } }
+      const p = prefs()
+      if (!p.enabled) return { ok: false, error: { code: 'ai-off' } }
+      if (!p.provider) return { ok: false, error: { code: 'ai-no-key' } }
+      const target = aiTarget(p)
+      if (!target) return { ok: false, error: { code: 'ai-model-unavailable' } }
       const started = now()
       const controller = new AbortController()
-      tests.add(controller)
+      tests.set(controller, target)
       try {
-        for await (const step of run({ provider, model }, TEST_REQUEST, controller.signal)) {
+        let request = TEST_REQUEST
+        if (isLocalProvider(target.provider)) {
+          // The window the features will ask for, so the model isn't loaded twice.
+          const fit = await localFit(target, controller.signal)
+          request = { ...request, contextTokens: fit.window }
+        }
+        for await (const step of run(target, request, controller.signal)) {
           if (step.type === 'error') return { ok: false, error: step.error }
           if (step.type === 'end') return { ok: true, ms: Math.max(0, now() - started) }
         }
@@ -240,8 +364,10 @@ export function createAiService(deps: AiServiceDeps): AiService {
       return controller.signal.aborted ? stopped() : { ok: false, error: { code: 'network' } }
     },
 
-    async prepare(target) {
-      await keyFor(target)
+    async prepare(target, signal) {
+      if (isLocalProvider(target.provider)) return localFit(target, signal)
+      await keyFor(target.provider)
+      return null
     },
 
     async *generate({ target, signal, ...req }) {
@@ -262,9 +388,9 @@ export function createAiService(deps: AiServiceDeps): AiService {
       if (!p.enabled) return { ok: false, error: { code: 'ai-off' } }
       if (!p.provider) return { ok: false, error: { code: 'ai-no-key' } }
       const provider = p.provider
-      const adapter = adapters[provider]
+      const adapter = isHostedProvider(provider) ? adapters[provider] : null
       const facts = canSpeak(provider) ? SPEECH_FACTS[provider] : undefined
-      if (!facts || !adapter.speechRequest || !adapter.parseSpeech)
+      if (!facts || !adapter?.speechRequest || !adapter.parseSpeech)
         return { ok: false, error: { code: 'speech-unsupported' } }
       if (!keychainUsable()) return { ok: false, error: { code: 'keychain-unavailable' } }
 

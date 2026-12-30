@@ -470,7 +470,14 @@ describe('ai, with its real handlers', () => {
     enabled: true,
     provider: 'openai',
     model: 'gpt-5-mini',
-    hasKey: { anthropic: false, gemini: false, openai: true, openrouter: false },
+    hasKey: {
+      anthropic: false,
+      gemini: false,
+      openai: true,
+      openrouter: false,
+      ollama: false,
+      'ollama-cloud': false
+    },
     keychain: 'ok'
   }
 
@@ -501,6 +508,7 @@ describe('ai, with its real handlers', () => {
           enabled: true,
           provider: 'openai',
           models: {},
+          ollamaAddress: 'http://127.0.0.1:11434',
           outputLanguage: 'interface',
           narration: { voice: {}, speed: 1 }
         }),

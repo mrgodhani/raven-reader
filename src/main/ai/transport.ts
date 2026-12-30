@@ -1,14 +1,14 @@
-// The AI transport: HTTPS only, to the four provider hosts, through the guarded DNS lookup, with
+// The AI transport: HTTPS only, to the hosted providers' hosts, through the guarded DNS lookup, with
 // no redirects, hard limits and an AbortSignal. Request headers (which carry the key) are never
 // put in an error: everything thrown here is a TransportHttpError or a TransportFailure, built
 // from a status or a code and nothing else.
 import { request, type Dispatcher } from 'undici'
-import { AI_PROVIDERS } from '../../shared/ai/types'
-import { PROVIDER_INFO } from '../../shared/ai/providers'
+import { HOSTED_PROVIDERS, PROVIDER_INFO } from '../../shared/ai/providers'
 import type { CodedError } from '../../shared/errors'
 import { BodyTooLarge, cappedChunks, readCapped } from '../net/body'
-import { openLease } from '../net/lease'
+import { openLease, type LeaseScope } from '../net/lease'
 import type { HttpRequest, SseEvent } from './adapters/types'
+import { parseNdjson } from './ndjson'
 import { parseSse } from './sse'
 
 /**
@@ -25,6 +25,9 @@ export interface JsonOptions {
 /** The most a caller may ask of `getJson`, so a bad value can never remove the protection. */
 export const JSON_CEILING = { maxBytes: 32 * 1024 * 1024, timeoutMs: 5 * 60_000 } as const
 
+/** How a provider writes its stream; each line of `ndjson` arrives as one event's data. */
+export type StreamFormat = 'sse' | 'ndjson'
+
 export interface Transport {
   getJson(
     req: HttpRequest,
@@ -32,7 +35,7 @@ export interface Transport {
     options?: JsonOptions
   ): Promise<{ status: number; json: unknown }>
   /** Yields events for a 2xx; throws TransportHttpError { status, body } otherwise. */
-  stream(req: HttpRequest, signal: AbortSignal): AsyncIterable<SseEvent>
+  stream(req: HttpRequest, signal: AbortSignal, format?: StreamFormat): AsyncIterable<SseEvent>
 }
 
 /** A response with an error status. The body is parsed as JSON when it can be. */
@@ -50,10 +53,13 @@ export class TransportHttpError extends Error {
 /** The request never produced an answer: a code from the shared list, never a sentence. */
 export class TransportFailure extends Error {
   readonly error: CodedError
-  constructor(error: CodedError) {
+  /** Whether the server had begun to answer: false means nothing is known to be there. */
+  readonly answered: boolean
+  constructor(error: CodedError, answered = false) {
     super(error.code)
     this.name = 'TransportFailure'
     this.error = error
+    this.answered = answered
   }
 }
 
@@ -101,9 +107,11 @@ export interface RawResponse {
 
 export type Send = (req: HttpRequest, signal: AbortSignal) => Promise<RawResponse>
 
-const ALLOWED_HOSTS: ReadonlySet<string> = new Set(AI_PROVIDERS.map((p) => PROVIDER_INFO[p].host))
+const ALLOWED_HOSTS: ReadonlySet<string> = new Set(
+  HOSTED_PROVIDERS.map((p) => PROVIDER_INFO[p].host)
+)
 
-/** The request must be https, to one of the four hosts, with no credentials or custom port. */
+/** The request must be https, to a hosted provider's host, with no credentials or custom port. */
 export function assertAllowed(rawUrl: string): void {
   let url: URL
   try {
@@ -196,13 +204,18 @@ function parseBody(text: string | null): unknown {
  * connection: direct through the guarded lookup, or the reader's proxy. A proxy that is wanted and
  * can't be used is a coded failure, never a direct connection.
  */
-function defaultSend(dispatcher: Dispatcher | undefined, limits: TransportLimits): Send {
+function defaultSend(
+  dispatcher: Dispatcher | undefined,
+  limits: TransportLimits,
+  scopeOf: (url: URL) => LeaseScope
+): Send {
   return async (req, signal) => {
     // The guard owns the time limits, so the lease has no deadline of its own; its "caller" is the
     // guard's signal, which also fires for a guard timeout or the real caller.
+    const url = new URL(req.url)
     const lease = openLease(
-      new URL(req.url),
-      { privateHost: null, connectMs: limits.connectMs },
+      url,
+      { ...scopeOf(url), connectMs: limits.connectMs },
       { caller: signal, dispatcher }
     )
     try {
@@ -240,11 +253,32 @@ function defaultSend(dispatcher: Dispatcher | undefined, limits: TransportLimits
   }
 }
 
-export function createTransport(
-  options: { dispatcher?: Dispatcher; limits?: Partial<TransportLimits>; send?: Send } = {}
-): Transport {
-  const limits = { ...DEFAULT_LIMITS, ...options.limits }
-  const send = options.send ?? defaultSend(options.dispatcher, limits)
+export interface TransportOptions {
+  dispatcher?: Dispatcher
+  limits?: Partial<TransportLimits>
+  send?: Send
+}
+
+/** The transport to the hosted providers. */
+export function createTransport(options: TransportOptions = {}): Transport {
+  return buildTransport(options, {
+    limits: DEFAULT_LIMITS,
+    assert: assertAllowed,
+    scopeOf: () => ({ privateHost: null })
+  })
+}
+
+/** Where a transport may go. The hosted and the local one share everything but this. */
+export interface TransportPolicy {
+  limits: TransportLimits
+  /** Throws a TransportFailure for an address this transport may not reach. */
+  assert(url: string): void
+  scopeOf(url: URL): LeaseScope
+}
+
+export function buildTransport(options: TransportOptions, policy: TransportPolicy): Transport {
+  const limits = { ...policy.limits, ...options.limits }
+  const send = options.send ?? defaultSend(options.dispatcher, limits, policy.scopeOf)
 
   async function* bytesOf(res: RawResponse, guard: Guard, max: number): AsyncGenerator<Uint8Array> {
     try {
@@ -271,7 +305,7 @@ export function createTransport(
 
   return {
     async getJson(req, signal, options = {}) {
-      assertAllowed(req.url)
+      policy.assert(req.url)
       const maxBytes = perCall(options.maxBytes, limits.maxJsonBytes, JSON_CEILING.maxBytes)
       const timeoutMs = perCall(options.timeoutMs, limits.jsonMs, JSON_CEILING.timeoutMs)
       const guard = createGuard({ first: timeoutMs, idle: timeoutMs, total: timeoutMs }, signal)
@@ -289,15 +323,15 @@ export function createTransport(
       } catch (error) {
         if (error instanceof TransportHttpError) throw error
         if (guard.stoppedByCaller) throw new DOMException('Aborted', 'AbortError')
-        throw new TransportFailure(guard.classify(error))
+        throw new TransportFailure(guard.classify(error), res !== undefined)
       } finally {
         res?.close()
         guard.dispose()
       }
     },
 
-    async *stream(req, signal) {
-      assertAllowed(req.url)
+    async *stream(req, signal, format = 'sse') {
+      policy.assert(req.url)
       const guard = createGuard(
         { first: limits.firstEventMs, idle: limits.idleMs, total: limits.totalMs },
         signal
@@ -306,12 +340,13 @@ export function createTransport(
       try {
         res = await send(req, guard.signal)
         await failOnStatus(res)
-        yield* parseSse(bytesOf(res, guard, limits.maxStreamBytes))
+        const parse = format === 'ndjson' ? parseNdjson : parseSse
+        yield* parse(bytesOf(res, guard, limits.maxStreamBytes))
       } catch (error) {
         if (error instanceof TransportHttpError) throw error
         // Stopping is never an error: the caller keeps what it already has.
         if (guard.stoppedByCaller) return
-        throw new TransportFailure(guard.classify(error))
+        throw new TransportFailure(guard.classify(error), res !== undefined)
       } finally {
         res?.close()
         guard.dispose()

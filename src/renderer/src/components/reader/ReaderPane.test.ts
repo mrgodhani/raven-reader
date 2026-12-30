@@ -367,6 +367,7 @@ async function withAi(opts: { ready?: boolean } = {}) {
     provider: 'openai',
     models: { openai: 'gpt-test' },
     outputLanguage: 'interface',
+    ollamaAddress: 'http://127.0.0.1:11434',
     narration: { voice: {}, speed: 1 }
   }
   let next = 0
@@ -375,7 +376,14 @@ async function withAi(opts: { ready?: boolean } = {}) {
       enabled: ready,
       provider: 'openai' as const,
       model: 'gpt-test',
-      hasKey: { anthropic: false, gemini: false, openai: true, openrouter: false },
+      hasKey: {
+        anthropic: false,
+        gemini: false,
+        openai: true,
+        openrouter: false,
+        ollama: false,
+        'ollama-cloud': false
+      },
       keychain: 'ok' as const
     })),
     setPrefs: vi.fn<Bridge['setPrefs']>(async () => undefined),

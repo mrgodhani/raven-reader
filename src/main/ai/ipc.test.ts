@@ -30,6 +30,9 @@ const sourceOf = (mirror: SettingsMirror): AiPrefsSource => ({
 /** For handlers that never touch the preferences. */
 const unusedSource = (): AiPrefsSource => sourceOf(defaultMirror())
 
+/** Nothing here may ask Ollama on this computer. */
+const noTransport = null as never
+
 const KEY = 'sk-proj-SECRET-0123456789'
 const fixture = (provider: string, name: string): string =>
   readFileSync(join(__dirname, 'adapters', '__fixtures__', provider, name), 'utf8')
@@ -61,6 +64,7 @@ function rig(options: { keychain?: boolean } = {}): Rig {
   const mirror = defaultMirror()
   const service = createAiService({
     adapters,
+    local: noTransport,
     transport: createTransport({ dispatcher: agent }),
     secrets,
     prefs: () => mirror.get('ai'),
@@ -137,7 +141,14 @@ describe('the bridge, end to end against a mocked provider', () => {
       enabled: true,
       provider: 'openai',
       model: 'gpt-5-mini',
-      hasKey: { anthropic: false, gemini: false, openai: true, openrouter: false },
+      hasKey: {
+        anthropic: false,
+        gemini: false,
+        openai: true,
+        openrouter: false,
+        ollama: false,
+        'ollama-cloud': false
+      },
       keychain: 'ok'
     })
 
@@ -351,6 +362,26 @@ describe('cancelling', () => {
     await new Promise((resolve) => setTimeout(resolve, 400))
     expect(r.events).toEqual([])
     expect(r.secrets.map.has('ai.openai')).toBe(false)
+  })
+})
+
+describe('aiPrefsListener and Ollama’s address', () => {
+  const at = (provider: AiPrefs['provider'], ollamaAddress: string): AiPrefs => ({
+    ...defaultAiPrefs(),
+    enabled: true,
+    provider,
+    ollamaAddress
+  })
+
+  it('stops the jobs when the Ollama in use moves, and only then', () => {
+    const jobs = { cancelAll: vi.fn() }
+    const listener = aiPrefsListener({ setPrefs: vi.fn() }, jobs)
+    const [a, b] = ['http://127.0.0.1:11434', 'http://127.0.0.1:8080']
+    listener(at('ollama', a), at('ollama', a))
+    listener(at('openai', b), at('openai', a))
+    expect(jobs.cancelAll).not.toHaveBeenCalled()
+    listener(at('ollama', b), at('ollama', a))
+    expect(jobs.cancelAll).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -636,7 +667,14 @@ describe('handler replies and secrecy, against a stand-in service', () => {
     enabled: true,
     provider: 'openai',
     model: 'gpt-5-mini',
-    hasKey: { anthropic: false, gemini: false, openai: true, openrouter: false },
+    hasKey: {
+      anthropic: false,
+      gemini: false,
+      openai: true,
+      openrouter: false,
+      ollama: false,
+      'ollama-cloud': false
+    },
     keychain: 'ok'
   }
 
