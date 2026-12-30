@@ -94,6 +94,14 @@
       "one": "Aggiornami su {count} non letto",
       "many": "Aggiornami su {count} non letti",
       "other": "Aggiornami su {count} non letti"
+    },
+    "hidden": {
+      "by": "Nascosti da {rule}",
+      "when": "Nascosti quando {conditions}",
+      "otherTitle": "Nessuno in questo account",
+      "otherBody": "Gli articoli che questa regola nasconde sono negli altri account. Aprine uno per vederli.",
+      "noneTitle": "Niente di nascosto",
+      "noneBody": "Al momento questa regola non nasconde nessun articolo."
     }
   },
   "errors": {
@@ -244,6 +252,7 @@
       "title": "Impostazioni",
       "backToReading": "Torna alla lettura",
       "feeds": "Feed e cartelle",
+      "rules": "Regole",
       "import": "Importa ed esporta",
       "accounts": "Account",
       "refresh": "Pianificazione dell’aggiornamento",
@@ -323,6 +332,118 @@
       "foldersDescriptionAsk": "Eliminare una cartella non annulla mai le tue iscrizioni: scegli tu dove vanno i suoi feed.",
       "foldersDescriptionDefault": "Eliminare una cartella non annulla mai le tue iscrizioni: i suoi feed passano nella cartella predefinita del server.",
       "foldersDescriptionSeveral": "Eliminare una cartella non annulla mai le tue iscrizioni: i feed che non sono in altre cartelle passano in Senza cartella."
+    },
+    "rules": {
+      "description": "Nascondi gli articoli che non vuoi, oppure segna o aggiungi ai preferiti quelli nuovi quando arrivano.",
+      "notice": "Le regole restano su questo computer. Nascondere non elimina mai un articolo, e un preferito non viene mai nascosto.",
+      "new": "Nuova regola",
+      "emptyTitle": "Ancora nessuna regola",
+      "emptyBody": "Una regola può nascondere, per esempio, tutti gli articoli con una certa parola nel titolo. Prima di salvarla vedi che cosa troverebbe.",
+      "full": "Hai {max} regole, il massimo che Raven conserva. Eliminane una per aggiungerne un’altra.",
+      "describe": {
+        "hide": "{#action}Nascondi{/action} quando {conditions}",
+        "read": "{#action}Segna come letto{/action} quando {conditions}",
+        "favourite": "{#action}Aggiungi ai preferiti{/action} quando {conditions}"
+      },
+      "condition": {
+        "title": {
+          "word": "il titolo ha “{value}”",
+          "contains": "il titolo contiene “{value}”",
+          "not-word": "il titolo non ha “{value}”"
+        },
+        "text": {
+          "word": "il titolo o l’estratto ha “{value}”",
+          "contains": "il titolo o l’estratto contiene “{value}”",
+          "not-word": "il titolo o l’estratto non ha “{value}”"
+        },
+        "author": {
+          "word": "l’autore ha “{value}”",
+          "contains": "l’autore contiene “{value}”",
+          "not-word": "l’autore non ha “{value}”"
+        }
+      },
+      "moreConditions": {
+        "one": "{count} in più",
+        "many": "{count} in più",
+        "other": "{count} in più"
+      },
+      "everyFeed": "Tutti i feed",
+      "newOnly": "Solo articoli nuovi",
+      "hidden": {
+        "one": "{count} nascosto",
+        "many": "{count} di nascosti",
+        "other": "{count} nascosti"
+      },
+      "gone": "I suoi feed non ci sono più.",
+      "chooseWhere": "Scegli dove si applica",
+      "options": "Opzioni della regola: {rule}",
+      "edit": "Modifica…",
+      "delete": "Elimina…",
+      "deleteTitle": "Eliminare questa regola?",
+      "deleteHides": {
+        "one": "L’articolo che nasconde ({count}) torna, a meno che non lo nasconda anche un’altra regola.",
+        "many": "I {count} di articoli che nasconde tornano, a meno che non li nasconda anche un’altra regola.",
+        "other": "I {count} articoli che nasconde tornano, a meno che non li nasconda anche un’altra regola."
+      },
+      "deleteNothing": "Al momento non nasconde nulla.",
+      "deleteKeeps": "Gli articoli che ha già modificato restano come sono.",
+      "deleteConfirm": "Elimina regola",
+      "editor": {
+        "editTitle": "Modifica regola",
+        "lead": "Raven prova la regola sui tuoi articoli recenti mentre la scrivi.",
+        "action": "Che cosa fare",
+        "hide": "Nascondi",
+        "read": "Segna come letto",
+        "favourite": "Aggiungi ai preferiti",
+        "hideHelp": "Nasconde anche gli articoli che hai già. Tornano se disattivi la regola.",
+        "newHelp": "Solo articoli nuovi. Quelli che hai già restano come sono.",
+        "syncHide": "Negli account sincronizzati, gli articoli sono nascosti solo in Raven. Sul servizio restano non letti.",
+        "syncSend": "Negli account sincronizzati, la modifica viene inviata anche al servizio.",
+        "when": "Quando",
+        "matchLabel": "Quante devono essere vere",
+        "match": {
+          "all": "Sono tutte vere",
+          "any": "Almeno una è vera"
+        },
+        "fieldLabel": "Dove cercare",
+        "field": {
+          "title": "Titolo",
+          "text": "Titolo o estratto",
+          "author": "Autore"
+        },
+        "testLabel": "Come confrontare",
+        "test": {
+          "word": "ha la parola o frase",
+          "contains": "contiene",
+          "not-word": "non ha la parola o frase"
+        },
+        "valueLabel": "Parola o frase",
+        "addCondition": "Aggiungi condizione",
+        "removeCondition": "Rimuovi condizione",
+        "where": "Si applica a",
+        "chosenFeeds": "Feed scelti",
+        "pickFeeds": "Scegli i feed",
+        "filterFeeds": "Filtra i feed",
+        "noFeeds": "Nessun feed corrisponde.",
+        "name": "Nome (facoltativo)",
+        "valueMissing": "Scrivi una parola o frase.",
+        "feedsMissing": "Scegli almeno un feed.",
+        "create": "Crea regola"
+      },
+      "preview": {
+        "label": "Anteprima",
+        "idle": "Scrivi una parola o frase per vedere che cosa troverebbe la regola.",
+        "counting": "Controllo degli articoli recenti…",
+        "matches": {
+          "one": "Corrisponde a {matched} di {count} articolo degli ultimi {days} giorni",
+          "many": "Corrisponde a {matched} di {count} di articoli degli ultimi {days} giorni",
+          "other": "Corrisponde a {matched} di {count} articoli degli ultimi {days} giorni"
+        },
+        "none": "Nessuna corrispondenza negli ultimi {days} giorni",
+        "nothing": "Non ci sono articoli degli ultimi {days} giorni da controllare",
+        "half": "È più della metà.",
+        "failed": "Raven non è riuscito a controllare i tuoi articoli."
+      }
     },
     "export": {
       "title": "Esporta in OPML",

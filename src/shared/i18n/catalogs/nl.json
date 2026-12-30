@@ -87,6 +87,14 @@
     "catchUp": {
       "one": "Bijpraten over {count} ongelezen",
       "other": "Bijpraten over {count} ongelezen"
+    },
+    "hidden": {
+      "by": "Verborgen door {rule}",
+      "when": "Verborgen als {conditions}",
+      "otherTitle": "Geen in dit account",
+      "otherBody": "De artikelen die deze regel verbergt, staan in je andere accounts. Open er een om ze te zien.",
+      "noneTitle": "Niets verborgen",
+      "noneBody": "Deze regel verbergt nu geen artikelen."
     }
   },
   "errors": {
@@ -232,6 +240,7 @@
       "title": "Instellingen",
       "backToReading": "Terug naar lezen",
       "feeds": "Feeds en mappen",
+      "rules": "Regels",
       "import": "Import en export",
       "accounts": "Accounts",
       "refresh": "Vernieuwschema",
@@ -305,6 +314,114 @@
       "foldersDescriptionAsk": "Een map verwijderen beëindigt nooit je abonnementen: je kiest zelf waar de feeds naartoe gaan.",
       "foldersDescriptionDefault": "Een map verwijderen beëindigt nooit je abonnementen: de feeds gaan naar de standaardmap van de server.",
       "foldersDescriptionSeveral": "Een map verwijderen beëindigt nooit je abonnementen: feeds die in geen andere map staan, gaan naar Zonder map."
+    },
+    "rules": {
+      "description": "Verberg artikelen die je niet wilt, of markeer nieuwe als gelezen of favoriet zodra ze binnenkomen.",
+      "notice": "Regels blijven op deze computer. Verbergen verwijdert nooit een artikel, en een favoriet wordt nooit verborgen.",
+      "new": "Nieuwe regel",
+      "emptyTitle": "Nog geen regels",
+      "emptyBody": "Een regel kan bijvoorbeeld elk artikel met een bepaald woord in de titel verbergen. Je ziet wat de regel zou vinden voordat je hem opslaat.",
+      "full": "Je hebt {max} regels, het maximum dat Raven bewaart. Verwijder er een om een andere toe te voegen.",
+      "describe": {
+        "hide": "{#action}Verbergen{/action} als {conditions}",
+        "read": "{#action}Als gelezen markeren{/action} als {conditions}",
+        "favourite": "{#action}Aan favorieten toevoegen{/action} als {conditions}"
+      },
+      "condition": {
+        "title": {
+          "word": "in de titel “{value}” staat",
+          "contains": "de titel “{value}” bevat",
+          "not-word": "in de titel geen “{value}” staat"
+        },
+        "text": {
+          "word": "in de titel of het fragment “{value}” staat",
+          "contains": "de titel of het fragment “{value}” bevat",
+          "not-word": "in de titel en het fragment geen “{value}” staat"
+        },
+        "author": {
+          "word": "bij de auteur “{value}” staat",
+          "contains": "de auteur “{value}” bevat",
+          "not-word": "bij de auteur geen “{value}” staat"
+        }
+      },
+      "moreConditions": {
+        "one": "nog {count}",
+        "other": "nog {count}"
+      },
+      "everyFeed": "Alle feeds",
+      "newOnly": "Alleen nieuwe artikelen",
+      "hidden": {
+        "one": "{count} verborgen",
+        "other": "{count} verborgen"
+      },
+      "gone": "De feeds van deze regel zijn er niet meer.",
+      "chooseWhere": "Kiezen waar de regel geldt",
+      "options": "Opties voor regel: {rule}",
+      "edit": "Bewerken…",
+      "delete": "Verwijderen…",
+      "deleteTitle": "Deze regel verwijderen?",
+      "deleteHides": {
+        "one": "Het {count} verborgen artikel komt terug, tenzij een andere regel het ook verbergt.",
+        "other": "De {count} verborgen artikelen komen terug, tenzij een andere regel ze ook verbergt."
+      },
+      "deleteNothing": "De regel verbergt nu niets.",
+      "deleteKeeps": "Artikelen die al zijn aangepast, blijven zoals ze zijn.",
+      "deleteConfirm": "Regel verwijderen",
+      "editor": {
+        "editTitle": "Regel bewerken",
+        "lead": "Raven probeert de regel uit op je recente artikelen terwijl je hem schrijft.",
+        "action": "Wat er gebeurt",
+        "hide": "Verbergen",
+        "read": "Als gelezen markeren",
+        "favourite": "Aan favorieten toevoegen",
+        "hideHelp": "Verbergt ook artikelen die je al hebt. Ze komen terug als je de regel uitzet.",
+        "newHelp": "Alleen nieuwe artikelen. Wat je al hebt, blijft zoals het is.",
+        "syncHide": "Bij gesynchroniseerde accounts worden artikelen alleen in Raven verborgen. Bij de dienst blijven ze ongelezen.",
+        "syncSend": "Bij gesynchroniseerde accounts wordt de wijziging ook naar de dienst gestuurd.",
+        "when": "Als",
+        "matchLabel": "Hoeveel er moeten kloppen",
+        "match": {
+          "all": "Alles hiervan klopt",
+          "any": "Iets hiervan klopt"
+        },
+        "fieldLabel": "Waar te zoeken",
+        "field": {
+          "title": "Titel",
+          "text": "Titel of fragment",
+          "author": "Auteur"
+        },
+        "testLabel": "Hoe te vergelijken",
+        "test": {
+          "word": "heeft het woord of zinsdeel",
+          "contains": "bevat",
+          "not-word": "heeft het woord of zinsdeel niet"
+        },
+        "valueLabel": "Woord of zinsdeel",
+        "addCondition": "Voorwaarde toevoegen",
+        "removeCondition": "Voorwaarde verwijderen",
+        "where": "Geldt voor",
+        "chosenFeeds": "Gekozen feeds",
+        "pickFeeds": "Feeds kiezen",
+        "filterFeeds": "Feeds filteren",
+        "noFeeds": "Geen feeds gevonden.",
+        "name": "Naam (optioneel)",
+        "valueMissing": "Schrijf een woord of zinsdeel.",
+        "feedsMissing": "Kies minstens één feed.",
+        "create": "Regel maken"
+      },
+      "preview": {
+        "label": "Voorbeeld",
+        "idle": "Schrijf een woord of zinsdeel om te zien wat de regel zou vinden.",
+        "counting": "Recente artikelen controleren…",
+        "matches": {
+          "one": "Komt overeen met {matched} van {count} artikel van de laatste {days} dagen",
+          "other": "Komt overeen met {matched} van {count} artikelen van de laatste {days} dagen"
+        },
+        "none": "Niets gevonden in de laatste {days} dagen",
+        "nothing": "Er zijn geen artikelen van de laatste {days} dagen om te controleren",
+        "half": "Dat is meer dan de helft.",
+        "failed": "Raven kon je artikelen niet controleren."
+      }
     },
     "export": {
       "title": "Exporteren naar OPML",

@@ -13,6 +13,8 @@ import { useArticleListStore } from '@/stores/articleList'
 import { useLibraryStore } from '@/stores/library'
 import { useSyncStore } from '@/stores/sync'
 import { useUiStore } from '@/stores/ui'
+import en from '@shared/i18n/catalogs/en.json'
+import { useRulesStore } from '@/stores/rules'
 import { useSettingsStore } from '@/stores/settings'
 import ArticleList from './ArticleList.vue'
 
@@ -28,6 +30,8 @@ beforeEach(async () => {
   await useSettingsStore().init(createMemoryBackend())
   await useLibraryStore().init(await sampleLibraryBackend())
 })
+
+const EN = en.list.hidden
 
 describe('ArticleList across accounts', () => {
   it('lists only the open account’s articles', async () => {
@@ -323,6 +327,50 @@ describe('ArticleList Catch up button', () => {
     expect(useLibraryStore().stateFor(id).read).toBe(true)
     expect(ui.catchUp).toBeNull()
     expect(ui.returnToCatchUp).toBe(false)
+  })
+})
+
+describe('ArticleList on what a rule hides', () => {
+  const openHidden = async (name = '') => {
+    const rules = useRulesStore()
+    await rules.save({
+      id: 'r',
+      name,
+      enabled: true,
+      match: 'all',
+      action: 'hide',
+      conditions: [{ field: 'title', test: 'word', value: 'grid' }],
+      feedIds: null,
+      createdAt: '2026-12-01T00:00:00.000Z'
+    })
+    useUiStore().showHidden('r')
+    const w = mount(ArticleList, { global: { stubs: { teleport: true } } })
+    await flushPromises()
+    return w
+  }
+
+  it('says which rule, lists the articles, and goes back to Rules', async () => {
+    const w = await openHidden()
+    expect(w.get('h1, h2').text()).toBe('Hidden when the title has “grid”')
+    expect(w.findAll('[data-article-id]')).toHaveLength(1)
+    expect(w.find('[role="group"][aria-label="Show"]').exists()).toBe(false)
+    expect(w.find('[aria-label="Mark all as read"]').exists()).toBe(false)
+    await w.get('[data-action="back-to-rules"]').trigger('click')
+    expect(useUiStore().view).toBe('settings')
+    expect(useUiStore().settingsSection).toBe('rules')
+  })
+
+  it('names a named rule, and says when it hides nothing any more', async () => {
+    const w = await openHidden('No grids')
+    expect(w.text()).toContain('Hidden by No grids')
+    useLibraryStore().toggleFavourite(w.get('[data-article-id]').attributes('data-article-id')!)
+    await vi.waitFor(() => expect(w.text()).toContain(EN.noneBody))
+  })
+
+  it('says when what it hides is in another account', async () => {
+    const w = await openHidden()
+    useUiStore().switchAccount('miniflux-x')
+    await vi.waitFor(() => expect(w.text()).toContain(EN.otherTitle))
   })
 })
 

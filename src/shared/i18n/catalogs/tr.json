@@ -87,6 +87,14 @@
     "catchUp": {
       "one": "{count} okunmamış makaleyi toparla",
       "other": "{count} okunmamış makaleyi toparla"
+    },
+    "hidden": {
+      "by": "Gizleyen kural: {rule}",
+      "when": "Gizlenenler: {conditions}",
+      "otherTitle": "Bu hesapta yok",
+      "otherBody": "Bu kuralın gizlediği makaleler diğer hesaplarınızda. Görmek için birini açın.",
+      "noneTitle": "Gizli makale yok",
+      "noneBody": "Bu kural şu anda hiçbir makaleyi gizlemiyor."
     }
   },
   "errors": {
@@ -232,6 +240,7 @@
       "title": "Ayarlar",
       "backToReading": "Okumaya dön",
       "feeds": "Beslemeler ve klasörler",
+      "rules": "Kurallar",
       "import": "İçe ve dışa aktarma",
       "accounts": "Hesaplar",
       "refresh": "Yenileme zamanlaması",
@@ -305,6 +314,114 @@
       "foldersDescriptionAsk": "Bir klasörü silmek aboneliğinizi asla bitirmez: beslemelerinin nereye gideceğini siz seçersiniz.",
       "foldersDescriptionDefault": "Bir klasörü silmek aboneliğinizi asla bitirmez: beslemeleri sunucunun varsayılan klasörüne taşınır.",
       "foldersDescriptionSeveral": "Bir klasörü silmek aboneliğinizi asla bitirmez: başka klasörde olmayan beslemeler Klasörsüz bölümüne taşınır."
+    },
+    "rules": {
+      "description": "İstemediğiniz makaleleri gizleyin ya da yenileri geldikçe okundu olarak işaretleyin veya favorilere ekleyin.",
+      "notice": "Kurallar bu bilgisayarda kalır. Gizlemek hiçbir makaleyi silmez ve favoriler hiçbir zaman gizlenmez.",
+      "new": "Yeni kural",
+      "emptyTitle": "Henüz kural yok",
+      "emptyBody": "Bir kural, örneğin başlığında belirli bir sözcük geçen tüm makaleleri gizleyebilir. Kaydetmeden önce neleri bulacağını görürsünüz.",
+      "full": "Raven’ın sakladığı en yüksek sayıda, {max} kuralınız var. Yenisini eklemek için birini silin.",
+      "describe": {
+        "hide": "{#action}Gizle{/action}: {conditions}",
+        "read": "{#action}Okundu olarak işaretle{/action}: {conditions}",
+        "favourite": "{#action}Favorilere ekle{/action}: {conditions}"
+      },
+      "condition": {
+        "title": {
+          "word": "başlıkta “{value}” varsa",
+          "contains": "başlık “{value}” içeriyorsa",
+          "not-word": "başlıkta “{value}” yoksa"
+        },
+        "text": {
+          "word": "başlıkta veya alıntıda “{value}” varsa",
+          "contains": "başlık veya alıntı “{value}” içeriyorsa",
+          "not-word": "başlıkta ve alıntıda “{value}” yoksa"
+        },
+        "author": {
+          "word": "yazar adında “{value}” varsa",
+          "contains": "yazar adı “{value}” içeriyorsa",
+          "not-word": "yazar adında “{value}” yoksa"
+        }
+      },
+      "moreConditions": {
+        "one": "{count} tane daha",
+        "other": "{count} tane daha"
+      },
+      "everyFeed": "Tüm beslemeler",
+      "newOnly": "Yalnızca yeni makaleler",
+      "hidden": {
+        "one": "{count} gizli",
+        "other": "{count} gizli"
+      },
+      "gone": "Bu kuralın beslemeleri artık yok.",
+      "chooseWhere": "Nerede geçerli olacağını seç",
+      "options": "Kural seçenekleri: {rule}",
+      "edit": "Düzenle…",
+      "delete": "Sil…",
+      "deleteTitle": "Bu kural silinsin mi?",
+      "deleteHides": {
+        "one": "Gizlediği {count} makale, başka bir kural da gizlemiyorsa geri gelir.",
+        "other": "Gizlediği {count} makale, başka bir kural da gizlemiyorsa geri gelir."
+      },
+      "deleteNothing": "Şu anda hiçbir şey gizlemiyor.",
+      "deleteKeeps": "Daha önce değiştirdiği makaleler olduğu gibi kalır.",
+      "deleteConfirm": "Kuralı sil",
+      "editor": {
+        "editTitle": "Kuralı düzenle",
+        "lead": "Raven, siz yazarken kuralı son makalelerinizde dener.",
+        "action": "Ne yapılacak",
+        "hide": "Gizle",
+        "read": "Okundu olarak işaretle",
+        "favourite": "Favorilere ekle",
+        "hideHelp": "Zaten var olan makaleleri de gizler. Kuralı kapatırsanız geri gelirler.",
+        "newHelp": "Yalnızca yeni makaleler. Zaten var olanlar olduğu gibi kalır.",
+        "syncHide": "Eşzamanlanan hesaplarda makaleler yalnızca Raven’da gizlenir. Hizmette okunmamış olarak kalırlar.",
+        "syncSend": "Eşzamanlanan hesaplarda değişiklik hizmete de gönderilir.",
+        "when": "Koşullar",
+        "matchLabel": "Kaç koşul doğru olmalı",
+        "match": {
+          "all": "Tümü doğruysa",
+          "any": "Herhangi biri doğruysa"
+        },
+        "fieldLabel": "Nereye bakılacak",
+        "field": {
+          "title": "Başlık",
+          "text": "Başlık veya alıntı",
+          "author": "Yazar"
+        },
+        "testLabel": "Nasıl eşleşecek",
+        "test": {
+          "word": "şu sözcüğe veya ifadeye sahip",
+          "contains": "içeriyor",
+          "not-word": "şu sözcüğe veya ifadeye sahip değil"
+        },
+        "valueLabel": "Sözcük veya ifade",
+        "addCondition": "Koşul ekle",
+        "removeCondition": "Koşulu kaldır",
+        "where": "Geçerli olduğu yer",
+        "chosenFeeds": "Seçilen beslemeler",
+        "pickFeeds": "Besleme seç",
+        "filterFeeds": "Beslemeleri filtrele",
+        "noFeeds": "Eşleşen besleme yok.",
+        "name": "Ad (isteğe bağlı)",
+        "valueMissing": "Bir sözcük veya ifade yazın.",
+        "feedsMissing": "En az bir besleme seçin.",
+        "create": "Kural oluştur"
+      },
+      "preview": {
+        "label": "Önizleme",
+        "idle": "Kuralın neleri bulacağını görmek için bir sözcük veya ifade yazın.",
+        "counting": "Son makaleler denetleniyor…",
+        "matches": {
+          "one": "Son {days} günün {count} makalesinden eşleşen: {matched}",
+          "other": "Son {days} günün {count} makalesinden eşleşen: {matched}"
+        },
+        "none": "Son {days} günde eşleşen yok",
+        "nothing": "Son {days} günden denetlenecek makale yok",
+        "half": "Bu, yarısından fazlası.",
+        "failed": "Raven makalelerinizi denetleyemedi."
+      }
     },
     "export": {
       "title": "OPML olarak dışa aktar",

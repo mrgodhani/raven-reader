@@ -60,6 +60,9 @@
 // &select=<articleId>, which it needs) opens that article in Focus, with the sidebar and list
 // hidden; it does nothing with view=settings. For example
 // /?select=margins-quiet-return&focus=1&width=fluid.
+// &rules=none|list|hidden opens a small library of its own (nothing is saved): with no rules, with
+// one of each kind, or on the articles its first rule hides. Add &view=settings&section=rules for the
+// first two, and &accounts=demo for what the editor says about sync accounts.
 // &platform=win32 makes the app behave as on Windows: platform() reports win32, <html> gets
 // data-platform="win32", --wco-x/--wco-width/--wco-height are defined (the title-bar area the caption
 // buttons leave free, as Chromium's env(titlebar-area-*) reports it) and a stand-in for the three
@@ -94,6 +97,7 @@ import { useAiSummaryStore } from '@/stores/aiSummary'
 import { applyCatchUpPreview } from './catchUpPreview'
 import { applyEditsPreview, parseEditsParam } from './managePreview'
 import { applyPlatformPreview } from './platformPreview'
+import { applyRulesPreview } from './rulesPreview'
 import { applyUpdatePreview } from './updatePreview'
 
 const DEMO_ACCOUNTS: SyncAccount[] = [
@@ -501,6 +505,7 @@ export async function applyPreviewParams(pinia: Pinia, search: string): Promise<
       if (!settings.state.accounts.some((a) => a.id === demo.id)) settings.state.accounts.push(demo)
     }
   }
+  await applyRulesPreview(pinia, search)
   const syncState = parseSyncParam(search)
   if (parseEditsParam(search)) {
     const [status] = previewSyncStatuses(syncState ?? 'synced', parseSyncErrorParam(search))

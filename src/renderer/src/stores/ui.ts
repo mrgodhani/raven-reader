@@ -7,7 +7,7 @@ import { useSettingsStore } from './settings'
 import { useSyncStore } from './sync'
 
 export type SettingsSection =
-  'feeds' | 'import' | 'sync' | 'refresh' | 'appearance' | 'ai' | 'proxy' | 'about'
+  'feeds' | 'rules' | 'import' | 'sync' | 'refresh' | 'appearance' | 'ai' | 'proxy' | 'about'
 
 /** Session-only interface state: what is open, selected and toggled right now. */
 export const useUiStore = defineStore('ui', () => {
@@ -140,10 +140,20 @@ export const useUiStore = defineStore('ui', () => {
     closeCatchUp()
   }
 
-  /** Opens another account: its library replaces the sidebar and list, starting from All. */
+  /** Leaves Settings for the articles a rule hides. */
+  function showHidden(ruleId: string): void {
+    query.value = ''
+    selectSource({ kind: 'hidden', ruleId })
+    view.value = 'reader'
+  }
+
+  /**
+   * Opens another account: its library replaces the sidebar and list, starting from All. A rule
+   * works across accounts, so the list of what it hides stays open.
+   */
   function switchAccount(id: string): void {
     useSettingsStore().state.account = id
-    selectSource({ kind: 'all' })
+    selectSource(source.value.kind === 'hidden' ? source.value : { kind: 'all' })
     query.value = ''
   }
 
@@ -180,6 +190,7 @@ export const useUiStore = defineStore('ui', () => {
     openArticle,
     backToCatchUp,
     selectSource,
+    showHidden,
     switchAccount,
     isBionic,
     toggleBionic

@@ -57,6 +57,7 @@ describe('SettingsPage', () => {
     const labels = wrapper.findAll('nav li button').map((b) => b.text())
     expect(labels).toEqual([
       'Feeds & folders',
+      'Rules',
       'Import & export',
       'Accounts',
       'Refresh schedule',
@@ -65,7 +66,7 @@ describe('SettingsPage', () => {
       'Proxy',
       'About'
     ])
-    await wrapper.findAll('nav li button')[5].trigger('click')
+    await wrapper.findAll('nav li button')[6].trigger('click')
     await flushPromises()
     expect(useUiStore().settingsSection).toBe('ai')
     expect(wrapper.text()).toContain('Summaries and catch-ups, written by a model you choose')

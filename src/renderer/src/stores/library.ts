@@ -13,6 +13,7 @@ import type {
   SourceView
 } from '@shared/types'
 import { mergeFeed } from '@shared/feedOwnership'
+import type { Rule, RulePreview } from '@shared/rules'
 import type { ManageReply } from '@shared/sync/manage'
 import { useI18n } from '@/composables/useI18n'
 import { defaultLibraryBackend } from '@/lib/backend'
@@ -251,6 +252,11 @@ export const useLibraryStore = defineStore('library', () => {
     return (await backend?.page(query)) ?? { items: [], next: null }
   }
 
+  /** Not queued behind writes and not reported as one: the editor says when it fails. */
+  async function previewRule(rule: Rule, since: string): Promise<RulePreview> {
+    return (await backend?.previewRule(rule, since)) ?? { matched: 0, total: 0, samples: [] }
+  }
+
   async function getArticle(id: string): Promise<Article | null> {
     return (await backend?.get(id)) ?? null
   }
@@ -462,7 +468,9 @@ export const useLibraryStore = defineStore('library', () => {
     setReadMany,
     toggleFavourite,
     markAllRead,
+    articlesChanged,
     page,
+    previewRule,
     getArticle,
     setFullContent,
     newestIn,

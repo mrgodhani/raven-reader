@@ -124,6 +124,7 @@ const SETTINGS_IDENTICAL: Readonly<Record<string, readonly string[]>> = {
     'settings.proxy.port'
   ],
   de: [
+    'settings.rules.editor.name',
     'settings.feeds.descriptionPlain',
     'settings.feeds.columnFeed',
     'settings.feeds.columnStatus',

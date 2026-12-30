@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import {
+  ArrowLeft,
   CheckCheck,
   CloudOff,
   Circle,
   CircleDot,
   ExternalLink,
+  EyeOff,
   Inbox,
   Link2,
   Newspaper,
@@ -37,6 +39,7 @@ import { useAiDigestStore } from '@/stores/aiDigest'
 import { useAiStore } from '@/stores/ai'
 import { useArticleListStore } from '@/stores/articleList'
 import { useLibraryStore } from '@/stores/library'
+import { useRulesStore } from '@/stores/rules'
 import { useSettingsStore } from '@/stores/settings'
 import { useSyncStore } from '@/stores/sync'
 import { useUiStore } from '@/stores/ui'
@@ -156,6 +159,14 @@ function clearSearch(): void {
 const { current } = useAccounts()
 const sync = useSyncStore()
 
+const rules = useRulesStore()
+/** The rule whose hidden articles are listed. */
+const hiddenBy = computed(() => (ui.source.kind === 'hidden' ? ui.source.ruleId : null))
+/** The rule hides articles, only none in the account that is open. */
+const isHiddenElsewhere = computed(
+  () => hiddenBy.value !== null && (rules.byId.get(hiddenBy.value)?.hidden ?? 0) > 0
+)
+
 const empty = computed(() => {
   if (!list.loaded || articles.value.length) return null
   // A sync account says why it is empty rather than looking broken: its first sync hasn't
@@ -166,8 +177,13 @@ const empty = computed(() => {
     } else if (!sync.statusOf(current.value.id)?.lastSyncAt) return 'sync-first'
   }
   if (ui.query.trim()) return 'search'
+  if (hiddenBy.value) return 'hidden'
   if (settings.state.unreadOnly && library.view.feeds.length) return 'caught-up'
   return 'nothing'
+})
+// Favourites come back from being hidden, so the count that says why the list is empty can be old.
+watch(empty, (why) => {
+  if (why === 'hidden') void rules.load()
 })
 </script>
 
@@ -175,6 +191,21 @@ const empty = computed(() => {
   <section class="flex h-full min-h-0 flex-col bg-list" :aria-label="t('list.label')">
     <header class="app-drag shrink-0 px-3.5 pt-2.5 pb-2.5">
       <div class="flex h-8 items-center gap-2">
+        <Tooltip v-if="hiddenBy">
+          <TooltipTrigger as-child>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              class="app-no-drag -ms-1.5 size-7 shrink-0 text-muted-foreground hover:text-foreground"
+              data-action="back-to-rules"
+              :aria-label="t('settings.nav.rules')"
+              @click="ui.openSettings('rules')"
+            >
+              <ArrowLeft class="size-4 rtl:-scale-x-100" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom">{{ t('settings.nav.rules') }}</TooltipContent>
+        </Tooltip>
         <h1 v-trunc-title class="truncate text-[15px] font-semibold tracking-[-0.01em]">
           {{ title }}
         </h1>
@@ -186,6 +217,7 @@ const empty = computed(() => {
         >
         <div class="app-no-drag ms-auto flex shrink-0 items-center gap-1">
           <SegmentedControl
+            v-if="!hiddenBy"
             v-model="settings.state.unreadOnly"
             :label="t('list.showLabel')"
             :options="[
@@ -210,7 +242,7 @@ const empty = computed(() => {
               t('list.catchUp', { count: unread })
             }}</TooltipContent>
           </Tooltip>
-          <Tooltip>
+          <Tooltip v-if="!hiddenBy">
             <TooltipTrigger as-child>
               <Button
                 variant="ghost"
@@ -372,6 +404,15 @@ const empty = computed(() => {
           <Button variant="outline" size="sm" class="mt-4" @click="clearSearch">{{
             t('list.clearSearch')
           }}</Button>
+        </template>
+        <template v-else-if="empty === 'hidden'">
+          <EyeOff class="mb-3 size-6 text-muted-foreground" aria-hidden="true" />
+          <p class="text-[14px] font-medium text-balance">
+            {{ t(isHiddenElsewhere ? 'list.hidden.otherTitle' : 'list.hidden.noneTitle') }}
+          </p>
+          <p class="mt-1 max-w-72 text-[13px] text-pretty text-muted-foreground">
+            {{ t(isHiddenElsewhere ? 'list.hidden.otherBody' : 'list.hidden.noneBody') }}
+          </p>
         </template>
         <template v-else-if="empty === 'caught-up'">
           <Sparkles class="mb-3 size-6 text-muted-foreground" aria-hidden="true" />
