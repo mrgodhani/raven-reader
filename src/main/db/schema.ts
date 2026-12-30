@@ -65,13 +65,7 @@ export const articles = sqliteTable(
     media: text('media'),
     readingMinutes: integer('reading_minutes').notNull(),
     isRead: integer('is_read', { mode: 'boolean' }).notNull().default(false),
-    isFavourite: integer('is_favourite', { mode: 'boolean' }).notNull().default(false),
-    /**
-     * The oldest enabled Hide rule that matches, written only by the rules code. A favourite keeps
-     * its value and is shown all the same (`isVisible`). Not `feeds.hidden`, which is a feed
-     * waiting to be unsubscribed.
-     */
-    hiddenBy: text('hidden_by')
+    isFavourite: integer('is_favourite', { mode: 'boolean' }).notNull().default(false)
   },
   (t) => [
     index('articles_recent').on(sql`${t.publishedAt} desc`, sql`${t.id} desc`),
@@ -82,12 +76,25 @@ export const articles = sqliteTable(
       .where(sql`${t.isFavourite} = 1`),
     // The unread counts, from the index alone.
     index('articles_unread_counts')
-      .on(t.feedId, t.isFavourite, t.hiddenBy)
-      .where(sql`${t.isRead} = 0`),
-    index('articles_hidden_recent')
-      .on(t.hiddenBy, sql`${t.publishedAt} desc`, sql`${t.id} desc`, t.isFavourite)
-      .where(sql`${t.hiddenBy} is not null`)
+      .on(t.feedId, t.isFavourite)
+      .where(sql`${t.isRead} = 0`)
   ]
+)
+
+/**
+ * The articles a Hide rule matches, each with the oldest enabled rule that does; written only by
+ * the rules code. A favourite keeps its row and is shown all the same (`isVisible`). Not
+ * `feeds.hidden`, which is a feed waiting to be unsubscribed. Apart from `articles`, because one
+ * save can change thousands of these and an article's row holds its body. Keyed by the article's
+ * rowid, like `articles_fts`; a trigger in the migration drops the row with its article.
+ */
+export const hiddenArticles = sqliteTable(
+  'hidden_articles',
+  {
+    articleRowid: integer('article_rowid').primaryKey(),
+    ruleId: text('rule_id').notNull()
+  },
+  (t) => [index('hidden_articles_rule').on(t.ruleId)]
 )
 
 // The reader's rules. The shape of the JSON columns belongs to `src/shared/rules.ts`, whose

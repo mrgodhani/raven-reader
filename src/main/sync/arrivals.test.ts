@@ -7,7 +7,7 @@ import type { Rule } from '../../shared/rules'
 import { localArticleId, localFeedId } from '../../shared/sync/ids'
 import type { Db } from '../db/index'
 import { createLibraryRepository } from '../db/repository'
-import { articles, syncOutbox } from '../db/schema'
+import { articles, hiddenArticles, syncOutbox } from '../db/schema'
 import { readSyncState } from '../db/sync'
 import { writeRefetch } from '../db/syncEdits'
 import { memoryDb } from '../db/testing'
@@ -95,7 +95,14 @@ describe.each<FakeProviderOptions>([
     const [fresh] = remote.add(1)
     expect(await sync(db, provider(remote))).not.toHaveProperty('ruleChanges')
     expect(db.select().from(articles).all()).toHaveLength(6)
-    expect(row(db, fresh)).toMatchObject({ hiddenBy: 'h', isRead: false })
+    expect(row(db, fresh)).toMatchObject({ isRead: false })
+    expect(
+      db
+        .select()
+        .from(hiddenArticles)
+        .all()
+        .map((h) => h.ruleId)
+    ).toEqual(Array(6).fill('h'))
     expect(outbox(db)).toEqual([])
     expect(remote.account.isRead(fresh)).toBe(false)
   })

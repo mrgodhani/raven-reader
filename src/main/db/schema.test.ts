@@ -27,15 +27,15 @@ const names = (db: Db, type: string): string[] =>
     }[]
   ).map((r) => r.name)
 
-/** The migrations as Raven 2.4.3 shipped them: 0000 to 0005. */
-const released = (): string => {
+/** The first migrations only: by default those Raven 2.4.3 shipped, 0000 to 0005. */
+const released = (count = 6): string => {
   const dir = mkdtempSync(join(tmpdir(), 'raven-mig-'))
   dirs.push(dir)
   mkdirSync(join(dir, 'meta'))
   const journal = JSON.parse(readFileSync(join('drizzle', 'meta', '_journal.json'), 'utf8')) as {
     entries: { tag: string }[]
   }
-  journal.entries = journal.entries.slice(0, 6)
+  journal.entries = journal.entries.slice(0, count)
   for (const { tag } of journal.entries)
     cpSync(join('drizzle', `${tag}.sql`), join(dir, `${tag}.sql`))
   writeFileSync(join(dir, 'meta', '_journal.json'), JSON.stringify(journal))
@@ -46,7 +46,15 @@ describe('openDb', () => {
   it('creates the file with the library tables, indexes and search table', () => {
     const db = track(openDb(tempFile()))
     expect(names(db, 'table')).toEqual(
-      expect.arrayContaining(['articles', 'articles_fts', 'feeds', 'folders', 'meta', 'rules'])
+      expect.arrayContaining([
+        'articles',
+        'articles_fts',
+        'feeds',
+        'folders',
+        'meta',
+        'rules',
+        'hidden_articles'
+      ])
     )
     expect(names(db, 'index')).toEqual(
       expect.arrayContaining([
@@ -55,13 +63,18 @@ describe('openDb', () => {
         'articles_unread_recent',
         'articles_favourite_recent',
         'articles_unread_counts',
-        'articles_hidden_recent',
+        'hidden_articles_rule',
         'feeds_url_local',
         'feeds_url_account'
       ])
     )
     expect(names(db, 'trigger')).toEqual(
-      expect.arrayContaining(['articles_fts_insert', 'articles_fts_delete', 'articles_fts_update'])
+      expect.arrayContaining([
+        'articles_fts_insert',
+        'articles_fts_delete',
+        'articles_fts_update',
+        'hidden_articles_delete'
+      ])
     )
   })
 
@@ -79,7 +92,7 @@ describe('openDb', () => {
     const second = track(openDb(file))
     expect(second.$client.prepare('select count(*) as n from folders').get()).toEqual({ n: 1 })
     expect(second.$client.prepare('select count(*) as n from __drizzle_migrations').get()).toEqual({
-      n: 9
+      n: 10
     })
   })
 
@@ -291,6 +304,26 @@ describe('waiting feed and folder changes (migration 0006)', () => {
     expect(c.prepare('pragma foreign_key_list(sync_edits)').all()).toEqual([])
   })
 
+  it('keeps what rules hid when it moves to its own table', () => {
+    const file = tempFile()
+    const old = openDb(file, { migrationsFolder: released(9) })
+    old.$client.exec(`
+      insert into feeds (id,title,url,site_url,color,kind,status) values
+        ('l','Local','https://f/x','https://f','#000','article','ok');
+      insert into articles
+        (id,feed_id,title,url,published_at,summary,content_html,reading_minutes,hidden_by) values
+        ('a','l','A','https://f/a','2026-01-01T00:00:00.000Z','s','<p>x</p>',1,null),
+        ('b','l','B','https://f/b','2026-01-02T00:00:00.000Z','s','<p>y</p>',2,'r')`)
+    closeDb(old)
+    const db = track(openDb(file))
+    const hidden = db.$client.prepare(
+      'select a.id, h.rule_id from hidden_articles h join articles a on a.rowid = h.article_rowid'
+    )
+    expect(hidden.all()).toEqual([{ id: 'b', rule_id: 'r' }])
+    db.$client.exec("delete from feeds where id = 'l'")
+    expect(db.$client.prepare('select * from hidden_articles').all()).toEqual([])
+  })
+
   it('opens a 2.4.3 library with every row kept, no stored list and nothing hidden', () => {
     const file = tempFile()
     const old = openDb(file, { migrationsFolder: released() })
@@ -319,7 +352,7 @@ describe('waiting feed and folder changes (migration 0006)', () => {
     const adding = (extra: object) => (row: unknown) => ({ ...(row as object), ...extra })
     expect(rows(db)).toEqual({
       ...before,
-      // Migration 0008 hides nothing by itself.
+      // Migration 0008 added a column that 0009 leaves unused.
       articles: before.articles.map(adding({ hidden_by: null })),
       // Migration 0007 forgets the validators.
       feeds: before.feeds.map(adding({ hidden: 0, etag: null, last_modified: null })),
@@ -328,6 +361,7 @@ describe('waiting feed and folder changes (migration 0006)', () => {
       )
     })
     expect(db.$client.prepare('select count(*) as n from sync_edits').get()).toEqual({ n: 0 })
+    expect(db.$client.prepare('select count(*) as n from hidden_articles').get()).toEqual({ n: 0 })
     const found = db.$client.prepare(
       'select count(*) as n from articles_fts where articles_fts match ?'
     )
