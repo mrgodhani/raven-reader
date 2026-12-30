@@ -276,6 +276,26 @@ describe('transport limits', () => {
     expect(((await result) as TransportFailure).error).toEqual({ code: 'timeout' })
   })
 
+  it('lets Ollama Cloud’s lines run to 8 MB, where every token has an envelope', async () => {
+    const line = `${JSON.stringify({ message: { role: 'assistant', content: ' word' }, pad: 'x'.repeat(80) })}\n`
+    const lines = 8_000
+    expect(line.length * lines).toBeGreaterThan(512 * 1024)
+    const chat = post('https://ollama.com/api/chat')
+    const over = (count: number) =>
+      createTransport({
+        send: async () => ({
+          status: 200,
+          body: (async function* () {
+            for (let sent = 0; sent < count; sent += 1_000) yield enc.encode(line.repeat(1_000))
+          })(),
+          close: () => undefined
+        })
+      }).stream(chat, new AbortController().signal, 'ndjson')
+    expect(await drain(over(lines))).toHaveLength(lines)
+    const e = await caught(drain(over(80_000)))
+    expect((e as TransportFailure).error).toEqual({ code: 'too-large' })
+  })
+
   it('cuts a stream over 512 KB with too-large, after delivering what came before', async () => {
     const s = scripted()
     const t = createTransport({ send: s.send })

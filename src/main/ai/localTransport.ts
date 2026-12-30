@@ -3,6 +3,7 @@
 // It shares the hosted transport's machinery but neither can reach the other's servers.
 import { isLoopbackHostname } from '../../shared/ai/ollamaAddress'
 import {
+  DEFAULT_LIMITS,
   TransportFailure,
   buildTransport,
   type Transport,
@@ -19,8 +20,8 @@ export const LOCAL_LIMITS: TransportLimits = {
   idleMs: 2 * 60_000,
   totalMs: 30 * 60_000,
   jsonMs: 30_000,
-  // Every token arrives in an envelope of its own, so a stream is many times its text.
-  maxStreamBytes: 8 * 1024 * 1024,
+  maxStreamBytes: DEFAULT_LIMITS.maxStreamBytes,
+  maxNdjsonBytes: DEFAULT_LIMITS.maxNdjsonBytes,
   maxJsonBytes: 8 * 1024 * 1024
 }
 
