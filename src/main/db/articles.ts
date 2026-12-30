@@ -32,8 +32,8 @@ import type {
 } from '../../shared/types'
 import type { Db } from './index'
 import { chunks, feedFromRow, feedToRow, isShown } from './library'
-import { readRules } from './ruleRows'
-import { articles, feeds, meta, syncOutbox } from './schema'
+import { hideArrival, readRules } from './ruleRows'
+import { articles, feeds, hiddenArticles, meta, syncOutbox } from './schema'
 
 /** What the read and insert helpers need, so a transaction works as well as the database. */
 type Executor = Pick<Db, 'select' | 'insert'>
@@ -109,10 +109,10 @@ const articleFromRow = (r: ArticleRow): Article => ({
   ...optionalFields(r)
 })
 
-/** The row to store for an article, with its starting flags and the rule that hides it, if any. */
+/** The row to store for an article, with its starting flags. */
 export function articleToRow(
   a: Article,
-  flags: { read?: boolean; favourite?: boolean; hiddenBy?: string | null } = {},
+  flags: { read?: boolean; favourite?: boolean } = {},
   now = new Date().toISOString()
 ): ArticleRow {
   return {
@@ -130,8 +130,7 @@ export function articleToRow(
     media: a.media ? JSON.stringify(a.media) : null,
     readingMinutes: readingMinutes(a.fullContentHtml ?? a.contentHtml),
     isRead: flags.read ?? false,
-    isFavourite: flags.favourite ?? false,
-    hiddenBy: flags.hiddenBy ?? null
+    isFavourite: flags.favourite ?? false
   }
 }
 
@@ -185,7 +184,8 @@ const shownIn = (account: string): SQL =>
   and(account === 'local' ? isNull(feeds.accountId) : eq(feeds.accountId, account), isShown) as SQL
 
 /** What a rule hides is in no list or count, except a favourite, which is never hidden. */
-const isVisible = sql`(${articles.hiddenBy} is null or ${articles.isFavourite} = 1)`
+const isVisible = sql`(${articles.isFavourite} = 1 or not exists (
+  select 1 from ${hiddenArticles} where ${hiddenArticles.articleRowid} = ${articles}.rowid))`
 
 /** Everything a filter means, as a SQL condition on `articles` joined to `feeds`. */
 export function filterCondition(db: Executor, filter: ArticleFilter, useQuery: boolean): SQL {
@@ -213,7 +213,10 @@ export function filterCondition(db: Executor, filter: ArticleFilter, useQuery: b
       conditions.push(eq(feeds.folderId, source.id))
       break
     case 'hidden':
-      conditions.push(eq(articles.hiddenBy, source.ruleId), eq(articles.isFavourite, false))
+      conditions.push(
+        sql`${articles}.rowid in (select ${hiddenArticles.articleRowid} from ${hiddenArticles} where ${hiddenArticles.ruleId} = ${source.ruleId})`,
+        eq(articles.isFavourite, false)
+      )
       break
   }
   if (unreadOnly) {
@@ -505,17 +508,14 @@ function insertNew(db: Executor, feed: Feed, items: ParsedItem[], now: Date): nu
   const rules = compileRules(readRules(db))
   // Hiding can be undone; the other actions can't, so they skip a feed's first import.
   const acts = !feed.accountId && hasArticles(db, feed.id)
-  for (const a of added)
-    db.insert(articles)
-      .values(
-        articleToRow(
-          a,
-          { ...(acts && rules.arrival(a)), hiddenBy: rules.hiddenBy(a) },
-          now.toISOString()
-        )
-      )
+  for (const a of added) {
+    const { changes, lastInsertRowid } = db
+      .insert(articles)
+      .values(articleToRow(a, acts ? rules.arrival(a) : {}, now.toISOString()))
       .onConflictDoNothing()
       .run()
+    if (changes > 0) hideArrival(db, lastInsertRowid, rules.hiddenBy(a))
+  }
   return added.length
 }
 

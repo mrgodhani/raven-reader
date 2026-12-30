@@ -3,7 +3,7 @@
 import { asc, eq } from 'drizzle-orm'
 import { parseRule, withoutFeeds, type Rule } from '../../shared/rules'
 import type { Db } from './index'
-import { rules } from './schema'
+import { hiddenArticles, rules } from './schema'
 
 /** Any database or open transaction. */
 type Tx = Pick<Db, 'select' | 'insert' | 'update'>
@@ -41,6 +41,18 @@ export function writeRule(tx: Tx, rule: Rule): void {
     feedIdsJson: feedIds === null ? null : JSON.stringify(feedIds)
   }
   tx.insert(rules).values(row).onConflictDoUpdate({ target: rules.id, set: row }).run()
+}
+
+/** Records the rule that hides an article just inserted, if one does, by the insert's rowid. */
+export function hideArrival(
+  tx: Pick<Tx, 'insert'>,
+  rowid: number | bigint,
+  ruleId: string | null
+): void {
+  if (ruleId !== null)
+    tx.insert(hiddenArticles)
+      .values({ articleRowid: Number(rowid), ruleId })
+      .run()
 }
 
 /**

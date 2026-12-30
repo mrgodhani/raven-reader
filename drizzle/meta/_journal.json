@@ -64,6 +64,13 @@
       "when": 1798648489645,
       "tag": "0008_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798668852671,
+      "tag": "0009_hidden_articles",
+      "breakpoints": true
     }
   ]
 }

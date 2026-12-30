@@ -1,13 +1,14 @@
 // @vitest-environment node
 // A save judges only what its rule can change. Whatever the order of changes, the articles must
 // end up as if every rule had been judged on every one of them.
+import { eq, getTableColumns, sql } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { compileRules, type Rule } from '../../shared/rules'
 import { seedLargeLibrary } from './fixture'
 import { closeDb, openDb, type Db } from './index'
 import { readRules } from './ruleRows'
 import { deleteRule, saveRule } from './rules'
-import { articles, feeds } from './schema'
+import { articles, feeds, hiddenArticles } from './schema'
 
 const NOW = new Date('2026-11-29T12:00:00.000Z')
 
@@ -22,7 +23,11 @@ function sequence(seed: number): (below: number) => number {
 
 function expectJudged(db: Db): number {
   const { hiddenBy } = compileRules(readRules(db))
-  const rows = db.select().from(articles).all()
+  const rows = db
+    .select({ ...getTableColumns(articles), hiddenBy: hiddenArticles.ruleId })
+    .from(articles)
+    .leftJoin(hiddenArticles, sql`${hiddenArticles.articleRowid} = ${articles}.rowid`)
+    .all()
   const wrong = rows.filter((r) => r.hiddenBy !== hiddenBy(r)).map((r) => r.id)
   expect(wrong).toEqual([])
   return rows.filter((r) => r.hiddenBy !== null).length
@@ -69,6 +74,32 @@ describe('saving and deleting rules', () => {
       mostHidden = Math.max(mostHidden, expectJudged(db))
     }
     expect(mostHidden).toBeGreaterThan(20)
+    closeDb(db)
+  })
+
+  it('forgets what was hidden along with the articles, so a new one is never hidden for them', () => {
+    const db = openDb(':memory:')
+    seedLargeLibrary(db, { articles: 200, now: NOW })
+    saveRule(db, {
+      id: 'all',
+      name: '',
+      enabled: true,
+      match: 'all',
+      action: 'hide',
+      conditions: [{ field: 'title', test: 'not-word', value: 'nowhere' }],
+      feedIds: null,
+      createdAt: NOW.toISOString()
+    })
+    const [{ id }] = db.select({ id: feeds.id }).from(feeds).limit(1).all()
+    const left = db
+      .select()
+      .from(articles)
+      .all()
+      .filter((a) => a.feedId !== id).length
+    expect(left).toBeLessThan(200)
+    db.delete(feeds).where(eq(feeds.id, id)).run()
+    expect(db.select().from(hiddenArticles).all()).toHaveLength(left)
+    expect(expectJudged(db)).toBe(left)
     closeDb(db)
   })
 })

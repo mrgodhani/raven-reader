@@ -33,7 +33,7 @@ import { articles, feeds, syncOutbox } from '../db/schema'
 import { pendingChanges, pendingKeys, readSyncState, writeSyncState } from '../db/sync'
 import { readQueue, readRefetch, writeRefetch } from '../db/syncEdits'
 import { actOnSyncedArrival } from '../db/articles'
-import { readRules } from '../db/ruleRows'
+import { hideArrival, readRules } from '../db/ruleRows'
 import { compileRules, type CompiledRules } from '../../shared/rules'
 import { entryRow } from './articles'
 import type { RemoteStructure, SyncContext, SyncHttp, SyncProvider } from './protocols/types'
@@ -209,13 +209,10 @@ function insertEntries(
     }
     const flags = flagsOf(entry)
     const row = entryRow(accountId, entry, feed, flags, stamp)
-    const result = tx
-      .insert(articles)
-      .values({ ...row, hiddenBy: rules.compiled.hiddenBy(row) })
-      .onConflictDoNothing()
-      .run()
+    const result = tx.insert(articles).values(row).onConflictDoNothing().run()
     if (result.changes > 0) {
       added++
+      hideArrival(tx, result.lastInsertRowid, rules.compiled.hiddenBy(row))
       feedIds.add(feedId)
       if (
         rules.actsOn.has(feedId) &&

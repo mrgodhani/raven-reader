@@ -1,6 +1,6 @@
 // The reader's rules in SQLite: saving one and judging the stored articles again share a
 // transaction, so a list never shows a rule half applied (spec/SPEC-rules.md).
-import { and, desc, eq, gte, inArray, isNotNull, sql } from 'drizzle-orm'
+import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm'
 import {
   MAX_RULES,
   PREVIEW_SAMPLES,
@@ -15,9 +15,11 @@ import {
 import type { Db } from './index'
 import { chunks, isShown } from './library'
 import { readRules, writeRule } from './ruleRows'
-import { articles, feeds, rules } from './schema'
+import { articles, feeds, hiddenArticles, rules } from './schema'
 
 type Tx = Pick<Db, 'select' | 'insert' | 'update' | 'delete'>
+
+const rowid = sql<number>`${articles}.rowid`
 
 /** All a rule reads of an article. */
 const subjectColumns = {
@@ -31,11 +33,12 @@ const subjectColumns = {
 export function listRules(db: Db): RuleRow[] {
   const hidden = new Map(
     db
-      .select({ id: articles.hiddenBy, n: sql<number>`count(*)` })
-      .from(articles)
+      .select({ id: hiddenArticles.ruleId, n: sql<number>`count(*)` })
+      .from(hiddenArticles)
+      .innerJoin(articles, eq(rowid, hiddenArticles.articleRowid))
       .innerJoin(feeds, eq(articles.feedId, feeds.id))
-      .where(and(isNotNull(articles.hiddenBy), eq(articles.isFavourite, false), isShown))
-      .groupBy(articles.hiddenBy)
+      .where(and(eq(articles.isFavourite, false), isShown))
+      .groupBy(hiddenArticles.ruleId)
       .all()
       .map((r) => [r.id, r.n])
   )
@@ -45,7 +48,7 @@ export function listRules(db: Db): RuleRow[] {
 const hides = (rule: Rule | undefined): boolean => !!rule?.enabled && rule.action === 'hide'
 
 /**
- * Brings `hidden_by` in step after one rule was saved or deleted, writing only what changes. Every
+ * Brings `hidden_articles` in step after one rule was saved or deleted, writing only what changes. Every
  * other rule was already judged, so an article is judged on all of them only when this rule hid it
  * and may not any more; the rest need this one alone, and those an older rule hides not even that.
  */
@@ -65,9 +68,7 @@ function judgeAgain(tx: Tx, id: string): void {
     return at > mine && matches?.(article) ? id : now
   }
 
-  // Every article may be read and thousands written, so rows go by number, much the cheaper key,
-  // and come as plain values, without drizzle making an object of each.
-  const rowid = sql<number>`${articles}.rowid`
+  // Every article may be read, so rows come as plain values, without drizzle making an object of each.
   const rows = tx
     .select({
       rowid,
@@ -75,11 +76,12 @@ function judgeAgain(tx: Tx, id: string): void {
       title: articles.title,
       summary: articles.summary,
       author: articles.author,
-      hiddenBy: articles.hiddenBy
+      ruleId: hiddenArticles.ruleId
     })
     .from(articles)
+    .leftJoin(hiddenArticles, eq(hiddenArticles.articleRowid, rowid))
     // A rule that hides nothing now only lets go of what it hid.
-    .where(matches ? undefined : eq(articles.hiddenBy, id))
+    .where(matches ? undefined : eq(hiddenArticles.ruleId, id))
     .values() as [number, string, string, string, string | null, string | null][]
 
   const changed = new Map<string | null, number[]>()
@@ -92,7 +94,13 @@ function judgeAgain(tx: Tx, id: string): void {
   }
   for (const [by, ids] of changed)
     for (const part of chunks(ids))
-      tx.update(articles).set({ hiddenBy: by }).where(inArray(rowid, part)).run()
+      if (by === null)
+        tx.delete(hiddenArticles).where(inArray(hiddenArticles.articleRowid, part)).run()
+      else
+        tx.insert(hiddenArticles)
+          .values(part.map((articleRowid) => ({ articleRowid, ruleId: by })))
+          .onConflictDoUpdate({ target: hiddenArticles.articleRowid, set: { ruleId: by } })
+          .run()
 }
 
 export function saveRule(db: Db, rule: Rule): void {
