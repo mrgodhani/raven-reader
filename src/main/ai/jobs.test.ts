@@ -3,7 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AiJobEvent } from '../../shared/ai/types'
 import type { StreamStep } from './adapters/types'
 import { AiFailure } from './failure'
+import type { AiTarget } from './target'
 import { createAiJobs, textOf, type AiJobContext, type AiJobKind } from './jobs'
+
+const TARGET: AiTarget = { provider: 'openai', model: 'm-1' }
 
 async function* none(): AsyncGenerator<never> {
   yield* []
@@ -60,6 +63,8 @@ function setup() {
   const events: AiJobEvent[] = []
   const s = steerable()
   const jobs = createAiJobs({
+    target: () => TARGET,
+    prepare: async () => undefined,
     generate: (() => none()) as never,
     emit: (e) => events.push(e),
     now: () => Date.now()
@@ -102,6 +107,8 @@ describe('starting jobs', () => {
 
   it('refuses when the kind’s own validator or target throws', () => {
     const jobs = createAiJobs({
+      target: () => TARGET,
+      prepare: async () => undefined,
       generate: (() => none()) as never,
       emit: () => undefined
     })
@@ -170,6 +177,8 @@ describe('concurrency', () => {
   it('does not join across kinds that share a target string', () => {
     const events: AiJobEvent[] = []
     const jobs = createAiJobs({
+      target: () => TARGET,
+      prepare: async () => undefined,
       generate: (() => none()) as never,
       emit: (e) => events.push(e)
     })
@@ -225,6 +234,8 @@ describe('coalescing', () => {
     const times: number[] = []
     const s = steerable()
     const jobs = createAiJobs({
+      target: () => TARGET,
+      prepare: async () => undefined,
       generate: (() => none()) as never,
       emit: (e) => e.type === 'delta' && times.push(Date.now())
     })
@@ -354,6 +365,8 @@ describe('failure', () => {
     const s = steerable()
     let calls = 0
     const jobs = createAiJobs({
+      target: () => TARGET,
+      prepare: async () => undefined,
       generate: (() => none()) as never,
       emit: () => {
         calls += 1
@@ -541,5 +554,58 @@ describe('truncation and textOf', () => {
     ).rejects.toMatchObject({
       error: { code: 'ai-refused' }
     })
+  })
+})
+
+describe('the target', () => {
+  function rig(first: AiTarget | null) {
+    let current = first
+    const sent: AiTarget[] = []
+    const prepared: AiTarget[] = []
+    const s = steerable()
+    const jobs = createAiJobs({
+      target: () => current,
+      prepare: async (target) => void prepared.push(target),
+      generate: (req) => {
+        sent.push(req.target)
+        return none()
+      },
+      emit: () => undefined
+    })
+    jobs.register('fake', s.kind)
+    const start = (id: string): ReturnType<typeof jobs.start> =>
+      jobs.start({ kind: 'fake', args: { id } })
+    return { ...s, start, sent, prepared, change: (t: AiTarget | null) => (current = t) }
+  }
+  const request = { system: 'S', input: 'I', maxOutputTokens: 1 }
+
+  it('is fixed when the job starts: every request goes there, whatever is chosen since', async () => {
+    const r = rig(TARGET)
+    r.start('a')
+    await tick()
+    const { ctx } = r.runs.get('a')!
+    expect(ctx.target).toEqual(TARGET)
+    r.change({ provider: 'gemini', model: 'm-2' })
+    await ctx.prepare()
+    ctx.generate({ ...request, signal: ctx.signal })
+    // A retry asks again from the same job.
+    ctx.generate({ ...request, signal: ctx.signal })
+    expect(r.prepared).toEqual([TARGET])
+    expect(r.sent).toEqual([TARGET, TARGET])
+  })
+
+  it('is the one from the start for a queued job too, not from when it began to run', async () => {
+    const r = rig(TARGET)
+    for (const id of ['a', 'b', 'c']) r.start(id)
+    r.change({ provider: 'gemini', model: 'm-2' })
+    await tick()
+    expect(r.runs.has('c')).toBe(false)
+    r.runs.get('a')?.end()
+    await tick()
+    expect(r.runs.get('c')?.ctx.target).toEqual(TARGET)
+  })
+
+  it('missing refuses the start as ai-no-key', () => {
+    expect(rig(null).start('a')).toEqual({ ok: false, error: { code: 'ai-no-key' } })
   })
 })

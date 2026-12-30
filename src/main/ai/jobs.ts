@@ -4,12 +4,17 @@
 // Electron imports: `emit` is injected.
 import type { AiJob, AiJobEvent, AiResult } from '../../shared/ai/types'
 import type { CodedError } from '../../shared/errors'
-import type { StreamStep } from './adapters/types'
+import type { GenerateRequest, StreamStep } from './adapters/types'
 import { AiFailure, codedErrorOf } from './failure'
 import type { AiService } from './service'
+import type { AiTarget } from './target'
 
 export interface AiJobContext {
-  generate: AiService['generate']
+  /** The provider and model chosen when the job started. Every request of the job goes there. */
+  target: AiTarget
+  /** Throws an AiFailure when the target can't be used. Call it before reading or announcing anything. */
+  prepare(): Promise<void>
+  generate(req: GenerateRequest & { signal: AbortSignal }): AsyncIterable<StreamStep>
   signal: AbortSignal
   /** Call when the model stopped because it ran out of output budget; the job then ends `truncated`. */
   markTruncated(): void
@@ -62,11 +67,15 @@ interface Entry {
   key: string
   kind: AiJobKind<unknown>
   args: unknown
+  target: AiTarget
   controller: AbortController
   state: 'queued' | 'running'
 }
 
 export function createAiJobs(deps: {
+  /** What the reader has chosen now, asked once per job, at its start. */
+  target: () => AiTarget | null
+  prepare: AiService['prepare']
   generate: AiService['generate']
   emit: (event: AiJobEvent) => void
   now?: () => number
@@ -120,7 +129,9 @@ export function createAiJobs(deps: {
 
     try {
       const ctx: AiJobContext = {
-        generate: deps.generate,
+        target: entry.target,
+        prepare: () => deps.prepare(entry.target),
+        generate: (req) => deps.generate({ ...req, target: entry.target }),
         signal,
         markTruncated: () => {
           truncated = true
@@ -170,18 +181,21 @@ export function createAiJobs(deps: {
       const handler = typeof job?.kind === 'string' ? kinds.get(job.kind) : undefined
       if (!handler) return { ok: false, error: { code: 'check-failed' } }
       let args: unknown
-      let target: string
+      let subject: string
       try {
         args = handler.validate(job.args)
         if (args === null) return { ok: false, error: { code: 'check-failed' } }
-        target = handler.target(args)
+        subject = handler.target(args)
       } catch {
         return { ok: false, error: { code: 'check-failed' } }
       }
-      const key = `${job.kind}\u0000${target}`
+      const key = `${job.kind}\u0000${subject}`
       // A job for something already being written joins that run: it gets the same id.
       const existing = byKey.get(key)
       if (existing) return { ok: true, jobId: existing.id }
+
+      const target = deps.target()
+      if (!target) return { ok: false, error: { code: 'ai-no-key' } }
 
       counter += 1
       const entry: Entry = {
@@ -189,6 +203,7 @@ export function createAiJobs(deps: {
         key,
         kind: handler,
         args,
+        target,
         controller: new AbortController(),
         state: 'queued'
       }

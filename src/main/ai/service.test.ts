@@ -337,22 +337,23 @@ describe('status and removeKey', () => {
 })
 
 describe('generate', () => {
-  const req = (signal = new AbortController().signal) => ({
+  const req = (signal = new AbortController().signal, model = 'm') => ({
+    target: { provider: 'openai' as const, model },
     system: 'S',
     input: 'I',
     maxOutputTokens: 100,
     signal
   })
 
-  it('uses the active provider and its model, reading the key at call time', async () => {
+  it('uses the target it is given, not the chosen provider, reading the key at call time', async () => {
     const fake = fakeTransport({
       stream: async function* () {
         yield* eventsOf(fixtures('openai', 'stream-text.sse'))
       }
     })
     const secrets = memorySecrets({ 'ai.openai': 'first-key-0001' })
-    const svc = service(fake, on('openai', { openai: 'gpt-5-mini', anthropic: 'nope' }), secrets)
-    const steps = await collect(svc.generate(req()))
+    const svc = service(fake, on('anthropic', { openai: 'other', anthropic: 'nope' }), secrets)
+    const steps = await collect(svc.generate(req(undefined, 'gpt-5-mini')))
     expect(
       steps
         .filter((s) => s.type === 'text')
@@ -369,22 +370,23 @@ describe('generate', () => {
     expect(fake.requests[1].headers.authorization).toBe('Bearer second-key-0002')
   })
 
-  it('throws ai-off, ai-no-key and ai-model-unavailable before sending anything', async () => {
+  it('throws ai-off and ai-no-key before sending anything, and prepare says so first', async () => {
     const fake = fakeTransport({})
     const secrets = memorySecrets({ 'ai.openai': KEY })
     const code = async (prefs: AiPrefs, s = secrets): Promise<string> => {
+      const svc = service(fake, prefs, s)
+      const early = await svc.prepare(req().target).catch((e: AiFailure) => e.error.code)
       try {
-        await collect(service(fake, prefs, s).generate(req()))
+        await collect(svc.generate(req()))
       } catch (e) {
         expect(e).toBeInstanceOf(AiFailure)
+        expect(early).toBe((e as AiFailure).error.code)
         return (e as AiFailure).error.code
       }
       return 'none'
     }
     expect(await code({ ...on('openai', { openai: 'm' }), enabled: false })).toBe('ai-off')
-    expect(await code(on(null))).toBe('ai-no-key')
     expect(await code(on('openai', { openai: 'm' }), memorySecrets())).toBe('ai-no-key')
-    expect(await code(on('openai', {}))).toBe('ai-model-unavailable')
     expect(fake.requests).toHaveLength(0)
   })
 
@@ -471,6 +473,18 @@ describe('generate', () => {
 })
 
 describe('test', () => {
+  it('needs a provider and a model, and sends nothing without them', async () => {
+    const fake = fakeTransport({})
+    const secrets = memorySecrets({ 'ai.openai': KEY })
+    const code = async (p: AiPrefs): Promise<unknown> => service(fake, p, secrets).test()
+    expect(await code(on(null))).toEqual({ ok: false, error: { code: 'ai-no-key' } })
+    expect(await code(on('openai'))).toEqual({
+      ok: false,
+      error: { code: 'ai-model-unavailable' }
+    })
+    expect(fake.requests).toHaveLength(0)
+  })
+
   const hanging = (): Parameters<typeof fakeTransport>[0] => ({
     stream: async function* (_req, signal) {
       yield { data: '{"type":"message_start","message":{"usage":{}}}' }
@@ -618,6 +632,7 @@ describe('the key never leaks', () => {
         await svc.test(),
         await collect(
           svc.generate({
+            target: { provider: 'openai', model: 'm' },
             system: '',
             input: '',
             maxOutputTokens: 1,

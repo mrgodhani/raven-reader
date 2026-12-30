@@ -54,10 +54,11 @@ import {
 import { adapters } from './ai/adapters'
 import { createDigestKind } from './ai/digestKind'
 import { createSummaryKind } from './ai/summaryKind'
-import { activeModel, aiPrefsListener, createAiHandlers } from './ai/ipc'
+import { aiPrefsListener, createAiHandlers } from './ai/ipc'
 import { createAiJobs } from './ai/jobs'
 import { keychainUsable } from './ai/keychain'
 import { createAiService } from './ai/service'
+import { aiTarget } from './ai/target'
 import { createNarration, narrationPrefsListener } from './ai/narrationWiring'
 import { createTransport } from './ai/transport'
 import { fetchText } from './fetch'
@@ -639,6 +640,8 @@ app.whenReady().then(async () => {
     keychainUsable: keychainIsUsable
   })
   const aiJobs = createAiJobs({
+    target: () => aiTarget(mirror.get('ai')),
+    prepare: aiService.prepare,
     generate: aiService.generate,
     emit: (event) => emit(BRIDGE.ai, 'onJob', event)
   })
@@ -647,8 +650,7 @@ app.whenReady().then(async () => {
     'digest',
     createDigestKind({
       items: { unread: (args, limit) => unreadForDigest(db, args, limit) },
-      store: { save: (key, row) => saveDigest(db, key, row) },
-      active: async () => activeModel(await aiService.status())
+      store: { save: (key, row) => saveDigest(db, key, row) }
     })
   )
   // Summarise reads its article from the database here, so the renderer never sends article text.
@@ -656,8 +658,7 @@ app.whenReady().then(async () => {
     'summary',
     createSummaryKind({
       articles: { read: (id) => articleForSummary(db, id) },
-      store: { save: (record) => saveSummary(db, record) },
-      active: async () => activeModel(await aiService.status())
+      store: { save: (record) => saveSummary(db, record) }
     })
   )
   mirror.subscribe('ai', aiPrefsListener(aiService, aiJobs))

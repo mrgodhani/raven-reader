@@ -1,6 +1,6 @@
 // @vitest-environment node
 // The summary job end to end in the main process: the real jobs runner and the real `summary` kind
-// over the real queries on an in-memory library, with a fake provider and a fake active model. It
+// over the real queries on an in-memory library, with a fake provider. It
 // lives here because only `src/main/db/` tests load the native module (`npm run test:db`).
 import { describe, expect, it } from 'vitest'
 import type { GenerateRequest, StreamStep } from '../ai/adapters/types'
@@ -37,13 +37,17 @@ function rig() {
     for (const text of PIECES) yield { type: 'text', text }
     yield { type: 'end' }
   }
-  const jobs = createAiJobs({ generate, emit: (e) => events.push(e) })
+  const jobs = createAiJobs({
+    target: () => ({ provider: 'openai', model: 'gpt-fake' }),
+    prepare: async () => undefined,
+    generate,
+    emit: (e) => events.push(e)
+  })
   jobs.register(
     'summary',
     createSummaryKind({
       articles: { read: (id) => articleForSummary(db, id) },
       store: { save: (record) => saveSummary(db, record) },
-      active: async () => ({ provider: 'openai', model: 'gpt-fake' }),
       now: () => new Date(NOW)
     })
   )

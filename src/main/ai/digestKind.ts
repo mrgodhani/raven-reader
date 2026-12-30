@@ -1,6 +1,6 @@
 // The `digest` job kind: reads the source's unread items, sends them under the fixed prompt, streams
-// the briefing and saves it once it has ended cleanly. No Electron imports: the reader, the store
-// and the active model are injected. Nothing it emits, throws or saves carries a key, the prompt,
+// the briefing and saves it once it has ended cleanly. No Electron imports: the reader and
+// the store are injected. Nothing it emits, throws or saves carries a key, the prompt,
 // the article text or a provider's message; the saved row holds only the model's own answer.
 import {
   DIGEST_MAX_OUTPUT_TOKENS,
@@ -15,7 +15,6 @@ import {
   type SavedDigest
 } from '../../shared/ai/digest'
 import { buildDigestInput, digestSystemPrompt } from '../../shared/ai/digestPrompt'
-import type { AiProvider } from '../../shared/ai/types'
 import { AiFailure, codedErrorOf } from './failure'
 import { textOf, type AiJobContext, type AiJobKind } from './jobs'
 
@@ -30,17 +29,14 @@ export interface DigestWriter {
 export function createDigestKind(deps: {
   items: DigestReader
   store: DigestWriter
-  active: () => Promise<{ provider: AiProvider; model: string } | null>
   now?: () => Date
 }): AiJobKind<DigestArgs> {
   const now = deps.now ?? (() => new Date())
 
   async function* build(args: DigestArgs, ctx: AiJobContext): AsyncGenerator<string> {
-    // Read once, so the saved row names the model that wrote it.
-    const active = await deps.active()
-    if (active === null) throw new AiFailure({ code: 'ai-no-key' })
+    const { provider, model } = ctx.target
+    await ctx.prepare()
     if (ctx.signal.aborted) return
-    const { provider, model } = active
 
     const { items, total } = deps.items.unread(args, MAX_DIGEST_ITEMS)
     const announce = (table: DigestItem[]): void => {

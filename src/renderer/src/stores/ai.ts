@@ -63,6 +63,12 @@ export const useAiStore = defineStore('ai', () => {
     error: null
   })
 
+  /**
+   * Counts the times main stopped every job: AI turned off, the provider changed, or the key in use
+   * removed. A cancelled job sends no event, so the stores watch this to show their runs as stopped.
+   */
+  const interrupted = ref(0)
+
   let mirror: MirroredSetting | null = null
   let stopJobs: (() => void) | null = null
   const loads = new Map<AiProvider, Promise<void>>()
@@ -197,6 +203,7 @@ export const useAiStore = defineStore('ai', () => {
   }
 
   async function removeKey(forProvider: AiProvider): Promise<void> {
+    if (forProvider === provider.value) interrupted.value += 1
     await bridge().ai.removeKey(forProvider)
     lists[forProvider] = emptyList()
     if (keyAction.provider === forProvider) keyAction.error = null
@@ -232,6 +239,8 @@ export const useAiStore = defineStore('ai', () => {
 
   // A result belongs to the provider and model it was for.
   watch([provider, model], resetTest)
+
+  watch([provider, enabled], () => (interrupted.value += 1), { flush: 'sync' })
 
   function setEnabled(enabled: boolean): void {
     settings.state.ai.enabled = enabled
@@ -296,6 +305,7 @@ export const useAiStore = defineStore('ai', () => {
     keychainOk,
     modelGone,
     ready,
+    interrupted,
     providers: AI_PROVIDERS,
     init,
     dispose,

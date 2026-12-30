@@ -688,3 +688,43 @@ describe('ai summary store: seedPreview', () => {
     expect(summary.stateFor('a1').phase).toBe('idle')
   })
 })
+
+describe('ai summary store: when main stops every job', () => {
+  it('a running summary shows as stopped with its text, for each way it happens', async () => {
+    const ways: ((ai: ReturnType<typeof useAiStore>) => unknown)[] = [
+      (ai) => ai.chooseProvider('openai'),
+      (ai) => ai.setEnabled(false),
+      (ai) => ai.removeKey('anthropic')
+    ]
+    for (const way of ways) {
+      const { summary, ai, emit } = await setup()
+      summary.press(article('a1'))
+      await settle()
+      emit({ jobId: 'j1', type: 'delta', text: 'Part' })
+      await way(ai)
+      emit({ jobId: 'j1', type: 'delta', text: ' late' })
+      expect(summary.stateFor('a1')).toMatchObject({ phase: 'stopped', output: 'Part' })
+    }
+  })
+
+  it('leaves it running when only the model changes, or another provider’s key goes', async () => {
+    const { summary, ai } = await setup()
+    summary.press(article('a1'))
+    await settle()
+    ai.chooseModel('claude-other')
+    await ai.removeKey('openai')
+    expect(summary.stateFor('a1').phase).toBe('loading')
+  })
+
+  it('starts nothing for a full article still being fetched', async () => {
+    const { summary, ai, bridge } = await setup()
+    const short = article('a1', { contentHtml: shortHtml })
+    summary.press(short)
+    await settle()
+    ai.chooseProvider('openai')
+    answer(short.url, { ok: true, html: longHtml() } as FullArticleResult)
+    await settle()
+    expect(bridge.start).not.toHaveBeenCalled()
+    expect(summary.stateFor('a1').phase).toBe('idle')
+  })
+})

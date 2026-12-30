@@ -80,7 +80,8 @@ function setup(
   opts: {
     article?: SummarySource | null
     attempts?: Attempt[]
-    active?: { provider: AiProvider; model: string } | null
+    /** Why the provider can't be used, checked before anything is read. */
+    refused?: CodedError
     save?: SummaryWriter['save']
   } = {}
 ) {
@@ -102,9 +103,9 @@ function setup(
         })
     )
   }
-  const active = vi.fn(async () =>
-    opts.active === undefined ? { provider: PROVIDER, model: MODEL } : opts.active
-  )
+  const prepare = vi.fn(async () => {
+    if (opts.refused) throw new AiFailure(opts.refused)
+  })
 
   // Like the real service, the fake holds a key and never hands it out.
   const heldKey = KEY
@@ -126,6 +127,8 @@ function setup(
   )
   const markTruncated = vi.fn()
   const ctx: AiJobContext = {
+    target: { provider: PROVIDER, model: MODEL },
+    prepare,
     generate,
     signal: controller.signal,
     markTruncated,
@@ -134,7 +137,7 @@ function setup(
       metas.push(meta)
     }
   }
-  const kind = createSummaryKind({ articles: reader, store: writer, active, now: () => NOW })
+  const kind = createSummaryKind({ articles: reader, store: writer, now: () => NOW })
 
   async function drain(args: SummaryArgs = ARGS): Promise<{ pieces: string[]; error: unknown }> {
     const pieces: string[] = []
@@ -159,7 +162,7 @@ function setup(
     controller,
     reader,
     writer,
-    active,
+    prepare,
     generate,
     markTruncated,
     drain
@@ -214,8 +217,8 @@ describe('validate and target', () => {
 })
 
 describe('run', () => {
-  it('fails with ai-no-key when no provider is active, without reading or calling the model', async () => {
-    const s = setup({ active: null })
+  it('fails when the provider can’t be used, without reading or calling the model', async () => {
+    const s = setup({ refused: { code: 'ai-no-key' } })
     const { pieces, error } = await s.drain()
     expect(codeOf(error)).toBe('ai-no-key')
     expect(pieces).toEqual([])
@@ -237,7 +240,7 @@ describe('run', () => {
       maxOutputTokens: SUMMARY_MAX_OUTPUT_TOKENS,
       signal: s.ctx.signal
     })
-    expect(s.active).toHaveBeenCalledOnce()
+    expect(s.prepare).toHaveBeenCalledOnce()
   })
 
   it('reads the full text when asked and one is saved', async () => {
@@ -367,7 +370,7 @@ describe('retrying ai-too-long', () => {
     expect(s.requests[1].maxOutputTokens).toBe(SUMMARY_MAX_OUTPUT_TOKENS)
     expect(s.saved).toHaveLength(1)
     expect(s.saved[0]).toMatchObject({ output: 'Short', trimmed: true, text: 'feed' })
-    expect(s.active).toHaveBeenCalledOnce()
+    expect(s.prepare).toHaveBeenCalledOnce()
     expect(s.reader.read).toHaveBeenCalledOnce()
     expect(s.log).toEqual(['meta', 'meta', 'text', 'save'])
   })
@@ -497,7 +500,7 @@ describe('what leaves the kind', () => {
       },
       { opts: { article: source({ contentHtml: `<p>${TEXT_MARKER}</p>` }) } },
       { opts: { article: null } },
-      { opts: { active: null } }
+      { opts: { refused: { code: 'ai-no-key' } } }
     ]
     const sentToProvider: string[] = []
     for (const { opts, args } of scenarios) {
@@ -530,6 +533,8 @@ describe('through the jobs runner', () => {
     let finished = (): void => undefined
     const settled = new Promise<void>((resolve) => (finished = resolve))
     const jobs = createAiJobs({
+      target: () => ({ provider: PROVIDER, model: MODEL }),
+      prepare: async () => undefined,
       generate: steps,
       emit: (event) => {
         events.push(event)
@@ -545,7 +550,6 @@ describe('through the jobs runner', () => {
       createSummaryKind({
         articles: { read: () => article },
         store: { save },
-        active: async () => ({ provider: PROVIDER, model: MODEL }),
         now: () => NOW
       })
     )

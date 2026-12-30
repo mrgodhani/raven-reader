@@ -54,7 +54,8 @@ function setup(
     items?: DigestSource[]
     total?: number
     attempts?: Attempt[]
-    active?: { provider: AiProvider; model: string } | null
+    /** Why the provider can't be used, checked before anything is read. */
+    refused?: CodedError
     save?: DigestWriter['save']
   } = {}
 ) {
@@ -82,9 +83,9 @@ function setup(
         })
     )
   }
-  const active = vi.fn(async () =>
-    opts.active === undefined ? { provider: PROVIDER, model: MODEL } : opts.active
-  )
+  const prepare = vi.fn(async () => {
+    if (opts.refused) throw new AiFailure(opts.refused)
+  })
 
   // Like the real service, the fake holds a key and never hands it out.
   const heldKey = KEY
@@ -106,6 +107,8 @@ function setup(
   )
   const markTruncated = vi.fn()
   const ctx: AiJobContext = {
+    target: { provider: PROVIDER, model: MODEL },
+    prepare,
     generate,
     signal: controller.signal,
     markTruncated,
@@ -114,7 +117,7 @@ function setup(
       metas.push(meta)
     }
   }
-  const kind = createDigestKind({ items: reader, store: writer, active, now: () => NOW })
+  const kind = createDigestKind({ items: reader, store: writer, now: () => NOW })
 
   async function drain(args: DigestArgs = ARGS): Promise<{ pieces: string[]; error: unknown }> {
     const pieces: string[] = []
@@ -141,7 +144,7 @@ function setup(
     controller,
     reader,
     writer,
-    active,
+    prepare,
     generate,
     markTruncated,
     drain
@@ -207,8 +210,8 @@ describe('validate and target', () => {
 })
 
 describe('run', () => {
-  it('fails with ai-no-key when no provider is active, without calling the model', async () => {
-    const s = setup({ active: null })
+  it('fails when the provider can’t be used, without calling the model', async () => {
+    const s = setup({ refused: { code: 'ai-no-key' } })
     const { pieces, error } = await s.drain()
     expect(codeOf(error)).toBe('ai-no-key')
     expect(pieces).toEqual([])
@@ -231,7 +234,7 @@ describe('run', () => {
       maxOutputTokens: DIGEST_MAX_OUTPUT_TOKENS,
       signal: s.ctx.signal
     })
-    expect(s.active).toHaveBeenCalledOnce()
+    expect(s.prepare).toHaveBeenCalledOnce()
   })
 
   it('returns at once on an empty table: no model call and nothing saved', async () => {
@@ -317,7 +320,7 @@ describe('retrying ai-too-long', () => {
       sent: 3,
       total: 10
     })
-    expect(s.active).toHaveBeenCalledOnce()
+    expect(s.prepare).toHaveBeenCalledOnce()
     expect(s.log).toEqual(['meta', 'meta', 'text', 'save'])
   })
 
@@ -433,7 +436,7 @@ describe('what leaves the kind', () => {
           throw new Error(KEY)
         }
       },
-      { active: null }
+      { refused: { code: 'ai-no-key' } }
     ]
     const sentToProvider: string[] = []
     for (const scenario of scenarios) {
@@ -463,6 +466,8 @@ describe('through the jobs runner', () => {
     let finished = (): void => undefined
     const settled = new Promise<void>((resolve) => (finished = resolve))
     const jobs = createAiJobs({
+      target: () => ({ provider: PROVIDER, model: MODEL }),
+      prepare: async () => undefined,
       generate: async function* () {
         yield text('Hello ')
         yield text('world')
@@ -482,7 +487,6 @@ describe('through the jobs runner', () => {
       createDigestKind({
         items: { unread: () => ({ items, total: 3 }) },
         store: { save },
-        active: async () => ({ provider: PROVIDER, model: MODEL }),
         now: () => NOW
       })
     )

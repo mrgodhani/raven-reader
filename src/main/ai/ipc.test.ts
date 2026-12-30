@@ -8,15 +8,10 @@ import { parseSummaryArgs, type SummaryRecord } from '../../shared/ai/summary'
 import { defaultAiPrefs, type AiJobEvent, type AiPrefs, type AiStatus } from '../../shared/ai/types'
 import type { SecretResult } from '../../shared/types'
 import { adapters } from './adapters'
-import {
-  activeModel,
-  aiPrefsListener,
-  createAiHandlers,
-  type AiHandlers,
-  type AiPrefsSource
-} from './ipc'
+import { aiPrefsListener, createAiHandlers, type AiHandlers, type AiPrefsSource } from './ipc'
 import { createAiJobs, textOf, type AiJobKind, type AiJobs } from './jobs'
 import { createAiService, type AiService } from './service'
+import { aiTarget } from './target'
 import { createTransport } from './transport'
 import { createSettingsMirror, type SettingsMirror } from '../settings/mirror'
 import { defaultMainSettings } from '../settings/testing'
@@ -72,7 +67,12 @@ function rig(options: { keychain?: boolean } = {}): Rig {
     keychainUsable: () => options.keychain ?? true
   })
   const events: AiJobEvent[] = []
-  const jobs = createAiJobs({ generate: service.generate, emit: (e) => events.push(e) })
+  const jobs = createAiJobs({
+    target: () => aiTarget(mirror.get('ai')),
+    prepare: service.prepare,
+    generate: service.generate,
+    emit: (e) => events.push(e)
+  })
   // A feature module's kind: write the article's title back, streamed from the active model.
   const kind: AiJobKind<{ id: string }> = {
     validate: (a) =>
@@ -388,13 +388,24 @@ describe('aiPrefsListener', () => {
     }
   })
 
+  it('changing provider cancels the jobs of the old one; changing its model does not', () => {
+    const gemini = { ...prefs(true), provider: 'gemini' as const }
+    const changed = wired()
+    changed.listener(gemini, prefs(true))
+    expect(changed.calls).toEqual(['jobs.cancelAll', 'service.setPrefs'])
+    const model = wired()
+    model.listener({ ...prefs(true), models: { openai: 'gpt-5' } }, prefs(true))
+    expect(model.calls).toEqual(['service.setPrefs'])
+  })
+
   it('reads the previous value from the mirror it is subscribed to', () => {
     const mirror = defaultMirror()
     const { calls, listener } = wired()
     mirror.subscribe('ai', listener)
     mirror.set('ai', prefs(true))
+    calls.length = 0
     mirror.set('ai', prefs(false))
-    expect(calls).toEqual(['service.setPrefs', 'jobs.cancelAll', 'service.setPrefs'])
+    expect(calls).toEqual(['jobs.cancelAll', 'service.setPrefs'])
   })
 })
 
@@ -539,34 +550,6 @@ describe('digestLatest', () => {
   })
 })
 
-describe('activeModel', () => {
-  const status = (over: Partial<AiStatus> = {}): AiStatus => ({
-    enabled: true,
-    provider: 'openai',
-    model: 'gpt-5-mini',
-    hasKey: { anthropic: false, gemini: false, openai: true, openrouter: false },
-    keychain: 'ok',
-    ...over
-  })
-
-  it('names the provider and model when AI is on with a model and that provider’s key', () => {
-    expect(activeModel(status())).toEqual({ provider: 'openai', model: 'gpt-5-mini' })
-  })
-
-  it('is null when AI is off, or no provider, model or key for that provider is set', () => {
-    expect(activeModel(status({ enabled: false }))).toBeNull()
-    expect(activeModel(status({ provider: null }))).toBeNull()
-    expect(activeModel(status({ model: null }))).toBeNull()
-    expect(activeModel(status({ model: '' }))).toBeNull()
-    // Another provider's key is not this provider's key.
-    expect(
-      activeModel(
-        status({ hasKey: { anthropic: true, gemini: true, openai: false, openrouter: true } })
-      )
-    ).toBeNull()
-  })
-})
-
 describe('summaryFor', () => {
   const record = (): SummaryRecord => ({
     articleId: 'f1:a',
@@ -620,7 +603,12 @@ describe('summaryFor', () => {
     const never = (): never => {
       throw new Error('not reached')
     }
-    const jobs = createAiJobs({ generate: never, emit: () => undefined })
+    const jobs = createAiJobs({
+      target: never,
+      prepare: never,
+      generate: never,
+      emit: () => undefined
+    })
     jobs.register('summary', {
       validate: parseSummaryArgs,
       target: (a) => a.articleId,
