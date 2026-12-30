@@ -9,7 +9,8 @@ import {
   withoutFeeds,
   type Rule,
   type RulePreview,
-  type RuleRow
+  type RuleRow,
+  type RuleSubject
 } from '../../shared/rules'
 import type { Db } from './index'
 import { chunks, isShown } from './library'
@@ -41,26 +42,58 @@ export function listRules(db: Db): RuleRow[] {
   return readRules(db).map((rule) => ({ rule, hidden: hidden.get(rule.id) ?? 0 }))
 }
 
-/** Sets `hidden_by` on every article by the rules as they are now, writing only what changes. */
-function judgeAgain(tx: Tx): void {
-  const { hiddenBy } = compileRules(readRules(tx))
-  const changed = new Map<string | null, string[]>()
-  for (const row of tx
-    .select({ ...subjectColumns, hiddenBy: articles.hiddenBy })
+const hides = (rule: Rule | undefined): boolean => !!rule?.enabled && rule.action === 'hide'
+
+/**
+ * Brings `hidden_by` in step after one rule was saved or deleted, writing only what changes. Every
+ * other rule was already judged, so an article is judged on all of them only when this rule hid it
+ * and may not any more; the rest need this one alone, and those an older rule hides not even that.
+ */
+function judgeAgain(tx: Tx, id: string): void {
+  const stored = readRules(tx)
+  const hiding = stored.filter(hides)
+  const { hiddenBy } = compileRules(hiding)
+  const place = new Map(hiding.map((r, i) => [r.id, i])) // oldest first, as `readRules` gives them
+  const rule = stored.find((r) => r.id === id)
+  const matches = rule && hides(rule) ? ruleMatcher(rule) : null
+  const mine = place.get(id) ?? -1
+
+  const judge = (article: RuleSubject, now: string | null): string | null => {
+    if (now === null) return matches?.(article) ? id : null
+    const at = place.get(now)
+    if (now === id || at === undefined) return hiddenBy(article)
+    return at > mine && matches?.(article) ? id : now
+  }
+
+  // Every article may be read and thousands written, so rows go by number, much the cheaper key,
+  // and come as plain values, without drizzle making an object of each.
+  const rowid = sql<number>`${articles}.rowid`
+  const rows = tx
+    .select({
+      rowid,
+      feedId: articles.feedId,
+      title: articles.title,
+      summary: articles.summary,
+      author: articles.author,
+      hiddenBy: articles.hiddenBy
+    })
     .from(articles)
-    .all()) {
-    const by = hiddenBy(row)
-    if (by === row.hiddenBy) continue
+    // A rule that hides nothing now only lets go of what it hid.
+    .where(matches ? undefined : eq(articles.hiddenBy, id))
+    .values() as [number, string, string, string, string | null, string | null][]
+
+  const changed = new Map<string | null, number[]>()
+  for (const [row, feedId, title, summary, author, now] of rows) {
+    const by = judge({ feedId, title, summary, author }, now)
+    if (by === now) continue
     const ids = changed.get(by)
-    if (ids) ids.push(row.id)
-    else changed.set(by, [row.id])
+    if (ids) ids.push(row)
+    else changed.set(by, [row])
   }
   for (const [by, ids] of changed)
     for (const part of chunks(ids))
-      tx.update(articles).set({ hiddenBy: by }).where(inArray(articles.id, part)).run()
+      tx.update(articles).set({ hiddenBy: by }).where(inArray(rowid, part)).run()
 }
-
-const hides = (rule: Rule | undefined): boolean => !!rule?.enabled && rule.action === 'hide'
 
 export function saveRule(db: Db, rule: Rule): void {
   db.transaction((tx) => {
@@ -78,7 +111,7 @@ export function saveRule(db: Db, rule: Rule): void {
     const gone = new Set((rule.feedIds ?? []).filter((id) => !there.has(id)))
     const after = { ...withoutFeeds(rule, gone), createdAt: before?.createdAt ?? rule.createdAt }
     writeRule(tx, after)
-    if (hides(before) || hides(after)) judgeAgain(tx)
+    if (hides(before) || hides(after)) judgeAgain(tx, rule.id)
   })
 }
 
@@ -86,7 +119,7 @@ export function deleteRule(db: Db, id: string): void {
   db.transaction((tx) => {
     const before = readRules(tx).find((r) => r.id === id)
     tx.delete(rules).where(eq(rules.id, id)).run()
-    if (hides(before)) judgeAgain(tx)
+    if (hides(before)) judgeAgain(tx, id)
   })
 }
 
